@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import Link from "@/compat/Link";
 import { useParams, useRouter, useSearchParams } from "@/compat/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import ItemCard from "@/components/ItemCard";
@@ -237,6 +238,30 @@ export default function CategoryPage() {
             </span>
           </div>
         </div>
+
+        {/* Digital Wedding Invitation Spotlight Banner inside Invites & Gifts */}
+        {slug === "invites-gifts" && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-amber-900/15 bg-gradient-to-r from-ivory via-champagne/80 to-white p-5 shadow-sm">
+            <div>
+              <span className="inline-block rounded-full bg-wine/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-wine">
+                New • Self-Service Digital Builder
+              </span>
+              <h2 className="mt-1.5 font-serif text-lg sm:text-xl font-bold text-espresso">
+                Looking for Animated Digital Wedding Invitations?
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-muted max-w-2xl">
+                Explore interactive wax-seal envelopes &amp; 3D palace gate invitations.
+                Customize free and publish cleanly from &#8377;299 — alongside our printed card vendors below.
+              </p>
+            </div>
+            <Link
+              href="/invites"
+              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-wine px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ivory shadow-sm hover:opacity-95 transition-opacity"
+            >
+              Explore Digital Invites &rarr;
+            </Link>
+          </div>
+        )}
 
         {/* Horizontal Scrollable Filter Bar (Airbnb / MakeMyTrip style) */}
         <form

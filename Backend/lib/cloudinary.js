@@ -12,7 +12,13 @@ import crypto from "crypto";
  *   CLOUDINARY_API_SECRET
  *   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME (same value, exposed to client)
  */
-export function createUploadSignature({ folder = "flipsaura/items", publicId } = {}) {
+export function createUploadSignature({
+  folder = "flipsaura/items",
+  publicId,
+  allowedFormats,
+  resourceType = "auto",
+  uploadPreset,
+} = {}) {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
@@ -20,9 +26,12 @@ export function createUploadSignature({ folder = "flipsaura/items", publicId } =
     throw new Error("Cloudinary env vars missing (CLOUDINARY_CLOUD_NAME / API_KEY / API_SECRET)");
   }
 
+  const safeResourceType = ["auto", "image"].includes(resourceType) ? resourceType : "image";
   const timestamp = Math.floor(Date.now() / 1000);
   const params = { folder, timestamp };
   if (publicId) params.public_id = publicId;
+  if (allowedFormats) params.allowed_formats = allowedFormats;
+  if (uploadPreset) params.upload_preset = uploadPreset;
 
   // Cloudinary signature: sort params alphabetically, join as k=v&k=v, append secret, sha1.
   const toSign = Object.keys(params)
@@ -37,8 +46,10 @@ export function createUploadSignature({ folder = "flipsaura/items", publicId } =
     timestamp,
     folder,
     publicId: publicId || null,
+    allowedFormats: allowedFormats || null,
+    uploadPreset: uploadPreset || null,
     signature,
-    uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/${safeResourceType}/upload`,
   };
 }
 

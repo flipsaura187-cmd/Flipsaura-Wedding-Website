@@ -29,8 +29,7 @@ export async function sendNormalSmsOtp(phone, otp) {
 
   console.log(`\n======================================================`);
   console.log(`[Normal SMS Dispatch]`);
-  console.log(`To Phone : ${masked} (${toE164})`);
-  console.log(`Code     : ${otp}`);
+  console.log(`To Phone : ${masked}`);
   console.log(`======================================================\n`);
 
   // 1. Fast2SMS Indian SMS Gateway (if FAST2SMS_API_KEY configured)

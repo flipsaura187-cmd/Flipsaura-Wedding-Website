@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 
 import api from "@/api/axios";
+import { detachAccountDraftsOnLogout } from "@/components/invites/builder/builderSchema";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -89,6 +90,8 @@ export function AuthProvider({ children }) {
     }
     if (typeof window !== "undefined") {
       localStorage.removeItem("fa_token");
+      delete api.defaults.headers.common["Authorization"];
+      detachAccountDraftsOnLogout();
     }
     setUser(null);
   };

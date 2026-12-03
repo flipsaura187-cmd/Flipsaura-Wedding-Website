@@ -41,6 +41,17 @@
     color: var(--ink);
   }
 
+  /* Scoped override for dark Mehfil Starlight invitation canvas only */
+  [data-layout-key="starlight-seal-gates"] h1,
+  [data-layout-key="starlight-seal-gates"] h2,
+  [data-layout-key="starlight-seal-gates"] h3,
+  [data-layout-key="starlight-seal-gates"] h4,
+  [data-layout-key="starlight-seal-gates"] h5,
+  [data-layout-key="starlight-seal-gates"] h6,
+  [data-layout-key="starlight-seal-gates"] .font-serif {
+    color: inherit;
+  }
+
   /* Selection style */
   ::selection {
     background-color: #ffd0e2;
@@ -65,5 +76,41 @@
 
   .text-shadow-lg {
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  }
+
+  .perspective-1200 {
+    perspective: 1200px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+}
+
+@keyframes invitePetalDrift {
+  0% {
+    transform: translateY(-10%) translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(105%) translateX(24px) rotate(140deg);
+    opacity: 0;
+  }
+}
+
+.animate-invite-petal {
+  animation: invitePetalDrift 7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-invite-petal {
+    animation: none !important;
+    display: none;
   }
 }

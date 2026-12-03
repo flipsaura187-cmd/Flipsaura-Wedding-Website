@@ -61,11 +61,64 @@ export function getWhatsAppProvider() {
     return "twilio";
   }
 
-  if (process.env.WHATSAPP_API_KEY || process.env.WHATSAPP_SESSION_ID) {
+  if (process.env.WHATSAPP_API_KEY || process.env.WHATSAPP_APIKEY || process.env.WHATSAPP_SESSION_ID) {
     return "fireclashpro";
   }
 
-  return "fireclashpro";
+  return "unconfigured";
+}
+
+/**
+ * Validates WhatsApp environment configuration at server startup without exposing secrets.
+ */
+export function validateWhatsAppEnv() {
+  const provider = getWhatsAppProvider();
+  const missing = [];
+
+  if (provider === "unconfigured") {
+    console.warn("[WhatsApp Startup] No WhatsApp provider configured; outbound WhatsApp notifications will be skipped until configured.");
+    return { ok: true, provider, missing };
+  }
+
+  if (provider === "mock") {
+    console.log("[WhatsApp Startup] Operating in mock mode (no live WhatsApp messages will be sent).");
+    return { ok: true, provider, missing };
+  }
+
+  if (provider === "fireclashpro") {
+    if (!(process.env.WHATSAPP_API_KEY || process.env.WHATSAPP_APIKEY || "").trim()) {
+      missing.push("WHATSAPP_API_KEY");
+    }
+    if (!(process.env.WHATSAPP_SESSION_ID || process.env.WHATSAPP_SESSIONID || "").trim()) {
+      missing.push("WHATSAPP_SESSION_ID");
+    }
+  } else if (provider === "meta") {
+    if (!(process.env.WHATSAPP_ACCESS_TOKEN || "").trim()) {
+      missing.push("WHATSAPP_ACCESS_TOKEN");
+    }
+    if (!(process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim()) {
+      missing.push("WHATSAPP_PHONE_NUMBER_ID");
+    }
+  } else if (provider === "twilio") {
+    if (!(process.env.TWILIO_ACCOUNT_SID || process.env.Twilio_Account_SID || "").trim()) {
+      missing.push("TWILIO_ACCOUNT_SID");
+    }
+    if (!(process.env.TWILIO_AUTH_TOKEN || process.env.Twilio_Auth_Token || "").trim()) {
+      missing.push("TWILIO_AUTH_TOKEN");
+    }
+    if (!(process.env.TWILIO_WHATSAPP_NUMBER || "").trim()) {
+      missing.push("TWILIO_WHATSAPP_NUMBER");
+    }
+  }
+
+  if (missing.length > 0) {
+    console.warn(
+      `[WhatsApp Startup] Provider '${provider}' is selected but missing required environment variable(s): ${missing.join(", ")}.`
+    );
+    return { ok: false, provider, missing };
+  }
+
+  return { ok: true, provider, missing };
 }
 
 /**
@@ -371,16 +424,16 @@ export async function sendWhatsAppMessage({
 
   // 5. FireClashPro Gateway (existing integration)
   const apiUrl =
-    process.env.WHATSAPP_API_URL || "https://waapi.fireclashpro.com/api/v1/messages/send";
+    (process.env.WHATSAPP_API_URL || "https://waapi.fireclashpro.com/api/v1/messages/send").trim();
   const apiKey = (
     process.env.WHATSAPP_API_KEY ||
     process.env.WHATSAPP_APIKEY ||
-    "wag_live_j0BE5HDq_CUAvG-q5IkeHaED3CJyC-YmUvSaF43mktk"
+    ""
   ).trim();
   const sessionId = (
     process.env.WHATSAPP_SESSION_ID ||
     process.env.WHATSAPP_SESSIONID ||
-    "2465351"
+    ""
   ).trim();
 
   if (!apiKey || !sessionId) {
@@ -407,6 +460,7 @@ export async function sendWhatsAppMessage({
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
     });
 
     const data = await response.json().catch(() => ({}));
@@ -497,10 +551,7 @@ export async function sendWhatsAppOtp(phone, otp) {
     const { sendNormalSmsOtp } = await import("./sms.js");
     const smsRes = await sendNormalSmsOtp(phone, otp);
     if (smsRes.success) {
-      return {
-        ...smsRes,
-        devOtp: otp,
-      };
+      return smsRes;
     }
     console.warn(`[Normal SMS Dispatch Warning]: ${smsRes.error}. Falling back to WhatsApp...`);
   } catch (err) {
@@ -512,7 +563,6 @@ export async function sendWhatsAppOtp(phone, otp) {
   console.log(`\n======================================================`);
   console.log(`[WhatsApp OTP Dispatch]`);
   console.log(`To Phone     : ${maskPhoneNumber(phone)} (Normalized: ${maskPhoneNumber(normalizedPhone)})`);
-  console.log(`Generated OTP: ${otp}`);
   console.log(`======================================================\n`);
 
   const result = await sendWhatsAppMessage({
@@ -521,10 +571,7 @@ export async function sendWhatsAppOtp(phone, otp) {
     templateName: process.env.WHATSAPP_TEMPLATE_OTP || undefined,
   });
 
-  return {
-    ...result,
-    devOtp: otp,
-  };
+  return result;
 }
 
 export const sendVerificationOtp = sendWhatsAppOtp;

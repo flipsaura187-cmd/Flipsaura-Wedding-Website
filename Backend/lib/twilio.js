@@ -28,18 +28,23 @@ export function getTwilioConfig() {
     process.env.TWILIO_PHONE_NUMBER ||
     process.env.Twilio_Phone_Number ||
     process.env.WHATSAPP_ADMIN_PHONE ||
-    "916202442499"
+    ""
   ).trim();
 
   const verifyServiceSid = (
     process.env.TWILIO_VERIFY_SERVICE_SID ||
     process.env.Twilio_Verify_Service_SID ||
-    "VAb5b58d13ccf4a1264d21d2a05d4d7a3c"
+    ""
   ).trim();
 
-  const fromPhone = rawFromPhone.startsWith("+")
-    ? rawFromPhone
-    : `+${normalizePhoneNumber(rawFromPhone)}`;
+  const normalizedFrom = rawFromPhone ? normalizePhoneNumber(rawFromPhone) : "";
+  const fromPhone = !rawFromPhone
+    ? ""
+    : rawFromPhone.startsWith("+")
+      ? rawFromPhone
+      : normalizedFrom
+        ? `+${normalizedFrom}`
+        : "";
 
   return {
     accountSid,
@@ -78,10 +83,9 @@ export async function sendTwilioOtp(phone, otp) {
 
   console.log(`\n======================================================`);
   console.log(`[Twilio OTP Dispatch]`);
-  console.log(`Recipient  : ${maskedPhone} (${toE164})`);
+  console.log(`Recipient  : ${maskedPhone}`);
   console.log(`Sender     : ${config.fromPhone}`);
   console.log(`Verify SID : ${config.verifyServiceSid || "N/A"}`);
-  console.log(`Code (OTP) : ${otp}`);
   console.log(`======================================================\n`);
 
   const authHeader = `Basic ${Buffer.from(`${config.accountSid}:${config.authToken}`).toString("base64")}`;

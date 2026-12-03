@@ -4,15 +4,18 @@ import { useAuth } from "@/context/AuthContext";
 import { useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
+import MyInvitationsSection from "@/components/invites/MyInvitationsSection";
 
 export default function AccountPage() {
   const { user, loading: authLoading, logout } = useAuth();
   const [sp] = useSearchParams();
   const isVerifiedBanner = sp?.get("verified") === "true";
   const newBookingId = sp?.get("booking");
+  const initialTab = sp?.get("tab") === "invitations" ? "invitations" : "services";
   const [bookings, setBookings] = useState([]);
   const [vehicleBookings, setVehicleBookings] = useState([]);
-  const [activeBookingTab, setActiveBookingTab] = useState("services"); // "services" | "vehicles"
+  const [invitationsCount, setInvitationsCount] = useState(0);
+  const [activeBookingTab, setActiveBookingTab] = useState(initialTab); // "services" | "vehicles" | "invitations"
   const [loading, setLoading] = useState(true);
 
   const confirmedBooking = bookings.find((b) => b._id === newBookingId);
@@ -217,10 +220,23 @@ export default function AccountPage() {
             >
               🚗 Vehicles & Fleet ({vehicleBookings.length})
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveBookingTab("invitations")}
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                activeBookingTab === "invitations"
+                  ? "bg-white text-ink shadow-xs"
+                  : "text-gray-600 hover:text-ink"
+              }`}
+            >
+              💌 My Invitations{invitationsCount > 0 ? ` (${invitationsCount})` : ""}
+            </button>
           </div>
         </div>
 
-        {loading ? (
+        {activeBookingTab === "invitations" ? (
+          <MyInvitationsSection onCountChange={setInvitationsCount} />
+        ) : loading ? (
           <div className="py-12 text-center text-brand-600 font-semibold animate-pulse">
             Loading bookings…
           </div>

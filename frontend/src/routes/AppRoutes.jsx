@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import { ListingProvider } from "@/context/ListingContext";
 
@@ -33,6 +33,9 @@ import EventDetailPage from "@/pages/event-detail";
 import EventRegisterPage from "@/pages/event-register";
 import EventSuccessPage from "@/pages/event-success";
 import EventFailedPage from "@/pages/event-failed";
+import InvitesPage from "@/pages/invites";
+import InviteBuilderPage from "@/pages/invite-builder";
+import PublicInvitationPage from "@/pages/public-invitation";
 
 // Admin pages
 import AdminLayout from "@/pages/admin/layout";
@@ -66,22 +69,28 @@ import VendorVehicleBookings from "@/pages/vendor/vehicle-bookings";
 import VendorHomeSetupPage from "@/pages/vendor/home-setup";
 import VendorHomeSetupCategoryPage from "@/pages/vendor/home-setup-category";
 
-export default function AppRoutes() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <ListingProvider>
-          <Navbar />
+function AppShell() {
+  const { pathname } = useLocation();
+  const isStandaloneInvite = pathname.startsWith("/i/");
 
-        <main>
-          <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<HomePage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/blogs" element={<BlogsPage />} />
-            <Route path="/blogs/:slug" element={<BlogDetail />} />
-            <Route path="/categories/:slug" element={<CategoryPage />} />
+  return (
+    <>
+      {!isStandaloneInvite && <Navbar />}
+
+      <main>
+        <Routes>
+          {/* Public routes */}
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/blogs" element={<BlogsPage />} />
+          <Route path="/blogs/:slug" element={<BlogDetail />} />
+          <Route path="/invites" element={<InvitesPage />} />
+          <Route path="/invites/templates/:slug" element={<InvitesPage />} />
+          <Route path="/invites/builder" element={<InviteBuilderPage />} />
+          <Route path="/invites/builder/:templateSlug" element={<InviteBuilderPage />} />
+          <Route path="/i/:slug" element={<PublicInvitationPage />} />
+          <Route path="/categories/:slug" element={<CategoryPage />} />
             <Route path="/venues" element={<VenueListingView />} />
             <Route path="/venue_details/:id" element={<VenueDetailPage />} />
             <Route path="/venue-details/:id" element={<VenueDetailPage />} />
@@ -150,9 +159,19 @@ export default function AppRoutes() {
             <Route path="/portal" element={<Navigate to="/vendor/dashboard" replace />} />
             <Route path="/vendor-portal" element={<Navigate to="/vendor/dashboard" replace />} />
           </Routes>
-        </main>
+      </main>
 
-        <Footer />
+      {!isStandaloneInvite && <Footer />}
+    </>
+  );
+}
+
+export default function AppRoutes() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <ListingProvider>
+          <AppShell />
         </ListingProvider>
       </AuthProvider>
     </BrowserRouter>

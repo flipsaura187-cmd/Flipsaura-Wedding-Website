@@ -9,10 +9,20 @@ const __dirname = path.dirname(__filename);
 dotenv.config();
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
+import net from "net";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { dbConnect } from "./lib/db.js";
+import User from "./models/User.js";
+import { validateWhatsAppEnv } from "./lib/whatsapp.js";
+import { validateOtpSecurityConfig } from "./controllers/authController.js";
+import {
+  checkMongoServerVersionSupport,
+  ensureOtpRateLimitIndexes,
+  verifyUserPhoneIndex,
+} from "./models/OtpRateLimit.js";
+import { requireAuth, requireRole, validateJwtSecurityConfig } from "./middleware/auth.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import itemRoutes from "./routes/itemRoutes.js";
@@ -30,30 +40,177 @@ import roomRoutes from "./routes/roomRoutes.js";
 import whatsappRoutes from "./routes/whatsappRoutes.js";
 import homeSetupV2Routes from "./routes/homeSetupV2Routes.js";
 import vehicleRoutes from "./routes/vehicleRoutes.js";
+import invitationRoutes, { createInvitationRateLimiter } from "./routes/invitationRoutes.js";
+import { handleInvitationRazorpayWebhook } from "./controllers/invitationPaymentController.js";
+
+const TRUSTED_NAMED_SUBNETS = new Set(["loopback", "linklocal", "uniquelocal"]);
+
+function isValidCidrEntry(entry) {
+  const slashIdx = entry.indexOf("/");
+  if (slashIdx === -1) return false;
+  const ipPart = entry.slice(0, slashIdx).trim();
+  const prefixRaw = entry.slice(slashIdx + 1).trim();
+  if (!/^\d+$/.test(prefixRaw)) return false;
+  const prefix = Number(prefixRaw);
+  const ipVersion = net.isIP(ipPart);
+  if (ipVersion === 4) return prefix >= 0 && prefix <= 32;
+  if (ipVersion === 6) return prefix >= 0 && prefix <= 128;
+  return false;
+}
+
+/**
+ * Parses TRUST_PROXY safely without allowing spoofable `true` or wildcard topologies.
+ */
+export function parseTrustProxyConfig(rawValue) {
+  if (rawValue === undefined || rawValue === null) return false;
+  const trimmed = String(rawValue).trim();
+  if (!trimmed) return false;
+
+  const lower = trimmed.toLowerCase();
+  if (lower === "false" || lower === "0") return false;
+
+  if (lower === "true" || lower === "*") {
+    console.error(
+      "[Security CRITICAL] TRUST_PROXY=true or '*' is prohibited because it trusts spoofable X-Forwarded-For headers. Falling back to trust proxy = false."
+    );
+    return false;
+  }
+
+  if (/^-?\d+$/.test(trimmed)) {
+    const hops = Number(trimmed);
+    if (hops >= 1 && hops <= 5) {
+      return hops;
+    }
+    console.error(
+      `[Security CRITICAL] TRUST_PROXY hop count '${trimmed}' must be between 1 and 5. Falling back to trust proxy = false.`
+    );
+    return false;
+  }
+
+  const entries = trimmed
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (entries.length === 0) return false;
+
+  const normalized = [];
+  for (const entry of entries) {
+    const entryLower = entry.toLowerCase();
+    if (TRUSTED_NAMED_SUBNETS.has(entryLower)) {
+      normalized.push(entryLower);
+      continue;
+    }
+    if (net.isIP(entry) !== 0 || isValidCidrEntry(entry)) {
+      normalized.push(entry);
+      continue;
+    }
+    console.error(
+      `[Security CRITICAL] Invalid TRUST_PROXY entry '${entry}'. Must be hop count 1-5, loopback/linklocal/uniquelocal, or valid IP/CIDR. Falling back to trust proxy = false.`
+    );
+    return false;
+  }
+
+  return normalized;
+}
 
 const app = express();
+app.set("trust proxy", parseTrustProxyConfig(process.env.TRUST_PROXY));
 
 const PORT = Number(process.env.PORT || 5000);
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
+
+export function normalizeCorsOrigin(rawOrigin) {
+  if (!rawOrigin || typeof rawOrigin !== "string") return "";
+  const trimmed = rawOrigin.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return "";
+    }
+    return parsed.origin;
+  } catch {
+    return "";
+  }
+}
+
+export function buildAllowedCorsOrigins(env = process.env) {
+  const allowed = new Set();
+  const singleKeys = [env.FRONTEND_ORIGIN, env.CLIENT_URL, env.NEXT_PUBLIC_SITE_URL];
+  for (const val of singleKeys) {
+    const normalized = normalizeCorsOrigin(val);
+    if (normalized) allowed.add(normalized);
+  }
+
+  const listRaw = String(env.CORS_ALLOWED_ORIGINS || "").trim();
+  if (listRaw) {
+    for (const item of listRaw.split(",")) {
+      const normalized = normalizeCorsOrigin(item);
+      if (normalized) allowed.add(normalized);
+    }
+  }
+
+  return allowed;
+}
+
+export function isCorsOriginAllowed(origin, env = process.env) {
+  // Requests without an Origin header (CLI, health checks, webhooks, direct navigation) are not cross-origin CORS requests.
+  if (!origin) return true;
+
+  const normalized = normalizeCorsOrigin(origin);
+  if (!normalized) return false;
+
+  const allowedOrigins = buildAllowedCorsOrigins(env);
+  if (allowedOrigins.has(normalized)) {
+    return true;
+  }
+
+  const isProd = String(env.NODE_ENV || "").toLowerCase() === "production";
+  if (!isProd) {
+    try {
+      const parsed = new URL(normalized);
+      if (
+        parsed.protocol === "http:" &&
+        (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+      ) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      const isLocalhost =
-        origin.startsWith("http://localhost:") ||
-        origin.startsWith("http://127.0.0.1:") ||
-        origin === "http://localhost:5173" ||
-        origin === "http://127.0.0.1:5173" ||
-        origin === FRONTEND_ORIGIN;
-      if (isLocalhost) {
+      if (isCorsOriginAllowed(origin, process.env)) {
         return callback(null, true);
       }
-      return callback(null, true);
+      const err = new Error("Origin not allowed by CORS policy");
+      err.status = 403;
+      return callback(err);
     },
     credentials: true,
   })
 );
+const invitationWebhookLimiter = createInvitationRateLimiter({
+  scope: "webhook",
+  windowMs: 60_000,
+  max: 60,
+  outagePolicy: "bounded_memory",
+});
+
+// Raw-body Razorpay webhook for invitations MUST be mounted before express.json()
+app.post(
+  "/api/invitations/webhook/razorpay",
+  invitationWebhookLimiter,
+  express.raw({ type: "application/json", limit: "1mb" }),
+  handleInvitationRazorpayWebhook
+);
+
 app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
 
@@ -79,24 +236,45 @@ app.use("/api/whatsapp", whatsappRoutes);
 app.use("/api/home-setup-v2", homeSetupV2Routes);
 app.use("/api/vendor/home-setup-v2", homeSetupV2Routes);
 app.use("/api/vehicles", vehicleRoutes);
-app.get("/whatsapp-connect", (req, res) => res.redirect("/api/whatsapp/connect"));
+app.use("/api/invitations", invitationRoutes);
+app.get("/whatsapp-connect", requireAuth, requireRole("admin"), (req, res) =>
+  res.redirect("/api/whatsapp/connect")
+);
 
 app.use((req, res) => {
   res.status(404).json({ ok: false, error: "Route not found" });
 });
 
 app.use((error, req, res, next) => {
-  console.error(`[${req.method} ${req.originalUrl}]`, error);
-  res.status(500).json({
+  const statusCode = Number(error?.status || error?.statusCode || 500);
+  if (statusCode >= 500) {
+    console.error(`[${req.method} ${req.originalUrl}]`, error);
+  }
+  res.status(statusCode).json({
     ok: false,
     error: error.message || "Internal server error",
   });
 });
 
-async function startServer() {
+export { app };
+
+export async function startServer() {
   try {
+    validateWhatsAppEnv();
+    const jwtSecurityCheck = validateJwtSecurityConfig({ allowThrow: false });
+    if (!jwtSecurityCheck.ok) {
+      console.error(`[Startup CRITICAL] ${jwtSecurityCheck.error}`);
+      throw new Error(jwtSecurityCheck.error);
+    }
+    const otpSecurityCheck = validateOtpSecurityConfig({ allowThrow: false });
+    if (!otpSecurityCheck.ok) {
+      console.error(`[Startup CRITICAL] ${otpSecurityCheck.error}`);
+    }
     await dbConnect();
     console.log("MongoDB connected");
+    await checkMongoServerVersionSupport(User);
+    await ensureOtpRateLimitIndexes();
+    await verifyUserPhoneIndex(User);
     app.listen(PORT, () => {
       console.log(`FlipsAura backend running on http://localhost:${PORT}`);
     });
@@ -106,4 +284,6 @@ async function startServer() {
   }
 }
 
-startServer();
+if (process.env.BEPLANR_SKIP_LISTEN !== "1") {
+  startServer();
+}

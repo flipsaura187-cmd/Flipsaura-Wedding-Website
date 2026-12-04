@@ -3,42 +3,16 @@ import { dbConnect } from "../lib/db.js";
 import User from "../models/User.js";
 
 export const COOKIE_NAME = "fa_token";
-const DEV_FALLBACK_JWT_SECRET = "dev-only-secret";
+const SECRET = process.env.JWT_SECRET || "dev-only-secret";
 const EXPIRES = process.env.JWT_EXPIRES_IN || "7d";
 
-export function validateJwtSecurityConfig({ allowThrow = false } = {}) {
-  const isProd = String(process.env.NODE_ENV || "").toLowerCase() === "production";
-  const secret = String(process.env.JWT_SECRET || "").trim();
-
-  if (isProd && (!secret || secret === DEV_FALLBACK_JWT_SECRET)) {
-    const error = "JWT_SECRET must be explicitly configured in production (cannot fall back to dev secret).";
-    if (allowThrow) throw new Error(error);
-    return { ok: false, error };
-  }
-  return { ok: true };
-}
-
-function getJwtSecret() {
-  const envSecret = String(process.env.JWT_SECRET || "").trim();
-  const isProd = String(process.env.NODE_ENV || "").toLowerCase() === "production";
-
-  if (isProd) {
-    if (!envSecret || envSecret === DEV_FALLBACK_JWT_SECRET) {
-      throw new Error("JWT_SECRET must be explicitly configured in production.");
-    }
-    return envSecret;
-  }
-
-  return envSecret || DEV_FALLBACK_JWT_SECRET;
-}
-
 export function signToken(payload) {
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: EXPIRES });
+  return jwt.sign(payload, SECRET, { expiresIn: EXPIRES });
 }
 
 export function verifyToken(token) {
   try {
-    return jwt.verify(token, getJwtSecret());
+    return jwt.verify(token, SECRET);
   } catch {
     return null;
   }

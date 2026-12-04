@@ -208,7 +208,7 @@ export default function HomePage() {
       </div>
 
       {/* Categories Section */}
-      <section className="py-16 md:py-20 bg-white w-full">
+      <section id="categories" className="py-16 md:py-20 bg-white w-full">
         <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">

@@ -11,6 +11,33 @@ export default function PhotographyOverviewSection({
   const pkg = item.photographyPackages || {};
   const [internalSelectedPkg, setInternalSelectedPkg] = useState("standard");
   const activePkgKey = selectedPkgKey !== undefined ? selectedPkgKey : internalSelectedPkg;
+  const phone = item.contactPhone || item.vendor?.phone || "";
+  const catSlug = (item.category?.slug || "").toLowerCase();
+  const isMakeup = catSlug.includes("makeup") || catSlug.includes("grooming");
+  const isPandit = catSlug.includes("pandit") || catSlug.includes("priest");
+  const sectionMeta = isMakeup
+    ? {
+        eyebrow: "💄 Bridal Makeup & Grooming Tariffs",
+        title: "Select Your Makeover Package",
+        badge: "✓ HD & Airbrush Specialists",
+        locationTitle: "Studio & Travel Service Area",
+        locationContactLabel: "Studio Contact:",
+      }
+    : isPandit
+      ? {
+          eyebrow: "🪔 Vedic Puja & Vivah Rituals",
+          title: "Select Your Ceremony Package",
+          badge: "✓ Verified Vedic Acharyas",
+          locationTitle: "Acharya Location & Service Area",
+          locationContactLabel: "Contact Number:",
+        }
+      : {
+          eyebrow: "Photography & Cinematography Tariffs",
+          title: "Select Your Wedding Package",
+          badge: "✓ Transparent Pricing & Deliverables",
+          locationTitle: "Studio Location & Address",
+          locationContactLabel: "Studio Contact:",
+        };
 
   const handleSelectPackage = (p) => {
     setInternalSelectedPkg(p.key);
@@ -68,14 +95,14 @@ export default function PhotographyOverviewSection({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <span className="text-xs font-bold uppercase tracking-widest text-brand-600 block">
-                Photography & Cinematography Tariffs
+                {sectionMeta.eyebrow}
               </span>
               <h3 className="font-serif text-2xl font-bold text-ink">
-                Select Your Wedding Package
+                {sectionMeta.title}
               </h3>
             </div>
             <span className="text-xs text-muted font-medium bg-brand-50 px-3 py-1 rounded-full border border-brand-100 self-start sm:self-auto">
-              ✓ Transparent Pricing & Deliverables
+              {sectionMeta.badge}
             </span>
           </div>
 
@@ -338,7 +365,7 @@ export default function PhotographyOverviewSection({
       {/* 4. ADDRESS & LOCATION CARD */}
       <section className="p-5 rounded-2xl border border-brand-100 bg-brand-50/40 space-y-2">
         <h4 className="font-serif font-bold text-sm uppercase tracking-wider text-ink flex items-center gap-2">
-          <span>📍</span> Studio Location & Studio Address
+          <span>📍</span> {sectionMeta.locationTitle}
         </h4>
         <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
           {item.address || `${item.locality ? `${item.locality}, ` : ""}${item.city}, ${item.state || "Bihar"}`}
@@ -346,7 +373,7 @@ export default function PhotographyOverviewSection({
         </p>
         {phone && (
           <p className="text-xs text-muted pt-1">
-            Studio Contact: <b className="text-ink font-semibold">{phone}</b>
+            {sectionMeta.locationContactLabel} <b className="text-ink font-semibold">{phone}</b>
           </p>
         )}
       </section>

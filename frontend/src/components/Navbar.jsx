@@ -29,7 +29,7 @@ export default function Navbar() {
         { href: "/categories/mehndi-services", label: "Mehndi" },
         { href: "/categories/home-setup-pandal-tent-dj", label: "Home Setup" },
         { href: "/categories/planning-decor", label: "Planning & Decor" },
-        { href: "/categories/catering-services", label: "Food & Catering" },
+        { href: "/categories/food-catering", label: "Food & Catering" },
         { href: "/invites", label: "Digital Invites" },
         { href: "/events", label: "Events" },
         { href: "/blogs", label: "Blogs" },

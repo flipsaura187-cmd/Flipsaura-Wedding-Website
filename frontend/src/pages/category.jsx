@@ -155,20 +155,19 @@ export default function CategoryPage() {
   }, [filterMeta.states]);
 
   const updateFilter = (patch) => {
-    setFilters((prev) => {
-      const next = { ...prev, ...patch };
-      const nextParams = new URLSearchParams();
-      if (next.q?.trim()) nextParams.set("q", next.q.trim());
-      if (next.district?.trim()) nextParams.set("district", next.district.trim());
-      if (next.minPrice !== "") nextParams.set("minPrice", next.minPrice);
-      if (next.maxPrice !== "") nextParams.set("maxPrice", next.maxPrice);
-      if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
-
-      const queryStr = nextParams.toString();
-      router.replace(`/categories/${slug}${queryStr ? `?${queryStr}` : ""}`);
-      return next;
-    });
+    const next = { ...filters, ...patch };
+    setFilters(next);
     setPage(1);
+
+    const nextParams = new URLSearchParams();
+    if (next.q?.trim()) nextParams.set("q", next.q.trim());
+    if (next.district?.trim()) nextParams.set("district", next.district.trim());
+    if (next.minPrice !== "") nextParams.set("minPrice", next.minPrice);
+    if (next.maxPrice !== "") nextParams.set("maxPrice", next.maxPrice);
+    if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
+
+    const queryStr = nextParams.toString();
+    router.replace(`/categories/${slug}${queryStr ? `?${queryStr}` : ""}`);
   };
 
   const resetFilters = () => {
@@ -197,13 +196,20 @@ export default function CategoryPage() {
 
   const formattedCategoryTitle = useMemo(() => {
     const s = String(slug || "").toLowerCase();
+    if (s === "hotels" || s === "hotels-resorts") return "Hotels & Stays";
+    if (s === "venues" || s === "venues-resorts") return "Wedding Venues & Resorts";
     if (s.includes("home-setup")) return "Home Setup – Pandal, Tent & DJ";
+    if (s.includes("virtual")) return "Virtual Planning";
     if (s.includes("planning") || s.includes("decor")) return "Planning & Decor";
-    if (s.includes("catering") || s.includes("food")) return "Food & Catering";
-    if (s.includes("mehndi") || s.includes("mehandi")) return "Mehndi Services";
     if (s.includes("photo")) return "Photographer & Videographer";
-    if (s === "hotels") return "Hotels & Stays";
-    if (s === "venues") return "Wedding Venues & Resorts";
+    if (s.includes("makeup") || s.includes("grooming")) return "Makeup & Grooming";
+    if (s.includes("mehndi") || s.includes("mehandi")) return "Mehndi Services";
+    if (s.includes("music")) return "Music & Dance";
+    if (s.includes("pandit") || s.includes("priest")) return "Pandit & Vedic Priests";
+    if (s.includes("catering") || s.includes("food")) return "Food & Catering";
+    if (s.includes("invite") || s.includes("gift")) return "Invites & Gifts";
+    if (s.includes("transport") || s.includes("vehicle")) return "Transport – Car, Bus & Auto";
+    if (s.includes("orchestra") || s.includes("band")) return "Orchestra & Live Band";
     return String(slug).replace(/-/g, " ");
   }, [slug]);
 

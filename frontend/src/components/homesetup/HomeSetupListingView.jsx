@@ -4,11 +4,14 @@ import { useDispatch, useSelector } from "react-redux";
 import Link from "@/compat/Link";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Pagination from "@/components/Pagination";
+import api from "@/api/axios";
 import {
   fetchCategoryItems,
   selectCategoryItems,
   selectCategoryLoading,
 } from "@/store/listingsSlice";
+
+const WHATSAPP_ADMIN_PHONE = import.meta.env.VITE_WHATSAPP_ADMIN_PHONE || "916202442499";
 
 const HOME_SETUP_SLUG = "home-setup-pandal-tent-dj";
 
@@ -165,6 +168,8 @@ export default function HomeSetupListingView() {
     maxPrice: sp.get("maxPrice") || "",
     sort: sp.get("sort") || "newest",
   });
+  const [v2Services, setV2Services] = useState([]);
+  const [selectedV2Service, setSelectedV2Service] = useState(null);
 
   // ── Build query params object for Redux cache key ──────────────────────────
   const queryParams = useMemo(() => {
@@ -183,14 +188,88 @@ export default function HomeSetupListingView() {
   const cachedData = useSelector(selectCategoryItems(HOME_SETUP_SLUG, queryParams));
   const isLoading = useSelector(selectCategoryLoading(HOME_SETUP_SLUG, queryParams));
 
-  const items = cachedData?.items || [];
-  const totalCount = cachedData?.total ?? 0;
+  const legacyItems = cachedData?.items || [];
+  const legacyTotal = cachedData?.total ?? 0;
   const totalPages = cachedData?.totalPages ?? 1;
 
-  // ── Fetch via Redux thunk (skips if cache is fresh) ───────────────────────
+  // ── Fetch legacy + V2 published Home Setup services ───────────────────────
   useEffect(() => {
     dispatch(fetchCategoryItems({ slug: HOME_SETUP_SLUG, params: queryParams }));
   }, [dispatch, queryParams]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get("/api/home-setup-v2/services")
+      .then((res) => {
+        if (active && res.data?.ok) {
+          setV2Services(Array.isArray(res.data.data?.services) ? res.data.data.services : []);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filteredV2Items = useMemo(() => {
+    const qLower = filters.q?.trim().toLowerCase() || "";
+    const distLower = filters.district?.trim().toLowerCase() || "";
+    const minP = filters.minPrice !== "" ? Number(filters.minPrice) : null;
+    const maxP = filters.maxPrice !== "" ? Number(filters.maxPrice) : null;
+
+    return v2Services
+      .filter((s) => {
+        if (activeSubcat !== "all" && s.mainCategory !== activeSubcat) return false;
+        if (selectedItemPill && s.subcategory !== selectedItemPill) return false;
+        if (distLower) {
+          const locs = Array.isArray(s.serviceLocations) ? s.serviceLocations : [];
+          const vendorCity = (s.vendor?.city || "").toLowerCase();
+          const hasDist =
+            locs.some((l) => String(l).toLowerCase().includes(distLower)) ||
+            vendorCity.includes(distLower);
+          if (!hasDist) return false;
+        }
+        if (qLower) {
+          const hay = `${s.name || ""} ${s.mainCategory || ""} ${s.subcategory || ""} ${s.shortDescription || ""} ${s.description || ""}`.toLowerCase();
+          if (!hay.includes(qLower)) return false;
+        }
+        const price = Number(s.startingPrice) || 0;
+        if (minP !== null && !Number.isNaN(minP) && price < minP) return false;
+        if (maxP !== null && !Number.isNaN(maxP) && price > maxP) return false;
+        return true;
+      })
+      .map((s) => ({
+        _id: s._id,
+        isV2: true,
+        v2Raw: s,
+        title: s.name,
+        about: s.shortDescription || s.description || "",
+        description: s.description || s.shortDescription || "",
+        images: Array.isArray(s.images) ? s.images : [],
+        price: Number(s.startingPrice) || 0,
+        rentalPrice: Number(s.startingPrice) || 0,
+        mainCategories: s.mainCategory ? [s.mainCategory] : [],
+        subcategories: s.subcategory ? [s.subcategory] : [],
+        city: Array.isArray(s.serviceLocations) && s.serviceLocations.length > 0 ? s.serviceLocations.join(", ") : s.vendor?.city || "Bihar",
+        contactPhone: s.vendor?.phone || "",
+        vendor: s.vendor,
+        rating: 4.9,
+      }));
+  }, [v2Services, activeSubcat, selectedItemPill, filters]);
+
+  const items = useMemo(() => {
+    const merged = page === 1 ? [...legacyItems, ...filteredV2Items] : legacyItems;
+    if (filters.sort === "priceAsc") {
+      return [...merged].sort((a, b) => (Number(a.rentalPrice || a.price) || 0) - (Number(b.rentalPrice || b.price) || 0));
+    }
+    if (filters.sort === "priceDesc") {
+      return [...merged].sort((a, b) => (Number(b.rentalPrice || b.price) || 0) - (Number(a.rentalPrice || a.price) || 0));
+    }
+    return merged;
+  }, [legacyItems, filteredV2Items, page, filters.sort]);
+
+  const totalCount = legacyTotal + filteredV2Items.length;
 
   // Show loading only when no cached data exists
   const loading = isLoading && items.length === 0;
@@ -237,22 +316,21 @@ export default function HomeSetupListingView() {
   };
 
   const updateFilter = (patch) => {
-    setFilters((prev) => {
-      const next = { ...prev, ...patch };
-      const nextParams = new URLSearchParams();
-      if (activeSubcat !== "all") nextParams.set("subcat", activeSubcat);
-      if (selectedItemPill) nextParams.set("item", selectedItemPill);
-      if (next.q?.trim()) nextParams.set("q", next.q.trim());
-      if (next.district?.trim()) nextParams.set("district", next.district.trim());
-      if (next.minPrice !== "") nextParams.set("minPrice", next.minPrice);
-      if (next.maxPrice !== "") nextParams.set("maxPrice", next.maxPrice);
-      if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
-
-      const queryStr = nextParams.toString();
-      router.replace(`/categories/home-setup-pandal-tent-dj${queryStr ? `?${queryStr}` : ""}`);
-      return next;
-    });
+    const next = { ...filters, ...patch };
+    setFilters(next);
     setPage(1);
+
+    const nextParams = new URLSearchParams();
+    if (activeSubcat !== "all") nextParams.set("subcat", activeSubcat);
+    if (selectedItemPill) nextParams.set("item", selectedItemPill);
+    if (next.q?.trim()) nextParams.set("q", next.q.trim());
+    if (next.district?.trim()) nextParams.set("district", next.district.trim());
+    if (next.minPrice !== "") nextParams.set("minPrice", next.minPrice);
+    if (next.maxPrice !== "") nextParams.set("maxPrice", next.maxPrice);
+    if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
+
+    const queryStr = nextParams.toString();
+    router.replace(`/categories/home-setup-pandal-tent-dj${queryStr ? `?${queryStr}` : ""}`);
   };
 
   const resetAllFilters = () => {
@@ -531,55 +609,94 @@ export default function HomeSetupListingView() {
                   className="rounded-2xl border border-brand-100 bg-white overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
                 >
                   {/* Card Image */}
-                  <Link href={`/product/${item._id}`} className="relative aspect-[16/10] block overflow-hidden bg-gray-100">
-                    <img
-                      src={displayImage}
-                      alt={item.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-
-                    {/* Verified & Featured Badges */}
-                    <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-xs">
-                        Home Setup
-                      </span>
-                      {activeCatPhoto && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-600 text-white shadow-xs">
-                          📸 {activeSubcat}
+                  {item.isV2 ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedV2Service(item.v2Raw)}
+                      className="relative aspect-[16/10] block w-full overflow-hidden bg-gray-100 text-left cursor-pointer"
+                    >
+                      <img
+                        src={displayImage}
+                        alt={item.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                      <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-xs">
+                          Home Setup
                         </span>
-                      )}
-                      {item.featured && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-600 text-white shadow-xs">
-                          ⭐ Featured
+                      </div>
+                      <div className="absolute bottom-2.5 left-3 right-3 text-white">
+                        <span className="text-xs font-semibold flex items-center gap-1 drop-shadow-sm">
+                          <span>📍</span>
+                          <span>{item.city || "Bihar"}</span>
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    </button>
+                  ) : (
+                    <Link href={`/product/${item._id}`} className="relative aspect-[16/10] block overflow-hidden bg-gray-100">
+                      <img
+                        src={displayImage}
+                        alt={item.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
 
-                    {/* Rating badge */}
-                    <div className="absolute top-3 right-3 px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold flex items-center gap-1">
-                      <span>★</span>
-                      <span>{item.rating?.toFixed(1) || "4.8"}</span>
-                    </div>
+                      {/* Verified & Featured Badges */}
+                      <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-xs">
+                          Home Setup
+                        </span>
+                        {activeCatPhoto && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-600 text-white shadow-xs">
+                            📸 {activeSubcat}
+                          </span>
+                        )}
+                        {item.featured && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-600 text-white shadow-xs">
+                            ⭐ Featured
+                          </span>
+                        )}
+                      </div>
 
-                    {/* Location at bottom of photo */}
-                    <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                      <span className="text-xs font-semibold flex items-center gap-1 drop-shadow-sm">
-                        <span>📍</span>
-                        <span>{item.locality ? `${item.locality}, ${item.city}` : item.city || "Bihar"}</span>
-                      </span>
-                    </div>
-                  </Link>
+                      {/* Rating badge */}
+                      <div className="absolute top-3 right-3 px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold flex items-center gap-1">
+                        <span>★</span>
+                        <span>{item.rating?.toFixed(1) || "4.8"}</span>
+                      </div>
+
+                      {/* Location at bottom of photo */}
+                      <div className="absolute bottom-2.5 left-3 right-3 text-white">
+                        <span className="text-xs font-semibold flex items-center gap-1 drop-shadow-sm">
+                          <span>📍</span>
+                          <span>{item.locality ? `${item.locality}, ${item.city}` : item.city || "Bihar"}</span>
+                        </span>
+                      </div>
+                    </Link>
+                  )}
 
                   {/* Card Body */}
                   <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5">
                     <div>
-                      <Link href={`/product/${item._id}`}>
-                        <h3 className="font-serif font-bold text-base sm:text-lg text-ink hover:text-amber-800 transition line-clamp-1">
-                          {item.title}
-                        </h3>
-                      </Link>
+                      {item.isV2 ? (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedV2Service(item.v2Raw)}
+                          className="text-left w-full cursor-pointer"
+                        >
+                          <h3 className="font-serif font-bold text-base sm:text-lg text-ink hover:text-amber-800 transition line-clamp-1">
+                            {item.title}
+                          </h3>
+                        </button>
+                      ) : (
+                        <Link href={`/product/${item._id}`}>
+                          <h3 className="font-serif font-bold text-base sm:text-lg text-ink hover:text-amber-800 transition line-clamp-1">
+                            {item.title}
+                          </h3>
+                        </Link>
+                      )}
 
                       {item.about && (
                         <p className="text-muted text-xs line-clamp-2 mt-1 leading-relaxed">
@@ -679,13 +796,24 @@ export default function HomeSetupListingView() {
                           </a>
                         )}
 
-                        <Link
-                          href={`/product/${item._id}`}
-                          className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-xs"
-                        >
-                          <span>View Setup</span>
-                          <span>→</span>
-                        </Link>
+                        {item.isV2 ? (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedV2Service(item.v2Raw)}
+                            className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-xs"
+                          >
+                            <span>View Setup</span>
+                            <span>→</span>
+                          </button>
+                        ) : (
+                          <Link
+                            href={`/product/${item._id}`}
+                            className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-xs"
+                          >
+                            <span>View Setup</span>
+                            <span>→</span>
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -706,6 +834,89 @@ export default function HomeSetupListingView() {
                 window.scrollTo({ top: 200, behavior: "smooth" });
               }}
             />
+          </div>
+        )}
+
+        {/* V2 Home Setup Service Detail Modal */}
+        {selectedV2Service && (
+          <div
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setSelectedV2Service(null)}
+          >
+            <div
+              className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-amber-200 p-6 space-y-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+                    {selectedV2Service.mainCategory} • {selectedV2Service.subcategory}
+                  </span>
+                  <h2 className="font-serif text-2xl font-bold text-ink mt-2">
+                    {selectedV2Service.name}
+                  </h2>
+                  <p className="text-xs text-muted mt-1">
+                    Provided by <b className="text-ink">{selectedV2Service.vendor?.name || "Verified Partner"}</b>
+                    {selectedV2Service.serviceLocations?.length > 0 && ` • Locations: ${selectedV2Service.serviceLocations.join(", ")}`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedV2Service(null)}
+                  className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-ink font-bold flex items-center justify-center cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {selectedV2Service.images?.[0] && (
+                <div className="relative w-full h-56 rounded-2xl overflow-hidden border border-amber-100">
+                  <img
+                    src={selectedV2Service.images[0]}
+                    alt={selectedV2Service.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+
+              <p className="text-sm text-ink/85 leading-relaxed">
+                {selectedV2Service.description || selectedV2Service.shortDescription}
+              </p>
+
+              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <span className="text-xs text-muted font-semibold block">Starting Price</span>
+                  <span className="text-2xl font-bold text-amber-900">
+                    {Number(selectedV2Service.startingPrice) > 0
+                      ? `₹${Number(selectedV2Service.startingPrice).toLocaleString("en-IN")}`
+                      : "Custom Quote"}
+                  </span>
+                  <span className="text-xs text-muted ml-1.5">
+                    ({String(selectedV2Service.pricingModel || "per_event").replace(/_/g, " ")})
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {selectedV2Service.vendor?.phone && (
+                    <a
+                      href={`tel:${selectedV2Service.vendor.phone}`}
+                      className="px-4 py-2.5 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-bold"
+                    >
+                      📞 Call Partner
+                    </a>
+                  )}
+                  <a
+                    href={`https://wa.me/${WHATSAPP_ADMIN_PHONE.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                      `Hello Beplanr! I would like to book or inquire about ${selectedV2Service.name} (${selectedV2Service.mainCategory} - ${selectedV2Service.subcategory}).`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                  >
+                    💬 Book / Inquire on WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>

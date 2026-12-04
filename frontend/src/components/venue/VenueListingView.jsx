@@ -153,34 +153,32 @@ export default function VenueListingView() {
     dispatch(fetchFilterMeta("venues"));
   }, [dispatch]);
 
-  // Update filter & sync URL
+  // Update filter & sync URL (run router.replace outside state updater to avoid BrowserRouter warning)
   const updateFilter = (patch) => {
-    setFilters((prev) => {
-      const next = { ...prev, ...patch };
-      const nextParams = new URLSearchParams();
-
-      if (next.q?.trim()) nextParams.set("q", next.q.trim());
-      if (next.district?.trim()) nextParams.set("district", next.district.trim());
-      if (next.locality?.trim()) nextParams.set("locality", next.locality.trim());
-      if (next.minGuests) nextParams.set("minGuests", next.minGuests);
-      if (next.maxGuests) nextParams.set("maxGuests", next.maxGuests);
-      if (next.minRooms) nextParams.set("minRooms", next.minRooms);
-      if (next.maxPricePerPlate) nextParams.set("maxPricePerPlate", next.maxPricePerPlate);
-      if (next.minRental) nextParams.set("minRental", next.minRental);
-      if (next.maxRental) nextParams.set("maxRental", next.maxRental);
-      if (next.venueType && next.venueType !== "all") nextParams.set("venueType", next.venueType);
-      if (next.space) nextParams.set("space", next.space);
-      if (next.minRating) nextParams.set("minRating", next.minRating);
-      if (Array.isArray(next.features) && next.features.length > 0) {
-        nextParams.set("features", next.features.join(","));
-      }
-      if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
-
-      const queryStr = nextParams.toString();
-      router.replace(`/categories/venues${queryStr ? `?${queryStr}` : ""}`);
-      return next;
-    });
+    const next = { ...filters, ...patch };
+    setFilters(next);
     setPage(1);
+
+    const nextParams = new URLSearchParams();
+    if (next.q?.trim()) nextParams.set("q", next.q.trim());
+    if (next.district?.trim()) nextParams.set("district", next.district.trim());
+    if (next.locality?.trim()) nextParams.set("locality", next.locality.trim());
+    if (next.minGuests) nextParams.set("minGuests", next.minGuests);
+    if (next.maxGuests) nextParams.set("maxGuests", next.maxGuests);
+    if (next.minRooms) nextParams.set("minRooms", next.minRooms);
+    if (next.maxPricePerPlate) nextParams.set("maxPricePerPlate", next.maxPricePerPlate);
+    if (next.minRental) nextParams.set("minRental", next.minRental);
+    if (next.maxRental) nextParams.set("maxRental", next.maxRental);
+    if (next.venueType && next.venueType !== "all") nextParams.set("venueType", next.venueType);
+    if (next.space) nextParams.set("space", next.space);
+    if (next.minRating) nextParams.set("minRating", next.minRating);
+    if (Array.isArray(next.features) && next.features.length > 0) {
+      nextParams.set("features", next.features.join(","));
+    }
+    if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
+
+    const queryStr = nextParams.toString();
+    router.replace(`/categories/venues${queryStr ? `?${queryStr}` : ""}`);
   };
 
   const resetAllFilters = () => {

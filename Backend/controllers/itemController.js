@@ -5,6 +5,38 @@ import User from "../models/User.js";
 import Room from "../models/Room.js";
 import { getCurrentUser } from "../middleware/auth.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
+import { resolveCategorySlug } from "./categoryController.js";
+
+const EFFECTIVE_PRICE_FIELDS = [
+  "price",
+  "rentalPrice",
+  "pricePerPlateVeg",
+  "pricePerPlateNonVeg",
+  "photographyPackages.basic.price",
+  "photographyPackages.standard.price",
+  "photographyPackages.premium.price",
+  "photographyPackages.luxury.price",
+  "mehandiPackages.basic.price",
+  "mehandiPackages.standard.price",
+  "mehandiPackages.premium.price",
+  "mehandiPackages.luxury.price",
+];
+
+function buildPriceRangeCondition(minPrice, maxPrice) {
+  const hasMin = !Number.isNaN(minPrice);
+  const hasMax = !Number.isNaN(maxPrice);
+  if (!hasMin && !hasMax) return null;
+
+  const cond = {};
+  if (hasMin) cond.$gte = minPrice;
+  if (hasMax) cond.$lte = maxPrice;
+
+  return {
+    $or: EFFECTIVE_PRICE_FIELDS.map((field) => ({
+      [field]: hasMin ? cond : { $gt: 0, ...cond },
+    })),
+  };
+}
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -197,23 +229,16 @@ export async function getItems(req, res) {
   }
 
   if (req.query.category) {
-    const slug = req.query.category;
+    const rawSlug = req.query.category;
+    const slug = resolveCategorySlug(rawSlug);
     const cat = await Category.findOne({
       $or: [
         { slug },
-        ...(slug === "hotels-resorts" ? [{ slug: "hotels" }] : []),
-        ...(slug === "home-setup" ? [{ slug: "home-setup-pandal-tent-dj" }] : []),
-      ]
+        ...(rawSlug && rawSlug !== slug ? [{ slug: rawSlug }] : []),
+      ],
     }).lean();
     if (!cat) return res.json({ ok: true, data: { items: [], total: 0, page, totalPages: 0 } });
-    if (slug === "home-setup-pandal-tent-dj" || slug === "home-setup") {
-      q.$or = [
-        { category: cat._id },
-        { "mainCategories.0": { $exists: true } },
-      ];
-    } else {
-      q.category = cat._id;
-    }
+    q.category = cat._id;
   }
 
   const andConditions = [];
@@ -422,10 +447,9 @@ export async function getItems(req, res) {
     });
   }
 
-  if (!Number.isNaN(minPrice) || !Number.isNaN(maxPrice)) {
-    q.price = {};
-    if (!Number.isNaN(minPrice)) q.price.$gte = minPrice;
-    if (!Number.isNaN(maxPrice)) q.price.$lte = maxPrice;
+  const priceCondition = buildPriceRangeCondition(minPrice, maxPrice);
+  if (priceCondition) {
+    q.$and = (q.$and || []).concat([priceCondition]);
   }
 
   const sortMap = {
@@ -453,15 +477,30 @@ export async function getFilterOptions(req, res) {
 
   let categoryDoc = null;
   const catQuery = {};
-  const slug = (req.query.category || "").trim();
+  const rawSlug = (req.query.category || "").trim();
+  const slug = resolveCategorySlug(rawSlug);
 
-  if (slug) {
+  if (rawSlug) {
     categoryDoc = await Category.findOne({
-      $or: [{ slug }, ...(slug === "hotels-resorts" ? [{ slug: "hotels" }] : [])],
+      $or: [{ slug }, ...(rawSlug !== slug ? [{ slug: rawSlug }] : [])],
     }).lean();
-    if (categoryDoc) {
-      catQuery.category = categoryDoc._id;
+    if (!categoryDoc) {
+      return res.json({
+        ok: true,
+        data: {
+          category: null,
+          pricingUnit: CATEGORY_PRICING_UNITS[slug] || {
+            unit: "per booking",
+            label: "₹ / booking",
+            short: "booking",
+          },
+          priceBounds: { min: 0, max: 0 },
+          states: [],
+          venueFilterMeta: null,
+        },
+      });
     }
+    catQuery.category = categoryDoc._id;
   }
 
   const baseMatch = { active: true, ...catQuery };

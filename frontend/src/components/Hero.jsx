@@ -12,7 +12,7 @@ const slidesData = [
         highlight: "wedding venue",
         description: "Explore hand-picked venues that match your style, budget, and guest count. From heritage palaces to modern banquet halls.",
         primaryCta: { text: "Explore Venue/Resorts", link: "/categories/venues" },
-        secondaryCta: { text: "View Packages", link: "/categories" },
+        secondaryCta: { text: "View Packages", link: "/#categories" },
         image: "/images/hero/slide-1.jpg",
         eyebrow: "Weddings, made effortless"
     },
@@ -22,7 +22,7 @@ const slidesData = [
         highlight: "seamless execution",
         description: "Award-winning wedding planners & designers who bring your vision to life. End-to-end coordination, decor, and more.",
         primaryCta: { text: "Find a Planner", link: "/categories/planning-decor" },
-        secondaryCta: { text: "See Services", link: "/categories" },
+        secondaryCta: { text: "See Services", link: "/#categories" },
         image: "/images/hero/slide-2.jpg",
         eyebrow: "Plan with perfection"
     },
@@ -32,7 +32,7 @@ const slidesData = [
         highlight: "unforgettable moments",
         description: "Magical home wedding setups, floral arrangements, and thematic decor that leave your guests in awe.",
         primaryCta: { text: "Browse Decor", link: "/categories/home-setup-pandal-tent-dj" },
-        secondaryCta: { text: "Get Inspired", link: "/categories" },
+        secondaryCta: { text: "Get Inspired", link: "/#categories" },
         image: "/images/hero/slide-3.jpg",
         eyebrow: "Decor that dazzles"
     }

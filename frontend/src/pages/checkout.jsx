@@ -191,6 +191,34 @@ const CATEGORY_CONFIGS = {
     notesLabel: "Musical Preferences (Optional)",
     notesPlaceholder: "e.g. Song choices, team size preference, stage timing...",
   },
+  planning: {
+    title: "Planning & Decor",
+    badge: "🎨 Event Planning & Decor Booking",
+    dateLabel: "Event / Function Date *",
+    dateHelp: "Date when planning & decor setup is required",
+    optionLabel: "Decor Theme / Service",
+    options: ["Complete Wedding Planning", "Royal Mandap & Stage", "Haldi & Mehndi Floral Decor", "Reception Styling"],
+    defaultOption: "Complete Wedding Planning",
+    addressLabel: "Event Venue / City Location *",
+    addressPlaceholder: "e.g. Banquet hall, marriage garden, or home location",
+    addressRequired: true,
+    notesLabel: "Theme & Color Palette Notes (Optional)",
+    notesPlaceholder: "e.g. Floral theme preference, floral colors, lighting requests...",
+  },
+  virtual: {
+    title: "Virtual Wedding Planning",
+    badge: "💻 Online Wedding Concierge",
+    dateLabel: "Preferred Wedding / Target Date *",
+    dateHelp: "Target wedding or first consultation date",
+    optionLabel: "Consultation Package",
+    options: ["Full Digital Wedding Planning", "Vendor Shortlisting & Budget", "Design & Timeline Advisory"],
+    defaultOption: "Full Digital Wedding Planning",
+    addressLabel: "Wedding City / Region *",
+    addressPlaceholder: "e.g. Patna, Aurangabad, or destination city",
+    addressRequired: true,
+    notesLabel: "Session & Planning Notes (Optional)",
+    notesPlaceholder: "e.g. Preferred video call slots, guest count estimate...",
+  },
   general: {
     title: "Wedding Service",
     badge: "✨ Wedding Service Booking",
@@ -221,6 +249,7 @@ export default function CheckoutPageCom() {
   const [item, setItem] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [quoteSubmitted, setQuoteSubmitted] = useState(false);
 
   // Unified, category-aware checkout form state
   const [form, setForm] = useState({
@@ -316,8 +345,11 @@ export default function CheckoutPageCom() {
     if (slug.includes("music") || slug.includes("orchestra") || slug.includes("band") || name.includes("music") || name.includes("orchestra")) {
       return "music";
     }
+    if (slug.includes("virtual") || name.includes("virtual")) {
+      return "virtual";
+    }
     if (slug.includes("planning") || slug.includes("decor") || name.includes("planning") || name.includes("decor")) {
-      return "venue";
+      return "planning";
     }
     return "general";
   }, [item, roomId, roomName]);
@@ -369,13 +401,18 @@ export default function CheckoutPageCom() {
 
     setBusy(true);
     try {
-      // 1. Ensure Razorpay SDK is loaded
-      const isLoaded = await loadRazorpayScript();
-      if (!isLoaded || !window.Razorpay) {
-        throw new Error("Razorpay payment gateway failed to load. Please check your internet connection.");
-      }
-
-      const payableAmount = queryPrice !== null && !isNaN(queryPrice) && queryPrice >= 0 ? queryPrice : (item?.price || 0);
+      const bookingPayloadPrice =
+        queryPrice !== null && !Number.isNaN(queryPrice) && queryPrice >= 0
+          ? queryPrice
+          : Number(item?.price) > 0
+            ? Number(item.price)
+            : Number(item?.rentalPrice) > 0
+              ? Number(item.rentalPrice)
+              : Number(item?.pricePerPlateVeg) > 0
+                ? Number(item.pricePerPlateVeg)
+                : Number(item?.pricePerPlateNonVeg) > 0
+                  ? Number(item.pricePerPlateNonVeg)
+                  : 0;
 
       // Resolve address appropriately for the category
       let resolvedAddress = form.address.trim();
@@ -393,9 +430,35 @@ export default function CheckoutPageCom() {
       if (form.secondaryOption) notesParts.push(`${config.secondaryOptionLabel || "Preference"}: ${form.secondaryOption}`);
       if (form.time?.trim()) notesParts.push(`Time: ${form.time.trim()}`);
       if (config.showCheckOut && form.secondaryDate) notesParts.push(`Check-out: ${form.secondaryDate}`);
+      if (resolvedAddress) notesParts.push(`Address: ${resolvedAddress}`);
       if (form.notes?.trim()) notesParts.push(`Note: ${form.notes.trim()}`);
 
       const bookingNotes = notesParts.join(" • ");
+
+      // Price on Request (₹0): submit quote enquiry instead of initiating a ₹0 Razorpay order
+      if (bookingPayloadPrice <= 0) {
+        const { data: eqRes } = await api.post("/api/enquiries", {
+          item: itemId,
+          customerName: form.name.trim(),
+          customerPhone: form.phone.trim(),
+          customerEmail: form.email.trim(),
+          eventDate: form.date,
+          selectedPackage: packageName || form.categoryOption || "",
+          notes: bookingNotes,
+        });
+        if (!eqRes.ok) throw new Error(eqRes.error || "Could not submit quote request");
+        setQuoteSubmitted(true);
+        setBusy(false);
+        return;
+      }
+
+      // 1. Ensure Razorpay SDK is loaded
+      const isLoaded = await loadRazorpayScript();
+      if (!isLoaded || !window.Razorpay) {
+        throw new Error("Razorpay payment gateway failed to load. Please check your internet connection.");
+      }
+
+      const payableAmount = bookingPayloadPrice;
 
       // 2. Create booking
       const { data: j1 } = await api.post("/api/bookings", {
@@ -471,7 +534,18 @@ export default function CheckoutPageCom() {
     );
   }
 
-  const payableAmount = queryPrice !== null && !isNaN(queryPrice) && queryPrice >= 0 ? queryPrice : (item?.price || 0);
+  const payableAmount =
+    queryPrice !== null && !Number.isNaN(queryPrice) && queryPrice >= 0
+      ? queryPrice
+      : Number(item?.price) > 0
+        ? Number(item.price)
+        : Number(item?.rentalPrice) > 0
+          ? Number(item.rentalPrice)
+          : Number(item?.pricePerPlateVeg) > 0
+            ? Number(item.pricePerPlateVeg)
+            : Number(item?.pricePerPlateNonVeg) > 0
+              ? Number(item.pricePerPlateNonVeg)
+              : 0;
 
   return (
     <>
@@ -509,6 +583,12 @@ export default function CheckoutPageCom() {
                   >
                     Login / Sign In →
                   </button>
+                </div>
+              )}
+
+              {quoteSubmitted && (
+                <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm rounded-xl font-medium">
+                  ✓ Quote &amp; booking request submitted! The Beplanr team and vendor will contact you shortly with custom pricing.
                 </div>
               )}
 
@@ -756,10 +836,12 @@ export default function CheckoutPageCom() {
                   className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm sm:text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 disabled:opacity-50 transition-all cursor-pointer mt-4"
                 >
                   {busy
-                    ? "Processing Payment…"
-                    : !user
-                    ? "Sign In to Pay with Razorpay →"
-                    : `Pay ₹${payableAmount.toLocaleString("en-IN")} with Razorpay`}
+                    ? "Submitting Request…"
+                    : payableAmount <= 0
+                      ? "Submit Free Quote Request →"
+                      : !user
+                        ? "Sign In to Pay with Razorpay →"
+                        : `Pay ₹${payableAmount.toLocaleString("en-IN")} with Razorpay`}
                 </button>
               </form>
             </div>
@@ -845,7 +927,7 @@ export default function CheckoutPageCom() {
                 <div className="flex justify-between text-muted">
                   <span>{packageName ? `Package Tariff (${packageName})` : roomName ? `Tariff (${roomName})` : "Service Price"}</span>
                   <span className="font-semibold text-ink">
-                    ₹{payableAmount.toLocaleString("en-IN")}
+                    {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : "Price on Request"}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted text-xs">
@@ -855,7 +937,7 @@ export default function CheckoutPageCom() {
                 <div className="flex justify-between text-base font-bold text-ink pt-3 border-t border-brand-200">
                   <span>Total Payable</span>
                   <span className="text-brand-700 text-lg">
-                    ₹{payableAmount.toLocaleString("en-IN")}
+                    {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : "Custom Quote"}
                   </span>
                 </div>
               </div>

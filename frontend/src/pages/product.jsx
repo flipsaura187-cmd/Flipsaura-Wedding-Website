@@ -28,6 +28,10 @@ export default function ProductPage() {
   const [loading, setLoading] = useState(() => !cachedItem);
   const [showLightbox, setShowLightbox] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(null);
+  const [quoteForm, setQuoteForm] = useState({ name: "", phone: "", eventDate: "", notes: "" });
+  const [quoteBusy, setQuoteBusy] = useState(false);
+  const [quoteSent, setQuoteSent] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
 
   // Review form state
   const [rating, setRating] = useState(0);
@@ -68,7 +72,15 @@ export default function ProductPage() {
             setReviews(reviewRes.data.data?.reviews || reviewRes.data.reviews || []);
           }
           if (userRes.data?.ok) {
-            setUser(userRes.data.data?.user || userRes.data.user || null);
+            const u = userRes.data.data?.user || userRes.data.user || null;
+            setUser(u);
+            if (u) {
+              setQuoteForm((prev) => ({
+                ...prev,
+                name: prev.name || u.name || "",
+                phone: prev.phone || u.phone || "",
+              }));
+            }
           }
         }
       } catch (err) {
@@ -181,11 +193,49 @@ export default function ProductPage() {
     return (
       catSlug.includes("home-setup") ||
       catName.includes("home setup") ||
-      (Array.isArray(item.mainCategories) && item.mainCategories.length > 0)
+      catName.includes("ghar setup")
     );
   }, [item]);
 
-  // Pre-select default package (standard or first valid tier)
+  const isCatering = useMemo(() => {
+    if (!item) return false;
+    const catSlug = (item.category?.slug || "").toLowerCase();
+    const catName = (item.category?.name || "").toLowerCase();
+    return (
+      catSlug.includes("catering") ||
+      catSlug.includes("food") ||
+      catName.includes("catering") ||
+      catName.includes("food")
+    );
+  }, [item]);
+
+  const cateringOptions = useMemo(() => {
+    if (!item || !isCatering) return [];
+    const opts = [];
+    if (Number(item.pricePerPlateVeg) > 0) {
+      opts.push({
+        key: "veg-plate",
+        label: "Pure Veg",
+        title: "Pure Veg Feast (Per Plate)",
+        price: Number(item.pricePerPlateVeg),
+        unitLabel: "/ plate",
+        deliverables: Array.isArray(item.vegMenu) ? item.vegMenu : [],
+      });
+    }
+    if (Number(item.pricePerPlateNonVeg) > 0) {
+      opts.push({
+        key: "nonveg-plate",
+        label: "Veg + Non-Veg",
+        title: "Veg & Non-Veg Feast (Per Plate)",
+        price: Number(item.pricePerPlateNonVeg),
+        unitLabel: "/ plate",
+        deliverables: Array.isArray(item.nonVegMenu) ? item.nonVegMenu : [],
+      });
+    }
+    return opts;
+  }, [item, isCatering]);
+
+  // Pre-select default package (standard or first valid tier, or catering per-plate option)
   useEffect(() => {
     if (!item) return;
     const pkgs = item.photographyPackages || item.mehandiPackages;
@@ -207,20 +257,30 @@ export default function ProductPage() {
           description: defaultPkg.data.description || "",
           deliverables: defaultPkg.data.deliverables || [],
         });
-      } else {
-        setSelectedPackage(null);
+        return;
       }
-    } else {
-      setSelectedPackage(null);
     }
-  }, [item]);
 
-  // Compute effective price based on package selection or base item price
+    if (cateringOptions.length > 0) {
+      setSelectedPackage(cateringOptions[0]);
+      return;
+    }
+
+    setSelectedPackage(null);
+  }, [item, cateringOptions]);
+
+  // Compute effective price based on package selection, base price, rentalPrice, or plate price
   const effectivePrice = useMemo(() => {
     if (selectedPackage && selectedPackage.price !== undefined && selectedPackage.price !== null && Number(selectedPackage.price) > 0) {
       return Number(selectedPackage.price);
     }
-    return Number(item?.price) || 0;
+    return (
+      Number(item?.price) ||
+      Number(item?.rentalPrice) ||
+      Number(item?.pricePerPlateVeg) ||
+      Number(item?.pricePerPlateNonVeg) ||
+      0
+    );
   }, [selectedPackage, item]);
 
   const handleBookingClick = () => {
@@ -229,12 +289,43 @@ export default function ProductPage() {
       checkoutUrl += `&price=${encodeURIComponent(effectivePrice)}`;
       checkoutUrl += `&package=${encodeURIComponent(selectedPackage.key)}`;
       checkoutUrl += `&packageName=${encodeURIComponent(selectedPackage.title || `${selectedPackage.label} Package`)}`;
+    } else if (effectivePrice > 0) {
+      checkoutUrl += `&price=${encodeURIComponent(effectivePrice)}`;
     }
     if (!user) {
       const returnUrl = encodeURIComponent(checkoutUrl);
       router.push(`/login?next=${returnUrl}`);
     } else {
       router.push(checkoutUrl);
+    }
+  };
+
+  const handleQuoteSubmit = async (e) => {
+    e.preventDefault();
+    setQuoteError("");
+    setQuoteSent(false);
+    if (!quoteForm.name.trim() || !quoteForm.phone.trim()) {
+      setQuoteError("Please enter your name and phone number.");
+      return;
+    }
+    setQuoteBusy(true);
+    try {
+      const { data } = await api.post("/api/enquiries", {
+        item: item?._id,
+        customerName: quoteForm.name.trim(),
+        customerPhone: quoteForm.phone.trim(),
+        customerEmail: user?.email || "",
+        eventDate: quoteForm.eventDate,
+        selectedPackage: selectedPackage?.title || "",
+        notes: quoteForm.notes.trim(),
+      });
+      if (!data?.ok) throw new Error(data?.error || "Failed to send quote request");
+      setQuoteSent(true);
+      setQuoteForm((prev) => ({ ...prev, eventDate: "", notes: "" }));
+    } catch (err) {
+      setQuoteError(err?.response?.data?.error || err.message || "Failed to send quote request");
+    } finally {
+      setQuoteBusy(false);
     }
   };
 
@@ -478,14 +569,20 @@ export default function ProductPage() {
               {/* Gallery (Left: 7 cols) */}
               <div className="lg:col-span-7 space-y-4">
                 <div
-                  className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-brand-100 bg-brand-50 shadow-sm cursor-zoom-in group"
+                  className="relative w-full h-64 sm:h-80 lg:h-[420px] rounded-2xl overflow-hidden border border-brand-100 bg-brand-50 shadow-sm cursor-zoom-in group"
                   onClick={() => setShowLightbox(true)}
                 >
                   {item.images?.[activeImage] ? (
                     <img
                       src={item.images[activeImage]}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="eager"
+                      decoding="sync"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/images/categories/venues.jpg";
+                      }}
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted">
@@ -536,6 +633,103 @@ export default function ProductPage() {
                   )}
                   {isHomeSetup && <HomeSetupOverviewSection item={item} />}
 
+                  {isCatering && (cateringOptions.length > 0 || item.vegMenu?.length > 0 || item.nonVegMenu?.length > 0) && (
+                    <section className="space-y-4 p-5 rounded-2xl border border-orange-200 bg-orange-50/40">
+                      <div>
+                        <span className="text-xs font-bold uppercase tracking-widest text-orange-700 block">
+                          🍽️ Catering Packages &amp; Menu
+                        </span>
+                        <h3 className="font-serif text-xl font-bold text-ink">
+                          Per-Plate Feast Options
+                        </h3>
+                      </div>
+
+                      {cateringOptions.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {cateringOptions.map((opt) => {
+                            const isSelected = selectedPackage?.key === opt.key;
+                            return (
+                              <button
+                                key={opt.key}
+                                type="button"
+                                onClick={() => setSelectedPackage(opt)}
+                                className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                                  isSelected
+                                    ? "bg-white border-orange-500 ring-2 ring-orange-500 shadow-sm"
+                                    : "bg-white/90 border-orange-200 hover:border-orange-400"
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-bold uppercase tracking-wider text-orange-800">
+                                    {opt.label}
+                                  </span>
+                                  {isSelected && (
+                                    <span className="text-[11px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">
+                                      ✓ Selected
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-2xl font-bold text-ink mt-1">
+                                  ₹{opt.price.toLocaleString("en-IN")}
+                                  <span className="text-xs text-muted font-normal"> / plate</span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {(item.vegMenu?.length > 0 || item.nonVegMenu?.length > 0) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                          {item.vegMenu?.length > 0 && (
+                            <div className="p-3.5 rounded-xl bg-white border border-emerald-200 space-y-2">
+                              <div className="text-xs font-bold text-emerald-800">Pure Veg Highlights</div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {item.vegMenu.map((dish, idx) => (
+                                  <span key={idx} className="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-100">
+                                    ✓ {dish}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {item.nonVegMenu?.length > 0 && (
+                            <div className="p-3.5 rounded-xl bg-white border border-rose-200 space-y-2">
+                              <div className="text-xs font-bold text-rose-800">Non-Veg Highlights</div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {item.nonVegMenu.map((dish, idx) => (
+                                  <span key={idx} className="text-xs px-2 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-100">
+                                    ✓ {dish}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  {!isHomeSetup && !isVenue && !isCatering && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (
+                    <section className="p-5 rounded-2xl border border-brand-100 bg-brand-50/40 space-y-3">
+                      <h3 className="font-serif text-lg font-bold text-ink">
+                        Services &amp; Specializations
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {(item.mainCategories || []).map((cat, idx) => (
+                          <span key={`mc-${idx}`} className="text-xs font-semibold px-3 py-1 rounded-full bg-brand-100 text-brand-800 border border-brand-200">
+                            {cat}
+                          </span>
+                        ))}
+                        {(item.subcategories || []).map((sub, idx) => (
+                          <span key={`sc-${idx}`} className="text-xs font-medium px-3 py-1 rounded-full bg-white text-ink border border-brand-100">
+                            ✓ {sub}
+                          </span>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
                   <div>
                     <h3 className="font-serif text-xl font-bold text-ink mb-2">
                       About this service
@@ -578,7 +772,7 @@ export default function ProductPage() {
                           ₹{effectivePrice.toLocaleString("en-IN")}
                         </span>
                         <span className="text-xs text-muted font-medium">
-                          {selectedPackage ? "plan price (all inclusive)" : "starting price"}
+                          {selectedPackage?.unitLabel || (selectedPackage ? "plan price (all inclusive)" : "starting price")}
                         </span>
                       </div>
                       {selectedPackage && (
@@ -645,25 +839,80 @@ export default function ProductPage() {
                     </div>
                   </div>
 
-                  {/* Booking buttons */}
+                  {/* Booking buttons or Price-on-Request Quote Form */}
                   <div className="space-y-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={handleBookingClick}
-                      className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 transition-all cursor-pointer"
-                    >
-                      {user
-                        ? selectedPackage
-                          ? `Confirm Booking (${selectedPackage.label || "Plan"} – ₹${effectivePrice.toLocaleString("en-IN")}) →`
-                          : "Confirm Booking →"
-                        : "Login to Book →"}
-                    </button>
+                    {effectivePrice > 0 ? (
+                      <button
+                        type="button"
+                        onClick={handleBookingClick}
+                        className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 transition-all cursor-pointer"
+                      >
+                        {user
+                          ? selectedPackage
+                            ? `Confirm Booking (${selectedPackage.label || "Plan"} – ₹${effectivePrice.toLocaleString("en-IN")}${selectedPackage.unitLabel || ""}) →`
+                            : "Confirm Booking →"
+                          : "Login to Book →"}
+                      </button>
+                    ) : (
+                      <form onSubmit={handleQuoteSubmit} className="p-4 rounded-xl bg-brand-50/70 border border-brand-200 space-y-2.5">
+                        <div className="text-xs font-bold uppercase tracking-wider text-brand-800">
+                          Request Custom Quote &amp; Availability
+                        </div>
+                        {quoteSent && (
+                          <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                            ✓ Quote request sent! Our team will contact you shortly.
+                          </div>
+                        )}
+                        {quoteError && (
+                          <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                            {quoteError}
+                          </div>
+                        )}
+                        <input
+                          required
+                          placeholder="Your Full Name *"
+                          value={quoteForm.name}
+                          onChange={(e) => setQuoteForm((p) => ({ ...p, name: e.target.value }))}
+                          className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input
+                            required
+                            type="tel"
+                            placeholder="Phone Number *"
+                            value={quoteForm.phone}
+                            onChange={(e) => setQuoteForm((p) => ({ ...p, phone: e.target.value }))}
+                            className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
+                          />
+                          <input
+                            type="date"
+                            value={quoteForm.eventDate}
+                            onChange={(e) => setQuoteForm((p) => ({ ...p, eventDate: e.target.value }))}
+                            className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
+                          />
+                        </div>
+                        <textarea
+                          rows={2}
+                          placeholder="Share quantity, design choice, or event notes (optional)"
+                          value={quoteForm.notes}
+                          onChange={(e) => setQuoteForm((p) => ({ ...p, notes: e.target.value }))}
+                          className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
+                        />
+                        <button
+                          type="submit"
+                          disabled={quoteBusy}
+                          className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md disabled:opacity-50 cursor-pointer"
+                        >
+                          {quoteBusy ? "Sending Request..." : "Request Free Quote →"}
+                        </button>
+                      </form>
+                    )}
 
                     <a
                       href={`https://wa.me/${WHATSAPP_ADMIN_PHONE.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
                         selectedPackage
                           ? `Hello Beplanr! I would like to book the ${selectedPackage.title || `${selectedPackage.label} Package`} for ${item.title} (₹${effectivePrice.toLocaleString("en-IN")}).`
-                          : `Hello Beplanr! I would like to inquire about wedding availability and booking for ${item.title}.`
+                          : `Hello Beplanr! I would like to inquire about availability and custom pricing for ${item.title}.`
                       )}`}
                       target="_blank"
                       rel="noreferrer"

@@ -21,6 +21,7 @@ export default function Footer() {
             <li><Link href="/categories/planning-decor" className="hover:text-brand-600 transition-colors">Planning & Decor</Link></li>
             <li><Link href="/categories/photographer-videographer" className="hover:text-brand-600 transition-colors">Photography</Link></li>
             <li><Link href="/categories/music-dance" className="hover:text-brand-600 transition-colors">Music & Dance</Link></li>
+            <li><Link href="/invites" className="hover:text-brand-600 transition-colors">Digital Invitations</Link></li>
           </ul>
         </div>
 

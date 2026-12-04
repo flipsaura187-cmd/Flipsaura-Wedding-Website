@@ -29,14 +29,15 @@ export default function Navbar() {
         { href: "/categories/mehndi-services", label: "Mehndi" },
         { href: "/categories/home-setup-pandal-tent-dj", label: "Home Setup" },
         { href: "/categories/planning-decor", label: "Planning & Decor" },
-        { href: "/categories/catering-services", label: "Food & Catering" },
+        { href: "/categories/food-catering", label: "Food & Catering" },
+        { href: "/invites", label: "Digital Invites" },
         { href: "/events", label: "Events" },
         { href: "/blogs", label: "Blogs" },
       ];
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-line shadow-xs">
-      <div className="w-full px-4 sm:px-6 lg:px-10 h-20 md:h-22 flex items-center justify-between gap-4">
+      <div className="w-full px-4 sm:px-5 lg:px-6 xl:px-8 h-20 md:h-22 flex items-center justify-between gap-2 xl:gap-3">
         {/* Brand Logo */}
         <Link href={isVendor ? "/vendor/dashboard" : "/"} className="flex items-center group flex-shrink-0 py-1">
           <Image
@@ -44,12 +45,12 @@ export default function Navbar() {
             alt="Beplanr Logo"
             width={2088}
             height={922}
-            className="h-12 sm:h-14 md:h-16 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+            className="h-11 sm:h-12 xl:h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
           />
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-3 flex-shrink-0">
+        <nav className="hidden md:flex items-center gap-0.5 xl:gap-1 min-w-0 overflow-x-auto no-scrollbar">
           {navLinks.map((link) => {
             const isActive =
               link.href === "/"
@@ -61,7 +62,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-3 py-2 rounded-xl text-sm font-medium whitespace-nowrap flex-shrink-0 transition-all duration-200 ${
+                className={`px-1.5 xl:px-2 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-all duration-200 ${
                   isActive
                     ? "text-brand-600 font-semibold bg-brand-50"
                     : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/50"
@@ -74,7 +75,7 @@ export default function Navbar() {
         </nav>
 
         {/* Desktop Auth / User Controls */}
-        <div className="hidden md:flex items-center gap-3 flex-shrink-0">
+        <div className="hidden md:flex items-center gap-2 flex-shrink-0">
           {user ? (
             <>
               {role === "admin" && (
@@ -123,13 +124,13 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap flex-shrink-0 text-ink hover:text-brand-600 hover:bg-brand-50/50 transition-colors"
+                className="px-3 py-2 rounded-xl text-xs xl:text-sm font-medium whitespace-nowrap flex-shrink-0 text-ink hover:text-brand-600 hover:bg-brand-50/50 transition-colors"
               >
                 Login
               </Link>
               <Link
                 href="/register"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold whitespace-nowrap flex-shrink-0 transition-all shadow-xs hover:shadow-md"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-xs xl:text-sm font-semibold whitespace-nowrap flex-shrink-0 transition-all shadow-sm hover:shadow-md"
               >
                 Sign up
               </Link>

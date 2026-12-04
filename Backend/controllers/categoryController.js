@@ -58,8 +58,25 @@ export async function createCategory(req, res) {
   res.json({ ok: true, data: { category } });
 }
 
+export const CATEGORY_SLUG_ALIASES = {
+  "hotels-resorts": "hotels",
+  "home-setup": "home-setup-pandal-tent-dj",
+  "catering-services": "food-catering",
+  "catering": "food-catering",
+  "photography": "photographer-videographer",
+  "mehandi": "mehndi-services",
+  "mehandi-services": "mehndi-services",
+  "vehicles": "transport-car-bus-auto",
+};
+
+export function resolveCategorySlug(rawSlug) {
+  const normalized = String(rawSlug || "").toLowerCase().trim();
+  return CATEGORY_SLUG_ALIASES[normalized] || normalized;
+}
+
 export async function getCategory(req, res) {
-  const slug = req.params.slug;
+  const rawSlug = req.params.slug;
+  const slug = resolveCategorySlug(rawSlug);
   const cacheKey = `category:detail:${slug}`;
   const cached = await cacheGetJSON(cacheKey);
   if (cached) {
@@ -69,7 +86,7 @@ export async function getCategory(req, res) {
 
   await dbConnect();
   const category = await Category.findOne({
-    $or: [{ slug }, ...(slug === "hotels-resorts" ? [{ slug: "hotels" }] : [])]
+    $or: [{ slug }, ...(rawSlug && rawSlug !== slug ? [{ slug: rawSlug }] : [])]
   }).lean();
   if (!category) return res.status(404).json({ ok: false, error: "Not found" });
 

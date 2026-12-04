@@ -631,3 +631,82 @@ export function vendorBookingAlertHtml({ booking, item, vendor }) {
   `;
 }
 
+function escapeEmailHtml(val) {
+  return String(val || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function invitationPublishedHtml({
+  ownerName = "Guest",
+  coupleTitle = "Wedding Invitation",
+  packageName = "Digital Invitation",
+  amountInr = 0,
+  publicUrl = "",
+  paymentId = "",
+  isUpgrade = false,
+}) {
+  const safeOwner = escapeEmailHtml(ownerName);
+  const safeCouple = escapeEmailHtml(coupleTitle);
+  const safePackage = escapeEmailHtml(packageName);
+  const safeUrl = escapeEmailHtml(publicUrl);
+  const safePaymentId = escapeEmailHtml(paymentId);
+  const amountStr = `₹${Number(amountInr || 0).toLocaleString("en-IN")}`;
+  const heading = isUpgrade ? "Invitation Upgraded Successfully!" : "Your Digital Wedding Invitation is Live!";
+
+  return `
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${heading} - Beplanr</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#FCF9F4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#2A1726;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FCF9F4;padding:32px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" style="max-width:580px;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #EFE3D0;" cellspacing="0" cellpadding="0">
+            <tr>
+              <td style="background:linear-gradient(135deg,#8B1E3F 0%,#5E162B 100%);padding:30px 24px;text-align:center;color:#FFFFFF;">
+                <p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#F3D9E4;">BEPLANR DIGITAL INVITATIONS</p>
+                <h1 style="margin:0;font-size:24px;font-weight:700;color:#FFFFFF;">${heading}</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px;">
+                <p style="margin:0 0 14px;font-size:15px;">Hi <strong>${safeOwner}</strong>,</p>
+                <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#5A4752;">
+                  Your payment has been verified and <strong>${safeCouple}</strong> is now published permanently without any watermark.
+                </p>
+                <table width="100%" cellspacing="0" cellpadding="0" style="background:#FCF9F4;border:1px solid #EFE3D0;border-radius:12px;padding:16px;margin-bottom:20px;font-size:14px;">
+                  <tr><td style="padding:4px 0;color:#7A6470;width:40%;">Package:</td><td style="padding:4px 0;font-weight:700;">${safePackage}</td></tr>
+                  <tr><td style="padding:4px 0;color:#7A6470;">Amount Paid:</td><td style="padding:4px 0;font-weight:700;color:#8B1E3F;">${amountStr}</td></tr>
+                  ${safePaymentId ? `<tr><td style="padding:4px 0;color:#7A6470;">Razorpay Payment ID:</td><td style="padding:4px 0;font-family:monospace;">${safePaymentId}</td></tr>` : ""}
+                  ${safeUrl ? `<tr><td style="padding:4px 0;color:#7A6470;">Permanent Link:</td><td style="padding:4px 0;word-break:break-all;"><a href="${safeUrl}" style="color:#8B1E3F;font-weight:700;">${safeUrl}</a></td></tr>` : ""}
+                </table>
+                ${
+                  safeUrl
+                    ? `<div style="text-align:center;margin:20px 0;">
+                        <a href="${safeUrl}" target="_blank" style="background:#8B1E3F;color:#FFFFFF;text-decoration:none;padding:12px 26px;border-radius:10px;font-size:14px;font-weight:700;display:inline-block;">Open Permanent Invitation</a>
+                      </div>`
+                    : ""
+                }
+                <p style="margin:18px 0 0;font-size:12px;color:#7A6470;line-height:1.5;">
+                  Minor updates to couple names, text, event dates, timings, and manual venue addresses remain free anytime from your Beplanr account dashboard.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+  </html>
+  `;
+}
+
+

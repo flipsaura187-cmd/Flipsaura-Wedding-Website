@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import Link from "@/compat/Link";
 import { useParams, useRouter, useSearchParams } from "@/compat/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import ItemCard from "@/components/ItemCard";
@@ -154,20 +155,19 @@ export default function CategoryPage() {
   }, [filterMeta.states]);
 
   const updateFilter = (patch) => {
-    setFilters((prev) => {
-      const next = { ...prev, ...patch };
-      const nextParams = new URLSearchParams();
-      if (next.q?.trim()) nextParams.set("q", next.q.trim());
-      if (next.district?.trim()) nextParams.set("district", next.district.trim());
-      if (next.minPrice !== "") nextParams.set("minPrice", next.minPrice);
-      if (next.maxPrice !== "") nextParams.set("maxPrice", next.maxPrice);
-      if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
-
-      const queryStr = nextParams.toString();
-      router.replace(`/categories/${slug}${queryStr ? `?${queryStr}` : ""}`);
-      return next;
-    });
+    const next = { ...filters, ...patch };
+    setFilters(next);
     setPage(1);
+
+    const nextParams = new URLSearchParams();
+    if (next.q?.trim()) nextParams.set("q", next.q.trim());
+    if (next.district?.trim()) nextParams.set("district", next.district.trim());
+    if (next.minPrice !== "") nextParams.set("minPrice", next.minPrice);
+    if (next.maxPrice !== "") nextParams.set("maxPrice", next.maxPrice);
+    if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
+
+    const queryStr = nextParams.toString();
+    router.replace(`/categories/${slug}${queryStr ? `?${queryStr}` : ""}`);
   };
 
   const resetFilters = () => {
@@ -196,13 +196,20 @@ export default function CategoryPage() {
 
   const formattedCategoryTitle = useMemo(() => {
     const s = String(slug || "").toLowerCase();
+    if (s === "hotels" || s === "hotels-resorts") return "Hotels & Stays";
+    if (s === "venues" || s === "venues-resorts") return "Wedding Venues & Resorts";
     if (s.includes("home-setup")) return "Home Setup – Pandal, Tent & DJ";
+    if (s.includes("virtual")) return "Virtual Planning";
     if (s.includes("planning") || s.includes("decor")) return "Planning & Decor";
-    if (s.includes("catering") || s.includes("food")) return "Food & Catering";
-    if (s.includes("mehndi") || s.includes("mehandi")) return "Mehndi Services";
     if (s.includes("photo")) return "Photographer & Videographer";
-    if (s === "hotels") return "Hotels & Stays";
-    if (s === "venues") return "Wedding Venues & Resorts";
+    if (s.includes("makeup") || s.includes("grooming")) return "Makeup & Grooming";
+    if (s.includes("mehndi") || s.includes("mehandi")) return "Mehndi Services";
+    if (s.includes("music")) return "Music & Dance";
+    if (s.includes("pandit") || s.includes("priest")) return "Pandit & Vedic Priests";
+    if (s.includes("catering") || s.includes("food")) return "Food & Catering";
+    if (s.includes("invite") || s.includes("gift")) return "Invites & Gifts";
+    if (s.includes("transport") || s.includes("vehicle")) return "Transport – Car, Bus & Auto";
+    if (s.includes("orchestra") || s.includes("band")) return "Orchestra & Live Band";
     return String(slug).replace(/-/g, " ");
   }, [slug]);
 
@@ -237,6 +244,30 @@ export default function CategoryPage() {
             </span>
           </div>
         </div>
+
+        {/* Digital Wedding Invitation Spotlight Banner inside Invites & Gifts */}
+        {slug === "invites-gifts" && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-amber-900/15 bg-gradient-to-r from-ivory via-champagne/80 to-white p-5 shadow-sm">
+            <div>
+              <span className="inline-block rounded-full bg-wine/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-wine">
+                New • Self-Service Digital Builder
+              </span>
+              <h2 className="mt-1.5 font-serif text-lg sm:text-xl font-bold text-espresso">
+                Looking for Animated Digital Wedding Invitations?
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-muted max-w-2xl">
+                Explore interactive wax-seal envelopes &amp; 3D palace gate invitations.
+                Customize free and publish cleanly from &#8377;299 — alongside our printed card vendors below.
+              </p>
+            </div>
+            <Link
+              href="/invites"
+              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-wine px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ivory shadow-sm hover:opacity-95 transition-opacity"
+            >
+              Explore Digital Invites &rarr;
+            </Link>
+          </div>
+        )}
 
         {/* Horizontal Scrollable Filter Bar (Airbnb / MakeMyTrip style) */}
         <form

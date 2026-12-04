@@ -208,7 +208,7 @@ export default function HomePage() {
       </div>
 
       {/* Categories Section */}
-      <section className="py-16 md:py-20 bg-white w-full">
+      <section id="categories" className="py-16 md:py-20 bg-white w-full">
         <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
@@ -248,6 +248,40 @@ export default function HomePage() {
                 </div>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Self-Service Digital Wedding Invitations Spotlight */}
+      <section className="py-10 bg-ivory border-y border-amber-900/10">
+        <div className="max-w-container mx-auto px-4 sm:px-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 rounded-2xl border border-amber-900/15 bg-gradient-to-r from-champagne/80 via-ivory to-white p-6 sm:p-8 shadow-sm">
+            <div className="max-w-2xl">
+              <span className="inline-block rounded-full bg-wine/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-wine">
+                New Digital Atelier
+              </span>
+              <h2 className="mt-2.5 font-serif text-2xl sm:text-3xl font-bold text-espresso">
+                Create Animated Digital Wedding Invitations
+              </h2>
+              <p className="mt-2 text-sm text-muted">
+                Choose classic silk cards, waxed-seal envelopes, or 3D royal gate reveals.
+                Customize ceremonies &amp; manual venue details free — publish from ₹299.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/invites"
+                className="inline-flex items-center gap-2 rounded-xl bg-wine px-5 py-3 text-sm font-semibold text-ivory shadow-sm hover:opacity-95 transition-opacity"
+              >
+                <span>Explore Digital Invites</span>
+              </Link>
+              <Link
+                href="/categories/invites-gifts"
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-900/20 bg-white px-4 py-3 text-xs font-semibold text-espresso hover:bg-champagne/60 transition-colors"
+              >
+                <span>Printed Invites &amp; Gifts</span>
+              </Link>
+            </div>
           </div>
         </div>
       </section>

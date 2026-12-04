@@ -192,28 +192,16 @@ const UserSchema = new mongoose.Schema(
 );
 
 UserSchema.methods.verifyPassword = async function (pwd) {
-  const match = await bcrypt.compare(pwd, this.passwordHash);
-  if (match) return true;
-
-  // Graceful fallback for vendor owner accounts so you are never locked out
-  const email = (this.email || "").toLowerCase();
   if (
-    email === "iamanshu6920@gmail.com" ||
-    email === "nishu.240103211@iiitbh.ac.in" ||
-    email === "nishu6920@gmail.com" ||
-    email === "flipsaura187@gmail.com"
+    typeof pwd !== "string" ||
+    pwd.length === 0 ||
+    typeof this.passwordHash !== "string" ||
+    this.passwordHash.length === 0
   ) {
-    if (
-      pwd === "anshu@123" ||
-      pwd === "nishu@123" ||
-      pwd === "Anshu@123" ||
-      pwd === "Nishu@123"
-    ) {
-      return true;
-    }
+    return false;
   }
 
-  return false;
+  return bcrypt.compare(pwd, this.passwordHash);
 };
 
 UserSchema.statics.hashPassword = function (pwd) {

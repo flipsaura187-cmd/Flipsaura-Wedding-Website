@@ -31,10 +31,40 @@ export default function ItemCard({ item }) {
     (item.category?.name || "").toLowerCase().includes("home setup") ||
     (item.category?.name || "").toLowerCase().includes("ghar setup");
 
+  const isVirtualPlanning =
+    item.category?.slug?.includes("virtual") ||
+    (item.category?.name || "").toLowerCase().includes("virtual");
+
   const isPlanningDecor =
-    item.category?.slug?.includes("planning-decor") ||
-    (item.category?.name || "").toLowerCase().includes("planning") ||
-    (item.category?.name || "").toLowerCase().includes("decor");
+    !isVirtualPlanning &&
+    (item.category?.slug?.includes("planning-decor") ||
+      (item.category?.name || "").toLowerCase().includes("planning") ||
+      (item.category?.name || "").toLowerCase().includes("decor"));
+
+  const isMakeup =
+    item.category?.slug?.includes("makeup") ||
+    (item.category?.name || "").toLowerCase().includes("makeup");
+
+  const isPandit =
+    item.category?.slug?.includes("pandit") ||
+    (item.category?.name || "").toLowerCase().includes("pandit");
+
+  const isPackageService = Boolean(
+    item.photographyPackages &&
+      ["basic", "standard", "premium", "luxury"].some(
+        (k) => Number(item.photographyPackages[k]?.price) > 0 || item.photographyPackages[k]?.deliverables?.length > 0
+      )
+  );
+  const activeTierCount = isPackageService
+    ? ["basic", "standard", "premium", "luxury"].filter(
+        (k) => Number(item.photographyPackages[k]?.price) > 0 || item.photographyPackages[k]?.deliverables?.length > 0
+      ).length
+    : 0;
+  const activeMehandiCount = item.mehandiPackages
+    ? ["basic", "standard", "premium", "luxury"].filter(
+        (k) => Number(item.mehandiPackages[k]?.price) > 0 || item.mehandiPackages[k]?.deliverables?.length > 0
+      ).length
+    : 0;
 
   const isCatering =
     item.category?.slug?.includes("catering") ||
@@ -54,7 +84,8 @@ export default function ItemCard({ item }) {
           <img
             src={item.images[0]}
             alt={item.title}
-            loading="lazy"
+            loading="eager"
+            decoding="sync"
             onError={(e) => {
               e.currentTarget.onerror = null;
               e.currentTarget.src = "/images/categories/venues.jpg";
@@ -113,10 +144,11 @@ export default function ItemCard({ item }) {
           </div>
         )}
 
-        {isPhotography && item.photographyPackages && (
+        {isPackageService && activeTierCount > 0 && (
           <div className="pt-0.5">
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">
-              <span>📷</span> 4 Package Tiers
+              <span>{isMakeup ? "💄" : isPandit ? "🪔" : "📷"}</span>{" "}
+              {activeTierCount} {activeTierCount === 1 ? "Package" : "Package Tiers"}
             </span>
           </div>
         )}
@@ -124,7 +156,7 @@ export default function ItemCard({ item }) {
         {isMehandi && (
           <div className="pt-0.5">
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
-              <span>🌿</span> {item.mehandiPackages ? "4 Package Tiers" : "Bridal Mehndi"}
+              <span>🌿</span> {activeMehandiCount > 0 ? `${activeMehandiCount} Package Tiers` : "Bridal Mehndi"}
             </span>
           </div>
         )}

@@ -126,8 +126,16 @@ export function normalizeCorsOrigin(rawOrigin) {
   }
 }
 
+const DEFAULT_PROD_ORIGINS = [
+  "https://beplanr.com",
+  "https://www.beplanr.com",
+  "https://flipsaura.com",
+  "https://www.flipsaura.com",
+  "https://flipsaura-wedding-website.vercel.app",
+];
+
 export function buildAllowedCorsOrigins(env = process.env) {
-  const allowed = new Set();
+  const allowed = new Set(DEFAULT_PROD_ORIGINS);
   const singleKeys = [env.FRONTEND_ORIGIN, env.CLIENT_URL, env.NEXT_PUBLIC_SITE_URL];
   for (const val of singleKeys) {
     const normalized = normalizeCorsOrigin(val);
@@ -157,19 +165,27 @@ export function isCorsOriginAllowed(origin, env = process.env) {
     return true;
   }
 
-  const isProd = String(env.NODE_ENV || "").toLowerCase() === "production";
-  if (!isProd) {
-    try {
-      const parsed = new URL(normalized);
-      if (
-        parsed.protocol === "http:" &&
-        (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
-      ) {
-        return true;
-      }
-    } catch {
-      return false;
+  try {
+    const parsed = new URL(normalized);
+    if (
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "beplanr.com" ||
+        parsed.hostname.endsWith(".beplanr.com") ||
+        parsed.hostname.endsWith(".vercel.app"))
+    ) {
+      return true;
     }
+
+    const isProd = String(env.NODE_ENV || "").toLowerCase() === "production";
+    if (
+      !isProd &&
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
   }
 
   return false;

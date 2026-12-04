@@ -237,11 +237,6 @@ export default function Navbar() {
                   { href: "/vendor/onboarding?tab=documents", label: "KYC Documents", icon: "📄" },
                   { href: "/vendor/onboarding?tab=bank", label: "Bank Details", icon: "🏦" },
                   { href: "/vendor/onboarding?tab=portfolio", label: "Portfolio", icon: "🎨" },
-                  { href: "/vendor/rooms", label: "Manage Rooms", icon: "🛏️" },
-                  { href: "/vendor/home-setup", label: "Home Setup Services", icon: "🎪" },
-                  { href: "/vendor/vehicles", label: "My Fleet & Vehicles", icon: "🚗" },
-                  { href: "/vendor/vehicle-bookings", label: "Vehicle Bookings", icon: "📋" },
-                  { href: "/vendor/bookings", label: "Bookings", icon: "📅" },
                 ].map((item) => {
                   const isActive = pathname === item.href || (item.href.includes("tab=") && location.search.includes(item.href.split("?")[1]));
                   return (

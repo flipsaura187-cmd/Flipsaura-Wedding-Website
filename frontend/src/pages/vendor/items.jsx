@@ -12,8 +12,16 @@ import AdminPlanningDecorFormModal from "@/components/admin/AdminPlanningDecorFo
 import AdminCateringFormModal from "@/components/admin/AdminCateringFormModal";
 import AdminMakeupFormModal from "@/components/admin/AdminMakeupFormModal";
 import AdminPanditFormModal from "@/components/admin/AdminPanditFormModal";
+import { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
+
+function slugifyHomeSetupCategory(cat) {
+  return String(cat || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 const SERVICE_CATEGORY_CARDS = [
   {
@@ -141,6 +149,12 @@ const SERVICE_CATEGORY_CARDS = [
 
 export default function VendorItems() {
   const [items, setItems] = useState([]);
+  const [homeSetupServices, setHomeSetupServices] = useState([]);
+  const [homeSetupProfile, setHomeSetupProfile] = useState(null);
+  const [vehicles, setVehicles] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [vehicleBookings, setVehicleBookings] = useState([]);
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
   const navigate = useNavigate();
   const [activeCategoryType, setActiveCategoryType] = useState(null); // 'venue' | 'hotel' | 'photography' | 'mehandi' | 'generic' | null
@@ -173,11 +187,46 @@ export default function VendorItems() {
   const [loading, setLoading] = useState(true);
 
   const load = () =>
-    api
-      .get("/api/items?limit=48&isVendor=true")
-      .then((r) => r.data)
-      .then((j) => j.ok && setItems(j.data.items))
-      .catch(() => {});
+    Promise.all([
+      api
+        .get("/api/items?limit=48&isVendor=true")
+        .then((r) => r.data)
+        .then((j) => j.ok && setItems(j.data.items || []))
+        .catch(() => {}),
+      api
+        .get("/api/vendor/home-setup-v2/my-services")
+        .then((r) => r.data)
+        .then((j) => j.ok && setHomeSetupServices(j.data?.services || []))
+        .catch(() => {}),
+      api
+        .get("/api/vendor/home-setup-v2/profile")
+        .then((r) => r.data)
+        .then((j) => j.ok && setHomeSetupProfile(j.data?.profile || null))
+        .catch(() => {}),
+      api
+        .get("/api/vehicles/my-vehicles")
+        .then((r) => r.data)
+        .then((j) => j.ok && setVehicles(j.data?.vehicles || []))
+        .catch(() => {}),
+      api
+        .get("/api/rooms")
+        .catch((err) =>
+          err.response?.status === 404 ? api.get("/api/vendor/rooms") : Promise.reject(err)
+        )
+        .then((r) => r.data)
+        .then((j) => j.ok && setRooms(j.data?.rooms || []))
+        .catch(() => {}),
+      api
+        .get("/api/bookings")
+        .then((r) => r.data)
+        .then((j) => j.ok && setBookings(j.data?.bookings || []))
+        .catch(() => {}),
+      api
+        .get("/api/vehicles/my-bookings")
+        .then((r) => r.data)
+        .then((j) => j.ok && setVehicleBookings(j.data?.bookings || []))
+        .catch(() => {}),
+    ]);
 
   const cate = () =>
     api
@@ -214,7 +263,13 @@ export default function VendorItems() {
     } catch {}
   }, [window.location.search]);
 
-  const isApproved = Boolean(vendorStatus?.isApproved || items.length > 0);
+  const isApproved = Boolean(
+    vendorStatus?.isApproved ||
+      items.length > 0 ||
+      homeSetupServices.length > 0 ||
+      vehicles.length > 0 ||
+      rooms.length > 0
+  );
 
   const detectCategory = (item) => {
     if (!item) return "generic";
@@ -400,17 +455,178 @@ export default function VendorItems() {
     load();
   };
 
+  const updateBookingStatus = async (id, status) => {
+    if (!isApproved) {
+      alert("Feature locked until admin approval.");
+      return;
+    }
+    try {
+      await api.put(`/api/bookings/${id}`, { status });
+      load();
+    } catch (err) {
+      alert(err.response?.data?.error || "Failed to update booking.");
+    }
+  };
+
+  const removeUnifiedService = async (entry) => {
+    if (!isApproved) {
+      alert("Feature locked until admin approval.");
+      return;
+    }
+    if (!confirm(`Are you sure you want to delete "${entry.title}"?`)) return;
+    try {
+      if (entry.source === "item") {
+        await api.delete(`/api/items/${entry.id}`);
+      } else if (entry.source === "home-setup") {
+        await api.delete(`/api/vendor/home-setup-v2/services/${entry.id}`);
+      } else if (entry.source === "home-setup-category" && homeSetupProfile) {
+        const nextSelected = (homeSetupProfile.selectedCategories || []).filter((c) => c !== entry.title);
+        const nextCustom = (homeSetupProfile.customCategories || []).filter((c) => c?.name !== entry.title);
+        await api.put("/api/vendor/home-setup-v2/profile", {
+          selectedCategories: nextSelected,
+          customCategories: nextCustom,
+        });
+      } else if (entry.source === "vehicle") {
+        await api.delete(`/api/vehicles/${entry.id}`);
+      } else if (entry.source === "room") {
+        await api
+          .delete(`/api/rooms/${entry.id}`)
+          .catch((err) =>
+            err.response?.status === 404 ? api.delete(`/api/vendor/rooms/${entry.id}`) : Promise.reject(err)
+          );
+      }
+      load();
+    } catch (err) {
+      console.error("Delete error:", err);
+      alert(err.response?.data?.error || "Failed to delete service.");
+    }
+  };
+
+  const unifiedServices = [
+    ...items.map((it) => ({
+      key: `item-${it._id}`,
+      id: it._id,
+      source: "item",
+      raw: it,
+      title: it.title,
+      badge: getCategoryBadge(it),
+      subtitle:
+        it.subcategories?.length > 0
+          ? `${it.subcategories.length} equipment/options`
+          : it.rooms?.length > 0
+          ? `${it.rooms.length} rooms`
+          : "",
+      price: it.rentalPrice || it.price || 0,
+      city: it.city || "Pan India",
+      active: Boolean(it.active),
+      image: it.images?.[0] || "",
+      viewHref: detectCategory(it) === "hotel" ? `/hotels/${it._id}` : `/venues/${it._id}`,
+    })),
+    ...homeSetupServices.map((svc) => {
+      const catMeta = HOME_SETUP_CATEGORIES.find((c) => c.id === svc.mainCategory);
+      return {
+        key: `hs-${svc._id}`,
+        id: svc._id,
+        source: "home-setup",
+        raw: svc,
+        title: svc.name || svc.subcategory || "Home Setup Service",
+        badge: {
+          label: svc.mainCategory ? `Home Setup · ${svc.mainCategory}` : "Home Setup",
+          icon: catMeta?.icon || "🎪",
+          color: "bg-amber-50 text-amber-800 border-amber-200",
+        },
+        subtitle: svc.subcategory || "",
+        price: svc.startingPrice || 0,
+        city: svc.serviceLocations?.[0] || "Home Setup",
+        active: svc.status === "published" && svc.active !== false,
+        image: svc.images?.[0] || "",
+        manageHref: `/vendor/home-setup/${slugifyHomeSetupCategory(svc.mainCategory)}`,
+        viewHref: `/vendor/home-setup/${slugifyHomeSetupCategory(svc.mainCategory)}`,
+      };
+    }),
+    ...[
+      ...(homeSetupProfile?.selectedCategories || []),
+      ...((homeSetupProfile?.customCategories || []).map((c) => c?.name).filter(Boolean)),
+    ]
+      .filter((catName) => !homeSetupServices.some((s) => s.mainCategory === catName))
+      .map((catName) => {
+        const catMeta = HOME_SETUP_CATEGORIES.find((c) => c.id === catName);
+        const cityList = (homeSetupProfile?.locations || [])
+          .map((l) => l.city)
+          .filter(Boolean)
+          .join(", ");
+        const slug = slugifyHomeSetupCategory(catName);
+        return {
+          key: `hs-cat-${catName}`,
+          id: catName,
+          source: "home-setup-category",
+          raw: { catName },
+          title: catName,
+          badge: {
+            label: "Home Setup",
+            icon: catMeta?.icon || "🎪",
+            color: "bg-amber-50 text-amber-800 border-amber-200",
+          },
+          subtitle: "Setup active · Click Manage to add packages",
+          price: 0,
+          city: cityList || "Home Setup",
+          active: true,
+          image: "",
+          manageHref: `/vendor/home-setup/${slug}`,
+          viewHref: `/vendor/home-setup/${slug}`,
+        };
+      }),
+    ...vehicles.map((v) => ({
+      key: `veh-${v._id}`,
+      id: v._id,
+      source: "vehicle",
+      raw: v,
+      title: v.name || [v.brand, v.model].filter(Boolean).join(" ") || "Wedding Vehicle",
+      badge: {
+        label: `Vehicle · ${String(v.vehicleType || "car").replace("_", " ")}`,
+        icon: "🚗",
+        color: "bg-red-50 text-red-800 border-red-200",
+      },
+      subtitle: `${[v.brand, v.model].filter(Boolean).join(" ")}${v.seatingCapacity ? ` · ${v.seatingCapacity} Seats` : ""}`,
+      price: v.rentalPricing?.pricePerDay || v.transportPricing?.baseTripPrice || 0,
+      city: v.city || v.pickupLocation || "Local",
+      active: v.availabilityStatus === "available" || v.availabilityStatus === undefined,
+      image: v.images?.[0] || "",
+      manageHref: "/vendor/vehicles",
+      viewHref: `/vehicles/${v._id}`,
+    })),
+    ...rooms.map((r) => ({
+      key: `room-${r._id}`,
+      id: r._id,
+      source: "room",
+      raw: r,
+      title: r.roomName || r.title || r.roomType || "Hotel Room",
+      badge: {
+        label: "Hotel Room",
+        icon: "🛏️",
+        color: "bg-purple-50 text-purple-800 border-purple-200",
+      },
+      subtitle: [r.hotel?.title, r.roomType].filter(Boolean).join(" · "),
+      price: r.pricePerNight || r.price || 0,
+      city: r.hotel?.city || "Hotel Stay",
+      active: r.isAvailable !== false,
+      image: r.images?.[0] || "",
+      manageHref: "/vendor/rooms",
+      viewHref: "/vendor/rooms",
+    })),
+  ];
+
   if (loading) {
     return (
       <div className="py-24 text-center">
         <div className="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-        <p className="text-muted text-base font-medium">Loading items...</p>
+        <p className="text-muted text-base font-medium">Loading all vendor services...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-line">
         <div>
@@ -418,7 +634,7 @@ export default function VendorItems() {
             My Listed Services & Items
           </h1>
           <p className="mt-0.5 sm:mt-1 text-xs md:text-sm text-muted">
-            Manage your public wedding service packages, rates, equipment catalogues, and property listings.
+            All your listed services, home setups, hotel rooms, wedding vehicles, and bookings in one place.
           </p>
         </div>
 
@@ -463,8 +679,8 @@ export default function VendorItems() {
         </div>
       )}
 
-      {/* Items Content */}
-      {items.length === 0 ? (
+      {/* Unified Services List */}
+      {unifiedServices.length === 0 ? (
         <div className="bg-white p-8 sm:p-12 text-center rounded-2xl border border-dashed border-line shadow-2xs">
           <div className="w-14 h-14 mx-auto rounded-full bg-brand-50 text-brand-600 flex items-center justify-center text-2xl mb-4">
             📦
@@ -472,7 +688,7 @@ export default function VendorItems() {
           <h3 className="font-serif text-lg font-bold text-ink mb-1">No services listed yet</h3>
           <p className="text-muted text-xs sm:text-sm max-w-md mx-auto mb-6">
             {isApproved
-              ? "Click '+ New Service Item' to choose your category (Venues, Hotels, Photography, Mehndi, Home Setup, Decor, Catering) and showcase your services."
+              ? "Click '+ New Service Item' to choose your category (Venues, Hotels, Photography, Mehndi, Home Setup, Transport/Vehicles, Decor, Catering) and showcase your services."
               : "Services will appear here once your vendor account is verified by Beplanr administrators."}
           </p>
           {isApproved && (
@@ -488,89 +704,87 @@ export default function VendorItems() {
         <div className="space-y-4">
           {/* Mobile Card View (shown on screens < 768px) */}
           <div className="grid grid-cols-1 gap-3 md:hidden">
-            {items.map((it) => {
-              const badge = getCategoryBadge(it);
-              const price = (it.rentalPrice || it.price || 0);
-
-              return (
-                <div
-                  key={it._id}
-                  className="bg-white p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-line shadow-2xs space-y-2.5 sm:space-y-3"
-                >
-                  <div className="flex items-start gap-3">
-                    {it.images?.[0] ? (
-                      <img
-                        src={it.images[0]}
-                        alt={it.title}
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-line flex-shrink-0"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400 text-2xl flex-shrink-0">
-                        {badge.icon}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${badge.color}`}>
-                          <span>{badge.icon}</span>
-                          <span className="truncate max-w-[120px]">{badge.label}</span>
-                        </span>
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                            it.active
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-gray-100 text-gray-600 border border-gray-200"
-                          }`}
-                        >
-                          {it.active ? "Active" : "Draft"}
-                        </span>
-                      </div>
-
-                      <h4 className="font-serif font-bold text-sm text-ink line-clamp-1 mt-1">
-                        {it.title}
-                      </h4>
-
-                      <div className="text-xs text-muted mt-0.5 flex items-center gap-1">
-                        <span>📍</span>
-                        <span className="truncate">{it.city || "Pan India"}</span>
-                      </div>
+            {unifiedServices.map((svc) => (
+              <div
+                key={svc.key}
+                className="bg-white p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-line shadow-2xs space-y-2.5 sm:space-y-3"
+              >
+                <div className="flex items-start gap-3">
+                  {svc.image ? (
+                    <img
+                      src={svc.image}
+                      alt={svc.title}
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-line flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400 text-2xl flex-shrink-0">
+                      {svc.badge.icon}
                     </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-line/70 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-[10px] text-muted block leading-none mb-0.5">Tariff / Price</span>
-                      <span className="text-sm sm:text-base font-bold text-brand-700 truncate block">
-                        ₹{price.toLocaleString("en-IN")}
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${svc.badge.color}`}>
+                        <span>{svc.badge.icon}</span>
+                        <span className="truncate max-w-[140px]">{svc.badge.label}</span>
+                      </span>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          svc.active
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-gray-100 text-gray-600 border border-gray-200"
+                        }`}
+                      >
+                        {svc.active ? "Active" : "Draft"}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Link
-                        href={detectCategory(it) === "hotel" ? `/hotels/${it._id}` : `/venues/${it._id}`}
-                        className="px-2.5 py-1.5 rounded-lg border border-line text-xs font-semibold text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
-                      >
-                        View ↗
-                      </Link>
-                      <button
-                        disabled={!isApproved}
-                        onClick={() => handleEdit(it)}
-                        className="px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-xs font-bold text-brand-700 hover:bg-brand-100 transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        disabled={!isApproved}
-                        onClick={() => remove(it._id)}
-                        className="px-2.5 py-1.5 rounded-lg border border-line text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        ✕
-                      </button>
+                    <h4 className="font-serif font-bold text-sm text-ink line-clamp-1 mt-1">
+                      {svc.title}
+                    </h4>
+
+                    <div className="text-xs text-muted mt-0.5 flex items-center gap-1 truncate">
+                      <span>📍</span>
+                      <span className="truncate">{svc.city || "Pan India"}</span>
+                      {svc.subtitle && <span className="truncate">· {svc.subtitle}</span>}
                     </div>
                   </div>
                 </div>
-              );
-            })}
+
+                <div className="pt-2 border-t border-line/70 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-muted block leading-none mb-0.5">Tariff / Price</span>
+                    <span className="text-sm sm:text-base font-bold text-brand-700 truncate block">
+                      ₹{Number(svc.price || 0).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Link
+                      href={svc.viewHref}
+                      className="px-2.5 py-1.5 rounded-lg border border-line text-xs font-semibold text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
+                    >
+                      View ↗
+                    </Link>
+                    <button
+                      disabled={!isApproved}
+                      onClick={() =>
+                        svc.source === "item" ? handleEdit(svc.raw) : navigate(svc.manageHref)
+                      }
+                      className="px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-xs font-bold text-brand-700 hover:bg-brand-100 transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      {svc.source === "item" ? "Edit" : "Manage"}
+                    </button>
+                    <button
+                      disabled={!isApproved}
+                      onClick={() => removeUnifiedService(svc)}
+                      className="px-2.5 py-1.5 rounded-lg border border-line text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Desktop Table View (shown on md: and above) */}
@@ -587,92 +801,202 @@ export default function VendorItems() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line text-sm text-ink">
-                  {items.map((it) => {
-                    const badge = getCategoryBadge(it);
-                    return (
-                      <tr key={it._id} className="hover:bg-brand-50/30 transition-colors">
-                        <td className="py-3.5 px-4 md:px-6 font-medium text-ink">
-                          <div className="flex items-center gap-3">
-                            {it.images?.[0] ? (
-                              <img
-                                src={it.images[0]}
-                                alt={it.title}
-                                className="w-12 h-12 rounded-xl object-cover border border-line flex-shrink-0"
-                              />
-                            ) : (
-                              <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400 text-base flex-shrink-0">
-                                {badge.icon}
-                              </div>
-                            )}
-                            <div className="min-w-0">
-                              <div className="font-semibold text-ink line-clamp-1">{it.title}</div>
-                              <div className="mt-1 flex items-center gap-2 flex-wrap">
-                                <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border ${badge.color}`}>
-                                  <span>{badge.icon}</span>
-                                  <span>{badge.label}</span>
-                                </span>
-                                {it.subcategories?.length > 0 && (
-                                  <span className="text-[11px] text-muted">
-                                    • {it.subcategories.length} equipment/options
-                                  </span>
-                                )}
-                                {it.rooms?.length > 0 && (
-                                  <span className="text-[11px] text-muted">
-                                    • {it.rooms.length} rooms
-                                  </span>
-                                )}
-                              </div>
+                  {unifiedServices.map((svc) => (
+                    <tr key={svc.key} className="hover:bg-brand-50/30 transition-colors">
+                      <td className="py-3.5 px-4 md:px-6 font-medium text-ink">
+                        <div className="flex items-center gap-3">
+                          {svc.image ? (
+                            <img
+                              src={svc.image}
+                              alt={svc.title}
+                              className="w-12 h-12 rounded-xl object-cover border border-line flex-shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400 text-base flex-shrink-0">
+                              {svc.badge.icon}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-semibold text-ink line-clamp-1">{svc.title}</div>
+                            <div className="mt-1 flex items-center gap-2 flex-wrap">
+                              <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border ${svc.badge.color}`}>
+                                <span>{svc.badge.icon}</span>
+                                <span>{svc.badge.label}</span>
+                              </span>
+                              {svc.subtitle && (
+                                <span className="text-[11px] text-muted">• {svc.subtitle}</span>
+                              )}
                             </div>
                           </div>
-                        </td>
-                        <td className="py-3.5 px-4 md:px-6 font-semibold text-brand-700 whitespace-nowrap">
-                          ₹{(it.rentalPrice || it.price || 0).toLocaleString("en-IN")}
-                        </td>
-                        <td className="py-3.5 px-4 md:px-6 text-muted whitespace-nowrap">{it.city || "—"}</td>
-                        <td className="py-3.5 px-4 md:px-6 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                              it.active
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-gray-100 text-gray-600 border border-gray-200"
-                            }`}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 md:px-6 font-semibold text-brand-700 whitespace-nowrap">
+                        ₹{Number(svc.price || 0).toLocaleString("en-IN")}
+                      </td>
+                      <td className="py-3.5 px-4 md:px-6 text-muted whitespace-nowrap">{svc.city || "—"}</td>
+                      <td className="py-3.5 px-4 md:px-6 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                            svc.active
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : "bg-gray-100 text-gray-600 border border-gray-200"
+                          }`}
+                        >
+                          {svc.active ? "Yes" : "No"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 md:px-6 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          <Link
+                            href={svc.viewHref}
+                            className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
                           >
-                            {it.active ? "Yes" : "No"}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 md:px-6 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-2">
-                            <Link
-                              href={detectCategory(it) === "hotel" ? `/hotels/${it._id}` : `/venues/${it._id}`}
-                              className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
-                            >
-                              View ↗
-                            </Link>
-                            <button
-                              disabled={!isApproved}
-                              onClick={() => handleEdit(it)}
-                              className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:text-brand-600 hover:border-brand-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              disabled={!isApproved}
-                              onClick={() => remove(it._id)}
-                              className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            View ↗
+                          </Link>
+                          <button
+                            disabled={!isApproved}
+                            onClick={() =>
+                              svc.source === "item" ? handleEdit(svc.raw) : navigate(svc.manageHref)
+                            }
+                            className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:text-brand-600 hover:border-brand-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            {svc.source === "item" ? "Edit" : "Manage"}
+                          </button>
+                          <button
+                            disabled={!isApproved}
+                            onClick={() => removeUnifiedService(svc)}
+                            className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
         </div>
       )}
+
+      {/* Client & Vehicle Bookings Section */}
+      <div id="bookings" className="pt-4 border-t border-line space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="font-serif text-lg sm:text-xl font-bold text-wine">
+              Bookings & Vehicle Enquiries ({bookings.length + vehicleBookings.length})
+            </h2>
+            <p className="text-xs text-muted">
+              Incoming customer bookings for your services and vehicles.
+            </p>
+          </div>
+          {vehicleBookings.length > 0 && (
+            <Link
+              href="/vendor/vehicle-bookings"
+              className="text-xs font-semibold text-brand-700 hover:underline self-start sm:self-auto"
+            >
+              Manage Vehicle Trips →
+            </Link>
+          )}
+        </div>
+
+        {bookings.length === 0 && vehicleBookings.length === 0 ? (
+          <div className="bg-white p-6 rounded-2xl border border-line text-center text-xs sm:text-sm text-muted">
+            📅 No customer or vehicle bookings received yet.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {bookings.map((b) => (
+              <div
+                key={b._id}
+                className="bg-white p-4 rounded-xl border border-line shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-sm text-ink">{b.item?.title || "Booked Service"}</span>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+                        b.status === "confirmed"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : b.status === "completed"
+                          ? "bg-sky-50 text-sky-700 border border-sky-200"
+                          : b.status === "cancelled"
+                          ? "bg-rose-50 text-rose-700 border border-rose-200"
+                          : "bg-amber-50 text-amber-700 border border-amber-200"
+                      }`}
+                    >
+                      {b.status || "pending"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted">
+                    Customer: <b className="text-ink">{b.name}</b> ({b.phone}) · Event:{" "}
+                    {b.eventDate ? new Date(b.eventDate).toLocaleDateString("en-IN") : "TBD"} ·{" "}
+                    <b className="text-brand-700">₹{Number(b.amount || 0).toLocaleString("en-IN")}</b>
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={!isApproved || b.status === "confirmed"}
+                    onClick={() => updateBookingStatus(b._id, "confirmed")}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isApproved || b.status === "completed"}
+                    onClick={() => updateBookingStatus(b._id, "completed")}
+                    className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                  >
+                    Complete
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isApproved || b.status === "cancelled"}
+                    onClick={() => updateBookingStatus(b._id, "cancelled")}
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            {vehicleBookings.map((vb) => (
+              <div
+                key={vb._id}
+                className="bg-white p-4 rounded-xl border border-line shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm">🚗</span>
+                    <span className="font-bold text-sm text-ink">
+                      {vb.vehicle?.name || "Vehicle Booking"}
+                    </span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 capitalize">
+                      {String(vb.status || "pending").toLowerCase()}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted">
+                    Customer: <b className="text-ink">{vb.customerName || vb.customer?.name || "Customer"}</b>
+                    {vb.customerPhone ? ` (${vb.customerPhone})` : ""} ·{" "}
+                    {vb.pickupDate ? new Date(vb.pickupDate).toLocaleDateString("en-IN") : "Date TBD"}
+                  </p>
+                </div>
+                <Link
+                  href="/vendor/vehicle-bookings"
+                  className="px-3 py-1.5 rounded-lg border border-line text-xs font-semibold text-ink hover:text-brand-600 hover:border-brand-600 transition-colors self-start sm:self-auto"
+                >
+                  Respond / Quote →
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Category Picker Modal */}
       {isCategoryPickerOpen && (

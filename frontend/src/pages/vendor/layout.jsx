@@ -207,17 +207,20 @@ export default function VendorLayout() {
     { href: "/vendor/onboarding?tab=bank", label: "Bank Details", icon: "🏦", locked: false },
     { href: "/vendor/onboarding?tab=portfolio", label: "Portfolio", icon: "🎨", locked: false },
     { href: "/vendor/items", label: "My Services / Items", icon: "📦", locked: !user || !isApproved },
-    ...(hasHotelService
-      ? [{ href: "/vendor/rooms", label: "Manage Rooms", icon: "🛏️", locked: !user || !isApproved }]
-      : []),
-    { href: "/vendor/home-setup", label: "Home Setup Services", icon: "🎪", locked: !user || !isApproved },
-    { href: "/vendor/vehicles", label: "My Fleet & Vehicles", icon: "🚗", locked: !user || !isApproved },
-    { href: "/vendor/vehicle-bookings", label: "Vehicle Bookings", icon: "📋", locked: !user || !isApproved },
-    { href: "/vendor/bookings", label: "Bookings", icon: "📅", locked: !user || !isApproved },
   ];
+
+  const isServicesSubRoute = [
+    "/vendor/items",
+    "/vendor/rooms",
+    "/vendor/home-setup",
+    "/vendor/vehicles",
+    "/vendor/vehicle-bookings",
+    "/vendor/bookings",
+  ].some((prefix) => location.pathname.startsWith(prefix));
 
   const currentTab = new URLSearchParams(location.search).get("tab") || "profile";
   const activeLink = navLinks.find((link) => {
+    if (link.href === "/vendor/items" && isServicesSubRoute) return true;
     const linkTab = link.href.includes("tab=") ? link.href.split("tab=")[1] : "";
     return (
       (location.pathname + location.search) === link.href ||
@@ -343,6 +346,7 @@ export default function VendorLayout() {
               {navLinks.map((link) => {
                 const linkTab = link.href.includes("tab=") ? link.href.split("tab=")[1] : "";
                 const isActive =
+                  (link.href === "/vendor/items" && isServicesSubRoute) ||
                   (location.pathname + location.search) === link.href ||
                   (link.href.startsWith("/vendor/onboarding") && location.pathname === "/vendor/onboarding" && linkTab === currentTab);
                 return (
@@ -426,6 +430,7 @@ export default function VendorLayout() {
           {navLinks.map((link) => {
             const linkTab = link.href.includes("tab=") ? link.href.split("tab=")[1] : "";
             const isActive =
+              (link.href === "/vendor/items" && isServicesSubRoute) ||
               (location.pathname + location.search) === link.href ||
               (link.href.startsWith("/vendor/onboarding") && location.pathname === "/vendor/onboarding" && linkTab === currentTab);
             return (

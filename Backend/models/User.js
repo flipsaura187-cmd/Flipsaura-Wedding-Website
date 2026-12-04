@@ -4,8 +4,22 @@ import bcrypt from "bcryptjs";
 const UserSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    email: { type: String, required: false, unique: true, sparse: true, lowercase: true, trim: true },
-    phone: { type: String, trim: true, unique: true, sparse: true },
+    email: {
+      type: String,
+      required: false,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+      set: (v) => (v && String(v).trim() ? String(v).trim().toLowerCase() : undefined),
+    },
+    phone: {
+      type: String,
+      trim: true,
+      sparse: true,
+      index: true,
+      set: (v) => (v && String(v).trim() ? String(v).trim() : undefined),
+    },
     passwordHash: { type: String, required: true },
     role: {
       type: String,

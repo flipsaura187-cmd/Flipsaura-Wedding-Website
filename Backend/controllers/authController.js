@@ -37,10 +37,10 @@ const LoginSchema = z.object({
 });
 
 const RegisterSchema = z.object({
-  name: z.string().min(2).max(80),
-  email: z.string().email().optional().or(z.literal("")),
-  phone: z.string().min(10, "Valid 10-digit mobile number is required").max(20),
-  password: z.string().min(6).max(120),
+  name: z.string().min(2, "Full name must be at least 2 characters").max(80),
+  email: z.string().email("Please enter a valid email address.").optional().or(z.literal("")),
+  phone: z.string().max(20).optional().or(z.literal("")),
+  password: z.string().min(6, "Password must be at least 6 characters").max(120),
   role: z.enum(["user", "customer", "vendor", "admin", "USER", "CUSTOMER", "VENDOR", "ADMIN"]).default("user"),
   businessName: z.string().max(120).optional(),
   ownerName: z.string().max(80).optional(),
@@ -292,27 +292,31 @@ export async function register(req, res) {
     pan,
   } = parsed.data;
 
-  const normalizedPhone = normalizePhoneNumber(phone);
-  if (!normalizedPhone || normalizedPhone.length < 10) {
+  const rawPhone = String(phone || "").trim();
+  const normalizedPhone = rawPhone ? normalizePhoneNumber(rawPhone) : "";
+  const cleanPhone10 = normalizedPhone ? normalizedPhone.slice(-10) : "";
+
+  if (rawPhone && cleanPhone10.length < 10) {
     return res.status(400).json({
       ok: false,
       error: "Please provide a valid 10-digit mobile number.",
     });
   }
 
-  // Email is optional for customers; vendors must provide one
+  // Either email OR mobile number is required (both are not mandatory together)
   const normalizedEmail = email && email.trim() ? email.trim().toLowerCase() : null;
   const normalizedRole = String(role || "user").toLowerCase();
 
-  if (normalizedRole === "vendor" && !normalizedEmail) {
+  if (!normalizedPhone && !normalizedEmail) {
     return res.status(400).json({
       ok: false,
-      error: "Email address is required for vendor registration.",
+      error: "Please provide either a mobile number or an email address to sign up.",
     });
   }
 
-  // Lock key: use phone since email is optional
-  const signupLockKey = `auth:signup:lock:${normalizedPhone}`;
+  // Lock key: use phone or email
+  const lockIdentifier = normalizedPhone || normalizedEmail;
+  const signupLockKey = `auth:signup:lock:${lockIdentifier}`;
   const lockAcquired = await redisAcquireLock(signupLockKey, 15);
   if (!lockAcquired) {
     return res.status(429).json({
@@ -327,26 +331,39 @@ export async function register(req, res) {
       await redisDel(`auth:user:notfound:${normalizedEmail}`);
     }
 
-    // Check by phone first (primary identifier)
-    let user = await User.findOne({ phone: normalizedPhone });
-
-    if (!user && normalizedEmail) {
-      // Also check by email if provided
-      user = await User.findOne({ email: normalizedEmail });
+    // Check by phone if provided (match last 10 digits across +91 / 10-digit variants)
+    let userByPhone = null;
+    if (cleanPhone10.length >= 10) {
+      userByPhone = await User.findOne({ phone: new RegExp(cleanPhone10 + "$") });
     }
 
+    // Check by email if provided
+    let userByEmail = null;
+    if (normalizedEmail) {
+      userByEmail = await User.findOne({ email: normalizedEmail });
+    }
+
+    // Check conflicts
+    if (userByPhone && userByPhone.isPhoneVerified) {
+      return res.status(409).json({
+        ok: false,
+        error: "This mobile number is already registered. Please sign in.",
+      });
+    }
+    if (userByEmail && userByEmail.isPhoneVerified) {
+      return res.status(409).json({
+        ok: false,
+        error: "This email is already registered. Please sign in.",
+      });
+    }
+
+    let user = userByPhone || userByEmail;
+
     if (user) {
-      if (user.isPhoneVerified) {
-        const conflictMsg =
-          normalizedEmail && user.email === normalizedEmail
-            ? "This email is already registered. Please sign in."
-            : "This mobile number is already registered. Please sign in.";
-        return res.status(409).json({ ok: false, error: conflictMsg });
-      }
       // User exists but was never verified — update their info and complete registration
       user.name = (ownerName || name).trim();
       if (normalizedEmail) user.email = normalizedEmail;
-      user.phone = normalizedPhone;
+      if (normalizedPhone) user.phone = normalizedPhone;
       user.passwordHash = await User.hashPassword(password);
       user.role = normalizedRole;
       if (normalizedRole === "vendor") {
@@ -376,11 +393,11 @@ export async function register(req, res) {
       const passwordHash = await User.hashPassword(password);
       const userDoc = {
         name: (ownerName || name).trim(),
-        phone: normalizedPhone,
         passwordHash,
         role: normalizedRole,
         isPhoneVerified: false,
       };
+      if (normalizedPhone) userDoc.phone = normalizedPhone;
       if (normalizedEmail) userDoc.email = normalizedEmail;
       if (normalizedRole === "vendor") {
         userDoc.vendorProfile = {
@@ -407,26 +424,28 @@ export async function register(req, res) {
       user = new User(userDoc);
     }
 
-    // OTP verification DISABLED — mark phone as verified immediately
+    // OTP verification DISABLED — mark verified immediately
     user.isPhoneVerified = true;
     user.phoneOtp = null;
     user.phoneOtpExpires = null;
     await user.save();
 
     // Auto-link vendor services if phone was used in admin listings
-    await autoLinkAdminServicesToVendor(user);
+    if (user.phone) {
+      await autoLinkAdminServicesToVendor(user);
+    }
 
     // DO NOT auto-login — user must sign in manually after registration
     clearAuthCookie(res);
 
-    console.log(`[Register] New user registered: ${user.phone} / ${user.email || "no-email"} (role: ${user.role})`);
+    console.log(`[Register] New user registered: ${user.phone || "no-phone"} / ${user.email || "no-email"} (role: ${user.role})`);
 
     res.status(200).json({
       ok: true,
       requiresVerification: false,
       message: "Account created successfully! Please sign in to continue.",
       data: {
-        phone: user.phone,
+        phone: user.phone || null,
         email: user.email || null,
       },
     });

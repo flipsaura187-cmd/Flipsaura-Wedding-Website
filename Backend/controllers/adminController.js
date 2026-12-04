@@ -209,7 +209,7 @@ export async function deleteUser(req, res) {
 
     // Protect primary platform administrator from accidental deletion
     const adminEmail = String(process.env.ADMIN_EMAIL || "flipsaura187@gmail.com").toLowerCase().trim();
-    if (user.email.toLowerCase().trim() === adminEmail) {
+    if ((user.email || "").toLowerCase().trim() === adminEmail) {
       return res.status(403).json({ ok: false, error: "Primary system administrator cannot be deleted" });
     }
 

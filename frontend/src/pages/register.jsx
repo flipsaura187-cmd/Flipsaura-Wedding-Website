@@ -54,18 +54,42 @@ export default function RegisterPage() {
   const submit = async (e) => {
     e.preventDefault();
     setError("");
+
+    const trimmedEmail = (form.email || "").trim();
+    const cleanPhone = (form.phone || "").replace(/^\+?91/, "").replace(/\D/g, "").slice(0, 10);
+
+    if (!cleanPhone && !trimmedEmail) {
+      setError("Please enter either a valid 10-digit mobile number or an email address.");
+      return;
+    }
+    if (cleanPhone && cleanPhone.length < 10) {
+      setError("Please enter a valid 10-digit mobile number (or leave it blank to use email only).");
+      return;
+    }
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
     setBusy(true);
 
     try {
       const payload = {
         ...form,
+        email: trimmedEmail,
+        phone: cleanPhone,
         name: form.role === "vendor" ? (form.ownerName || form.name) : form.name,
       };
 
-      const res = await register(payload);
+      await register(payload);
 
-      // Redirect to login — user must sign in after registration
-      router.push("/login?registered=true");
+      // Redirect to login with the registered identifier pre-filled
+      const nextParam = cleanPhone
+        ? `&phone=${encodeURIComponent(cleanPhone)}`
+        : trimmedEmail
+        ? `&email=${encodeURIComponent(trimmedEmail)}`
+        : "";
+      router.push(`/login?registered=true${nextParam}`);
     } catch (err) {
       setError(err.message || "Registration failed. Please check your inputs.");
     } finally {
@@ -106,7 +130,7 @@ export default function RegisterPage() {
             <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
               I want to register as
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
@@ -121,31 +145,13 @@ export default function RegisterPage() {
               <button
                 type="button"
                 className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                  form.role === "vendor" && !String(form.vendorType || "").toLowerCase().includes("vehicle")
+                  form.role === "vendor"
                     ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/20"
                     : "bg-brand-50 hover:bg-brand-100 text-ink border border-brand-200/60"
                 }`}
                 onClick={() => setForm({ ...form, role: "vendor", vendorType: "Individual" })}
               >
                 🏪 Wedding Vendor
-              </button>
-              <button
-                type="button"
-                className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                  form.role === "vendor" && String(form.vendorType || "").toLowerCase().includes("vehicle")
-                    ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/20"
-                    : "bg-brand-50 hover:bg-brand-100 text-ink border border-brand-200/60"
-                }`}
-                onClick={() =>
-                  setForm({
-                    ...form,
-                    role: "vendor",
-                    vendorType: "Vehicle Provider",
-                    businessName: form.businessName || "Vehicle Fleet Services",
-                  })
-                }
-              >
-                🚗 Vehicle Owner
               </button>
             </div>
           </div>
@@ -193,24 +199,27 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Mobile Number *
+                  Mobile Number
                 </label>
                 <input
-                  required
+                  type="tel"
+                  maxLength={10}
                   placeholder="e.g. 9876543210"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                  value={form.phone.replace(/^\+?91/, "").replace(/\D/g, "")}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+                    setForm({ ...form, phone: digits });
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all font-mono"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Email ID *
+                  Email ID <span className="text-muted font-normal normal-case">(optional)</span>
                 </label>
                 <input
                   type="email"
-                  required
                   placeholder="name@business.com"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -366,10 +375,10 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {/* Mobile Number — PRIMARY, required */}
+              {/* Mobile Number */}
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Mobile Number *
+                  Mobile Number
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-500 font-medium">
@@ -377,8 +386,6 @@ export default function RegisterPage() {
                   </span>
                   <input
                     type="tel"
-                    required
-                    pattern="[0-9]{10}"
                     title="Please enter a valid 10-digit mobile number"
                     placeholder="9876543210"
                     maxLength={10}
@@ -390,14 +397,14 @@ export default function RegisterPage() {
                     className="w-full pl-12 pr-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all font-mono"
                   />
                 </div>
-                <p className="text-xs text-muted mt-1">You can sign in with this mobile number.</p>
+                <p className="text-xs text-muted mt-1">You can sign in with your mobile number or email.</p>
               </div>
 
-              {/* Email — OPTIONAL for customers */}
+              {/* Email — OPTIONAL */}
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5 flex items-center gap-2">
                   Email
-                  <span className="text-muted font-normal normal-case tracking-normal">(optional — for password reset)</span>
+                  <span className="text-muted font-normal normal-case tracking-normal">(optional — or use to sign up without mobile)</span>
                 </label>
                 <input
                   type="email"

@@ -15,11 +15,13 @@ import Vehicle from "../models/Vehicle.js";
 import Blog from "../models/Blog.js";
 import Event from "../models/Event.js";
 import Booking from "../models/Booking.js";
+import VehicleBooking from "../models/VehicleBooking.js";
 
 const MODELS = [
   { name: "Item", model: Item },
   { name: "Room", model: Room },
   { name: "Vehicle", model: Vehicle },
+  { name: "VehicleBooking", model: VehicleBooking },
   { name: "Blog", model: Blog },
   { name: "Event", model: Event },
   { name: "Booking", model: Booking },

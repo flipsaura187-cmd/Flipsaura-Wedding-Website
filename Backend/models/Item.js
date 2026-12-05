@@ -143,5 +143,6 @@ ItemSchema.index({ active: 1, featured: 1, createdAt: -1 });
 ItemSchema.index({ vendor: 1, createdAt: -1 });
 ItemSchema.index({ state: 1, city: 1 });
 ItemSchema.index({ rating: -1 });
+ItemSchema.index({ contactPhone: 1 });
 
 export default mongoose.models.Item || mongoose.model("Item", ItemSchema);

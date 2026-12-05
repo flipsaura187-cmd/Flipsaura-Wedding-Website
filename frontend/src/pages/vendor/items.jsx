@@ -187,7 +187,7 @@ export default function VendorItems() {
   const [vendorStatus, setVendorStatus] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const load = () =>
+  const loadServices = () =>
     Promise.all([
       api
         .get("/api/items?limit=48&isVendor=true")
@@ -217,6 +217,10 @@ export default function VendorItems() {
         .then((r) => r.data)
         .then((j) => j.ok && setRooms(j.data?.rooms || []))
         .catch(() => { }),
+    ]);
+
+  const loadBookings = () =>
+    Promise.all([
       api
         .get("/api/bookings")
         .then((r) => r.data)
@@ -228,6 +232,8 @@ export default function VendorItems() {
         .then((j) => j.ok && setVehicleBookings(j.data?.bookings || []))
         .catch(() => { }),
     ]);
+
+  const load = () => Promise.all([loadServices(), loadBookings()]);
 
   const cate = () =>
     api
@@ -244,7 +250,10 @@ export default function VendorItems() {
       .catch(() => { });
 
   useEffect(() => {
-    Promise.all([load(), cate(), checkStatus()]).finally(() => {
+    // Unblock primary services view immediately without waiting on bookings or categories
+    loadBookings();
+    cate();
+    Promise.all([loadServices(), checkStatus()]).finally(() => {
       setLoading(false);
       try {
         const params = new URLSearchParams(window.location.search);

@@ -91,47 +91,58 @@ function publicUser(user) {
  * Automatically link admin-created listings matching a vendor's phone number to their vendor user account.
  */
 export async function autoLinkAdminServicesToVendor(user) {
-  if (!user || !user.phone) return;
+  const userId = user?._id || user?.id;
+  if (!userId || !user?.phone) return false;
   const cleanPhone = String(user.phone).replace(/\D/g, "").slice(-10);
-  if (cleanPhone.length < 10) return;
+  if (cleanPhone.length < 10) return false;
 
   try {
     const phoneRegex = new RegExp(cleanPhone + "$");
 
-    // Find all items where contactPhone matches this user's phone
-    const matchingItems = await Item.find({
+    // Fast read-only check: skip all writes if every matching item is already linked to this vendor
+    const unlinkedItems = await Item.find({
       contactPhone: phoneRegex,
-    });
+      vendor: { $ne: userId },
+    })
+      .select("_id title")
+      .lean();
 
-    if (matchingItems.length > 0) {
-      // 1. Link items to this vendor
-      await Item.updateMany(
-        { contactPhone: phoneRegex },
-        { $set: { vendor: user._id } }
-      );
-
-      // 2. Link rooms connected to these hotels
-      const itemIds = matchingItems.map((i) => i._id);
-      await Room.updateMany(
-        { hotel: { $in: itemIds } },
-        { $set: { vendor: user._id } }
-      );
-
-      // 3. Promote user to vendor role and mark approved
-      user.role = "vendor";
-      if (!user.vendorProfile) user.vendorProfile = {};
-      user.vendorProfile.approved = true;
-      user.vendorProfile.verificationStatus = "approved";
-      if (!user.vendorProfile.businessName && matchingItems[0].title) {
-        user.vendorProfile.businessName = matchingItems[0].title;
-      }
-      user.markModified("vendorProfile");
-      await user.save();
-
-      console.log(`[Auto-Link] Successfully linked ${matchingItems.length} items to vendor ${cleanPhone} (${user._id})`);
+    if (unlinkedItems.length === 0) {
+      return false;
     }
+
+    const itemIds = unlinkedItems.map((i) => i._id);
+
+    await Promise.all([
+      Item.updateMany(
+        { _id: { $in: itemIds } },
+        { $set: { vendor: userId } }
+      ),
+      Room.updateMany(
+        { hotel: { $in: itemIds }, vendor: { $ne: userId } },
+        { $set: { vendor: userId } }
+      ),
+    ]);
+
+    // Promote user to approved vendor if not already persisted
+    const userDoc = typeof user.save === "function" ? user : await User.findById(userId);
+    if (userDoc) {
+      userDoc.role = "vendor";
+      if (!userDoc.vendorProfile) userDoc.vendorProfile = {};
+      userDoc.vendorProfile.approved = true;
+      userDoc.vendorProfile.verificationStatus = "approved";
+      if (!userDoc.vendorProfile.businessName && unlinkedItems[0]?.title) {
+        userDoc.vendorProfile.businessName = unlinkedItems[0].title;
+      }
+      userDoc.markModified("vendorProfile");
+      await userDoc.save();
+    }
+
+    console.log(`[Auto-Link] Successfully linked ${unlinkedItems.length} items to vendor ${cleanPhone} (${userId})`);
+    return true;
   } catch (err) {
     console.error("[autoLinkAdminServicesToVendor Error]:", err);
+    return false;
   }
 }
 

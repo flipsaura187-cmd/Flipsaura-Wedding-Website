@@ -634,59 +634,67 @@ export async function submitForVerification(req, res) {
  */
 export async function getVendorStatus(req, res) {
   await dbConnect();
-  let user = await User.findById(req.user.id);
+  let [user, hotelCategories] = await Promise.all([
+    User.findById(req.user.id).lean(),
+    Category.find({
+      $or: [{ slug: "hotels" }, { name: /hotel/i }],
+    })
+      .select("_id")
+      .lean(),
+  ]);
+
   if (!user) {
     return res.status(404).json({ ok: false, error: "User not found" });
   }
 
   if (user.phone) {
-    await autoLinkAdminServicesToVendor(user);
-    user = await User.findById(req.user.id).lean();
-  } else {
-    user = user.toObject();
+    const didLink = await autoLinkAdminServicesToVendor(user);
+    if (didLink) {
+      user = await User.findById(req.user.id).lean();
+    }
   }
 
   const cleanPhone = (user.phone || "").replace(/\D/g, "").slice(-10);
-  const hasPhoneItems = cleanPhone.length >= 10
-    ? await Item.exists({ contactPhone: new RegExp(cleanPhone + "$") })
-    : false;
-
   const completion = calculateVendorCompletion(user);
-
-  const isApproved = Boolean(
+  const alreadyApproved = Boolean(
     completion.isApproved ||
-    (user.vendorProfile?.approved && user.vendorProfile?.verificationStatus === "approved") ||
-    hasPhoneItems
+      (user.vendorProfile?.approved && user.vendorProfile?.verificationStatus === "approved")
   );
 
-  // Check if vendor has hotel category in profile or has any hotel item
-  const hotelCategories = await Category.find({
-    $or: [{ slug: "hotels" }, { name: /hotel/i }],
-  }).select("_id").lean();
   const hotelCatIds = new Set(hotelCategories.map((c) => String(c._id)));
-
-  const hasHotelService = Boolean(
+  const profileHasHotel = Boolean(
     user.vendorProfile?.categories?.some((c) => hotelCatIds.has(String(c?._id || c))) ||
-    user.vendorProfile?.servicesList?.some(
-      (s) =>
-        hotelCatIds.has(String(s.category?._id || s.category)) ||
-        (s.categoryName || "").toLowerCase().includes("hotel")
-    ) ||
-    (await Item.exists({
-      $or: [
-        { vendor: user._id },
-        ...(cleanPhone.length >= 10 ? [{ contactPhone: new RegExp(cleanPhone + "$") }] : []),
-      ],
-      $and: [
-        {
-          $or: [
-            { category: { $in: Array.from(hotelCatIds) } },
-            { title: /hotel|resort|lodge|inn\b/i },
-          ],
-        },
-      ],
-    }))
+      user.vendorProfile?.servicesList?.some(
+        (s) =>
+          hotelCatIds.has(String(s.category?._id || s.category)) ||
+          (s.categoryName || "").toLowerCase().includes("hotel")
+      )
   );
+
+  const [hasPhoneItems, hasHotelItem] = await Promise.all([
+    alreadyApproved || cleanPhone.length < 10
+      ? Promise.resolve(false)
+      : Item.exists({ contactPhone: new RegExp(cleanPhone + "$") }),
+    profileHasHotel
+      ? Promise.resolve(true)
+      : Item.exists({
+          $or: [
+            { vendor: user._id },
+            ...(cleanPhone.length >= 10 ? [{ contactPhone: new RegExp(cleanPhone + "$") }] : []),
+          ],
+          $and: [
+            {
+              $or: [
+                { category: { $in: Array.from(hotelCatIds) } },
+                { title: /hotel|resort|lodge|inn\b/i },
+              ],
+            },
+          ],
+        }),
+  ]);
+
+  const isApproved = Boolean(alreadyApproved || hasPhoneItems);
+  const hasHotelService = Boolean(profileHasHotel || hasHotelItem);
 
   const isVehicleProvider = Boolean(
     user.vendorProfile?.isVehicleProvider ||

@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 const VehicleBookingSchema = new mongoose.Schema(
   {
@@ -129,6 +129,7 @@ const VehicleBookingSchema = new mongoose.Schema(
 VehicleBookingSchema.index({ vehicle: 1, "rentalDetails.startDate": 1, "rentalDetails.endDate": 1, status: 1 });
 VehicleBookingSchema.index({ customer: 1, createdAt: -1 });
 VehicleBookingSchema.index({ owner: 1, createdAt: -1 });
+VehicleBookingSchema.index({ vehicle: 1, status: 1 });
 
 const VehicleBooking =
   mongoose.models.VehicleBooking || mongoose.model("VehicleBooking", VehicleBookingSchema);

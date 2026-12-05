@@ -230,12 +230,9 @@ export async function getItems(req, res) {
 
     const cleanPhone = (user.phone || "").replace(/\D/g, "").slice(-10);
 
-    // If user has matching items by phone, auto-link & promote to vendor if needed
+    // If user has unlinked matching items by phone, auto-link & promote to vendor (fast read-only check when already linked)
     if (cleanPhone.length >= 10) {
-      const fullUser = await User.findById(user.id);
-      if (fullUser) {
-        await autoLinkAdminServicesToVendor(fullUser);
-      }
+      await autoLinkAdminServicesToVendor({ _id: user.id, phone: user.phone });
       q.$or = [
         { vendor: user.id },
         { contactPhone: new RegExp(cleanPhone + "$") },

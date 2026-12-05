@@ -6,6 +6,11 @@ import Room from "../models/Room.js";
 import { calculateVendorCompletion } from "../lib/vendorVerification.js";
 import { syncVendorServicesToItems } from "../lib/vendorSync.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
+import {
+  invalidateItemCache,
+  invalidateRoomCache,
+  invalidateHomeSetupCache,
+} from "../lib/redis.js";
 
 /**
  * Get the logged-in vendor's full profile, KYC documents, bank details, portfolio, and completion metrics.
@@ -265,6 +270,9 @@ export async function updateVendorProfile(req, res) {
     } catch (syncErr) {
       console.error("Auto-sync vendor items on update error:", syncErr);
     }
+    await invalidateItemCache();
+    await invalidateRoomCache();
+    await invalidateHomeSetupCache();
   }
 
   // Re-populate for response

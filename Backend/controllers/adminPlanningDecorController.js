@@ -2,6 +2,7 @@ import { dbConnect } from "../lib/db.js";
 import Item from "../models/Item.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
+import { invalidateItemCache } from "../lib/redis.js";
 
 function slugify(text) {
   return String(text || "")
@@ -210,6 +211,7 @@ export async function createAdminPlanningDecor(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateItemCache(newItem._id);
     res.status(201).json({
       ok: true,
       message: "Planning & Decor listing created successfully!",
@@ -316,6 +318,7 @@ export async function updateAdminPlanningDecor(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateItemCache(item._id);
     res.json({
       ok: true,
       message: "Planning & Decor listing updated successfully!",
@@ -350,6 +353,7 @@ export async function deleteAdminPlanningDecor(req, res) {
     }
 
     await item.deleteOne();
+    await invalidateItemCache(id);
     res.json({
       ok: true,
       message: `Planning & Decor listing "${item.title}" deleted successfully`,

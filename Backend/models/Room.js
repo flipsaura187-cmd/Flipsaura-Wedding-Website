@@ -87,6 +87,7 @@ const RoomSchema = new mongoose.Schema(
 );
 
 RoomSchema.index({ hotel: 1, active: 1 });
+RoomSchema.index({ hotel: 1, active: 1, pricePerNight: 1, createdAt: -1 });
 RoomSchema.index({ vendor: 1, createdAt: -1 });
 
 export default mongoose.models.Room || mongoose.model("Room", RoomSchema);

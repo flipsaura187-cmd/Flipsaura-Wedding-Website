@@ -1,6 +1,12 @@
 import { dbConnect } from "../lib/db.js";
 import HomeSetupProfile from "../models/HomeSetupProfile.js";
 import HomeSetupService from "../models/HomeSetupService.js";
+import {
+  cacheGetJSON,
+  cacheSetJSON,
+  hashQuery,
+  invalidateHomeSetupCache,
+} from "../lib/redis.js";
 
 // ── PROFILE / ONBOARDING ─────────────────────────────────────────────────────
 
@@ -122,6 +128,7 @@ export async function createService(req, res) {
     };
 
     const service = await HomeSetupService.create(serviceData);
+    await invalidateHomeSetupCache();
     res.status(201).json({ ok: true, data: { service } });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -139,6 +146,7 @@ export async function updateService(req, res) {
       { new: true }
     );
     if (!service) return res.status(404).json({ ok: false, error: "Service not found" });
+    await invalidateHomeSetupCache();
     res.json({ ok: true, data: { service } });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -152,6 +160,7 @@ export async function deleteService(req, res) {
     await dbConnect();
     const service = await HomeSetupService.findOneAndDelete({ _id: req.params.id, vendor: req.user.id });
     if (!service) return res.status(404).json({ ok: false, error: "Service not found" });
+    await invalidateHomeSetupCache();
     res.json({ ok: true, data: { message: "Deleted" } });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -164,6 +173,18 @@ export async function deleteService(req, res) {
 // Returns available categories in a city (for customers)
 export async function getPublicCategories(req, res) {
   try {
+    const cacheKey = `home-setup-v2:categories:${hashQuery(req.query)}`;
+    try {
+      const cached = await cacheGetJSON(cacheKey);
+      if (cached) {
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("X-Cache", "HIT");
+        return res.json(cached);
+      }
+    } catch {
+      // Fail open
+    }
+
     await dbConnect();
     const { city } = req.query;
 
@@ -204,7 +225,11 @@ export async function getPublicCategories(req, res) {
       serviceCount: data.serviceCount,
     }));
 
-    res.json({ ok: true, data: { categories, city: city || "all" } });
+    const payload = { ok: true, data: { categories, city: city || "all" } };
+    await cacheSetJSON(cacheKey, payload, 120);
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.setHeader("X-Cache", "MISS");
+    res.json(payload);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -214,6 +239,18 @@ export async function getPublicCategories(req, res) {
 // Returns published services for customers
 export async function getPublicServices(req, res) {
   try {
+    const cacheKey = `home-setup-v2:services:${hashQuery(req.query)}`;
+    try {
+      const cached = await cacheGetJSON(cacheKey);
+      if (cached) {
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("X-Cache", "HIT");
+        return res.json(cached);
+      }
+    } catch {
+      // Fail open
+    }
+
     await dbConnect();
     const { city, category, subcategory } = req.query;
 
@@ -243,7 +280,11 @@ export async function getPublicServices(req, res) {
       }
     }));
 
-    res.json({ ok: true, data: { services: result, count: result.length } });
+    const payload = { ok: true, data: { services: result, count: result.length } };
+    await cacheSetJSON(cacheKey, payload, 120);
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.setHeader("X-Cache", "MISS");
+    res.json(payload);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }

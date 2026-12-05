@@ -62,4 +62,9 @@ const BookingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+BookingSchema.index({ user: 1, createdAt: -1 });
+BookingSchema.index({ vendor: 1, createdAt: -1 });
+BookingSchema.index({ user: 1, item: 1, createdAt: -1 });
+BookingSchema.index({ createdAt: -1 });
+
 export default mongoose.models.Booking || mongoose.model("Booking", BookingSchema);

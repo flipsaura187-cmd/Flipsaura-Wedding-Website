@@ -23,13 +23,17 @@ export async function getRooms(req, res) {
     const vendorId = req.query.vendorId || req.query.vendor;
     const search = req.query.search || req.query.q;
 
-    // Public customer request for a specific hotel's rooms
+    // Public customer request for a specific hotel's rooms (only cache unauthenticated requests)
     if (hotelId) {
+      const isPublicRequest = !req.user;
       const cacheKey = `rooms:hotel:${hotelId}:${hashQuery(req.query)}`;
-      const cached = await cacheGetJSON(cacheKey);
-      if (cached) {
-        res.setHeader("X-Cache", "HIT");
-        return res.json({ ok: true, data: cached });
+      if (isPublicRequest) {
+        const cached = await cacheGetJSON(cacheKey);
+        if (cached) {
+          res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+          res.setHeader("X-Cache", "HIT");
+          return res.json({ ok: true, data: cached });
+        }
       }
 
       const filter = { hotel: hotelId };
@@ -49,8 +53,11 @@ export async function getRooms(req, res) {
         .lean();
 
       const responseData = { rooms };
-      await cacheSetJSON(cacheKey, responseData, 120);
-      res.setHeader("X-Cache", "MISS");
+      if (isPublicRequest) {
+        await cacheSetJSON(cacheKey, responseData, 120);
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("X-Cache", "MISS");
+      }
 
       return res.json({ ok: true, data: responseData });
     }
@@ -110,11 +117,15 @@ export async function getRooms(req, res) {
 export async function getRoom(req, res) {
   try {
     const { id } = req.params;
+    const isPublicRequest = !req.user;
     const cacheKey = `room:detail:${id}`;
-    const cached = await cacheGetJSON(cacheKey);
-    if (cached) {
-      res.setHeader("X-Cache", "HIT");
-      return res.json({ ok: true, data: cached });
+    if (isPublicRequest) {
+      const cached = await cacheGetJSON(cacheKey);
+      if (cached) {
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("X-Cache", "HIT");
+        return res.json({ ok: true, data: cached });
+      }
     }
 
     await dbConnect();
@@ -127,8 +138,11 @@ export async function getRoom(req, res) {
     }
 
     const responseData = { room };
-    await cacheSetJSON(cacheKey, responseData, 180);
-    res.setHeader("X-Cache", "MISS");
+    if (isPublicRequest) {
+      await cacheSetJSON(cacheKey, responseData, 180);
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+      res.setHeader("X-Cache", "MISS");
+    }
 
     return res.json({ ok: true, data: responseData });
   } catch (error) {

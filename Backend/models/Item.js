@@ -136,5 +136,12 @@ const ItemSchema = new mongoose.Schema(
 );
 
 ItemSchema.index({ title: "text", about: "text", description: "text", city: "text", state: "text" });
+ItemSchema.index({ active: 1, category: 1, createdAt: -1 });
+ItemSchema.index({ active: 1, category: 1, price: 1 });
+ItemSchema.index({ active: 1, category: 1, rating: -1 });
+ItemSchema.index({ active: 1, featured: 1, createdAt: -1 });
+ItemSchema.index({ vendor: 1, createdAt: -1 });
+ItemSchema.index({ state: 1, city: 1 });
+ItemSchema.index({ rating: -1 });
 
 export default mongoose.models.Item || mongoose.model("Item", ItemSchema);

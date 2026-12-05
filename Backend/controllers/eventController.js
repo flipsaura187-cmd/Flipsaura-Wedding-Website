@@ -54,6 +54,7 @@ export async function getPublicEvents(req, res) {
   try {
     const cached = await cacheGetJSON(cacheKey);
     if (cached) {
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
       res.setHeader("X-Cache", "HIT");
       return res.json(cached);
     }
@@ -69,6 +70,7 @@ export async function getPublicEvents(req, res) {
     }
 
     const events = await Event.find(query)
+      .select("-faqs -eventFormat -rules -terms -benefits -contactInformation -__v")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -80,6 +82,7 @@ export async function getPublicEvents(req, res) {
       console.error("Cache write error getPublicEvents:", err);
     }
 
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
     res.setHeader("X-Cache", "MISS");
     res.json(payload);
   } catch (error) {
@@ -99,6 +102,7 @@ export async function getEventBySlug(req, res) {
   try {
     const cached = await cacheGetJSON(cacheKey);
     if (cached) {
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
       res.setHeader("X-Cache", "HIT");
       return res.json(cached);
     }
@@ -142,6 +146,7 @@ export async function getEventBySlug(req, res) {
       console.error("Cache write error getEventBySlug:", err);
     }
 
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
     res.setHeader("X-Cache", "MISS");
     res.json(payload);
   } catch (error) {

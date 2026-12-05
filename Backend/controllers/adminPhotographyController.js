@@ -2,6 +2,7 @@ import { dbConnect } from "../lib/db.js";
 import Item from "../models/Item.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
+import { invalidateItemCache } from "../lib/redis.js";
 
 function slugify(text) {
   return String(text || "")
@@ -388,6 +389,7 @@ export async function createAdminPhotography(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateItemCache(newItem._id);
     res.status(201).json({
       ok: true,
       message: "Photography listing created successfully!",
@@ -561,6 +563,7 @@ export async function updateAdminPhotography(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateItemCache(existing._id);
     res.json({
       ok: true,
       message: "Photography listing updated successfully!",
@@ -595,6 +598,7 @@ export async function deleteAdminPhotography(req, res) {
     }
 
     await item.deleteOne();
+    await invalidateItemCache(id);
     res.json({ ok: true, message: "Photography listing removed successfully" });
   } catch (error) {
     console.error("[deleteAdminPhotography Error]:", error);

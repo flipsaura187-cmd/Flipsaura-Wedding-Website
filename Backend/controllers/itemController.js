@@ -6,6 +6,13 @@ import Room from "../models/Room.js";
 import { getCurrentUser } from "../middleware/auth.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { resolveCategorySlug } from "./categoryController.js";
+import {
+  cacheGetJSON,
+  cacheSetJSON,
+  hashQuery,
+  invalidateItemCache,
+  invalidateRoomCache,
+} from "../lib/redis.js";
 
 const EFFECTIVE_PRICE_FIELDS = [
   "price",
@@ -191,6 +198,22 @@ export const INDIAN_STATES_DISTRICTS = {
 };
 
 export async function getItems(req, res) {
+  const isPublicList = !req.query.isVendor;
+  const cacheKey = isPublicList ? `items:list:${hashQuery(req.query)}` : null;
+
+  if (isPublicList) {
+    try {
+      const cached = await cacheGetJSON(cacheKey);
+      if (cached) {
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("X-Cache", "HIT");
+        return res.json(cached);
+      }
+    } catch {
+      // Fail open to DB
+    }
+  }
+
   await dbConnect();
 
   const page = Math.max(1, parseInt(req.query.page || "1", 10));
@@ -237,7 +260,15 @@ export async function getItems(req, res) {
         ...(rawSlug && rawSlug !== slug ? [{ slug: rawSlug }] : []),
       ],
     }).lean();
-    if (!cat) return res.json({ ok: true, data: { items: [], total: 0, page, totalPages: 0 } });
+    if (!cat) {
+      const emptyPayload = { ok: true, data: { items: [], total: 0, page, totalPages: 0 } };
+      if (isPublicList) {
+        await cacheSetJSON(cacheKey, emptyPayload, 120);
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("X-Cache", "MISS");
+      }
+      return res.json(emptyPayload);
+    }
     q.category = cat._id;
   }
 
@@ -469,10 +500,29 @@ export async function getItems(req, res) {
     Item.countDocuments(q),
   ]);
 
-  return res.json({ ok: true, data: { items, total, page, totalPages: Math.ceil(total / limit) } });
+  const payload = { ok: true, data: { items, total, page, totalPages: Math.ceil(total / limit) } };
+  if (isPublicList) {
+    await cacheSetJSON(cacheKey, payload, 120);
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.setHeader("X-Cache", "MISS");
+  }
+
+  return res.json(payload);
 }
 
 export async function getFilterOptions(req, res) {
+  const cacheKey = `filter-options:${hashQuery(req.query)}`;
+  try {
+    const cached = await cacheGetJSON(cacheKey);
+    if (cached) {
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+      res.setHeader("X-Cache", "HIT");
+      return res.json(cached);
+    }
+  } catch {
+    // Fail open to DB
+  }
+
   await dbConnect();
 
   let categoryDoc = null;
@@ -485,7 +535,7 @@ export async function getFilterOptions(req, res) {
       $or: [{ slug }, ...(rawSlug !== slug ? [{ slug: rawSlug }] : [])],
     }).lean();
     if (!categoryDoc) {
-      return res.json({
+      const emptyMeta = {
         ok: true,
         data: {
           category: null,
@@ -498,35 +548,57 @@ export async function getFilterOptions(req, res) {
           states: [],
           venueFilterMeta: null,
         },
-      });
+      };
+      await cacheSetJSON(cacheKey, emptyMeta, 180);
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+      res.setHeader("X-Cache", "MISS");
+      return res.json(emptyMeta);
     }
     catQuery.category = categoryDoc._id;
   }
 
   const baseMatch = { active: true, ...catQuery };
 
-  const [dbItems, priceStats] = await Promise.all([
-    Item.find(baseMatch, "state city price").lean(),
-    Item.aggregate([
-      { $match: baseMatch },
-      {
-        $group: {
-          _id: null,
-          minPrice: { $min: { $cond: [{ $gt: ["$price", 0] }, "$price", "$$REMOVE"] } },
-          maxPrice: { $max: "$price" },
-          total: { $sum: 1 },
-        },
+  const [facetResult] = await Item.aggregate([
+    { $match: baseMatch },
+    {
+      $facet: {
+        priceStats: [
+          {
+            $group: {
+              _id: null,
+              minPrice: { $min: { $cond: [{ $gt: ["$price", 0] }, "$price", "$$REMOVE"] } },
+              maxPrice: { $max: "$price" },
+              total: { $sum: 1 },
+            },
+          },
+        ],
+        locationCounts: [
+          {
+            $group: {
+              _id: {
+                state: { $ifNull: ["$state", ""] },
+                city: { $ifNull: ["$city", ""] },
+              },
+              count: { $sum: 1 },
+            },
+          },
+        ],
       },
-    ]),
+    },
   ]);
+
+  const priceStats = facetResult?.priceStats || [];
+  const locationCounts = facetResult?.locationCounts || [];
 
   // Aggregate states and districts present in active items
   const stateCounts = {};
   const districtCountsByState = {};
 
-  for (const it of dbItems) {
-    let s = (it.state || "").trim();
-    const c = (it.city || "").trim();
+  for (const loc of locationCounts) {
+    const rowCount = loc.count || 0;
+    let s = (loc._id?.state || "").trim();
+    const c = (loc._id?.city || "").trim();
 
     if (!s && c) {
       for (const [st, dists] of Object.entries(INDIAN_STATES_DISTRICTS)) {
@@ -541,7 +613,7 @@ export async function getFilterOptions(req, res) {
     }
 
     if (s) {
-      stateCounts[s] = (stateCounts[s] || 0) + 1;
+      stateCounts[s] = (stateCounts[s] || 0) + rowCount;
       if (!districtCountsByState[s]) districtCountsByState[s] = {};
     }
 
@@ -554,13 +626,13 @@ export async function getFilterOptions(req, res) {
           (d === "Aurangabad" && c.toLowerCase().includes("aurngabad"))
         ) {
           matchedDistrict = d;
-          districtCountsByState[s][d] = (districtCountsByState[s][d] || 0) + 1;
+          districtCountsByState[s][d] = (districtCountsByState[s][d] || 0) + rowCount;
         }
       }
       if (!matchedDistrict) {
         const cleanCity = c.split(",")[0].trim();
         if (cleanCity) {
-          districtCountsByState[s][cleanCity] = (districtCountsByState[s][cleanCity] || 0) + 1;
+          districtCountsByState[s][cleanCity] = (districtCountsByState[s][cleanCity] || 0) + rowCount;
         }
       }
     }
@@ -668,7 +740,7 @@ export async function getFilterOptions(req, res) {
     };
   }
 
-  return res.json({
+  const payload = {
     ok: true,
     data: {
       category: categoryDoc
@@ -682,7 +754,13 @@ export async function getFilterOptions(req, res) {
       states: statesList,
       venueFilterMeta,
     },
-  });
+  };
+
+  await cacheSetJSON(cacheKey, payload, 180);
+  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+  res.setHeader("X-Cache", "MISS");
+
+  return res.json(payload);
 }
 
 export async function createItem(req, res) {
@@ -743,13 +821,27 @@ export async function createItem(req, res) {
 
     if (roomsToInsert.length > 0) {
       await Room.insertMany(roomsToInsert);
+      await invalidateRoomCache(null, item._id);
     }
   }
 
+  await invalidateItemCache(item._id);
   return res.json({ ok: true, data: { item } });
 }
 
 export async function getItem(req, res) {
+  const cacheKey = `item:detail:${req.params.id}`;
+  try {
+    const cached = await cacheGetJSON(cacheKey);
+    if (cached) {
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+      res.setHeader("X-Cache", "HIT");
+      return res.json(cached);
+    }
+  } catch {
+    // Fail open to DB
+  }
+
   await dbConnect();
   const item = await Item.findById(req.params.id)
     .populate("category")
@@ -817,7 +909,7 @@ export async function getItem(req, res) {
     .sort({ pricePerNight: 1, createdAt: -1 })
     .lean();
 
-  return res.json({
+  const payload = {
     ok: true,
     data: {
       item: {
@@ -827,7 +919,13 @@ export async function getItem(req, res) {
         resolvedCategoryService,
       },
     },
-  });
+  };
+
+  await cacheSetJSON(cacheKey, payload, 120);
+  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+  res.setHeader("X-Cache", "MISS");
+
+  return res.json(payload);
 }
 
 export async function updateItem(req, res) {
@@ -893,8 +991,10 @@ export async function updateItem(req, res) {
         await Room.create(roomPayload);
       }
     }
+    await invalidateRoomCache(null, item._id);
   }
 
+  await invalidateItemCache(item._id);
   return res.json({ ok: true, data: { item } });
 }
 
@@ -932,5 +1032,7 @@ export async function deleteItem(req, res) {
 
   await Room.deleteMany({ hotel: item._id });
   await item.deleteOne();
+  await invalidateRoomCache(null, item._id);
+  await invalidateItemCache(item._id);
   return res.json({ ok: true, data: { deleted: true } });
 }

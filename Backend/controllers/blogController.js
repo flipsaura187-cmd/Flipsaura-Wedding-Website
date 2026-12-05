@@ -53,6 +53,7 @@ export async function getBlogs(req, res) {
   try {
     const cached = await cacheGetJSON(cacheKey);
     if (cached) {
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
       res.setHeader("X-Cache", "HIT");
       return res.json(cached);
     }
@@ -77,7 +78,7 @@ export async function getBlogs(req, res) {
   }
 
   const [blogs, total] = await Promise.all([
-    Blog.find(filter).sort({ publishedAt: -1, createdAt: -1 }).skip(skip).limit(limit),
+    Blog.find(filter).sort({ publishedAt: -1, createdAt: -1 }).skip(skip).limit(limit).lean(),
     Blog.countDocuments(filter),
   ]);
 
@@ -96,6 +97,7 @@ export async function getBlogs(req, res) {
     console.error("Cache write error getBlogs:", err);
   }
 
+  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
   res.setHeader("X-Cache", "MISS");
   res.json(payload);
 }
@@ -109,6 +111,7 @@ export async function getBlog(req, res) {
   try {
     const cached = await cacheGetJSON(cacheKey);
     if (cached) {
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
       res.setHeader("X-Cache", "HIT");
       return res.json(cached);
     }
@@ -118,7 +121,7 @@ export async function getBlog(req, res) {
 
   await dbConnect();
 
-  const blog = await Blog.findOne({ slug: normalizedSlug, status: "published" });
+  const blog = await Blog.findOne({ slug: normalizedSlug, status: "published" }).lean();
   if (!blog) {
     return res.status(404).json({ ok: false, error: "Blog post not found or is unpublished" });
   }
@@ -130,11 +133,12 @@ export async function getBlog(req, res) {
   };
 
   try {
-    await cacheSetJSON(cacheKey, payload, 600); // 10 min cache
+    await cacheSetJSON(cacheKey, payload, 300); // 5 min cache
   } catch (err) {
     console.error("Cache write error getBlog:", err);
   }
 
+  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
   res.setHeader("X-Cache", "MISS");
   res.json(payload);
 }
@@ -142,7 +146,7 @@ export async function getBlog(req, res) {
 // Admin only: GET /api/admin/blogs (drafts + published)
 export async function getAdminBlogs(req, res) {
   await dbConnect();
-  const blogs = await Blog.find().sort({ createdAt: -1 });
+  const blogs = await Blog.find().sort({ createdAt: -1 }).lean();
   res.json({ ok: true, blogs, data: blogs });
 }
 

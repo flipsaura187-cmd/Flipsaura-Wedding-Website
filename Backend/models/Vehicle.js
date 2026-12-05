@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 const VehicleSchema = new mongoose.Schema(
   {
@@ -149,6 +149,9 @@ const VehicleSchema = new mongoose.Schema(
 );
 
 VehicleSchema.index({ name: "text", brand: "text", model: "text", city: "text", description: "text" });
+VehicleSchema.index({ active: 1, verificationStatus: 1, featured: -1, rating: -1, createdAt: -1 });
+VehicleSchema.index({ active: 1, verificationStatus: 1, vehicleType: 1, createdAt: -1 });
+VehicleSchema.index({ owner: 1, createdAt: -1 });
 
 /**
  * Returns a sanitized vehicle object for public listing (masks registration number)

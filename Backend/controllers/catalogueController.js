@@ -2,6 +2,7 @@ import { dbConnect } from "../lib/db.js";
 import Category from "../models/Category.js";
 import Subcategory from "../models/Subcategory.js";
 import Facility from "../models/Facility.js";
+import { invalidateCategoryCache } from "../lib/redis.js";
 
 function slugify(text) {
   return String(text || "")
@@ -92,6 +93,7 @@ export async function createAdminCategory(req, res) {
       active: active !== undefined ? Boolean(active) : true,
     });
 
+    await invalidateCategoryCache(cat.slug);
     return res.status(201).json({ ok: true, data: cat });
   } catch (error) {
     return res.status(500).json({ ok: false, error: error.message });
@@ -118,6 +120,7 @@ export async function updateAdminCategory(req, res) {
     if (active !== undefined) cat.active = Boolean(active);
 
     await cat.save();
+    await invalidateCategoryCache(cat.slug);
     return res.json({ ok: true, data: cat });
   } catch (error) {
     return res.status(500).json({ ok: false, error: error.message });
@@ -134,6 +137,7 @@ export async function deleteAdminCategory(req, res) {
     // Soft delete / disable
     cat.active = false;
     await cat.save();
+    await invalidateCategoryCache(cat.slug);
     return res.json({ ok: true, message: "Category deactivated successfully", data: cat });
   } catch (error) {
     return res.status(500).json({ ok: false, error: error.message });

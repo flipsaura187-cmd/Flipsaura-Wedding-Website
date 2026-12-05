@@ -270,11 +270,19 @@ export async function cacheDelByPrefix(prefix) {
     try {
       const client = getRedisClient();
       if (client) {
-        const stream = client.scanStream({ match: `${prefix}*`, count: 100 });
-        stream.on("data", async (resultKeys) => {
-          if (Array.isArray(resultKeys) && resultKeys.length > 0) {
-            await client.del(...resultKeys);
-          }
+        await new Promise((resolve) => {
+          const stream = client.scanStream({ match: `${prefix}*`, count: 100 });
+          const pendingDeletes = [];
+          stream.on("data", (resultKeys) => {
+            if (Array.isArray(resultKeys) && resultKeys.length > 0) {
+              pendingDeletes.push(client.del(...resultKeys).catch(() => 0));
+            }
+          });
+          stream.on("end", async () => {
+            await Promise.allSettled(pendingDeletes);
+            resolve();
+          });
+          stream.on("error", () => resolve());
         });
       }
     } catch {
@@ -417,6 +425,18 @@ export async function invalidateEventCache(slug = null, id = null) {
   }
 }
 
+export async function invalidateVehicleCache(vehicleId = null) {
+  await cacheDelByPrefix("vehicles:");
+  await cacheDelByPrefix("vehicle:");
+  if (vehicleId) {
+    await cacheDel(`vehicle:detail:${String(vehicleId)}`);
+  }
+}
+
+export async function invalidateHomeSetupCache() {
+  await cacheDelByPrefix("home-setup-v2:");
+}
+
 export default {
   getRedisClient,
   isRedisReady,
@@ -441,4 +461,6 @@ export default {
   invalidateRoomCache,
   invalidateBlogCache,
   invalidateEventCache,
+  invalidateVehicleCache,
+  invalidateHomeSetupCache,
 };

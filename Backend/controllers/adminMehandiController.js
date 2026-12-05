@@ -2,6 +2,7 @@ import { dbConnect } from "../lib/db.js";
 import Item from "../models/Item.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
+import { invalidateItemCache } from "../lib/redis.js";
 
 function slugify(text) {
   return String(text || "")
@@ -305,6 +306,7 @@ export async function createAdminMehandi(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateItemCache(newItem._id);
     res.status(201).json({
       ok: true,
       message: "Mehandi listing created successfully!",
@@ -426,6 +428,7 @@ export async function updateAdminMehandi(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateItemCache(item._id);
     res.json({
       ok: true,
       message: "Mehandi listing updated successfully!",
@@ -460,6 +463,7 @@ export async function deleteAdminMehandi(req, res) {
     }
 
     await item.deleteOne();
+    await invalidateItemCache(id);
 
     res.json({
       ok: true,
@@ -495,6 +499,7 @@ export async function toggleAdminMehandiStatus(req, res) {
 
     item.active = !item.active;
     await item.save();
+    await invalidateItemCache(id);
 
     res.json({
       ok: true,

@@ -3,6 +3,7 @@ import Item from "../models/Item.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
 import Room from "../models/Room.js";
+import { invalidateHotelCache, invalidateRoomCache } from "../lib/redis.js";
 
 function slugify(text) {
   return String(text || "")
@@ -372,6 +373,9 @@ export async function createAdminHotel(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateHotelCache(hotel._id);
+    if (createdRooms.length > 0) await invalidateRoomCache(null, hotel._id);
+
     return res.status(201).json({
       ok: true,
       message: "Hotel vendor & property created successfully.",
@@ -491,6 +495,9 @@ export async function updateAdminHotel(req, res) {
 
     const rooms = await Room.find({ hotel: hotel._id }).sort({ pricePerNight: 1 }).lean();
 
+    await invalidateHotelCache(hotel._id);
+    await invalidateRoomCache(null, hotel._id);
+
     return res.json({
       ok: true,
       message: "Hotel updated successfully.",
@@ -535,6 +542,9 @@ export async function deleteAdminHotel(req, res) {
 
     // Delete hotel item
     await hotel.deleteOne();
+
+    await invalidateHotelCache(id);
+    await invalidateRoomCache(null, id);
 
     return res.json({
       ok: true,

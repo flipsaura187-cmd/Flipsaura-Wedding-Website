@@ -2,6 +2,7 @@ import { dbConnect } from "../lib/db.js";
 import Item from "../models/Item.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
+import { invalidateItemCache } from "../lib/redis.js";
 
 function slugify(text) {
   return String(text || "")
@@ -256,6 +257,7 @@ export async function createAdminHomeSetup(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateItemCache(newItem._id);
     res.status(201).json({
       ok: true,
       message: "Home Setup & Event Services listing created successfully!",
@@ -377,6 +379,7 @@ export async function updateAdminHomeSetup(req, res) {
       .populate("vendor", "name email phone vendorProfile")
       .lean();
 
+    await invalidateItemCache(item._id);
     res.json({
       ok: true,
       message: "Home Setup & Event Services listing updated successfully!",
@@ -411,6 +414,7 @@ export async function deleteAdminHomeSetup(req, res) {
     }
 
     await item.deleteOne();
+    await invalidateItemCache(id);
     res.json({
       ok: true,
       message: `Home Setup listing "${item.title}" deleted successfully`,

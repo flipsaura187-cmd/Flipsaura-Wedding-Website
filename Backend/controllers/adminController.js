@@ -11,6 +11,7 @@ import { calculateVendorCompletion } from "../lib/vendorVerification.js";
 import { syncVendorServicesToItems } from "../lib/vendorSync.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { sendVendorLoginMail } from "../lib/mailer.js";
+import { invalidateItemCache, invalidateHomeSetupCache } from "../lib/redis.js";
 
 function vendorDisplayName(vendor) {
   return String(vendor?.vendorProfile?.businessName || vendor?.name || "").trim();
@@ -223,7 +224,7 @@ export async function deleteUser(req, res) {
 
 export async function getAdminBlogs(req, res) {
   await dbConnect();
-  const blogs = await Blog.find().sort({ createdAt: -1 });
+  const blogs = await Blog.find().sort({ createdAt: -1 }).lean();
   res.json({ ok: true, data: blogs, blogs });
 }
 
@@ -655,6 +656,9 @@ export async function updateAdminVendorStatus(req, res) {
       console.error("Auto-sync vendor services error:", e);
     }
   }
+
+  await invalidateItemCache();
+  await invalidateHomeSetupCache();
 
   const completion = calculateVendorCompletion(vendor);
 

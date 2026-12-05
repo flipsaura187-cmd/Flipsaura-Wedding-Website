@@ -79,4 +79,7 @@ const EventSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+EventSchema.index({ status: 1, featured: 1, createdAt: -1 });
+EventSchema.index({ status: 1, createdAt: -1 });
+
 export default mongoose.models.Event || mongoose.model("Event", EventSchema);

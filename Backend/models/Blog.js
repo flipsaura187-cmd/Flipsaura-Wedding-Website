@@ -73,5 +73,9 @@ BlogSchema.pre("validate", function () {
   }
 });
 
+BlogSchema.index({ status: 1, publishedAt: -1, createdAt: -1 });
+BlogSchema.index({ status: 1, category: 1, publishedAt: -1 });
+BlogSchema.index({ createdAt: -1 });
+
 const Blog = mongoose.models.Blog || mongoose.model("Blog", BlogSchema);
 export default Blog;

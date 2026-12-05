@@ -1,8 +1,14 @@
-﻿import { dbConnect } from "../lib/db.js";
+import { dbConnect } from "../lib/db.js";
 import Vehicle from "../models/Vehicle.js";
 import VehicleBooking from "../models/VehicleBooking.js";
 import User from "../models/User.js";
 import { sendMail } from "../lib/mailer.js";
+import {
+  cacheGetJSON,
+  cacheSetJSON,
+  hashQuery,
+  invalidateVehicleCache,
+} from "../lib/redis.js";
 
 // Helper: Generate Unique Human-Readable Booking Ref
 function generateBookingRef() {
@@ -131,6 +137,18 @@ export function calculatePricing(vehicle, serviceType, details) {
 
 export async function getVehicles(req, res) {
   try {
+    const cacheKey = `vehicles:list:${hashQuery(req.query)}`;
+    try {
+      const cached = await cacheGetJSON(cacheKey);
+      if (cached) {
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("X-Cache", "HIT");
+        return res.json(cached);
+      }
+    } catch {
+      // Fail open to DB
+    }
+
     await dbConnect();
     const {
       serviceType, // "rental", "transport"
@@ -227,7 +245,7 @@ export async function getVehicles(req, res) {
       };
     });
 
-    res.json({
+    const payload = {
       ok: true,
       data: {
         vehicles: sanitizedVehicles,
@@ -235,7 +253,12 @@ export async function getVehicles(req, res) {
         page: Number(page),
         totalPages: Math.ceil(total / Number(limit)),
       },
-    });
+    };
+
+    await cacheSetJSON(cacheKey, payload, 120);
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.setHeader("X-Cache", "MISS");
+    res.json(payload);
   } catch (err) {
     console.error("getVehicles error:", err);
     res.status(500).json({ ok: false, error: err.message });
@@ -675,6 +698,7 @@ export async function createVehicle(req, res) {
       active: req.user.role === "admin",
     });
 
+    await invalidateVehicleCache(vehicle._id);
     res.status(201).json({ ok: true, data: { vehicle } });
   } catch (err) {
     console.error("createVehicle error:", err);
@@ -723,6 +747,7 @@ export async function updateVehicle(req, res) {
     });
 
     await vehicle.save();
+    await invalidateVehicleCache(vehicle._id);
     res.json({ ok: true, data: { vehicle } });
   } catch (err) {
     console.error("updateVehicle error:", err);
@@ -747,6 +772,7 @@ export async function toggleVehicleStatus(req, res) {
     if (active !== undefined) vehicle.active = Boolean(active);
 
     await vehicle.save();
+    await invalidateVehicleCache(vehicle._id);
     res.json({ ok: true, data: { vehicle } });
   } catch (err) {
     console.error("toggleVehicleStatus error:", err);
@@ -770,6 +796,7 @@ export async function deleteVehicle(req, res) {
       return res.status(404).json({ ok: false, error: "Vehicle not found or unauthorized." });
     }
 
+    await invalidateVehicleCache(vehicle._id);
     res.json({ ok: true, data: { message: "Vehicle deactivated successfully." } });
   } catch (err) {
     console.error("deleteVehicle error:", err);
@@ -994,6 +1021,7 @@ export async function verifyAdminVehicle(req, res) {
       }).catch((e) => console.error("Vehicle verification email failed:", e.message));
     }
 
+    await invalidateVehicleCache(vehicle._id);
     res.json({ ok: true, data: { vehicle } });
   } catch (err) {
     console.error("verifyAdminVehicle error:", err);

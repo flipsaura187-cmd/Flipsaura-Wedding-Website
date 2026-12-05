@@ -21,6 +21,7 @@ export async function getCategories(req, res) {
   const cacheKey = "categories:all";
   const cached = await cacheGetJSON(cacheKey);
   if (cached) {
+    res.setHeader("Cache-Control", "public, max-age=300");
     res.setHeader("X-Cache", "HIT");
     return res.json({ ok: true, data: cached });
   }
@@ -33,7 +34,8 @@ export async function getCategories(req, res) {
     .lean();
 
   const responseData = { categories };
-  await cacheSetJSON(cacheKey, responseData, 900);
+  await cacheSetJSON(cacheKey, responseData, 300);
+  res.setHeader("Cache-Control", "public, max-age=300");
   res.setHeader("X-Cache", "MISS");
 
   res.json({ ok: true, data: responseData });
@@ -80,6 +82,7 @@ export async function getCategory(req, res) {
   const cacheKey = `category:detail:${slug}`;
   const cached = await cacheGetJSON(cacheKey);
   if (cached) {
+    res.setHeader("Cache-Control", "public, max-age=300");
     res.setHeader("X-Cache", "HIT");
     return res.json({ ok: true, data: cached });
   }
@@ -91,7 +94,8 @@ export async function getCategory(req, res) {
   if (!category) return res.status(404).json({ ok: false, error: "Not found" });
 
   const responseData = { category };
-  await cacheSetJSON(cacheKey, responseData, 900);
+  await cacheSetJSON(cacheKey, responseData, 300);
+  res.setHeader("Cache-Control", "public, max-age=300");
   res.setHeader("X-Cache", "MISS");
 
   res.json({ ok: true, data: responseData });

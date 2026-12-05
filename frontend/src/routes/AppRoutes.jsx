@@ -1,73 +1,87 @@
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import { ListingProvider } from "@/context/ListingContext";
+import { routeLoaders } from "@/routes/routeLoaders";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-
-// Public pages
 import HomePage from "@/pages/home";
-import AboutPage from "@/pages/about";
-import AccountPage from "@/pages/account";
-import BlogsPage from "@/pages/blogs";
-import BlogDetail from "@/pages/blog-detail";
-import CategoryPage from "@/pages/category";
-import CheckoutPage from "@/pages/checkout";
-import ContactPage from "@/pages/contact";
-import ForgotPasswordPage from "@/pages/forgot-password";
-import LoginPage from "@/pages/login";
-import RegisterPage from "@/pages/register";
-import VerifyOtpPage from "@/pages/verify-otp";
-import ResetPasswordPage from "@/pages/reset-password";
-import ProductPage from "@/pages/product";
-import VenueDetailPage from "@/pages/venue-detail";
-import VenueListingView from "@/components/venue/VenueListingView";
-import PrivacyPolicy from "@/pages/privacy-policy";
-import RefundPolicy from "@/pages/refund-cancellation-policy";
-import ShippingPolicy from "@/pages/shipping-policy";
-import Terms from "@/pages/terms-of-service";
-import VehiclesPage from "@/pages/vehicles";
-import VehicleDetailPage from "@/pages/vehicle-detail";
-import EventsPage from "@/pages/events";
-import EventDetailPage from "@/pages/event-detail";
-import EventRegisterPage from "@/pages/event-register";
-import EventSuccessPage from "@/pages/event-success";
-import EventFailedPage from "@/pages/event-failed";
-import InvitesPage from "@/pages/invites";
-import InviteBuilderPage from "@/pages/invite-builder";
-import PublicInvitationPage from "@/pages/public-invitation";
 
-// Admin pages
-import AdminLayout from "@/pages/admin/layout";
-import AdminDashboard from "@/pages/admin/dashboard";
-import AdminEvents from "@/pages/admin/events";
-import AdminEventForm from "@/pages/admin/event-form";
-import AdminEventRegistrations from "@/pages/admin/event-registrations";
-import AdminVendors from "@/pages/admin/vendors";
-import AdminHotels from "@/pages/admin/hotels";
-import AdminVenues from "@/pages/admin/venues";
-import AdminPhotography from "@/pages/admin/photography";
-import AdminMehandi from "@/pages/admin/mehandi";
-import AdminCategories from "@/pages/admin/categories";
-import AdminItems from "@/pages/admin/items";
-import AdminBookings from "@/pages/admin/bookings";
-import AdminBlogs from "@/pages/admin/blogs";
-import AdminBlogCreate from "@/pages/admin/blog-create";
-import AdminUsers from "@/pages/admin/users";
-import AdminVehicles from "@/pages/admin/vehicles";
-import AdminVehicleBookings from "@/pages/admin/vehicle-bookings";
+// Public pages (lazy-loaded)
+const AboutPage = lazy(routeLoaders.about);
+const AccountPage = lazy(routeLoaders.account);
+const BlogsPage = lazy(routeLoaders.blogs);
+const BlogDetail = lazy(routeLoaders.blogDetail);
+const CategoryPage = lazy(routeLoaders.category);
+const CheckoutPage = lazy(routeLoaders.checkout);
+const ContactPage = lazy(routeLoaders.contact);
+const ForgotPasswordPage = lazy(routeLoaders.forgotPassword);
+const LoginPage = lazy(routeLoaders.login);
+const RegisterPage = lazy(routeLoaders.register);
+const VerifyOtpPage = lazy(routeLoaders.verifyOtp);
+const ResetPasswordPage = lazy(routeLoaders.resetPassword);
+const ProductPage = lazy(routeLoaders.product);
+const VenueDetailPage = lazy(routeLoaders.venueDetail);
+const VenueListingView = lazy(routeLoaders.venueListing);
+const PrivacyPolicy = lazy(routeLoaders.privacyPolicy);
+const RefundPolicy = lazy(routeLoaders.refundPolicy);
+const ShippingPolicy = lazy(routeLoaders.shippingPolicy);
+const Terms = lazy(routeLoaders.terms);
+const VehiclesPage = lazy(routeLoaders.vehicles);
+const VehicleDetailPage = lazy(routeLoaders.vehicleDetail);
+const EventsPage = lazy(routeLoaders.events);
+const EventDetailPage = lazy(routeLoaders.eventDetail);
+const EventRegisterPage = lazy(routeLoaders.eventRegister);
+const EventSuccessPage = lazy(routeLoaders.eventSuccess);
+const EventFailedPage = lazy(routeLoaders.eventFailed);
+const InvitesPage = lazy(routeLoaders.invites);
+const InviteBuilderPage = lazy(routeLoaders.inviteBuilder);
+const PublicInvitationPage = lazy(routeLoaders.publicInvitation);
 
-// Vendor pages
-import VendorLayout from "@/pages/vendor/layout";
-import VendorDashboard from "@/pages/vendor/dashboard";
-import VendorOnboardingPage from "@/pages/vendor/onboarding";
-import VendorItems from "@/pages/vendor/items";
-import VendorRooms from "@/pages/vendor/rooms";
-import VendorBookings from "@/pages/vendor/bookings";
-import VendorVehicles from "@/pages/vendor/vehicles";
-import VendorVehicleBookings from "@/pages/vendor/vehicle-bookings";
-import VendorHomeSetupPage from "@/pages/vendor/home-setup";
-import VendorHomeSetupCategoryPage from "@/pages/vendor/home-setup-category";
+// Admin pages (lazy-loaded)
+const AdminLayout = lazy(routeLoaders.adminLayout);
+const AdminDashboard = lazy(routeLoaders.adminDashboard);
+const AdminEvents = lazy(routeLoaders.adminEvents);
+const AdminEventForm = lazy(routeLoaders.adminEventForm);
+const AdminEventRegistrations = lazy(routeLoaders.adminEventRegistrations);
+const AdminVendors = lazy(routeLoaders.adminVendors);
+const AdminHotels = lazy(routeLoaders.adminHotels);
+const AdminVenues = lazy(routeLoaders.adminVenues);
+const AdminPhotography = lazy(routeLoaders.adminPhotography);
+const AdminMehandi = lazy(routeLoaders.adminMehandi);
+const AdminCategories = lazy(routeLoaders.adminCategories);
+const AdminItems = lazy(routeLoaders.adminItems);
+const AdminBookings = lazy(routeLoaders.adminBookings);
+const AdminBlogs = lazy(routeLoaders.adminBlogs);
+const AdminBlogCreate = lazy(routeLoaders.adminBlogCreate);
+const AdminUsers = lazy(routeLoaders.adminUsers);
+const AdminVehicles = lazy(routeLoaders.adminVehicles);
+const AdminVehicleBookings = lazy(routeLoaders.adminVehicleBookings);
+
+// Vendor pages (lazy-loaded)
+const VendorLayout = lazy(routeLoaders.vendorLayout);
+const VendorDashboard = lazy(routeLoaders.vendorDashboard);
+const VendorOnboardingPage = lazy(routeLoaders.vendorOnboarding);
+const VendorItems = lazy(routeLoaders.vendorItems);
+const VendorRooms = lazy(routeLoaders.vendorRooms);
+const VendorBookings = lazy(routeLoaders.vendorBookings);
+const VendorVehicles = lazy(routeLoaders.vendorVehicles);
+const VendorVehicleBookings = lazy(routeLoaders.vendorVehicleBookings);
+const VendorHomeSetupPage = lazy(routeLoaders.vendorHomeSetup);
+const VendorHomeSetupCategoryPage = lazy(routeLoaders.vendorHomeSetupCategory);
+
+function RouteFallback() {
+  return (
+    <div
+      className="min-h-[60vh] bg-white flex items-center justify-center"
+      aria-busy="true"
+      aria-label="Loading page"
+    >
+      <div className="w-8 h-8 rounded-full border-2 border-brand-200 border-t-brand-600 animate-spin" />
+    </div>
+  );
+}
 
 function AppShell() {
   const { pathname } = useLocation();
@@ -78,19 +92,20 @@ function AppShell() {
       {!isStandaloneInvite && <Navbar />}
 
       <main>
-        <Routes>
-          {/* Public routes */}
-          <Route path="/" element={<HomePage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/account" element={<AccountPage />} />
-          <Route path="/blogs" element={<BlogsPage />} />
-          <Route path="/blogs/:slug" element={<BlogDetail />} />
-          <Route path="/invites" element={<InvitesPage />} />
-          <Route path="/invites/templates/:slug" element={<InvitesPage />} />
-          <Route path="/invites/builder" element={<InviteBuilderPage />} />
-          <Route path="/invites/builder/:templateSlug" element={<InviteBuilderPage />} />
-          <Route path="/i/:slug" element={<PublicInvitationPage />} />
-          <Route path="/categories/:slug" element={<CategoryPage />} />
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/blogs" element={<BlogsPage />} />
+            <Route path="/blogs/:slug" element={<BlogDetail />} />
+            <Route path="/invites" element={<InvitesPage />} />
+            <Route path="/invites/templates/:slug" element={<InvitesPage />} />
+            <Route path="/invites/builder" element={<InviteBuilderPage />} />
+            <Route path="/invites/builder/:templateSlug" element={<InviteBuilderPage />} />
+            <Route path="/i/:slug" element={<PublicInvitationPage />} />
+            <Route path="/categories/:slug" element={<CategoryPage />} />
             <Route path="/venues" element={<VenueListingView />} />
             <Route path="/venue_details/:id" element={<VenueDetailPage />} />
             <Route path="/venue-details/:id" element={<VenueDetailPage />} />
@@ -159,6 +174,7 @@ function AppShell() {
             <Route path="/portal" element={<Navigate to="/vendor/dashboard" replace />} />
             <Route path="/vendor-portal" element={<Navigate to="/vendor/dashboard" replace />} />
           </Routes>
+        </Suspense>
       </main>
 
       {!isStandaloneInvite && <Footer />}

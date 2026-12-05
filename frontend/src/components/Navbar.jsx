@@ -4,6 +4,7 @@ import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import Image from "@/compat/Image";
 import { usePathname } from "@/compat/navigation";
+import { prefetchRoute } from "@/routes/routeLoaders";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -68,6 +69,8 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                onMouseEnter={() => prefetchRoute(link.href)}
+                onFocus={() => prefetchRoute(link.href)}
                 className={`px-1.5 xl:px-2 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-all duration-200 ${
                   isActive
                     ? "text-brand-600 font-semibold bg-brand-50"
@@ -130,12 +133,16 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
+                onMouseEnter={() => prefetchRoute("/login")}
+                onFocus={() => prefetchRoute("/login")}
                 className="px-3 py-2 rounded-xl text-xs xl:text-sm font-medium whitespace-nowrap flex-shrink-0 text-ink hover:text-brand-600 hover:bg-brand-50/50 transition-colors"
               >
                 Login
               </Link>
               <Link
                 href="/register"
+                onMouseEnter={() => prefetchRoute("/register")}
+                onFocus={() => prefetchRoute("/register")}
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-xs xl:text-sm font-semibold whitespace-nowrap flex-shrink-0 transition-all shadow-sm hover:shadow-md"
               >
                 Sign up

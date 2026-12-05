@@ -31,6 +31,18 @@ export default defineConfig({
       "@": path.resolve(process.cwd(), "src"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom", "react-router-dom"],
+          redux: ["@reduxjs/toolkit", "react-redux"],
+          icons: ["lucide-react"],
+          axios: ["axios"],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     host: true,

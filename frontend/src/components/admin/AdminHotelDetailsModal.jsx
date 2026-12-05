@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import Link from "@/compat/Link";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function AdminHotelDetailsModal({
   isOpen,
@@ -17,7 +18,7 @@ export default function AdminHotelDetailsModal({
 
   const images = Array.isArray(hotel.images) && hotel.images.length > 0
     ? hotel.images
-    : ["/images/categories/hotels.jpg"];
+    : ["/images/categories/hotels.webp"];
 
   const activeImage = images[activeImgIndex] || images[0];
   const hotelRooms = rooms.filter(
@@ -86,12 +87,13 @@ export default function AdminHotelDetailsModal({
           <div className="space-y-3">
             <div className="relative aspect-[16/9] sm:aspect-[21/9] rounded-2xl overflow-hidden bg-slate-100 border border-brand-100 shadow-inner">
               <img
-                src={activeImage}
+                src={cldUrl(activeImage, "f_auto,q_auto,w_800")}
                 alt={hotel.title}
+                decoding="async"
                 className="w-full h-full object-cover transition-transform duration-500"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
-                  e.currentTarget.src = "/images/categories/hotels.jpg";
+                  e.currentTarget.src = "/images/categories/hotels.webp";
                 }}
               />
               <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-xs text-white text-[11px] px-2.5 py-1 rounded-lg">
@@ -113,12 +115,14 @@ export default function AdminHotelDetailsModal({
                     }`}
                   >
                     <img
-                      src={img}
+                      src={cldUrl(img, "f_auto,q_auto,w_200")}
                       alt={`Thumbnail ${idx + 1}`}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = "/images/categories/hotels.jpg";
+                        e.currentTarget.src = "/images/categories/hotels.webp";
                       }}
                     />
                   </button>
@@ -195,8 +199,10 @@ export default function AdminHotelDetailsModal({
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-10 rounded-lg bg-slate-100 overflow-hidden shrink-0">
                         <img
-                          src={rm.images?.[0] || "/images/categories/hotels.jpg"}
+                          src={cldUrl(rm.images?.[0] || "/images/categories/hotels.webp", "f_auto,q_auto,w_300")}
                           alt={rm.roomName || rm.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                       </div>

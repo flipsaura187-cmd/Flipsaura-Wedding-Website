@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState, useMemo } from "react";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 import AdminPhotographyFormModal from "@/components/admin/AdminPhotographyFormModal";
 import AdminPhotographyDetailsModal from "@/components/admin/AdminPhotographyDetailsModal";
 
@@ -234,12 +235,14 @@ export default function AdminPhotographyPage() {
                 {/* Image Banner */}
                 <div className="relative aspect-[16/9] bg-brand-50 overflow-hidden">
                   <img
-                    src={item.images?.[0] || "/images/categories/photography.jpg"}
+                    src={cldUrl(item.images?.[0] || "/images/categories/photography.webp", "f_auto,q_auto,w_600")}
                     alt={item.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/images/categories/photography.jpg";
+                      e.currentTarget.src = "/images/categories/photography.webp";
                     }}
                   />
                   <span

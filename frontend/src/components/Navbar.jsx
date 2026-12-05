@@ -40,13 +40,19 @@ export default function Navbar() {
       <div className="w-full px-4 sm:px-5 lg:px-6 xl:px-8 h-20 md:h-22 flex items-center justify-between gap-2 xl:gap-3">
         {/* Brand Logo */}
         <Link href={isVendor ? "/vendor/dashboard" : "/"} className="flex items-center group flex-shrink-0 py-1">
-          <Image
-            src="/Beplanr_logo_full_transparent.png"
-            alt="Beplanr Logo"
-            width={2088}
-            height={922}
-            className="h-11 sm:h-12 xl:h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
-          />
+          <picture>
+            <source srcSet="/Beplanr_logo_full_transparent.webp" type="image/webp" />
+            <Image
+              src="/Beplanr_logo_full_transparent.png"
+              alt="Beplanr Logo"
+              width={280}
+              height={121}
+              loading="eager"
+              decoding="sync"
+              fetchPriority="high"
+              className="h-11 sm:h-12 xl:h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+            />
+          </picture>
         </Link>
 
         {/* Desktop Nav Links */}

@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 import React, { useState, useEffect } from "react";
 import Link from "@/compat/Link";
 import { useSearchParams } from "@/compat/navigation";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function VehiclesPage() {
   const sp = useSearchParams();
@@ -390,10 +391,13 @@ export default function VehiclesPage() {
                   {/* Vehicle Image Container */}
                   <div style={{ position: "relative", height: 210, width: "100%", background: "#eee", overflow: "hidden" }}>
                     <img
-                      src={mainImg}
+                      src={cldUrl(mainImg, "f_auto,q_auto,w_600")}
                       alt={v.name}
+                      width={600}
+                      height={360}
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       loading="lazy"
+                      decoding="async"
                     />
 
                     {/* Badge */}

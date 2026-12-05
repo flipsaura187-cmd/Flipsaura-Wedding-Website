@@ -5,6 +5,7 @@ import { useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import MyInvitationsSection from "@/components/invites/MyInvitationsSection";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function AccountPage() {
   const { user, loading: authLoading, logout } = useAuth();
@@ -263,8 +264,12 @@ export default function AccountPage() {
                     <div className="flex items-start gap-4">
                       {v?.images?.[0] ? (
                         <img
-                          src={v.images[0]}
+                          src={cldUrl(v.images[0], "f_auto,q_auto,w_200")}
                           alt={v.name}
+                          width={80}
+                          height={64}
+                          loading="lazy"
+                          decoding="async"
                           className="w-20 h-16 rounded-xl object-cover border border-line shrink-0"
                         />
                       ) : (

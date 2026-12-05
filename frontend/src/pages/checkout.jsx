@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "@/compat/navigation";
 import Script from "@/compat/Script";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -859,8 +860,12 @@ export default function CheckoutPageCom() {
               <div className="flex gap-3.5 items-center pb-4 border-b border-brand-100">
                 {item.images?.[0] ? (
                   <img
-                    src={item.images[0]}
+                    src={cldUrl(item.images[0], "f_auto,q_auto,w_200")}
                     alt=""
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
                     className="w-20 h-20 rounded-xl object-cover border border-brand-200 shrink-0"
                   />
                 ) : (

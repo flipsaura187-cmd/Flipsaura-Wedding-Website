@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "@/compat/Link";
+import { cldUrl } from "@/lib/cloudinary";
 
 import api from "@/api/axios";
 const CATEGORIES = [
@@ -144,8 +145,12 @@ export default function BlogsPage() {
                   <div className="relative aspect-[16/10] bg-brand-50 overflow-hidden">
                     {img ? (
                       <img
-                        src={img}
+                        src={cldUrl(img, "f_auto,q_auto,w_600")}
                         alt={blog.title}
+                        width={600}
+                        height={375}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (

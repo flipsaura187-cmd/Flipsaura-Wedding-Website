@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function EventDetailPage() {
   const { slug } = useParams();
@@ -166,8 +167,10 @@ export default function EventDetailPage() {
             {event.bannerImage && (
               <div className="rounded-2xl overflow-hidden shadow-xl border border-brand-100 bg-ink max-h-[440px]">
                 <img
-                  src={event.bannerImage}
+                  src={cldUrl(event.bannerImage, "f_auto,q_auto,w_1200")}
                   alt={event.title}
+                  decoding="async"
+                  fetchPriority="high"
                   className="w-full h-full object-cover block"
                 />
               </div>

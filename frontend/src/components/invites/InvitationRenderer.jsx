@@ -14,6 +14,7 @@ import OpeningGateOverlay from "./OpeningGateOverlay";
 import TemplateArtwork from "./TemplateArtwork";
 import WatermarkOverlay from "./WatermarkOverlay";
 import LuxuryGuestInteractions from "./LuxuryGuestInteractions";
+import { cldUrl } from "@/lib/cloudinary";
 
 function computeCountdownParts(weddingDate, weddingTime) {
   if (!weddingDate) return null;
@@ -511,8 +512,10 @@ export default function InvitationRenderer({
               >
                 {merged.coverImageUrl ? (
                   <img
-                    src={merged.coverImageUrl}
+                    src={cldUrl(merged.coverImageUrl, "f_auto,q_auto,w_900")}
                     alt={`${merged.groomName} and ${merged.brideName} wedding portrait`}
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-56 sm:h-64 w-full object-cover"
                   />
                 ) : (
@@ -772,10 +775,11 @@ export default function InvitationRenderer({
                       style={{ borderColor: `${palette.accentGold}40` }}
                     >
                       <img
-                        src={sanitizeAssetUrl(item.url)}
+                        src={cldUrl(sanitizeAssetUrl(item.url), "f_auto,q_auto,w_600")}
                         alt={item.caption || `Couple memory ${index + 1}`}
                         className="h-32 sm:h-36 w-full object-cover"
                         loading="lazy"
+                        decoding="async"
                       />
                     </figure>
                   ))}

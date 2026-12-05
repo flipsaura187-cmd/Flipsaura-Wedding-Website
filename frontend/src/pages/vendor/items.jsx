@@ -15,6 +15,7 @@ import AdminPanditFormModal from "@/components/admin/AdminPanditFormModal";
 import { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 
 function slugifyHomeSetupCategory(cat) {
   return String(cat || "")
@@ -192,22 +193,22 @@ export default function VendorItems() {
         .get("/api/items?limit=48&isVendor=true")
         .then((r) => r.data)
         .then((j) => j.ok && setItems(j.data.items || []))
-        .catch(() => {}),
+        .catch(() => { }),
       api
         .get("/api/vendor/home-setup-v2/my-services")
         .then((r) => r.data)
         .then((j) => j.ok && setHomeSetupServices(j.data?.services || []))
-        .catch(() => {}),
+        .catch(() => { }),
       api
         .get("/api/vendor/home-setup-v2/profile")
         .then((r) => r.data)
         .then((j) => j.ok && setHomeSetupProfile(j.data?.profile || null))
-        .catch(() => {}),
+        .catch(() => { }),
       api
         .get("/api/vehicles/my-vehicles")
         .then((r) => r.data)
         .then((j) => j.ok && setVehicles(j.data?.vehicles || []))
-        .catch(() => {}),
+        .catch(() => { }),
       api
         .get("/api/rooms")
         .catch((err) =>
@@ -215,17 +216,17 @@ export default function VendorItems() {
         )
         .then((r) => r.data)
         .then((j) => j.ok && setRooms(j.data?.rooms || []))
-        .catch(() => {}),
+        .catch(() => { }),
       api
         .get("/api/bookings")
         .then((r) => r.data)
         .then((j) => j.ok && setBookings(j.data?.bookings || []))
-        .catch(() => {}),
+        .catch(() => { }),
       api
         .get("/api/vehicles/my-bookings")
         .then((r) => r.data)
         .then((j) => j.ok && setVehicleBookings(j.data?.bookings || []))
-        .catch(() => {}),
+        .catch(() => { }),
     ]);
 
   const cate = () =>
@@ -233,14 +234,14 @@ export default function VendorItems() {
       .get("/api/categories")
       .then((r) => r.data)
       .then((j) => j.ok && setCategories(j.data.categories))
-      .catch(() => {});
+      .catch(() => { });
 
   const checkStatus = () =>
     api
       .get("/api/vendor/status")
       .then((r) => r.data)
       .then((j) => j.ok && setVendorStatus(j.data))
-      .catch(() => {});
+      .catch(() => { });
 
   useEffect(() => {
     Promise.all([load(), cate(), checkStatus()]).finally(() => {
@@ -250,7 +251,7 @@ export default function VendorItems() {
         if (params.get("add") === "true") {
           setIsCategoryPickerOpen(true);
         }
-      } catch {}
+      } catch { }
     });
   }, []);
 
@@ -260,15 +261,15 @@ export default function VendorItems() {
       if (params.get("add") === "true") {
         setIsCategoryPickerOpen(true);
       }
-    } catch {}
+    } catch { }
   }, [window.location.search]);
 
   const isApproved = Boolean(
     vendorStatus?.isApproved ||
-      items.length > 0 ||
-      homeSetupServices.length > 0 ||
-      vehicles.length > 0 ||
-      rooms.length > 0
+    items.length > 0 ||
+    homeSetupServices.length > 0 ||
+    vehicles.length > 0 ||
+    rooms.length > 0
   );
 
   const detectCategory = (item) => {
@@ -381,10 +382,10 @@ export default function VendorItems() {
           item.venueType === "Marriage Garden / Lawns"
             ? "🌿"
             : item.venueType === "Wedding Resorts"
-            ? "🏰"
-            : item.venueType === "Small Function / Party Halls"
-            ? "🎉"
-            : "🏛️";
+              ? "🏰"
+              : item.venueType === "Small Function / Party Halls"
+                ? "🎉"
+                : "🏛️";
         return {
           label: item.venueType || "Wedding Venue",
           icon: vIcon,
@@ -514,8 +515,8 @@ export default function VendorItems() {
         it.subcategories?.length > 0
           ? `${it.subcategories.length} equipment/options`
           : it.rooms?.length > 0
-          ? `${it.rooms.length} rooms`
-          : "",
+            ? `${it.rooms.length} rooms`
+            : "",
       price: it.rentalPrice || it.price || 0,
       city: it.city || "Pan India",
       active: Boolean(it.active),
@@ -712,8 +713,12 @@ export default function VendorItems() {
                 <div className="flex items-start gap-3">
                   {svc.image ? (
                     <img
-                      src={svc.image}
+                      src={cldUrl(svc.image, "f_auto,q_auto,w_200")}
                       alt={svc.title}
+                      loading="lazy"
+                      decoding="async"
+                      width={80}
+                      height={80}
                       className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-line flex-shrink-0"
                     />
                   ) : (
@@ -728,11 +733,10 @@ export default function VendorItems() {
                         <span className="truncate max-w-[140px]">{svc.badge.label}</span>
                       </span>
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                          svc.active
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${svc.active
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : "bg-gray-100 text-gray-600 border border-gray-200"
-                        }`}
+                          }`}
                       >
                         {svc.active ? "Active" : "Draft"}
                       </span>
@@ -807,8 +811,12 @@ export default function VendorItems() {
                         <div className="flex items-center gap-3">
                           {svc.image ? (
                             <img
-                              src={svc.image}
+                              src={cldUrl(svc.image, "f_auto,q_auto,w_200")}
                               alt={svc.title}
+                              loading="lazy"
+                              decoding="async"
+                              width={48}
+                              height={48}
                               className="w-12 h-12 rounded-xl object-cover border border-line flex-shrink-0"
                             />
                           ) : (
@@ -836,11 +844,10 @@ export default function VendorItems() {
                       <td className="py-3.5 px-4 md:px-6 text-muted whitespace-nowrap">{svc.city || "—"}</td>
                       <td className="py-3.5 px-4 md:px-6 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                            svc.active
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${svc.active
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : "bg-gray-100 text-gray-600 border border-gray-200"
-                          }`}
+                            }`}
                         >
                           {svc.active ? "Yes" : "No"}
                         </span>
@@ -916,15 +923,14 @@ export default function VendorItems() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-sm text-ink">{b.item?.title || "Booked Service"}</span>
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
-                        b.status === "confirmed"
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${b.status === "confirmed"
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                           : b.status === "completed"
-                          ? "bg-sky-50 text-sky-700 border border-sky-200"
-                          : b.status === "cancelled"
-                          ? "bg-rose-50 text-rose-700 border border-rose-200"
-                          : "bg-amber-50 text-amber-700 border border-amber-200"
-                      }`}
+                            ? "bg-sky-50 text-sky-700 border border-sky-200"
+                            : b.status === "cancelled"
+                              ? "bg-rose-50 text-rose-700 border border-rose-200"
+                              : "bg-amber-50 text-amber-700 border border-amber-200"
+                        }`}
                     >
                       {b.status || "pending"}
                     </span>
@@ -1083,11 +1089,10 @@ export default function VendorItems() {
                               setActiveCategoryType("venue");
                             }
                           }}
-                          className={`inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/80 text-gray-700 border border-line ${
-                            cat.type === "venue"
+                          className={`inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/80 text-gray-700 border border-line ${cat.type === "venue"
                               ? "hover:bg-brand-600 hover:text-white hover:border-brand-600 transition cursor-pointer"
                               : ""
-                          }`}
+                            }`}
                         >
                           ✓ {h}
                         </span>
@@ -1153,11 +1158,10 @@ export default function VendorItems() {
                 {/* Option 1: Vehicle Owner */}
                 <div
                   onClick={() => setSelectedVehicleRole("Vehicle Owner")}
-                  className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${
-                    selectedVehicleRole === "Vehicle Owner"
+                  className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${selectedVehicleRole === "Vehicle Owner"
                       ? "border-red-500 bg-red-50/60 shadow-xs"
                       : "border-gray-200 hover:border-gray-300 bg-white"
-                  }`}
+                    }`}
                 >
                   <span className="text-2xl mt-0.5">🚗</span>
                   <div className="flex-1">
@@ -1179,11 +1183,10 @@ export default function VendorItems() {
                 {/* Option 2: Vehicle Provider */}
                 <div
                   onClick={() => setSelectedVehicleRole("Vehicle Provider")}
-                  className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${
-                    selectedVehicleRole === "Vehicle Provider"
+                  className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${selectedVehicleRole === "Vehicle Provider"
                       ? "border-red-500 bg-red-50/60 shadow-xs"
                       : "border-gray-200 hover:border-gray-300 bg-white"
-                  }`}
+                    }`}
                 >
                   <span className="text-2xl mt-0.5">🏢</span>
                   <div className="flex-1">

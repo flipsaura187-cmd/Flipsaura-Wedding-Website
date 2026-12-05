@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState, useMemo } from "react";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 import AdminMehandiFormModal from "@/components/admin/AdminMehandiFormModal";
 import AdminMehandiDetailsModal from "@/components/admin/AdminMehandiDetailsModal";
 
@@ -248,12 +249,14 @@ export default function AdminMehandiPage() {
                 {/* Image Banner */}
                 <div className="relative aspect-[16/9] bg-emerald-50 overflow-hidden">
                   <img
-                    src={item.images?.[0] || "https://res.cloudinary.com/dvvpsnea0/image/upload/v1792226360/flipsaura/categories/category_mehndi-services.png"}
+                    src={cldUrl(item.images?.[0] || "https://res.cloudinary.com/dvvpsnea0/image/upload/v1792226360/flipsaura/categories/category_mehndi-services.png", "f_auto,q_auto,w_600")}
                     alt={item.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = "https://res.cloudinary.com/dvvpsnea0/image/upload/v1792226360/flipsaura/categories/category_mehndi-services.png";
+                      e.currentTarget.src = cldUrl("https://res.cloudinary.com/dvvpsnea0/image/upload/v1792226360/flipsaura/categories/category_mehndi-services.png", "f_auto,q_auto,w_600");
                     }}
                   />
                   <span

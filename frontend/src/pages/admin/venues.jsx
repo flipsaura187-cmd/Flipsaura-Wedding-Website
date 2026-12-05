@@ -2,6 +2,7 @@
 import { useEffect, useState, useMemo } from "react";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 import AdminVenueFormModal, { VENUE_PRIMARY_CATEGORIES } from "@/components/admin/AdminVenueFormModal";
 import AdminVenueDetailsModal from "@/components/admin/AdminVenueDetailsModal";
 
@@ -383,7 +384,7 @@ export default function AdminVenuesPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
           {filteredVenues.map((v) => {
-            const coverImage = v.images?.[0] || "/images/categories/venues.jpg";
+            const coverImage = v.images?.[0] || "/images/categories/venues.webp";
             const guestCap = v.guestCapacity || v.capacity || 0;
             const rental = v.rentalPrice || v.price || 0;
 
@@ -396,12 +397,16 @@ export default function AdminVenuesPage() {
                   {/* Thumbnail */}
                   <div className="relative w-full sm:w-40 sm:h-36 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-brand-100">
                     <img
-                      src={coverImage}
+                      src={cldUrl(coverImage, "f_auto,q_auto,w_400")}
                       alt={v.title}
+                      loading="lazy"
+                      decoding="async"
+                      width={160}
+                      height={144}
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = "/images/categories/venues.jpg";
+                        e.currentTarget.src = "/images/categories/venues.webp";
                       }}
                     />
                     {v.featured && (

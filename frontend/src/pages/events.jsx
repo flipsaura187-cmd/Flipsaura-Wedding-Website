@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function EventsPage() {
   const [events, setEvents] = useState([]);
@@ -122,10 +123,15 @@ export default function EventsPage() {
                   <div className="relative aspect-[16/9] bg-gradient-to-br from-[#2a1726] to-[#4a1936] overflow-hidden">
                     <img
                       src={
-                        ev.bannerImage ||
-                        "/images/categories/venues.jpg"
+                        ev.bannerImage
+                          ? cldUrl(ev.bannerImage, "f_auto,q_auto,w_600")
+                          : "/images/categories/venues.webp"
                       }
                       alt={ev.title}
+                      width={600}
+                      height={338}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">

@@ -14,6 +14,9 @@ const slidesData = [
         primaryCta: { text: "Explore Venue/Resorts", link: "/categories/venues" },
         secondaryCta: { text: "View Packages", link: "/#categories" },
         image: "/images/hero/slide-1.jpg",
+        webp: "/images/hero/slide-1.webp",
+        width: 1600,
+        height: 1063,
         eyebrow: "Weddings, made effortless"
     },
     {
@@ -24,6 +27,9 @@ const slidesData = [
         primaryCta: { text: "Find a Planner", link: "/categories/planning-decor" },
         secondaryCta: { text: "See Services", link: "/#categories" },
         image: "/images/hero/slide-2.jpg",
+        webp: "/images/hero/slide-2.webp",
+        width: 1000,
+        height: 1500,
         eyebrow: "Plan with perfection"
     },
     {
@@ -34,6 +40,9 @@ const slidesData = [
         primaryCta: { text: "Browse Decor", link: "/categories/home-setup-pandal-tent-dj" },
         secondaryCta: { text: "Get Inspired", link: "/#categories" },
         image: "/images/hero/slide-3.jpg",
+        webp: "/images/hero/slide-3.webp",
+        width: 1600,
+        height: 1067,
         eyebrow: "Decor that dazzles"
     }
 ];
@@ -131,16 +140,20 @@ const HeroSlideshow = () => {
                     <div key={slide.id} className="min-w-full relative flex items-center py-20 sm:py-24 md:py-28 px-4 sm:px-6 lg:px-12">
                         {/* Background image */}
                         <div className="absolute inset-0 z-0">
-                            <Image
-                                src={slide.image}
-                                alt={slide.eyebrow}
-                                fill
-                                sizes="100vw"
-                                style={{ objectFit: 'cover' }}
-                                loading={slide.id === 1 ? "eager" : "lazy"}
-                                fetchPriority={slide.id === 1 ? "high" : "low"}
-                                quality={85}
-                            />
+                            <picture className="block w-full h-full">
+                                <source srcSet={slide.webp} type="image/webp" />
+                                <Image
+                                    src={slide.image}
+                                    alt={slide.eyebrow}
+                                    fill
+                                    sizes="100vw"
+                                    style={{ objectFit: 'cover' }}
+                                    loading={slide.id === 1 ? "eager" : "lazy"}
+                                    decoding={slide.id === 1 ? "sync" : "async"}
+                                    fetchPriority={slide.id === 1 ? "high" : "low"}
+                                    quality={85}
+                                />
+                            </picture>
                         </div>
                         {/* Dark gradient overlay */}
                         <div className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/75 to-transparent z-10" />

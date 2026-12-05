@@ -5,6 +5,7 @@ import api from "@/api/axios";
 import AdminHotelFormModal from "@/components/admin/AdminHotelFormModal";
 import AdminRoomFormModal from "@/components/admin/AdminRoomFormModal";
 import AdminHotelDetailsModal from "@/components/admin/AdminHotelDetailsModal";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function AdminHotelsPage() {
   const [hotels, setHotels] = useState([]);
@@ -425,7 +426,7 @@ export default function AdminHotelsPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {filteredHotels.map((hotel) => {
-                const coverImage = hotel.images?.[0] || "/images/categories/hotels.jpg";
+                const coverImage = hotel.images?.[0] || "/images/categories/hotels.webp";
                 const roomsCount = hotel.roomsCount || 0;
                 const minPrice = hotel.minRoomPrice || hotel.price || 0;
 
@@ -439,8 +440,12 @@ export default function AdminHotelsPage() {
                       <div className="flex items-start gap-4">
                         <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-line">
                           <img
-                            src={coverImage}
+                            src={cldUrl(coverImage, "f_auto,q_auto,w_200")}
                             alt={hotel.title}
+                            loading="lazy"
+                            decoding="async"
+                            width={96}
+                            height={96}
                             className="w-full h-full object-cover"
                           />
                           <span className="absolute bottom-1 right-1 bg-black/70 text-white text-[9px] font-bold px-1.5 py-0.5 rounded backdrop-blur-xs">
@@ -638,7 +643,7 @@ export default function AdminHotelsPage() {
             /* Rooms Grid Rendered with Reference-Matching Styling */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredRooms.map((room) => {
-                const coverImage = room.images?.[0] || "/images/categories/hotels.jpg";
+                const coverImage = room.images?.[0] || "/images/categories/hotels.webp";
                 const photosCount = room.images?.length || 1;
 
                 // Merge cancellation policy if present
@@ -659,8 +664,12 @@ export default function AdminHotelsPage() {
                       {/* Image Preview with Badges */}
                       <div className="relative aspect-[16/10] bg-gray-100 overflow-hidden">
                         <img
-                          src={coverImage}
+                          src={cldUrl(coverImage, "f_auto,q_auto,w_600")}
                           alt={room.name}
+                          loading="lazy"
+                          decoding="async"
+                          width={600}
+                          height={375}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                         <div className="absolute top-3 left-3 flex items-center gap-1.5">

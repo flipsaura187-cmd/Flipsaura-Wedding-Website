@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function VehicleDetailPage() {
   const { id } = useParams();
@@ -322,8 +323,10 @@ export default function VehicleDetailPage() {
             <div style={{ background: "#fff", borderRadius: 16, overflow: "hidden", border: "1px solid #E5E7EB", marginBottom: 32 }}>
               <div style={{ width: "100%", height: 420, background: "#111", overflow: "hidden", position: "relative" }}>
                 <img
-                  src={images[activeImageIdx]}
+                  src={cldUrl(images[activeImageIdx], "f_auto,q_auto,w_1000")}
                   alt={vehicle.name}
+                  decoding="async"
+                  fetchPriority="high"
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               </div>
@@ -347,7 +350,15 @@ export default function VehicleDetailPage() {
                         opacity: activeImageIdx === i ? 1 : 0.7,
                       }}
                     >
-                      <img src={img} alt={`Thumb ${i}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      <img
+                        src={cldUrl(img, "f_auto,q_auto,w_200")}
+                        alt={`Thumb ${i}`}
+                        width={80}
+                        height={56}
+                        loading="lazy"
+                        decoding="async"
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
                     </button>
                   ))}
                 </div>

@@ -5,6 +5,7 @@ import Link from "@/compat/Link";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Pagination from "@/components/Pagination";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 import {
   fetchCategoryItems,
   selectCategoryItems,
@@ -594,10 +595,11 @@ export default function HomeSetupListingView() {
                      (Array.isArray(item.categoryPhotos) && item.categoryPhotos.find((cp) => cp?.categoryName === activeSubcat)?.images?.[0]))
                   : null;
 
-              const displayImage =
+              const rawImage =
                 activeCatPhoto ||
                 item.images?.[0] ||
                 "https://res.cloudinary.com/dvvpsnea0/image/upload/v1792226356/flipsaura/categories/category_home-setup-pandal-tent-dj.png";
+              const displayImage = cldUrl(rawImage, "f_auto,q_auto,w_600");
               const priceVal = Number(item.rentalPrice || item.price) || 0;
               const mainCats = Array.isArray(item.mainCategories) ? item.mainCategories : [];
               const subcats = Array.isArray(item.subcategories) ? item.subcategories : [];
@@ -618,7 +620,10 @@ export default function HomeSetupListingView() {
                       <img
                         src={displayImage}
                         alt={item.title}
+                        width={600}
+                        height={375}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
@@ -639,7 +644,10 @@ export default function HomeSetupListingView() {
                       <img
                         src={displayImage}
                         alt={item.title}
+                        width={600}
+                        height={375}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
@@ -872,8 +880,10 @@ export default function HomeSetupListingView() {
               {selectedV2Service.images?.[0] && (
                 <div className="relative w-full h-56 rounded-2xl overflow-hidden border border-amber-100">
                   <img
-                    src={selectedV2Service.images[0]}
+                    src={cldUrl(selectedV2Service.images[0], "f_auto,q_auto,w_800")}
                     alt={selectedV2Service.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>

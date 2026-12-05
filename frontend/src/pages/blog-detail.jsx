@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
+import { cldUrl } from "@/lib/cloudinary";
 
 import api from "@/api/axios";
 export default function BlogDetail() {
@@ -109,8 +110,10 @@ export default function BlogDetail() {
         {coverImg && (
           <div className="mb-8 rounded-2xl overflow-hidden shadow-md border border-brand-100">
             <img
-              src={coverImg}
+              src={cldUrl(coverImg, "f_auto,q_auto,w_1200")}
               alt={blog.title}
+              decoding="async"
+              fetchPriority="high"
               className="w-full max-h-[520px] object-cover"
             />
           </div>

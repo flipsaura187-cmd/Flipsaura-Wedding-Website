@@ -3,6 +3,7 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import RoomFormModal from "@/components/vendor/RoomFormModal";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function VendorRooms() {
   const [rooms, setRooms] = useState([]);
@@ -327,7 +328,7 @@ export default function VendorRooms() {
         /* Rooms Grid / Cards */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredRooms.map((room) => {
-            const coverImage = room.images?.[0] || room.hotel?.images?.[0] || "/images/categories/hotels.jpg";
+            const coverImage = room.images?.[0] || room.hotel?.images?.[0] || "/images/categories/hotels.webp";
             const hotelTitle = room.hotel?.title || "Associated Hotel";
             const hotelId = room.hotel?._id || room.hotel;
 
@@ -339,8 +340,12 @@ export default function VendorRooms() {
                 {/* Room Photo Preview */}
                 <div className="relative aspect-[16/10] bg-gray-100 overflow-hidden">
                   <img
-                    src={coverImage}
+                    src={cldUrl(coverImage, "f_auto,q_auto,w_600")}
                     alt={room.name}
+                    loading="lazy"
+                    decoding="async"
+                    width={600}
+                    height={375}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">

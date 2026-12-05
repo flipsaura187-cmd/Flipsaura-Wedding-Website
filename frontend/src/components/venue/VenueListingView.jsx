@@ -4,6 +4,7 @@ import Link from "@/compat/Link";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Pagination from "@/components/Pagination";
 import { useDispatch, useSelector } from "react-redux";
+import { cldUrl } from "@/lib/cloudinary";
 import {
   fetchCategoryItems,
   fetchFilterMeta,
@@ -794,7 +795,9 @@ export default function VenueListingView() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {venues.map((venue) => {
-                  const coverImage = venue.images?.[0] || "/images/categories/venues.jpg";
+                  const coverImage = venue.images?.[0]
+                    ? cldUrl(venue.images[0], "f_auto,q_auto,w_600")
+                    : "/images/categories/venues.webp";
                   const guestCap = venue.guestCapacity || venue.capacity || 0;
                   const rental = venue.rentalPrice || venue.price || 0;
 
@@ -808,10 +811,13 @@ export default function VenueListingView() {
                         <img
                           src={coverImage}
                           alt={venue.title}
+                          width={600}
+                          height={375}
                           loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
-                            e.currentTarget.src = "/images/categories/venues.jpg";
+                            e.currentTarget.src = "/images/categories/venues.webp";
                           }}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />

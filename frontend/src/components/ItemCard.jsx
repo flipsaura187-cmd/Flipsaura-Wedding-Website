@@ -1,4 +1,5 @@
 import Link from "@/compat/Link";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function ItemCard({ item }) {
   const isHotel =
@@ -82,22 +83,31 @@ export default function ItemCard({ item }) {
       <div className="relative aspect-[4/3] bg-brand-50 overflow-hidden">
         {item.images?.[0] ? (
           <img
-            src={item.images[0]}
+            src={cldUrl(item.images[0], "f_auto,q_auto,w_600")}
             alt={item.title}
-            loading="eager"
-            decoding="sync"
+            width={600}
+            height={450}
+            loading="lazy"
+            decoding="async"
             onError={(e) => {
               e.currentTarget.onerror = null;
-              e.currentTarget.src = "/images/categories/venues.jpg";
+              e.currentTarget.src = "/images/categories/venues.webp";
             }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
-          <img
-            src="/images/categories/venues.jpg"
-            alt={item.title || "Wedding listing"}
-            className="w-full h-full object-cover"
-          />
+          <picture className="block w-full h-full">
+            <source srcSet="/images/categories/venues.webp" type="image/webp" />
+            <img
+              src="/images/categories/venues.jpg"
+              alt={item.title || "Wedding listing"}
+              width={740}
+              height={423}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
+          </picture>
         )}
         {item.featured && (
           <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">

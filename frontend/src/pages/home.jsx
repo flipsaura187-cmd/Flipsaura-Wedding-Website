@@ -7,31 +7,50 @@ import ItemCard from "@/components/ItemCard";
 import HeroSlideshow from "@/components/Hero";
 import EventNotificationBanner from "@/components/EventNotificationBanner";
 import { fetchHomePage, selectHomeData } from "@/store/listingsSlice";
+import { cldUrl } from "@/lib/cloudinary";
 
 const indianWeddingImages = [
   {
+    webp: "/images/categories/venues.webp",
     url: "/images/categories/venues.jpg",
     alt: "Grand Wedding Venue",
+    width: 740,
+    height: 423,
   },
   {
+    webp: "/images/hero/slide-2.webp",
     url: "/images/hero/slide-2.jpg",
     alt: "Indian groom and wedding celebrations",
+    width: 1000,
+    height: 1500,
   },
   {
+    webp: "/images/categories/mehndi.webp",
     url: "/images/categories/mehndi.jpg",
     alt: "Traditional Mehndi ceremony",
+    width: 493,
+    height: 740,
   },
   {
+    webp: "/images/categories/planning-decor.webp",
     url: "/images/categories/planning-decor.jpg",
     alt: "Decorated mandap and stage",
+    width: 800,
+    height: 597,
   },
   {
+    webp: "/images/categories/photography.webp",
     url: "/images/categories/photography.jpg",
     alt: "Cinematic wedding photography",
+    width: 720,
+    height: 576,
   },
   {
+    webp: "/images/categories/food-catering.webp",
     url: "/images/categories/food-catering.jpg",
     alt: "Indian wedding food & catering feast",
+    width: 678,
+    height: 452,
   },
 ];
 
@@ -124,8 +143,8 @@ const defaultCategories = [
 ];
 
 function getCategoryImageUrl(image) {
-  if (!image) return "/images/categories/home-setup.jpg";
-  return image;
+  if (!image) return "/images/categories/home-setup.webp";
+  return cldUrl(image, "f_auto,q_auto,w_600");
 }
 
 export default function HomePage() {
@@ -231,10 +250,13 @@ export default function HomePage() {
                   <img
                     src={getCategoryImageUrl(category.image)}
                     alt={category.name}
+                    width={600}
+                    height={750}
                     loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/images/categories/home-setup.jpg";
+                      e.currentTarget.src = "/images/categories/home-setup.webp";
                     }}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                   />
@@ -304,12 +326,18 @@ export default function HomePage() {
                 key={index}
                 className="aspect-[3/4] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group"
               >
-                <img
-                  src={image.url}
-                  alt={image.alt}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                />
+                <picture className="block w-full h-full">
+                  <source srcSet={image.webp} type="image/webp" />
+                  <img
+                    src={image.url}
+                    alt={image.alt}
+                    width={image.width}
+                    height={image.height}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
               </div>
             ))}
           </div>

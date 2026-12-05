@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function MehandiOverviewSection({
   item,
@@ -203,8 +204,12 @@ export default function MehandiOverviewSection({
                   {alb.coverImage ? (
                     <div className="aspect-[16/10] rounded-xl overflow-hidden bg-brand-50 border border-brand-100">
                       <img
-                        src={alb.coverImage}
+                        src={cldUrl(alb.coverImage, "f_auto,q_auto,w_600")}
                         alt={alb.title}
+                        width={600}
+                        height={375}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                       />
                     </div>
@@ -230,8 +235,12 @@ export default function MehandiOverviewSection({
                       {alb.images.slice(0, 4).map((img, i) => (
                         <img
                           key={i}
-                          src={img}
+                          src={cldUrl(img, "f_auto,q_auto,w_160")}
                           alt=""
+                          width={56}
+                          height={56}
+                          loading="lazy"
+                          decoding="async"
                           className="w-14 h-14 rounded-lg object-cover border border-brand-100 shrink-0"
                         />
                       ))}

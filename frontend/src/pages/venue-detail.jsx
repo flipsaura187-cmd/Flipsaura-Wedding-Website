@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import VenueOverviewSection from "@/components/VenueOverviewSection";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
 import { fetchItemDetail, selectItemDetail } from "@/store/listingsSlice";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function VenueDetailPage() {
   const { id } = useParams();
@@ -84,7 +85,7 @@ export default function VenueDetailPage() {
     if (Array.isArray(venue?.images) && venue.images.length > 0) {
       return venue.images;
     }
-    return ["/images/categories/venues.jpg"];
+    return ["/images/categories/venues.webp"];
   }, [venue]);
 
   const rental = venue?.rentalPrice || venue?.price || 0;
@@ -223,12 +224,16 @@ export default function VenueDetailPage() {
           {/* Main Large Image */}
           <div className="md:col-span-8 lg:col-span-9 aspect-[16/10] sm:aspect-[16/9] rounded-3xl overflow-hidden bg-slate-100 border border-brand-100 shadow-sm relative group">
             <img
-              src={images[activeImgIndex] || images[0]}
+              src={cldUrl(images[activeImgIndex] || images[0], "f_auto,q_auto,w_1000")}
               alt={venue.title}
+              width={1000}
+              height={563}
+              decoding="async"
+              fetchPriority="high"
               className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = "/images/categories/venues.jpg";
+                e.currentTarget.src = "/images/categories/venues.webp";
               }}
             />
             <div className="absolute bottom-4 left-4 bg-ink/75 backdrop-blur-xs text-white text-xs px-3 py-1.5 rounded-xl font-medium shadow-md">
@@ -250,12 +255,16 @@ export default function VenueDetailPage() {
                 }`}
               >
                 <img
-                  src={img}
+                  src={cldUrl(img, "f_auto,q_auto,w_240")}
                   alt={`Thumbnail ${idx + 1}`}
+                  width={240}
+                  height={96}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = "/images/categories/venues.jpg";
+                    e.currentTarget.src = "/images/categories/venues.webp";
                   }}
                 />
               </button>
@@ -731,8 +740,12 @@ export default function VenueDetailPage() {
                 >
                   <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
                     <img
-                      src={sv.images?.[0] || "/images/categories/venues.jpg"}
+                      src={sv.images?.[0] ? cldUrl(sv.images[0], "f_auto,q_auto,w_600") : "/images/categories/venues.webp"}
                       alt={sv.title}
+                      width={600}
+                      height={375}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>

@@ -1,6 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
+import { cldUrl } from "@/lib/cloudinary";
 
 export default function HomeSetupOverviewSection({ item }) {
   const [lightboxImage, setLightboxImage] = useState(null);
@@ -141,9 +142,12 @@ export default function HomeSetupOverviewSection({ item }) {
                         className="relative aspect-video rounded-xl overflow-hidden border border-amber-100 bg-gray-100 shadow-2xs group cursor-pointer hover:shadow-md transition-all"
                       >
                         <img
-                          src={photoUrl}
+                          src={cldUrl(photoUrl, "f_auto,q_auto,w_600")}
                           alt={`${group.name} ${pIdx + 1}`}
+                          width={400}
+                          height={225}
                           loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-300"
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
@@ -203,8 +207,10 @@ export default function HomeSetupOverviewSection({ item }) {
             </div>
             <div className="p-2 max-h-[80vh] flex items-center justify-center">
               <img
-                src={lightboxImage.url}
+                src={cldUrl(lightboxImage.url, "f_auto,q_auto,w_1200")}
                 alt={lightboxImage.title}
+                loading="lazy"
+                decoding="async"
                 className="max-h-[75vh] w-auto max-w-full object-contain rounded-lg"
               />
             </div>

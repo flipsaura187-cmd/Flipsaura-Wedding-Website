@@ -10,6 +10,7 @@ import MehandiOverviewSection from "@/components/MehandiOverviewSection";
 import HomeSetupOverviewSection from "@/components/HomeSetupOverviewSection";
 import api from "@/api/axios";
 import { fetchItemDetail, selectItemDetail, selectItemDetailLoading } from "@/store/listingsSlice";
+import { cldUrl } from "@/lib/cloudinary";
 
 const WHATSAPP_ADMIN_PHONE = import.meta.env.VITE_WHATSAPP_ADMIN_PHONE || "916202442499";
 
@@ -472,8 +473,12 @@ export default function ProductPage() {
                     >
                       {item.images?.[activeImage] ? (
                         <img
-                          src={item.images[activeImage]}
+                          src={cldUrl(item.images[activeImage], "f_auto,q_auto,w_800")}
                           alt={item.title}
+                          width={720}
+                          height={450}
+                          decoding="async"
+                          fetchPriority="high"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       ) : (
@@ -500,7 +505,15 @@ export default function ProductPage() {
                                 : "border-transparent opacity-70 hover:opacity-100"
                             }`}
                           >
-                            <img src={src} alt={`thumbnail ${i + 1}`} className="w-full h-full object-cover" />
+                            <img
+                              src={cldUrl(src, "f_auto,q_auto,w_160")}
+                              alt={`thumbnail ${i + 1}`}
+                              width={56}
+                              height={56}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover"
+                            />
                           </button>
                         ))}
                       </div>
@@ -574,13 +587,14 @@ export default function ProductPage() {
                 >
                   {item.images?.[activeImage] ? (
                     <img
-                      src={item.images[activeImage]}
+                      src={cldUrl(item.images[activeImage], "f_auto,q_auto,w_1000")}
                       alt={item.title}
                       loading="eager"
                       decoding="sync"
+                      fetchPriority="high"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = "/images/categories/venues.jpg";
+                        e.currentTarget.src = "/images/categories/venues.webp";
                       }}
                       className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
@@ -608,7 +622,15 @@ export default function ProductPage() {
                             : "border-transparent opacity-70 hover:opacity-100"
                         }`}
                       >
-                        <img src={src} alt={`thumbnail ${i + 1}`} className="w-full h-full object-cover" />
+                        <img
+                          src={cldUrl(src, "f_auto,q_auto,w_200")}
+                          alt={`thumbnail ${i + 1}`}
+                          width={80}
+                          height={80}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover"
+                        />
                       </button>
                     ))}
                   </div>
@@ -1104,8 +1126,10 @@ export default function ProductPage() {
         >
           <div className="relative max-w-4xl max-h-[90vh] flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
             <img
-              src={item.images[activeImage]}
+              src={cldUrl(item.images[activeImage], "f_auto,q_auto,w_1200")}
               alt={item.title}
+              loading="lazy"
+              decoding="async"
               className="max-h-[80vh] w-auto object-contain rounded-2xl shadow-2xl"
             />
             <button

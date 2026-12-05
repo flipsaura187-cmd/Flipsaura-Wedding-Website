@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "@/compat/navigation";
 import api from "@/api/axios";
+import { cldUrl } from "@/lib/cloudinary";
 
 function getAmenityIcon(name) {
   const lower = (name || "").toLowerCase();
@@ -258,10 +259,10 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
             const roomImages =
               Array.isArray(room.images) && room.images.length > 0
                 ? room.images
-                : [item?.images?.[0] || "/images/categories/hotels.jpg"];
+                : [item?.images?.[0] || "/images/categories/hotels.webp"];
             const photosCount = roomImages.length;
             const currentCardIndex = (cardPhotoIndices[room._id] || 0) % photosCount;
-            const currentImage = roomImages[currentCardIndex];
+            const currentImage = cldUrl(roomImages[currentCardIndex], "f_auto,q_auto,w_600");
             const isSingleLeft = room.availableRooms === 1;
 
             // Display facilities
@@ -292,6 +293,10 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   <img
                     src={currentImage}
                     alt={`${room.name} photo ${currentCardIndex + 1}`}
+                    width={600}
+                    height={375}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
 
@@ -512,8 +517,8 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   Array.isArray(detailsModal.room.images) &&
                   detailsModal.room.images.length > 0
                     ? detailsModal.room.images
-                    : [item?.images?.[0] || "/images/categories/hotels.jpg"];
-                const activePhoto = modalImages[detailsModal.activePhotoIndex || 0];
+                    : [item?.images?.[0] || "/images/categories/hotels.webp"];
+                const activePhoto = cldUrl(modalImages[detailsModal.activePhotoIndex || 0], "f_auto,q_auto,w_1000");
 
                 return (
                   <div className="space-y-2">
@@ -524,6 +529,10 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                       <img
                         src={activePhoto}
                         alt={`${detailsModal.room.name} preview`}
+                        width={800}
+                        height={500}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
                       />
 
@@ -586,7 +595,15 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                                 : "border-gray-200 opacity-70 hover:opacity-100"
                             }`}
                           >
-                            <img src={src} alt="thumb" className="w-full h-full object-cover" />
+                            <img
+                              src={cldUrl(src, "f_auto,q_auto,w_200")}
+                              alt="thumb"
+                              width={56}
+                              height={44}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover"
+                            />
                           </button>
                         ))}
                       </div>
@@ -787,8 +804,10 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={galleryModal.images[galleryModal.activeIndex]}
+              src={cldUrl(galleryModal.images[galleryModal.activeIndex], "f_auto,q_auto,w_1200")}
               alt={`${galleryModal.roomName} photo ${galleryModal.activeIndex + 1}`}
+              loading="lazy"
+              decoding="async"
               className="max-h-[68vh] max-w-full rounded-2xl object-contain shadow-2xl transition-all duration-200"
             />
 
@@ -834,8 +853,12 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   }`}
                 >
                   <img
-                    src={thumbUrl}
+                    src={cldUrl(thumbUrl, "f_auto,q_auto,w_200")}
                     alt={`Thumbnail ${thumbIdx + 1}`}
+                    width={64}
+                    height={48}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </button>

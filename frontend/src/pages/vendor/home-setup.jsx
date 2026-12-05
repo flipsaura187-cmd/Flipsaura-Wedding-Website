@@ -122,6 +122,10 @@ export default function VendorHomeSetupPage() {
         isOpen={showOnboarding}
         initialStep={onboardingStep}
         initialData={onboardingStep === 1 ? null : profile}
+        onClose={() => {
+          setShowOnboarding(false);
+          setOnboardingStep(1);
+        }}
         onComplete={() => {
           setShowOnboarding(false);
           setOnboardingStep(1);

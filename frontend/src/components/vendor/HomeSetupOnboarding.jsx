@@ -70,7 +70,7 @@ function LocationCard({ loc, onRemove }) {
   );
 }
 
-export default function HomeSetupOnboarding({ isOpen, onComplete, initialStep = 1, initialData = null }) {
+export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initialStep = 1, initialData = null }) {
   const [step, setStep] = useState(initialStep);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -156,11 +156,27 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, initialStep = 
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && onClose) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto"
+    >
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl border border-amber-200 my-4">
         {/* Header */}
-        <div className="p-6 border-b border-amber-100 bg-gradient-to-r from-amber-50 to-orange-50 rounded-t-3xl">
-          <div className="flex items-center gap-3 mb-3">
+        <div className="p-6 border-b border-amber-100 bg-gradient-to-r from-amber-50 to-orange-50 rounded-t-3xl relative">
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close dialog"
+              title="Close"
+              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-amber-700 hover:text-amber-950 flex items-center justify-center text-lg font-semibold transition-colors cursor-pointer shadow-2xs border border-amber-200/70"
+            >
+              ×
+            </button>
+          )}
+          <div className="flex items-center gap-3 mb-3 pr-10">
             <span className="text-3xl">🎪</span>
             <div>
               <h2 className="font-serif text-xl font-bold text-amber-900">

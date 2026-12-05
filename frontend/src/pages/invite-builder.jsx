@@ -304,12 +304,41 @@ export default function InviteBuilderPage() {
     );
   }, []);
 
+  const applyTierFeatureDefaults = useCallback((content, nextPackageCode, prevPackageCode) => {
+    const nextContent = { ...content };
+    if (nextPackageCode === "luxury" && prevPackageCode !== "luxury") {
+      nextContent.rsvpEnabled = true;
+      nextContent.guestWishesEnabled = true;
+    } else if (nextPackageCode !== "luxury") {
+      nextContent.rsvpEnabled = false;
+      nextContent.guestWishesEnabled = false;
+    }
+    if (nextPackageCode === "basic" && nextContent.music?.enabled) {
+      nextContent.music = { ...nextContent.music, enabled: false };
+    }
+    return nextContent;
+  }, []);
+
   const handleSelectPackage = useCallback(
     (packageCode) => {
       if (!isPackageAllowedForTemplate(activeTemplate, packageCode)) return;
-      updateDraftMeta({ selectedPackageCode: packageCode });
+      setStepErrors([]);
+      setServerSaveStatus((prev) => (prev === "saved" ? "idle" : prev));
+      setDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              selectedPackageCode: packageCode,
+              content: applyTierFeatureDefaults(
+                prev.content,
+                packageCode,
+                prev.selectedPackageCode
+              ),
+            }
+          : prev
+      );
     },
-    [activeTemplate, updateDraftMeta]
+    [activeTemplate, applyTierFeatureDefaults]
   );
 
   const handleSelectTemplate = useCallback(
@@ -326,6 +355,7 @@ export default function InviteBuilderPage() {
           ...prev,
           templateSlug: nextTpl.slug,
           selectedPackageCode: nextPkg,
+          content: applyTierFeatureDefaults(prev.content, nextPkg, prev.selectedPackageCode),
           designPreferences: {
             primaryWine:
               nextTpl.designConfig?.palette?.primaryWine ||
@@ -341,7 +371,7 @@ export default function InviteBuilderPage() {
       });
       setReplayKey((k) => k + 1);
     },
-    []
+    [applyTierFeatureDefaults]
   );
 
   const handleStepChange = (nextIndex) => {
@@ -950,16 +980,17 @@ export default function InviteBuilderPage() {
               </div>
 
               {/* Single Scroll Preview Canvas */}
-              <div className="max-h-[72vh] overflow-y-auto rounded-2xl bg-alabaster/70 p-2 sm:p-3">
+              <div className="max-h-[72vh] overflow-y-auto rounded-2xl bg-[#EFE7DB] p-2.5 sm:p-4">
                 <div
                   className={`mx-auto w-full transition-all duration-300 ${
                     previewViewport === "mobile"
                       ? "max-w-[390px] rounded-[26px] border-[5px] border-espresso/90 p-1 bg-espresso shadow-xl"
-                      : "max-w-full"
+                      : "max-w-[540px]"
                   }`}
                 >
                   <InvitationRenderer
                     template={activeTemplate}
+                    packageTier={activePackage.code}
                     content={draft.content}
                     watermark={!publishedResult}
                     interactiveOpening={Boolean(draft.content.openingAnimationEnabled ?? true)}

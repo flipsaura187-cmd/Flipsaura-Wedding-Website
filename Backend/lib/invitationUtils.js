@@ -50,13 +50,76 @@ export function isValidObjectId(id) {
   return typeof id === "string" && OBJECT_ID_REGEX.test(id.trim());
 }
 
+/**
+ * Decodes HTML-encoded ampersands emitted by sanitize-html (or stored by earlier saves)
+ * while keeping '&lt;' / '&gt;' escaped so HTML/XSS tags cannot be reconstituted.
+ */
+export function decodePlainAmpersand(value) {
+  if (value === undefined || value === null) return "";
+  return String(value).replace(/&amp;/g, "&");
+}
+
 export function sanitizePlainText(value, maxLength = 500) {
   if (value === undefined || value === null) return "";
   const stripped = sanitizeHtml(String(value), {
     allowedTags: [],
     allowedAttributes: {},
   });
-  return stripped.replace(/\r\n/g, "\n").trim().slice(0, maxLength);
+  return decodePlainAmpersand(stripped).replace(/\r\n/g, "\n").trim().slice(0, maxLength);
+}
+
+export function normalizeInvitationContentForRead(rawContent = {}) {
+  const content = rawContent && typeof rawContent === "object" ? rawContent : {};
+  const family = content.familyDetails && typeof content.familyDetails === "object" ? content.familyDetails : {};
+  const venue = content.primaryVenue && typeof content.primaryVenue === "object" ? content.primaryVenue : {};
+  const loveStory = content.loveStory && typeof content.loveStory === "object" ? content.loveStory : {};
+  const events = Array.isArray(content.events) ? content.events : [];
+  const gallery = Array.isArray(content.gallery) ? content.gallery : [];
+
+  return {
+    brideName: decodePlainAmpersand(content.brideName || ""),
+    groomName: decodePlainAmpersand(content.groomName || ""),
+    monogramInitials: decodePlainAmpersand(content.monogramInitials || ""),
+    headerBlessing: decodePlainAmpersand(content.headerBlessing || ""),
+    weddingDate: decodePlainAmpersand(content.weddingDate || ""),
+    weddingTime: decodePlainAmpersand(content.weddingTime || ""),
+    coverImageUrl: content.coverImageUrl || "",
+    coverHeadline: decodePlainAmpersand(content.coverHeadline || ""),
+    openingAnimationEnabled: content.openingAnimationEnabled !== false,
+    loveStory: {
+      title: decodePlainAmpersand(loveStory.title || "Our Love Story"),
+      narrative: decodePlainAmpersand(loveStory.narrative || ""),
+    },
+    familyDetails: {
+      brideParents: decodePlainAmpersand(family.brideParents || ""),
+      brideFamilyNote: decodePlainAmpersand(family.brideFamilyNote || ""),
+      groomParents: decodePlainAmpersand(family.groomParents || ""),
+      groomFamilyNote: decodePlainAmpersand(family.groomFamilyNote || ""),
+    },
+    events: events.map((ev) => ({
+      ...ev,
+      id: decodePlainAmpersand(ev?.id || ""),
+      title: decodePlainAmpersand(ev?.title || ""),
+      date: decodePlainAmpersand(ev?.date || ""),
+      time: decodePlainAmpersand(ev?.time || ""),
+      venueName: decodePlainAmpersand(ev?.venueName || ""),
+      manualAddress: decodePlainAmpersand(ev?.manualAddress || ""),
+      dressCode: decodePlainAmpersand(ev?.dressCode || ""),
+    })),
+    primaryVenue: {
+      venueName: decodePlainAmpersand(venue.venueName || ""),
+      manualAddress: decodePlainAmpersand(venue.manualAddress || ""),
+      landmark: decodePlainAmpersand(venue.landmark || ""),
+    },
+    gallery: gallery.map((item) => ({
+      ...item,
+      caption: decodePlainAmpersand(item?.caption || ""),
+    })),
+    personalMessage: decodePlainAmpersand(content.personalMessage || ""),
+    music: content.music || { enabled: false, trackKey: "shehnai-soft" },
+    rsvpEnabled: Boolean(content.rsvpEnabled),
+    guestWishesEnabled: Boolean(content.guestWishesEnabled),
+  };
 }
 
 export function normalizeSlug(raw) {
@@ -469,7 +532,7 @@ export function buildPublicInvitationUrl(slug) {
 
 export function buildPublicInvitationPayload(invitation) {
   if (!invitation) return null;
-  const content = invitation.content || {};
+  const content = normalizeInvitationContentForRead(invitation.content || {});
   return {
     id: String(invitation._id),
     slug: invitation.slug,
@@ -482,35 +545,16 @@ export function buildPublicInvitationPayload(invitation) {
     lastEditedAt: invitation.lastEditedAt,
     viewCount: invitation.viewCount || 0,
     publicUrl: buildPublicInvitationUrl(invitation.slug),
-    content: {
-      brideName: content.brideName || "",
-      groomName: content.groomName || "",
-      monogramInitials: content.monogramInitials || "",
-      headerBlessing: content.headerBlessing || "",
-      weddingDate: content.weddingDate || "",
-      weddingTime: content.weddingTime || "",
-      coverImageUrl: content.coverImageUrl || "",
-      coverHeadline: content.coverHeadline || "",
-      openingAnimationEnabled: content.openingAnimationEnabled !== false,
-      loveStory: content.loveStory || { title: "Our Love Story", narrative: "" },
-      familyDetails: content.familyDetails || {},
-      events: Array.isArray(content.events) ? content.events : [],
-      primaryVenue: content.primaryVenue || {},
-      gallery: Array.isArray(content.gallery) ? content.gallery : [],
-      personalMessage: content.personalMessage || "",
-      music: content.music || { enabled: false, trackKey: "shehnai-soft" },
-      rsvpEnabled: Boolean(content.rsvpEnabled),
-      guestWishesEnabled: Boolean(content.guestWishesEnabled),
-    },
+    content,
   };
 }
 
 export function buildWhatsAppSharePayload(invitation) {
   const publicUrl = buildPublicInvitationUrl(invitation.slug);
-  const bride = invitation?.content?.brideName || "Bride";
-  const groom = invitation?.content?.groomName || "Groom";
-  const weddingDate = invitation?.content?.weddingDate || "";
-  const venue = invitation?.content?.primaryVenue?.venueName || "";
+  const bride = decodePlainAmpersand(invitation?.content?.brideName || "Bride") || "Bride";
+  const groom = decodePlainAmpersand(invitation?.content?.groomName || "Groom") || "Groom";
+  const weddingDate = decodePlainAmpersand(invitation?.content?.weddingDate || "");
+  const venue = decodePlainAmpersand(invitation?.content?.primaryVenue?.venueName || "");
 
   const lines = [
     `You're cordially invited to the wedding of ${bride} & ${groom}!`,
@@ -571,12 +615,12 @@ export function optimizeCloudinaryOgImageUrl(rawUrl) {
 
 export function buildOpenGraphMeta(invitation) {
   const publicUrl = buildPublicInvitationUrl(invitation.slug);
-  const bride = invitation?.content?.brideName || "Bride";
-  const groom = invitation?.content?.groomName || "Groom";
-  const datePart = invitation?.content?.weddingDate ? ` on ${invitation.content.weddingDate}` : "";
-  const venuePart = invitation?.content?.primaryVenue?.venueName
-    ? ` at ${invitation.content.primaryVenue.venueName}`
-    : "";
+  const bride = decodePlainAmpersand(invitation?.content?.brideName || "Bride") || "Bride";
+  const groom = decodePlainAmpersand(invitation?.content?.groomName || "Groom") || "Groom";
+  const weddingDate = decodePlainAmpersand(invitation?.content?.weddingDate || "");
+  const venueName = decodePlainAmpersand(invitation?.content?.primaryVenue?.venueName || "");
+  const datePart = weddingDate ? ` on ${weddingDate}` : "";
+  const venuePart = venueName ? ` at ${venueName}` : "";
 
   const title = `${bride} & ${groom} Wedding Invitation | Beplanr`;
   const description = `Join us to celebrate the wedding of ${bride} and ${groom}${datePart}${venuePart}. Tap to open the invitation.`;

@@ -341,20 +341,41 @@ export default function StepDesignPersonalization({
             </p>
           </div>
           {allowMusic ? (
-            <input
-              type="checkbox"
-              aria-label="Enable background music preference"
-              checked={Boolean(content.music?.enabled)}
-              onChange={(e) =>
-                onUpdateContent({
-                  music: {
-                    ...(content.music || { trackKey: "shehnai-soft" }),
-                    enabled: e.target.checked,
-                  },
-                })
-              }
-              className="h-4 w-4 accent-wine"
-            />
+            <div className="flex items-center gap-2">
+              {Boolean(content.music?.enabled) && (
+                <select
+                  aria-label="Curated music track"
+                  value={content.music?.trackKey || "shehnai-soft"}
+                  onChange={(e) =>
+                    onUpdateContent({
+                      music: {
+                        enabled: true,
+                        trackKey: e.target.value,
+                      },
+                    })
+                  }
+                  className="rounded-lg border border-amber-900/20 bg-ivory px-2 py-1 text-[11px] font-medium text-espresso"
+                >
+                  <option value="shehnai-soft">Royal Shehnai</option>
+                  <option value="sitar-velvet">Evening Sitar</option>
+                  <option value="sufi-moonlight">Mehfil Chimes</option>
+                </select>
+              )}
+              <input
+                type="checkbox"
+                aria-label="Enable background music preference"
+                checked={Boolean(content.music?.enabled)}
+                onChange={(e) =>
+                  onUpdateContent({
+                    music: {
+                      ...(content.music || { trackKey: "shehnai-soft" }),
+                      enabled: e.target.checked,
+                    },
+                  })
+                }
+                className="h-4 w-4 accent-wine"
+              />
+            </div>
           ) : (
             <button
               type="button"

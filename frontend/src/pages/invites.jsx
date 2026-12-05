@@ -298,6 +298,7 @@ export default function InvitesPage() {
                 {/* Unclipped Hero Stage using heroSummaryMode (no nested scrollbar) */}
                 <InvitationRenderer
                   template={activeHeroTemplate}
+                  packageTier={activeHeroTemplate.minPackageCode || "basic"}
                   watermark={true}
                   interactiveOpening={true}
                   replayKey={heroReplayKey}

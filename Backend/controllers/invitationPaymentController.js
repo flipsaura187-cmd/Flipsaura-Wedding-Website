@@ -132,6 +132,12 @@ async function applyVerifiedPaymentState(invitation, paymentDoc) {
       lastEditedAt: new Date(),
     };
 
+    // Upgrading from Basic/Premium to Luxury unlocks and activates RSVP & Guest Wishes by default
+    if (paymentDoc.targetPackageCode === "luxury") {
+      updateSet["content.rsvpEnabled"] = true;
+      updateSet["content.guestWishesEnabled"] = true;
+    }
+
     if (targetTpl) {
       updateSet.template = targetTpl._id;
       updateSet.templateSlug = targetTpl.slug;

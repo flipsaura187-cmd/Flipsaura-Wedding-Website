@@ -1,5 +1,13 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
+
+let bcrypt;
+try {
+  const mod = await import("bcrypt");
+  bcrypt = mod.default || mod;
+} catch {
+  const mod = await import("bcryptjs");
+  bcrypt = mod.default || mod;
+}
 
 const UserSchema = new mongoose.Schema(
   {

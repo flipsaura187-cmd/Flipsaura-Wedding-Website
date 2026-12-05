@@ -1,9 +1,17 @@
 import crypto from "crypto";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
 import User from "../models/User.js";
 import Item from "../models/Item.js";
 import Room from "../models/Room.js";
+
+let bcrypt;
+try {
+  const mod = await import("bcrypt");
+  bcrypt = mod.default || mod;
+} catch {
+  const mod = await import("bcryptjs");
+  bcrypt = mod.default || mod;
+}
 import { dbConnect } from "../lib/db.js";
 import { sendPasswordResetMail } from "../lib/mailer.js";
 import {
@@ -27,6 +35,9 @@ import {
   redisReleaseLock,
   redisIncrWithTTL,
   invalidateUserAuthCache,
+  cacheGetJSON,
+  cacheSetJSON,
+  cacheDel,
 } from "../lib/redis.js";
 
 const LoginSchema = z.object({
@@ -90,24 +101,72 @@ function publicUser(user) {
 /**
  * Automatically link admin-created listings matching a vendor's phone number to their vendor user account.
  */
+export function buildPhoneVariants(cleanPhone10) {
+  const p = String(cleanPhone10 || "").replace(/\D/g, "").slice(-10);
+  if (p.length < 10) return [];
+  const a = p.slice(0, 5);
+  const b = p.slice(5);
+  const p4 = p.slice(0, 4);
+  const p7 = p.slice(4, 7);
+  const p10 = p.slice(7);
+  const p3a = p.slice(0, 3);
+  const p3b = p.slice(3, 6);
+  const p4c = p.slice(6);
+  return Array.from(
+    new Set([
+      p,
+      `0${p}`,
+      `91${p}`,
+      `+91${p}`,
+      `+91 ${p}`,
+      `+91-${p}`,
+      `${a} ${b}`,
+      `0${a} ${b}`,
+      `0${p4} ${p.slice(4)}`,
+      `+91 ${a} ${b}`,
+      `+91 ${p4}-${p.slice(4)}`,
+      `+91 ${p3a} ${p3b} ${p4c}`,
+      `+91 ${p4} ${p7} ${p10}`,
+      `+91-${p4}-${p7}-${p10}`,
+      `+91 0${p}`,
+      `+91 91${p}`,
+    ])
+  );
+}
+
+/**
+ * Automatically link admin-created listings matching a vendor's phone number to their vendor user account.
+ */
 export async function autoLinkAdminServicesToVendor(user) {
   const userId = user?._id || user?.id;
   if (!userId || !user?.phone) return false;
   const cleanPhone = String(user.phone).replace(/\D/g, "").slice(-10);
   if (cleanPhone.length < 10) return false;
 
+  const noUnlinkedKey = `auth:autolink:none:${String(userId)}`;
   try {
-    const phoneRegex = new RegExp(cleanPhone + "$");
+    const cachedNone = await cacheGetJSON(noUnlinkedKey);
+    if (cachedNone === true) {
+      return false;
+    }
+  } catch {
+    // Fail open to DB check
+  }
 
-    // Fast read-only check: skip all writes if every matching item is already linked to this vendor
+  try {
+    const variants = buildPhoneVariants(cleanPhone);
+
+    // Indexed $in lookup with limit + minimal projection
     const unlinkedItems = await Item.find({
-      contactPhone: phoneRegex,
+      contactPhone: { $in: variants },
       vendor: { $ne: userId },
     })
       .select("_id title")
+      .limit(50)
       .lean();
 
     if (unlinkedItems.length === 0) {
+      await cacheSetJSON(noUnlinkedKey, true, 600).catch(() => {});
       return false;
     }
 
@@ -138,7 +197,8 @@ export async function autoLinkAdminServicesToVendor(user) {
       await userDoc.save();
     }
 
-    console.log(`[Auto-Link] Successfully linked ${unlinkedItems.length} items to vendor ${cleanPhone} (${userId})`);
+    await cacheDel(noUnlinkedKey).catch(() => {});
+    console.log(`[Auto-Link] Linked ${unlinkedItems.length} items to vendor (${userId})`);
     return true;
   } catch (err) {
     console.error("[autoLinkAdminServicesToVendor Error]:", err);
@@ -147,6 +207,9 @@ export async function autoLinkAdminServicesToVendor(user) {
 }
 
 export async function login(req, res) {
+  const debugTiming = process.env.DEBUG_AUTH_TIMING === "1";
+  const tStart = debugTiming ? performance.now() : 0;
+
   const parsed = LoginSchema.safeParse(req.body);
   if (!parsed.success) {
     const errorMsg = parsed.error.issues?.[0]?.message || "Invalid mobile number, email, or password.";
@@ -166,7 +229,10 @@ export async function login(req, res) {
 
   // 1. Rate-limiting check: Shield against brute-force attacks via Redis (5 attempts / 15 min)
   const attemptsKey = `auth:login:attempts:${rateLimitId}`;
+  const tRedisPre0 = debugTiming ? performance.now() : 0;
   const failedAttempts = await redisGet(attemptsKey);
+  const redisPreMs = debugTiming ? performance.now() - tRedisPre0 : 0;
+
   if (failedAttempts && Number(failedAttempts) >= 5) {
     return res.status(429).json({
       ok: false,
@@ -175,13 +241,22 @@ export async function login(req, res) {
   }
 
   await dbConnect();
-  console.log(`[Login Attempt] Identifier: ${rawInput}`);
 
   let user = null;
+  let passwordOk = false;
+  let isPasswordVerified = false;
+  let dbLookupMs = 0;
+  let passwordMs = 0;
+
   if (isEmail) {
+    const tDb0 = debugTiming ? performance.now() : 0;
     user = await User.findOne({ email: normalizedEmail });
+    if (debugTiming) dbLookupMs = performance.now() - tDb0;
   } else if (cleanPhone.length >= 10) {
-    const candidates = await User.find({ phone: new RegExp(cleanPhone + "$") });
+    const tDb0 = debugTiming ? performance.now() : 0;
+    const candidates = await User.find({ phone: { $in: buildPhoneVariants(cleanPhone) } });
+    if (debugTiming) dbLookupMs = performance.now() - tDb0;
+
     // If multiple accounts share this phone, check password prioritizing vendor/admin accounts
     const sorted = [...candidates].sort((a, b) => {
       const aIsPriv = a.role === "vendor" || a.role === "admin" ? 1 : 0;
@@ -189,62 +264,70 @@ export async function login(req, res) {
       return bIsPriv - aIsPriv;
     });
 
+    const tPwd0 = debugTiming ? performance.now() : 0;
     for (const cand of sorted) {
       if (await cand.verifyPassword(parsed.data.password)) {
         user = cand;
+        passwordOk = true;
+        isPasswordVerified = true;
         break;
       }
     }
     if (!user && sorted.length > 0) {
       user = sorted[0]; // fallback so invalid password error is triggered cleanly
+      passwordOk = false;
+      isPasswordVerified = true;
     }
+    if (debugTiming) passwordMs = performance.now() - tPwd0;
   }
 
   if (!user) {
     if (isEmail) {
-      await redisSet(`auth:user:notfound:${normalizedEmail}`, "1", 60);
+      redisSet(`auth:user:notfound:${normalizedEmail}`, "1", 60).catch(() => {});
     }
-    console.warn(`[Login Failed] User not found for: ${rawInput}`);
+    console.warn("[Login Failed] User not found");
     return res.status(401).json({ ok: false, error: "Invalid credentials. No account found with these details." });
   }
 
-  // 3. Strict password verification on the database user document
-  const isPasswordValid = await user.verifyPassword(parsed.data.password);
+  // 3. Strict password verification on the database user document (reuse phone-loop result if already checked)
+  let isPasswordValid = passwordOk;
+  if (!isPasswordVerified) {
+    const tPwd0 = debugTiming ? performance.now() : 0;
+    isPasswordValid = await user.verifyPassword(parsed.data.password);
+    if (debugTiming) passwordMs = performance.now() - tPwd0;
+  }
+
   if (!isPasswordValid) {
     await redisIncrWithTTL(attemptsKey, 900); // 15 min TTL
-    console.warn(`[Login Failed] Invalid password for: ${rawInput}`);
+    console.warn("[Login Failed] Invalid password");
     return res.status(401).json({ ok: false, error: "Invalid credentials. Incorrect password." });
   }
 
-  // Password matched: clear failed attempts counter
-  await redisDel(attemptsKey);
-  console.log(`[Login Succeeded] User: ${user.email || user.phone}, Role: ${user.role}`);
+  const tAutoLink0 = debugTiming ? performance.now() : 0;
+  let needsSave = false;
 
   // Ensure user phone is verified on successful login
   if (!user.isPhoneVerified) {
     user.isPhoneVerified = true;
-    await user.save();
+    needsSave = true;
   }
-
-  // Automatically link any services/venues/hotels created by Admin with this phone number!
-  await autoLinkAdminServicesToVendor(user);
 
   // Check if admin email
   const configuredAdminEmail = String(process.env.ADMIN_EMAIL || "flipsaura187@gmail.com").trim().toLowerCase();
   if (user.email && user.email.toLowerCase() === configuredAdminEmail && user.role !== "admin") {
     user.role = "admin";
+    needsSave = true;
+  }
+
+  if (needsSave) {
     await user.save();
   }
 
-  // 4. Cache non-sensitive user metadata and active session in Redis
-  await redisSetJSON(`auth:session:${user._id}`, {
-    id: String(user._id),
-    role: user.role,
-    isPhoneVerified: Boolean(user.isPhoneVerified),
-    loginAt: Date.now(),
-  }, 604800); // 7 days (matches JWT expiration)
+  // Automatically link any services/venues/hotels created by Admin with this phone number (cached 10m when none)
+  await autoLinkAdminServicesToVendor(user);
+  const autoLinkMs = debugTiming ? performance.now() - tAutoLink0 : 0;
 
-  // Cache user meta by email (if present) and by phone
+  // 4. Clear attempts + cache non-sensitive user metadata and active session in Redis in parallel
   const metaPayload = {
     id: String(user._id),
     email: user.email || null,
@@ -252,16 +335,44 @@ export async function login(req, res) {
     role: user.role,
     isPhoneVerified: Boolean(user.isPhoneVerified),
   };
+
+  const redisOps = [
+    redisDel(attemptsKey),
+    redisSetJSON(
+      `auth:session:${user._id}`,
+      {
+        id: String(user._id),
+        role: user.role,
+        isPhoneVerified: Boolean(user.isPhoneVerified),
+        loginAt: Date.now(),
+      },
+      604800 // 7 days (matches JWT expiration)
+    ),
+  ];
+
   if (user.email) {
-    await redisSetJSON(`auth:user:meta:${user.email.toLowerCase()}`, metaPayload, 3600);
+    redisOps.push(redisSetJSON(`auth:user:meta:${user.email.toLowerCase()}`, metaPayload, 3600));
   }
   if (user.phone) {
     const ph = String(user.phone).replace(/\D/g, "").slice(-10);
-    if (ph.length >= 10) await redisSetJSON(`auth:user:meta:phone:${ph}`, metaPayload, 3600);
+    if (ph.length >= 10) {
+      redisOps.push(redisSetJSON(`auth:user:meta:phone:${ph}`, metaPayload, 3600));
+    }
   }
+
+  const tRedisPost0 = debugTiming ? performance.now() : 0;
+  await Promise.all(redisOps).catch(() => {});
+  const redisPostMs = debugTiming ? performance.now() - tRedisPost0 : 0;
 
   const token = signToken({ uid: String(user._id), role: user.role });
   setAuthCookie(res, token);
+
+  if (debugTiming) {
+    const totalMs = performance.now() - tStart;
+    console.log(
+      `[Auth Timing] login (${isEmail ? "email" : "phone"}): db=${dbLookupMs.toFixed(1)}ms pwd=${passwordMs.toFixed(1)}ms autoLink=${autoLinkMs.toFixed(1)}ms redis=${(redisPreMs + redisPostMs).toFixed(1)}ms total=${totalMs.toFixed(1)}ms`
+    );
+  }
 
   res.json({
     ok: true,
@@ -273,6 +384,9 @@ export async function login(req, res) {
 }
 
 export async function register(req, res) {
+  const debugTiming = process.env.DEBUG_AUTH_TIMING === "1";
+  const tStart = debugTiming ? performance.now() : 0;
+
   const parsed = RegisterSchema.safeParse(req.body);
   if (!parsed.success) {
     const issues = parsed.error.flatten();
@@ -328,7 +442,10 @@ export async function register(req, res) {
   // Lock key: use phone or email
   const lockIdentifier = normalizedPhone || normalizedEmail;
   const signupLockKey = `auth:signup:lock:${lockIdentifier}`;
+  const tRedisPre0 = debugTiming ? performance.now() : 0;
   const lockAcquired = await redisAcquireLock(signupLockKey, 15);
+  const redisPreMs = debugTiming ? performance.now() - tRedisPre0 : 0;
+
   if (!lockAcquired) {
     return res.status(429).json({
       ok: false,
@@ -339,20 +456,20 @@ export async function register(req, res) {
   try {
     await dbConnect();
     if (normalizedEmail) {
-      await redisDel(`auth:user:notfound:${normalizedEmail}`);
+      // Fire-and-forget cleanup of negative cache so DB lookup starts immediately
+      redisDel(`auth:user:notfound:${normalizedEmail}`).catch(() => {});
     }
 
-    // Check by phone if provided (match last 10 digits across +91 / 10-digit variants)
-    let userByPhone = null;
-    if (cleanPhone10.length >= 10) {
-      userByPhone = await User.findOne({ phone: new RegExp(cleanPhone10 + "$") });
-    }
-
-    // Check by email if provided
-    let userByEmail = null;
-    if (normalizedEmail) {
-      userByEmail = await User.findOne({ email: normalizedEmail });
-    }
+    const tDb0 = debugTiming ? performance.now() : 0;
+    const [userByPhone, userByEmail] = await Promise.all([
+      cleanPhone10.length >= 10
+        ? User.findOne({ phone: { $in: buildPhoneVariants(cleanPhone10) } })
+        : Promise.resolve(null),
+      normalizedEmail
+        ? User.findOne({ email: normalizedEmail })
+        : Promise.resolve(null),
+    ]);
+    const dbLookupMs = debugTiming ? performance.now() - tDb0 : 0;
 
     // Check conflicts
     if (userByPhone && userByPhone.isPhoneVerified) {
@@ -369,13 +486,16 @@ export async function register(req, res) {
     }
 
     let user = userByPhone || userByEmail;
+    const tPwd0 = debugTiming ? performance.now() : 0;
+    const passwordHash = await User.hashPassword(password);
+    const passwordMs = debugTiming ? performance.now() - tPwd0 : 0;
 
     if (user) {
       // User exists but was never verified — update their info and complete registration
       user.name = (ownerName || name).trim();
       if (normalizedEmail) user.email = normalizedEmail;
       if (normalizedPhone) user.phone = normalizedPhone;
-      user.passwordHash = await User.hashPassword(password);
+      user.passwordHash = passwordHash;
       user.role = normalizedRole;
       if (normalizedRole === "vendor") {
         user.vendorProfile = {
@@ -401,7 +521,6 @@ export async function register(req, res) {
       }
     } else {
       // Brand new user
-      const passwordHash = await User.hashPassword(password);
       const userDoc = {
         name: (ownerName || name).trim(),
         passwordHash,
@@ -442,14 +561,21 @@ export async function register(req, res) {
     await user.save();
 
     // Auto-link vendor services if phone was used in admin listings
+    const tAutoLink0 = debugTiming ? performance.now() : 0;
     if (user.phone) {
       await autoLinkAdminServicesToVendor(user);
     }
+    const autoLinkMs = debugTiming ? performance.now() - tAutoLink0 : 0;
 
     // DO NOT auto-login — user must sign in manually after registration
     clearAuthCookie(res);
 
-    console.log(`[Register] New user registered: ${user.phone || "no-phone"} / ${user.email || "no-email"} (role: ${user.role})`);
+    if (debugTiming) {
+      const totalMs = performance.now() - tStart;
+      console.log(
+        `[Auth Timing] register: db=${dbLookupMs.toFixed(1)}ms pwd=${passwordMs.toFixed(1)}ms autoLink=${autoLinkMs.toFixed(1)}ms redis=${redisPreMs.toFixed(1)}ms total=${totalMs.toFixed(1)}ms`
+      );
+    }
 
     res.status(200).json({
       ok: true,

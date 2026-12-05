@@ -6,13 +6,12 @@ import {
   ExternalLink,
   Lock,
   MessageCircle,
-  QrCode,
 } from "lucide-react";
 import Link from "@/compat/Link";
 import { buildQrMatrix } from "./qrSvgGenerator";
 
 /**
- * WhatsApp, Copy-Link & Package-Entitled Printable QR Sharing Panel for published invitations.
+ * Atelier-engraved Digital Keepsake Share Card & Printable Reception QR Pass.
  */
 export default function InvitationShareCard({
   publicUrl,
@@ -71,15 +70,18 @@ export default function InvitationShareCard({
 
   return (
     <div
-      className={`rounded-2xl border border-amber-900/15 bg-white ${
-        compact ? "p-4" : "p-5 sm:p-6"
-      } shadow-sm space-y-4`}
+      className={`border border-[#C89D54]/50 bg-[#FBF7F0] ${
+        compact ? "p-5" : "p-6 sm:p-8"
+      } shadow-md space-y-5`}
       data-testid="invitation-share-card"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="border-b border-[#C89D54]/30 pb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-wine">
-            Share Published Invitation
+          <p className="font-royal text-[10px] font-semibold uppercase tracking-[0.28em] text-wine">
+            Digital Invitation Keepsake
+          </p>
+          <p className="mt-1 font-editorial text-lg font-semibold text-espresso">
+            {coupleTitle}
           </p>
           <p className="mt-0.5 text-xs text-muted break-all">{resolvedAbsoluteUrl}</p>
         </div>
@@ -87,29 +89,29 @@ export default function InvitationShareCard({
         {slug && (
           <Link
             href={resolvedRelativePath}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-900/20 bg-ivory px-3 py-1.5 text-xs font-semibold text-espresso hover:bg-champagne/60"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#C89D54]/55 bg-white px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-espresso hover:bg-champagne/60"
           >
             <ExternalLink className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-            <span>Open Live Link</span>
+            <span>Open Live Invite</span>
           </Link>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-3">
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-900/20 bg-ivory px-4 py-2 text-xs font-semibold text-espresso hover:bg-champagne/70 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#2A1726]/20 bg-white px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-espresso hover:bg-champagne/50 transition-colors"
         >
           {copied ? (
             <>
-              <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+              <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
               <span>Link Copied</span>
             </>
           ) : (
             <>
               <Copy className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-              <span>Copy Invitation URL</span>
+              <span>Copy Link</span>
             </>
           )}
         </button>
@@ -118,18 +120,18 @@ export default function InvitationShareCard({
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white shadow-sm hover:bg-emerald-800 transition-colors"
         >
           <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Share on WhatsApp</span>
         </a>
       </div>
 
-      {/* Printable QR Export (Luxury Entitlement) */}
-      <div className="pt-3 border-t border-amber-900/10">
+      {/* Printable Reception QR Pass */}
+      <div className="pt-4 border-t border-[#C89D54]/30">
         {allowQrExport && qr ? (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="inline-block rounded-xl border border-amber-900/15 bg-white p-2.5 shadow-sm self-start">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5 bg-white border border-[#C89D54]/40 p-4 sm:p-5">
+            <div className="inline-flex flex-col items-center border border-[#C89D54]/50 bg-[#FBF8F2] p-3 self-start">
               <svg
                 ref={svgRef}
                 xmlns="http://www.w3.org/2000/svg"
@@ -160,23 +162,25 @@ export default function InvitationShareCard({
                   )
                 )}
               </svg>
+              <span className="mt-1.5 font-royal text-[8px] font-semibold uppercase tracking-[0.26em] text-wine">
+                Scan For Suite
+              </span>
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-espresso flex items-center gap-1.5">
-                <QrCode className="w-4 h-4 text-wine" aria-hidden="true" />
-                <span>Printable QR Invitation Code</span>
+              <p className="font-royal text-[11px] font-semibold uppercase tracking-[0.22em] text-espresso">
+                Printable Reception QR Pass
               </p>
-              <p className="text-[11px] text-muted leading-relaxed">
-                Download crisp vector SVG artwork to print on welcome boards, table cards, or physical gift boxes.
+              <p className="text-xs text-muted leading-relaxed">
+                Vector SVG artwork sized for welcome easels, physical mithai hampers, and table tent cards.
               </p>
               <button
                 type="button"
                 onClick={handleDownloadSvgQr}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-wine/30 bg-ivory px-3.5 py-1.5 text-xs font-semibold text-wine hover:bg-champagne/60"
+                className="inline-flex items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ivory hover:opacity-95"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Download QR SVG</span>
+                <span>Download QR Artwork</span>
               </button>
             </div>
           </div>
@@ -184,7 +188,7 @@ export default function InvitationShareCard({
           <div className="flex items-center gap-2 text-xs text-muted">
             <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" aria-hidden="true" />
             <span>
-              Printable QR code export is exclusive to the <strong>Luxury (₹599)</strong> package.
+              Printable keepsake QR artwork unlocks with the <strong>Luxury (₹599)</strong> edition.
             </span>
           </div>
         )}

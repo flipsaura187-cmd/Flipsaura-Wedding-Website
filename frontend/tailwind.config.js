@@ -30,6 +30,8 @@ export default {
       fontFamily: {
         serif: ["'Playfair Display'", "Georgia", "serif"],
         editorial: ["'Cormorant Garamond'", "Georgia", "serif"],
+        royal: ["'Cinzel'", "Georgia", "serif"],
+        script: ["'Great Vibes'", "cursive"],
         sans: ["'DM Sans'", "'Segoe UI'", "system-ui", "-apple-system", "sans-serif"],
       },
       borderRadius: {

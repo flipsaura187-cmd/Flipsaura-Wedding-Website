@@ -520,7 +520,15 @@ export default function MyInvitationsSection({ onCountChange }) {
                     )}
 
                     {paidTier === "basic" ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUpgradePackage(inv, "premium")}
+                          className="inline-flex items-center gap-1 rounded-lg bg-ivory border border-amber-300 px-3 py-1 text-xs font-semibold text-espresso hover:bg-champagne/70"
+                        >
+                          <Sparkles className="w-3 h-3 text-wine" aria-hidden="true" />
+                          <span>Upgrade to Premium (+&#8377;300)</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleUpgradePackage(inv, "luxury")}

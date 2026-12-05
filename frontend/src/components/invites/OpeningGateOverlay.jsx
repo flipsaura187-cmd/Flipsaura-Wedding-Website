@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { MailOpen, Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { Volume2, VolumeX, X } from "lucide-react";
 import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
+import {
+  CURATED_MUSIC_LABELS,
+  createAmbientSoundscapeController,
+} from "./ambientAudio";
+import { resolveTemplateProfile } from "./invitationThemes";
 
 const PETAL_POSITIONS = [
-  { left: "14%", delay: "0s", duration: "6.5s", size: 10 },
-  { left: "32%", delay: "1.1s", duration: "7.2s", size: 8 },
-  { left: "58%", delay: "0.5s", duration: "6.8s", size: 11 },
-  { left: "76%", delay: "1.6s", duration: "7.4s", size: 9 },
-  { left: "88%", delay: "0.8s", duration: "6.2s", size: 8 },
+  { left: "14%", delay: "0s", duration: "6.4s", size: 9 },
+  { left: "34%", delay: "1.2s", duration: "7.3s", size: 7 },
+  { left: "58%", delay: "0.5s", duration: "6.9s", size: 10 },
+  { left: "78%", delay: "1.6s", duration: "7.2s", size: 8 },
 ];
 
 function checkReducedMotion() {
@@ -18,97 +22,66 @@ function checkReducedMotion() {
 }
 
 /**
- * Architectural Rajasthani / Celestial lattice pattern rendered cleanly on hinged gate doors
- * so closed palace gates look richly detailed rather than a flat maroon block.
+ * Embossed architectural crest medallion serving as interactive wax seal or brass palace lock.
  */
-function GateDoorFiligree({ side, accentGold, isNightGate }) {
-  const stroke = accentGold || "#D4AF7A";
-  const isLeft = side === "left";
-
+function RoyalSealMedallion({ monogram, label, isDarkOrPalace, accentGold, primaryWine }) {
   return (
-    <svg
-      viewBox="0 0 120 260"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-0 h-full w-full"
-      aria-hidden="true"
-    >
-      {/* Double door trim frame */}
-      <rect
-        x={isLeft ? 8 : 6}
-        y="8"
-        width="106"
-        height="244"
-        rx="4"
-        fill="none"
-        stroke={stroke}
-        strokeWidth="1"
-        opacity="0.55"
-      />
-      {/* Half-arch motif meeting cleanly along the vertical center seam */}
-      <path
-        d={
-          isLeft
-            ? "M18 242 V92 C18 60 54 40 120 24"
-            : "M102 242 V92 C102 60 66 40 0 24"
-        }
-        fill="none"
-        stroke={stroke}
-        strokeWidth="1.5"
-        opacity="0.78"
-      />
-      <path
-        d={
-          isLeft
-            ? "M30 242 V98 C30 72 62 56 120 42"
-            : "M90 242 V98 C90 72 58 56 0 42"
-        }
-        fill="none"
-        stroke={stroke}
-        strokeWidth="0.8"
-        strokeDasharray="3 4"
-        opacity="0.52"
-      />
-      {/* Subtle geometric lattice accent */}
-      <circle
-        cx={isLeft ? 58 : 62}
-        cy="130"
-        r="16"
-        fill="none"
-        stroke={stroke}
-        strokeWidth="0.75"
-        opacity="0.32"
-      />
-      {isNightGate && (
-        <circle
-          cx={isLeft ? 48 : 72}
-          cy="56"
-          r="1.8"
-          fill="#FDE7C4"
-          opacity="0.75"
-        />
-      )}
-    </svg>
+    <div className="relative flex flex-col items-center">
+      <div
+        className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 shadow-2xl transition-transform duration-300 group-hover:scale-105"
+        style={{
+          borderColor: isDarkOrPalace ? "#F3D79B" : accentGold,
+          background: isDarkOrPalace
+            ? "radial-gradient(circle at 32% 28%, #F4D898 0%, #C89B4D 58%, #7C541C 100%)"
+            : `radial-gradient(circle at 32% 28%, ${primaryWine} 0%, #4E1025 85%)`,
+          color: isDarkOrPalace ? "#231219" : "#FCECD0",
+          boxShadow: "0 14px 34px -8px rgba(18, 8, 12, 0.55), inset 0 1px 2px rgba(255,255,255,0.4)",
+        }}
+      >
+        <div
+          className="flex h-[78px] w-[78px] flex-col items-center justify-center rounded-full border border-dashed"
+          style={{
+            borderColor: isDarkOrPalace ? "rgba(35,18,25,0.38)" : "rgba(252,236,208,0.45)",
+          }}
+        >
+          <span className="font-royal text-base font-bold tracking-[0.12em]">
+            {monogram}
+          </span>
+          <span className="mt-0.5 text-[7.5px] font-semibold uppercase tracking-[0.22em] opacity-85">
+            BEPLANR
+          </span>
+        </div>
+      </div>
+      <span
+        className="mt-3 text-[10px] font-semibold uppercase tracking-[0.28em]"
+        style={{ color: isDarkOrPalace ? "#F5D99F" : primaryWine }}
+      >
+        {label}
+      </span>
+    </div>
   );
 }
 
 /**
- * Interactive opening choreography for BEPLANR digital wedding invitations.
- * Supports three animation tiers: "classic", "envelope", and "gates".
- * Reports phase transitions via onOpenedChange(boolean) so parent containers keep
- * cover height crisp above the fold and reveal the full invitation reliably.
+ * Interactive full-stage cinematic cover for all 3 reveal tiers:
+ * Classic (linen sheet), Envelope (sculpted V-flap + wax seal), and Gates (3D architectural doors).
  */
 export default function OpeningGateOverlay({
   animationStyle = "classic",
   layoutKey = "floral-ivory-classic",
+  packageTier = "basic",
   palette = {},
   groomName = "Aarav",
   brideName = "Meera",
   monogramInitials = "",
   headerBlessing = "With the blessings of our families",
+  weddingDate = "",
   replayKey = 0,
   audioUrl = "",
+  musicTrackKey = "shehnai-soft",
   allowMusic = false,
   onOpenedChange,
+  onPhaseChange,
 }) {
   const [reducedMotion, setReducedMotion] = useState(() => checkReducedMotion());
   const [phase, setPhase] = useState(() =>
@@ -116,20 +89,21 @@ export default function OpeningGateOverlay({
   );
   const [isMuted, setIsMuted] = useState(true);
   const audioRef = useRef(null);
+  const synthRef = useRef(null);
   const timerRef = useRef(null);
 
+  const profile = resolveTemplateProfile(layoutKey);
   const primaryWine = palette?.primaryWine || "#6D2846";
   const accentGold = palette?.accentGold || "#C89D54";
-  const ivoryBg = palette?.ivoryBg || "#FCF9F4";
-  const champagneBg = palette?.champagneBg || "#F5EDE0";
-  const inkText = palette?.inkText || "#2A1726";
 
   const monogram =
     String(monogramInitials || "").trim() ||
     buildCoupleMonogram(groomName, brideName);
   const safeAudioUrl = sanitizeAssetUrl(audioUrl);
   const hasRealAudio = Boolean(allowMusic && safeAudioUrl);
-  const isNightGate = layoutKey === "starlight-seal-gates";
+  const isDarkOrPalace = profile.isDark || layoutKey === "royal-palace-gates";
+  const trackLabel =
+    CURATED_MUSIC_LABELS[musicTrackKey] || "Ceremonial Shehnai";
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -148,18 +122,32 @@ export default function OpeningGateOverlay({
     }
     if (reducedMotion) {
       setPhase("open");
+      onPhaseChange?.("open");
       onOpenedChange?.(true);
       return;
     }
     setPhase("closed");
+    onPhaseChange?.("closed");
     onOpenedChange?.(false);
   }, [replayKey, animationStyle, reducedMotion]);
 
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (synthRef.current) {
+        synthRef.current.destroy();
+        synthRef.current = null;
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (!allowMusic) {
+      if (audioRef.current) audioRef.current.pause();
+      if (synthRef.current) synthRef.current.stop();
+      setIsMuted(true);
+    }
+  }, [allowMusic]);
 
   const triggerOpen = (immediate = false) => {
     if (phase === "open") return;
@@ -170,6 +158,7 @@ export default function OpeningGateOverlay({
         timerRef.current = null;
       }
       setPhase("open");
+      onPhaseChange?.("open");
       onOpenedChange?.(true);
       return;
     }
@@ -177,56 +166,99 @@ export default function OpeningGateOverlay({
     if (phase === "opening") return;
 
     setPhase("opening");
+    onPhaseChange?.("opening");
     const durationMs =
       animationStyle === "gates" ? 950 : animationStyle === "envelope" ? 850 : 620;
 
     timerRef.current = setTimeout(() => {
       setPhase("open");
+      onPhaseChange?.("open");
       onOpenedChange?.(true);
     }, durationMs);
   };
 
   const toggleMusic = async () => {
-    if (!hasRealAudio || !audioRef.current) return;
+    if (!allowMusic) return;
     if (isMuted) {
-      try {
-        await audioRef.current.play();
-        setIsMuted(false);
-      } catch {
-        setIsMuted(true);
+      if (hasRealAudio && audioRef.current) {
+        try {
+          await audioRef.current.play();
+          setIsMuted(false);
+          return;
+        } catch {
+          setIsMuted(true);
+          return;
+        }
       }
+      if (!synthRef.current) {
+        synthRef.current = createAmbientSoundscapeController();
+      }
+      const started = await synthRef.current.start(musicTrackKey);
+      setIsMuted(!started);
     } else {
-      audioRef.current.pause();
+      if (hasRealAudio && audioRef.current) {
+        audioRef.current.pause();
+      }
+      if (synthRef.current) {
+        synthRef.current.stop();
+      }
       setIsMuted(true);
     }
   };
 
   const isRevealed = phase === "open";
   const isAnimatingOpen = phase === "opening" || phase === "open";
+  const formattedShortDate = weddingDate
+    ? String(weddingDate).trim()
+    : "";
+
+  const musicButtonNode = allowMusic ? (
+    <>
+      {hasRealAudio && (
+        <audio ref={audioRef} loop preload="none" src={safeAudioUrl} />
+      )}
+      <button
+        type="button"
+        onClick={toggleMusic}
+        aria-label={isMuted ? "Play invitation music" : "Mute invitation music"}
+        style={{
+          backgroundColor: "rgba(26, 12, 20, 0.90)",
+          color: "#FAF1E2",
+        }}
+        className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] shadow-lg backdrop-blur-md border border-[#E5C585]/45 hover:opacity-95 transition-all max-w-[190px] sm:max-w-none"
+      >
+        {isMuted ? (
+          <VolumeX className="w-3.5 h-3.5 shrink-0 text-[#E5C585]" aria-hidden="true" />
+        ) : (
+          <Volume2 className="w-3.5 h-3.5 shrink-0 text-[#E5C585]" aria-hidden="true" />
+        )}
+        <span className="inline-flex items-center gap-1.5 truncate">
+          {!isMuted && (
+            <span className="inline-flex items-end gap-0.5 h-2.5 shrink-0" aria-hidden="true">
+              <span className="w-0.5 h-2 bg-[#E5C585] animate-invite-eq" />
+              <span className="w-0.5 h-2.5 bg-[#F5DDA8] animate-invite-eq" style={{ animationDelay: "180ms" }} />
+              <span className="w-0.5 h-1.5 bg-[#E5C585] animate-invite-eq" style={{ animationDelay: "340ms" }} />
+            </span>
+          )}
+          <span className="sm:hidden">{isMuted ? "Sound Off" : "Playing"}</span>
+          <span className="hidden sm:inline truncate">
+            {isMuted ? `Play ${trackLabel}` : trackLabel}
+          </span>
+        </span>
+      </button>
+    </>
+  ) : null;
 
   return (
     <>
-      {/* Audio player rendered strictly when verified audioUrl is provided */}
-      {hasRealAudio && (
-        <div className="absolute top-3 left-3 z-40">
-          <audio ref={audioRef} loop preload="none" src={safeAudioUrl} />
-          <button
-            type="button"
-            onClick={toggleMusic}
-            aria-label={isMuted ? "Play invitation music" : "Mute invitation music"}
-            className="inline-flex items-center gap-1.5 rounded-full bg-espresso/85 px-3 py-1.5 text-xs font-medium text-ivory shadow-md backdrop-blur-sm border border-amber-200/30 hover:bg-espresso transition-colors"
-          >
-            {isMuted ? (
-              <VolumeX className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-            )}
-            <span>{isMuted ? "Sound Off" : "Music Playing"}</span>
-          </button>
+      {/* Curated Sound Dock when already unveiled (sits cleanly top-left inside hero margin) */}
+      {allowMusic && isRevealed && (
+        <div className="absolute top-3 left-3 z-40 pointer-events-none">
+          {musicButtonNode}
         </div>
       )}
 
-      {/* Self-contained interactive cover stage; cleanly hidden once revealed */}
+      {/* Full-Stage Cover Experience */}
       {!isRevealed && (
         <div
           className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden"
@@ -237,34 +269,36 @@ export default function OpeningGateOverlay({
           aria-modal="false"
           aria-label={`Open wedding invitation for ${groomName} and ${brideName}`}
         >
-          {/* Always-visible Skip Intro pill */}
-          <button
-            type="button"
-            onClick={() => triggerOpen(true)}
-            className="absolute top-3.5 right-3.5 z-50 inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-espresso shadow-sm border border-black/10 hover:bg-white transition-colors"
-          >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Skip Intro</span>
-          </button>
+          {/* Single non-overlapping top controls row for Music + Skip Intro */}
+          <div className="absolute inset-x-3 top-3 z-50 flex items-center justify-between gap-2 pointer-events-none">
+            <div>{musicButtonNode}</div>
+            <button
+              type="button"
+              onClick={() => triggerOpen(true)}
+              className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-espresso shadow-md border border-black/15 hover:bg-white transition-colors shrink-0"
+            >
+              <X className="w-3 h-3" aria-hidden="true" />
+              <span>Skip Intro</span>
+            </button>
+          </div>
 
-          {/* TIER 3: GATES (Royal Jharokha / Starlit Double Doors + Drifting Petals) */}
+          {/* LUXURY GATES: Full-bleed Architectural Doors with Gold Filigree & Monogram Seal */}
           {animationStyle === "gates" && (
             <div
               className={`relative h-full w-full flex overflow-hidden perspective-1200 transition-opacity duration-700 ${
                 isAnimatingOpen ? "opacity-95" : "opacity-100"
               }`}
             >
-              {/* Subtle floral petals visible as gates swing open */}
               <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
                 {PETAL_POSITIONS.map((petal, idx) => (
                   <span
                     key={idx}
-                    className="animate-invite-petal absolute top-0 rounded-full opacity-75"
+                    className="animate-invite-petal absolute top-0 rounded-full opacity-70"
                     style={{
                       left: petal.left,
                       width: `${petal.size}px`,
                       height: `${petal.size * 1.35}px`,
-                      backgroundColor: accentGold,
+                      backgroundColor: "#E8C684",
                       animationDelay: petal.delay,
                       animationDuration: petal.duration,
                     }}
@@ -272,187 +306,229 @@ export default function OpeningGateOverlay({
                 ))}
               </div>
 
-              {/* Left hinged ornate palace gate */}
+              {/* Left Hinged Architectural Door */}
               <div
-                className="relative h-full w-1/2 origin-left preserve-3d transition-transform duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)] border-r"
+                className="relative h-full w-1/2 origin-left preserve-3d overflow-hidden transition-transform duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)] border-r border-[#E5C585]/60"
                 style={{
-                  background: isNightGate
-                    ? `linear-gradient(155deg, ${primaryWine}, #141726)`
-                    : `linear-gradient(155deg, ${primaryWine}, #431223)`,
-                  borderColor: `${accentGold}99`,
                   transform: isAnimatingOpen ? "rotateY(-108deg)" : "rotateY(0deg)",
                 }}
               >
-                <GateDoorFiligree
-                  side="left"
-                  accentGold={accentGold}
-                  isNightGate={isNightGate}
+                <img
+                  src={profile.artworkImage}
+                  alt=""
+                  className="h-full w-[200%] max-w-none object-cover object-left"
                 />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, rgba(16,8,16,0.52) 0%, rgba(16,8,16,0.72) 100%)",
+                  }}
+                />
+                <div className="absolute inset-y-4 left-3 right-1 border border-[#E5C585]/35 pointer-events-none" />
               </div>
 
-              {/* Right hinged ornate palace gate */}
+              {/* Right Hinged Architectural Door */}
               <div
-                className="relative h-full w-1/2 origin-right preserve-3d transition-transform duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)] border-l"
+                className="relative h-full w-1/2 origin-right preserve-3d overflow-hidden transition-transform duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)] border-l border-[#E5C585]/60"
                 style={{
-                  background: isNightGate
-                    ? `linear-gradient(205deg, ${primaryWine}, #141726)`
-                    : `linear-gradient(205deg, ${primaryWine}, #431223)`,
-                  borderColor: `${accentGold}99`,
                   transform: isAnimatingOpen ? "rotateY(108deg)" : "rotateY(0deg)",
                 }}
               >
-                <GateDoorFiligree
-                  side="right"
-                  accentGold={accentGold}
-                  isNightGate={isNightGate}
+                <img
+                  src={profile.artworkImage}
+                  alt=""
+                  className="h-full w-[200%] max-w-none object-cover object-right -translate-x-1/2"
                 />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(270deg, rgba(16,8,16,0.52) 0%, rgba(16,8,16,0.72) 100%)",
+                  }}
+                />
+                <div className="absolute inset-y-4 right-3 left-1 border border-[#E5C585]/35 pointer-events-none" />
               </div>
 
-              {/* Centered crest medallion & couple intro guaranteed visible inside the stage */}
+              {/* Centered Typographic Vignette & Seal Clasp fades rapidly before doors clear */}
               <div
-                className={`absolute inset-0 z-40 flex flex-col items-center justify-center px-6 text-center transition-all duration-500 ${
+                className={`absolute inset-0 z-40 flex flex-col items-center justify-center px-6 text-center transition-all duration-200 ${
                   isAnimatingOpen ? "opacity-0 scale-95 pointer-events-none" : "opacity-100"
                 }`}
               >
-                <div className="rounded-2xl bg-espresso/40 px-5 py-5 backdrop-blur-[2px] border border-amber-200/20 max-w-xs w-full shadow-lg">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-amber-200 drop-shadow-sm">
-                    {headerBlessing}
-                  </p>
-                  <h3 className="mt-2 font-editorial text-2xl sm:text-3xl font-semibold text-ivory drop-shadow">
-                    {groomName} &amp; {brideName}
-                  </h3>
-                  <p className="mt-1 text-[11px] uppercase tracking-[0.2em] text-amber-100/80">
-                    Wedding Invitation
-                  </p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#F3D79B]">
+                  {headerBlessing}
+                </p>
 
-                  <button
-                    type="button"
-                    onClick={() => triggerOpen(false)}
-                    className="mt-5 mx-auto group flex h-24 w-24 flex-col items-center justify-center rounded-full border-2 shadow-xl transition-transform duration-300 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-amber-300"
-                    style={{
-                      borderColor: "#F6DDA6",
-                      background: `radial-gradient(circle at 30% 30%, #F1CE8A, ${accentGold}, #8C6324)`,
-                      color: "#221319",
-                    }}
-                  >
-                    <span className="font-editorial text-lg font-bold tracking-wide">
-                      {monogram}
-                    </span>
-                    <span className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.16em]">
-                      Open Gates
-                    </span>
-                  </button>
-                </div>
+                <h3 className="mt-3 font-editorial text-3xl sm:text-5xl font-semibold text-[#FCF7EE] drop-shadow flex flex-wrap items-center justify-center gap-x-2">
+                  <span>{groomName}</span>
+                  <span className="font-script text-[1.15em] font-normal text-[#EED29A]">
+                    &amp;
+                  </span>
+                  <span>{brideName}</span>
+                </h3>
+
+                {formattedShortDate && (
+                  <p className="mt-2 font-royal text-[11px] uppercase tracking-[0.28em] text-[#EADCC4]">
+                    {formattedShortDate}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => triggerOpen(false)}
+                  className="mt-7 group focus:outline-none"
+                >
+                  <RoyalSealMedallion
+                    monogram={monogram}
+                    label={profile.unlockCtaLabel}
+                    isDarkOrPalace={true}
+                    accentGold={accentGold}
+                    primaryWine={primaryWine}
+                  />
+                </button>
               </div>
             </div>
           )}
 
-          {/* TIER 2: ENVELOPE (3D Top Flap Reveal + Monogram Wax Seal) */}
+          {/* ENVELOPE: Sunlit Textured Paper + Hinged V-Flap + Wax Seal */}
           {animationStyle === "envelope" && (
             <div
-              className={`h-full w-full flex items-center justify-center p-5 transition-opacity duration-700 ${
+              className={`relative h-full w-full flex items-center justify-center transition-opacity duration-700 ${
                 isAnimatingOpen ? "opacity-0" : "opacity-100"
               }`}
-              style={{
-                background: `linear-gradient(155deg, ${ivoryBg} 0%, ${champagneBg} 100%)`,
-              }}
             >
+              <img
+                src={profile.artworkImage}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+              />
               <div
-                className="relative w-full max-w-sm rounded-2xl border shadow-2xl overflow-hidden perspective-1200"
+                className="absolute inset-0"
                 style={{
-                  borderColor: `${accentGold}99`,
-                  backgroundColor: champagneBg,
-                  color: inkText,
+                  background:
+                    "radial-gradient(circle at 50% 52%, rgba(252,248,242,0.88) 0%, rgba(242,232,216,0.72) 55%, rgba(42,23,38,0.28) 100%)",
                 }}
-              >
-                {/* Animated hinged upper envelope flap */}
+              />
+
+              {/* Centered Pocket Foil + Hinged V-Flap */}
+              <div className="relative z-10 w-[88%] max-w-md overflow-hidden shadow-2xl border border-[#C89D54]/50 bg-[#FBF7F0]">
                 <div
-                  className="relative z-20 h-28 w-full origin-top preserve-3d transition-transform duration-700 ease-out border-b flex items-end justify-center pb-4"
+                  className="relative z-20 h-32 w-full origin-top preserve-3d transition-transform duration-700 ease-out flex flex-col items-center justify-center border-b border-[#C89D54]/45"
                   style={{
-                    background: `linear-gradient(180deg, ${ivoryBg}, ${champagneBg})`,
-                    borderColor: `${accentGold}99`,
+                    background:
+                      "linear-gradient(180deg, #F5ECDC 0%, #EDE0CA 100%)",
                     transform: isAnimatingOpen ? "rotateX(165deg)" : "rotateX(0deg)",
                   }}
                 >
                   <span
-                    className="text-[10px] font-semibold uppercase tracking-[0.28em]"
+                    className="text-[9px] font-semibold uppercase tracking-[0.32em]"
                     style={{ color: primaryWine }}
                   >
-                    Private Wedding Invitation
+                    Private Wedding Suite
                   </span>
                 </div>
 
-                {/* Envelope pocket body */}
-                <div className="relative z-10 flex flex-col items-center px-6 py-7 text-center">
-                  <p className="text-[11px] uppercase tracking-[0.22em] opacity-75">
+                <div className="relative px-7 pb-8 pt-6 text-center">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#7A6470]">
                     {headerBlessing}
                   </p>
-                  <h3 className="mt-2 font-editorial text-3xl font-semibold">
-                    {groomName} &amp; {brideName}
+                  <h3 className="mt-2.5 font-editorial text-3xl sm:text-4xl font-semibold text-[#2A1726]">
+                    {groomName}{" "}
+                    <span
+                      className="font-script text-[1.15em] font-normal"
+                      style={{ color: primaryWine }}
+                    >
+                      &amp;
+                    </span>{" "}
+                    {brideName}
                   </h3>
+                  {formattedShortDate && (
+                    <p className="mt-1.5 font-royal text-[11px] tracking-[0.22em] text-[#6B5461]">
+                      {formattedShortDate}
+                    </p>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => triggerOpen(false)}
-                    className="mt-5 inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-[0.16em] text-ivory shadow-lg transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-2"
-                    style={{
-                      backgroundColor: primaryWine,
-                      boxShadow: `0 10px 24px -8px ${primaryWine}`,
-                    }}
+                    className="mt-6 group mx-auto inline-flex flex-col items-center focus:outline-none"
                   >
-                    <MailOpen className="w-4 h-4 text-amber-200" aria-hidden="true" />
-                    <span>Break Seal &amp; Open ({monogram})</span>
+                    <RoyalSealMedallion
+                      monogram={monogram}
+                      label={profile.unlockCtaLabel}
+                      isDarkOrPalace={false}
+                      accentGold={accentGold}
+                      primaryWine={primaryWine}
+                    />
                   </button>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TIER 1: CLASSIC (Soft Veil Editorial Silk Reveal) */}
+          {/* CLASSIC: Handmade Stationery Card Reveal */}
           {animationStyle === "classic" && (
             <div
-              className={`h-full w-full flex items-center justify-center p-5 transition-all duration-700 ease-out ${
+              className={`relative h-full w-full flex items-center justify-center transition-all duration-700 ease-out ${
                 isAnimatingOpen ? "opacity-0 scale-105" : "opacity-100 scale-100"
               }`}
-              style={{
-                background: `radial-gradient(circle at top, ${ivoryBg} 0%, ${champagneBg} 100%)`,
-                color: inkText,
-              }}
             >
+              <img
+                src={profile.artworkImage}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+              />
               <div
-                className="w-full max-w-sm rounded-2xl border p-6 text-center shadow-xl bg-white/85 backdrop-blur-sm"
-                style={{ borderColor: `${accentGold}99` }}
-              >
-                <div
-                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border font-editorial text-base font-bold"
-                  style={{
-                    borderColor: accentGold,
-                    color: primaryWine,
-                    backgroundColor: ivoryBg,
-                  }}
-                >
-                  {monogram}
-                </div>
+                className="absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(circle at 50% 50%, rgba(252,248,242,0.88) 0%, rgba(252,248,242,0.45) 56%, rgba(252,248,242,0.1) 100%)",
+                }}
+              />
+
+              <div className="relative z-10 max-w-sm px-6 py-8 text-center">
                 <p
-                  className="mt-3.5 text-[10px] font-semibold uppercase tracking-[0.25em]"
-                  style={{ color: accentGold }}
+                  className="text-[10px] font-semibold uppercase tracking-[0.3em]"
+                  style={{ color: primaryWine }}
                 >
                   {headerBlessing}
                 </p>
-                <h3 className="mt-2 font-editorial text-3xl font-semibold">
-                  {groomName} &amp; {brideName}
+
+                <h3
+                  className={`mt-3 ${profile.displayFontClass} text-3xl sm:text-4xl font-semibold text-[#2A1726] leading-tight`}
+                >
+                  {groomName}
+                  <span
+                    className="block font-script text-3xl font-normal my-0.5"
+                    style={{ color: accentGold }}
+                  >
+                    and
+                  </span>
+                  {brideName}
                 </h3>
-                <p className="mt-2 text-xs opacity-75">
-                  Tap below to unveil our wedding celebration details
-                </p>
+
+                <div
+                  className="mx-auto my-4 h-px w-16"
+                  style={{ backgroundColor: accentGold }}
+                />
+
+                {formattedShortDate && (
+                  <p className="font-royal text-[11px] uppercase tracking-[0.24em] text-[#5C4652]">
+                    {formattedShortDate}
+                  </p>
+                )}
+
                 <button
                   type="button"
                   onClick={() => triggerOpen(false)}
-                  className="mt-5 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-ivory shadow-md transition-transform hover:scale-105"
-                  style={{ backgroundColor: primaryWine }}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full border px-7 py-2.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-ivory shadow-md transition-transform hover:scale-105"
+                  style={{
+                    backgroundColor: primaryWine,
+                    borderColor: accentGold,
+                  }}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-                  <span>Tap to Open Invitation</span>
+                  <span>{profile.unlockCtaLabel}</span>
                 </button>
               </div>
             </div>

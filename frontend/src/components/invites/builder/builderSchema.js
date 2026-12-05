@@ -193,8 +193,8 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
         enabled: false,
         trackKey: "shehnai-soft",
       },
-      rsvpEnabled: false,
-      guestWishesEnabled: false,
+      rsvpEnabled: chosenPkg === "luxury",
+      guestWishesEnabled: chosenPkg === "luxury",
     },
   };
 }

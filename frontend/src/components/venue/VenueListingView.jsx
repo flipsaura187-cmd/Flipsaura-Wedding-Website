@@ -248,23 +248,23 @@ export default function VenueListingView() {
   }, [filters]);
 
   return (
-    <section className="py-6 sm:py-10 bg-slate-50 min-h-screen w-full">
-      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
+    <section className="py-4 sm:py-10 bg-slate-50 min-h-screen w-full">
+      <div className="w-full px-2.5 sm:px-6 lg:px-10 xl:px-12">
         {/* Hero Header */}
-        <div className="mb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-brand-100 shadow-xs">
+        <div className="mb-3.5 sm:mb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-2.5 sm:gap-4 bg-white p-3.5 sm:p-8 rounded-2xl sm:rounded-3xl border border-brand-100 shadow-xs">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
+            <div className="flex items-center justify-between sm:justify-start gap-2 mb-1 sm:mb-1.5 flex-wrap">
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200 whitespace-nowrap">
                 Beplanr Curated Venues
               </span>
-              <span className="text-xs text-muted font-medium">
+              <span className="text-[11px] sm:text-xs text-muted font-medium whitespace-nowrap">
                 • {totalCount} {totalCount === 1 ? "venue" : "venues"} available
               </span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-4xl font-bold text-ink">
+            <h1 className="font-serif text-xl sm:text-4xl font-bold text-ink leading-tight">
               Wedding Venues & Resorts
             </h1>
-            <p className="text-xs sm:text-sm text-muted mt-1.5 max-w-2xl">
+            <p className="hidden sm:block text-xs sm:text-sm text-muted mt-1.5 max-w-2xl">
               Discover verified banquet halls, marriage lawns, luxury wedding resorts, and party halls in Bihar. Filter by guest capacity, room count, rental cost, per-plate price, and spaces.
             </p>
           </div>
@@ -274,7 +274,7 @@ export default function VenueListingView() {
             <button
               type="button"
               onClick={() => setMobileFilterOpen(true)}
-              className="lg:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs shadow-md shadow-brand-600/20"
+              className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 text-white font-bold text-xs shadow-md shadow-brand-600/20"
             >
               <span>⚡ Filters</span>
               {activeFilterCount > 0 && (
@@ -288,7 +288,7 @@ export default function VenueListingView() {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-3.5 py-2.5 rounded-xl border border-brand-200 text-ink/80 hover:bg-brand-50 text-xs font-bold transition-colors cursor-pointer"
+                className="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 text-ink/80 hover:bg-brand-50 text-xs font-bold transition-colors cursor-pointer"
               >
                 Reset Filters ↺
               </button>
@@ -297,7 +297,7 @@ export default function VenueListingView() {
         </div>
 
         {/* Category Tabs: Banquet, Lawn, Resort, Party Halls */}
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-3 mb-6 scrollbar-none">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2.5 sm:overflow-x-auto pb-1 sm:pb-3 mb-3.5 sm:mb-6 scrollbar-none">
           {VENUE_CATEGORY_TABS.map((tab) => {
             const isActive = filters.venueType === tab.id;
             return (
@@ -305,13 +305,13 @@ export default function VenueListingView() {
                 key={tab.id}
                 type="button"
                 onClick={() => updateFilter({ venueType: tab.id })}
-                className={`px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 flex items-center gap-2 cursor-pointer ${
+                className={`px-2.5 py-1.5 sm:px-5 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-sm font-bold whitespace-nowrap transition-all duration-200 flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
                   isActive
-                    ? "bg-brand-600 text-white shadow-md shadow-brand-600/20 scale-[1.02]"
+                    ? "bg-brand-600 text-white shadow-md shadow-brand-600/20 sm:scale-[1.02]"
                     : "bg-white text-ink/80 border border-brand-100 hover:bg-brand-50/60 hover:text-brand-700"
                 }`}
               >
-                <span className="text-base">{tab.icon}</span>
+                <span className="text-xs sm:text-base">{tab.icon}</span>
                 <span>{tab.label}</span>
               </button>
             );
@@ -729,33 +729,33 @@ export default function VenueListingView() {
           {/* VENUES LISTINGS AREA */}
           <div className="lg:col-span-3 space-y-5">
             {/* Search Bar & Sorting Bar */}
-            <div className="bg-white p-3.5 sm:p-4 rounded-3xl border border-brand-100 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="bg-white p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-brand-100 shadow-xs grid grid-cols-2 sm:flex sm:flex-row items-center justify-between gap-2 sm:gap-3">
               <div className="relative w-full sm:w-80">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">🔍</span>
+                <span className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-muted text-xs sm:text-sm">🔍</span>
                 <input
                   type="text"
                   value={filters.q}
                   onChange={(e) => updateFilter({ q: e.target.value })}
-                  placeholder="Search by venue name, locality, city..."
-                  className="w-full pl-9 pr-7 py-2 rounded-xl border border-brand-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  placeholder="Search venue, city..."
+                  className="w-full pl-8 sm:pl-9 pr-6 sm:pr-7 py-2 rounded-xl border border-brand-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {filters.q && (
                   <button
                     type="button"
                     onClick={() => updateFilter({ q: "" })}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink text-xs"
+                    className="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink text-xs"
                   >
                     ✕
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 self-end sm:self-auto">
-                <span className="text-xs text-muted font-medium whitespace-nowrap">Sort by:</span>
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <span className="hidden sm:inline text-xs text-muted font-medium whitespace-nowrap">Sort by:</span>
                 <select
                   value={filters.sort}
                   onChange={(e) => updateFilter({ sort: e.target.value })}
-                  className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
+                  className="w-full sm:w-auto px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
                 >
                   <option value="newest">Featured & Newest</option>
                   <option value="priceAsc">Tariff: Low to High</option>
@@ -793,7 +793,7 @@ export default function VenueListingView() {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-5">
                 {venues.map((venue) => {
                   const coverImage = venue.images?.[0]
                     ? cldUrl(venue.images[0], "f_auto,q_auto,w_600")
@@ -804,10 +804,10 @@ export default function VenueListingView() {
                   return (
                     <div
                       key={venue._id}
-                      className="group bg-white rounded-3xl overflow-hidden border border-brand-100 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+                      className="group bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-brand-100 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
                     >
                       {/* Photo Section */}
-                      <Link href={`/venue_details/${venue._id}`} className="block relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                      <Link href={`/venue_details/${venue._id}`} className="block relative aspect-[4/3] sm:aspect-[16/10] bg-slate-100 overflow-hidden">
                         <img
                           src={coverImage}
                           alt={venue.title}
@@ -823,26 +823,26 @@ export default function VenueListingView() {
                         />
 
                         {venue.featured && (
-                          <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">
+                          <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">
                             ★ Featured
                           </span>
                         )}
 
-                        <span className="absolute bottom-3 left-3 bg-ink/80 backdrop-blur-xs text-white text-[10px] font-bold px-2.5 py-1 rounded-md shadow-xs">
+                        <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-ink/80 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md shadow-xs max-w-[85%] truncate">
                           {venue.venueType || "Banquet Hall"}
                         </span>
                       </Link>
 
                       {/* Content Section */}
-                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+                      <div className="p-2.5 sm:p-5 flex-1 flex flex-col justify-between gap-2 sm:gap-3">
                         <div>
                           <Link href={`/venue_details/${venue._id}`}>
-                            <h3 className="font-serif font-bold text-base sm:text-lg text-ink line-clamp-1 group-hover:text-brand-600 transition-colors">
+                            <h3 className="font-serif font-bold text-[13px] sm:text-lg text-ink line-clamp-1 group-hover:text-brand-600 transition-colors">
                               {venue.title}
                             </h3>
                           </Link>
 
-                          <div className="text-xs text-muted flex items-center gap-1 mt-1 truncate">
+                          <div className="text-[11px] sm:text-xs text-muted flex items-center gap-1 mt-0.5 sm:mt-1 truncate">
                             <span>📍</span>
                             <span className="font-medium text-ink/80 truncate">
                               {venue.locality ? `${venue.locality}, ` : ""}
@@ -850,8 +850,15 @@ export default function VenueListingView() {
                             </span>
                           </div>
 
-                          {/* Quick Specs: Guests, Rooms, Spaces */}
-                          <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-brand-50">
+                          {/* Compact guest badge on mobile */}
+                          {guestCap > 0 && (
+                            <div className="sm:hidden mt-1.5 text-[10px] font-semibold text-brand-800 bg-brand-50 inline-block px-1.5 py-0.5 rounded border border-brand-100">
+                              👥 {guestCap} Guests
+                            </div>
+                          )}
+
+                          {/* Quick Specs: Guests, Rooms, Spaces (sm+) */}
+                          <div className="hidden sm:flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-brand-50">
                             {guestCap > 0 && (
                               <span className="inline-flex items-center gap-1 text-xs font-semibold bg-brand-50 text-brand-800 px-2 py-0.5 rounded-md border border-brand-100">
                                 <span>👥</span> Up to {guestCap} Guests
@@ -875,9 +882,9 @@ export default function VenueListingView() {
                               ))}
                           </div>
 
-                          {/* Highlight Features */}
+                          {/* Highlight Features (sm+) */}
                           {Array.isArray(venue.venueFeatures) && venue.venueFeatures.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-2.5">
+                            <div className="hidden sm:flex flex-wrap gap-1 mt-2.5">
                               {venue.venueFeatures.slice(0, 3).map((feat) => (
                                 <span key={feat} className="text-[10px] text-muted bg-brand-50/50 px-2 py-0.5 rounded-md">
                                   ✓ {feat}
@@ -886,9 +893,9 @@ export default function VenueListingView() {
                             </div>
                           )}
 
-                          {/* Catalogue Services & Setups Badges */}
+                          {/* Catalogue Services & Setups Badges (sm+) */}
                           {Array.isArray(venue.mainCategories) && venue.mainCategories.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                            <div className="hidden sm:flex flex-wrap items-center gap-1.5 mt-2">
                               {venue.mainCategories.slice(0, 3).map((cat) => (
                                 <span
                                   key={cat}
@@ -906,7 +913,7 @@ export default function VenueListingView() {
                           )}
 
                           {Array.isArray(venue.subcategories) && venue.subcategories.length > 0 && (
-                            <div className="text-[11px] text-brand-700 font-semibold mt-1 flex items-center gap-1">
+                            <div className="hidden sm:flex text-[11px] text-brand-700 font-semibold mt-1 items-center gap-1">
                               <span>✨</span>
                               <span>{venue.subcategories.length} Event Services & Setups Included</span>
                             </div>
@@ -914,26 +921,26 @@ export default function VenueListingView() {
                         </div>
 
                         {/* Pricing and Action Buttons */}
-                        <div className="pt-3 border-t border-brand-50 flex items-center justify-between gap-2">
+                        <div className="pt-2 sm:pt-3 border-t border-brand-50 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
                           <div className="leading-tight">
                             {rental > 0 ? (
                               <>
-                                <span className="text-[10px] text-muted font-medium block">Rental Tariff</span>
-                                <span className="text-base font-bold text-brand-700">
+                                <span className="hidden sm:block text-[10px] text-muted font-medium">Rental Tariff</span>
+                                <span className="text-xs sm:text-base font-bold text-brand-700">
                                   ₹{rental.toLocaleString("en-IN")}
                                   <span className="text-[10px] text-muted font-normal"> / day</span>
                                 </span>
                               </>
                             ) : venue.pricePerPlateVeg > 0 ? (
                               <>
-                                <span className="text-[10px] text-emerald-700 font-medium block">Food per plate</span>
-                                <span className="text-sm font-bold text-emerald-800">
+                                <span className="hidden sm:block text-[10px] text-emerald-700 font-medium">Food per plate</span>
+                                <span className="text-xs sm:text-sm font-bold text-emerald-800">
                                   ₹{venue.pricePerPlateVeg}
                                   <span className="text-[10px] text-muted font-normal"> / plate</span>
                                 </span>
                               </>
                             ) : (
-                              <span className="text-xs font-semibold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">
+                              <span className="text-[11px] sm:text-xs font-semibold text-brand-600 bg-brand-50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full">
                                 Price on Request
                               </span>
                             )}
@@ -947,7 +954,7 @@ export default function VenueListingView() {
                                 )}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-sm hover:bg-emerald-100 transition-colors"
+                                className="hidden sm:flex w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 items-center justify-center text-sm hover:bg-emerald-100 transition-colors"
                                 title="Chat on WhatsApp"
                               >
                                 💬
@@ -955,9 +962,10 @@ export default function VenueListingView() {
                             )}
                             <Link
                               href={`/venue_details/${venue._id}`}
-                              className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition-colors"
+                              className="w-full sm:w-auto text-center px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] sm:text-xs shadow-xs transition-colors"
                             >
-                              View Details →
+                              <span className="sm:hidden">View →</span>
+                              <span className="hidden sm:inline">View Details →</span>
                             </Link>
                           </div>
                         </div>

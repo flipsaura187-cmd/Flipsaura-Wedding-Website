@@ -465,58 +465,57 @@ export default function HomeSetupListingView() {
         )}
 
         {/* Search & Location Filter Bar */}
-        <div className="bg-brand-50/60 p-3.5 sm:p-4 rounded-2xl border border-brand-100 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          <div className="flex-1 flex flex-col sm:flex-row gap-3">
+        <div className="bg-brand-50/60 p-3 sm:p-4 rounded-2xl border border-brand-100 grid grid-cols-2 md:flex md:flex-row gap-2.5 sm:gap-3 items-stretch md:items-center justify-between">
+          <div className="col-span-2 md:flex-1 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
             {/* Search Input */}
             <div className="flex-1 relative">
               <input
                 type="text"
-                placeholder="Search tent, pandal, DJ, generator, VIP sofa..."
+                placeholder="Search tent, pandal, DJ, generator..."
                 value={filters.q}
                 onChange={(e) => updateFilter({ q: e.target.value })}
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs"
+                className="w-full pl-8 sm:pl-9 pr-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs"
               />
-              <span className="absolute left-3 top-2.5 text-muted text-xs">🔍</span>
+              <span className="absolute left-2.5 sm:left-3 top-2.5 text-muted text-xs">🔍</span>
             </div>
 
-            {/* District Filter */}
-            <div className="w-full sm:w-56 shrink-0">
+            {/* District & Sort row on mobile */}
+            <div className="grid grid-cols-2 sm:flex gap-2 sm:gap-2.5 shrink-0">
               <select
                 value={filters.district}
                 onChange={(e) => updateFilter({ district: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-xs"
+                className="w-full sm:w-52 px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-xs truncate"
               >
-                <option value="">All Bihar Districts</option>
+                <option value="">All Districts</option>
                 {ALL_BIHAR_DISTRICTS.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
               </select>
+
+              <select
+                value={filters.sort}
+                onChange={(e) => updateFilter({ sort: e.target.value })}
+                className="w-full sm:w-auto px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-xs"
+              >
+                <option value="newest">Newest First</option>
+                <option value="priceAsc">Price: Low to High</option>
+                <option value="priceDesc">Price: High to Low</option>
+                <option value="rating">Top Rated</option>
+              </select>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 justify-between md:justify-end">
-            {/* Sort Dropdown */}
-            <select
-              value={filters.sort}
-              onChange={(e) => updateFilter({ sort: e.target.value })}
-              className="px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-xs"
-            >
-              <option value="newest">Newest First</option>
-              <option value="priceAsc">Price: Low to High</option>
-              <option value="priceDesc">Price: High to Low</option>
-              <option value="rating">Top Rated</option>
-            </select>
-
-            {hasActiveFilters && (
+          {hasActiveFilters && (
+            <div className="col-span-2 md:col-span-1 flex items-center justify-end shrink-0">
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-3 py-2 rounded-xl bg-white hover:bg-gray-100 text-muted hover:text-ink text-xs font-semibold border border-line transition cursor-pointer shadow-xs"
+                className="w-full md:w-auto px-3 py-2 rounded-xl bg-white hover:bg-gray-100 text-muted hover:text-ink text-xs font-semibold border border-line transition cursor-pointer shadow-xs"
               >
                 ↺ Reset
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Warning banner */}
@@ -559,7 +558,7 @@ export default function HomeSetupListingView() {
 
         {/* Listings Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div key={n} className="rounded-2xl border border-line bg-surface/50 h-96 animate-pulse p-4 space-y-3">
                 <div className="w-full h-48 bg-gray-200 rounded-xl" />
@@ -587,7 +586,7 @@ export default function HomeSetupListingView() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
             {items.map((item) => {
               const activeCatPhoto =
                 activeSubcat !== "all"
@@ -686,7 +685,7 @@ export default function HomeSetupListingView() {
                   )}
 
                   {/* Card Body */}
-                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5">
+                  <div className="p-2.5 sm:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3.5">
                     <div>
                       {item.isV2 ? (
                         <button
@@ -694,27 +693,27 @@ export default function HomeSetupListingView() {
                           onClick={() => setSelectedV2Service(item.v2Raw)}
                           className="text-left w-full cursor-pointer"
                         >
-                          <h3 className="font-serif font-bold text-base sm:text-lg text-ink hover:text-amber-800 transition line-clamp-1">
+                          <h3 className="font-serif font-bold text-[13px] sm:text-lg text-ink hover:text-amber-800 transition line-clamp-1">
                             {item.title}
                           </h3>
                         </button>
                       ) : (
                         <Link href={`/product/${item._id}`}>
-                          <h3 className="font-serif font-bold text-base sm:text-lg text-ink hover:text-amber-800 transition line-clamp-1">
+                          <h3 className="font-serif font-bold text-[13px] sm:text-lg text-ink hover:text-amber-800 transition line-clamp-1">
                             {item.title}
                           </h3>
                         </Link>
                       )}
 
                       {item.about && (
-                        <p className="text-muted text-xs line-clamp-2 mt-1 leading-relaxed">
+                        <p className="hidden sm:block text-muted text-xs line-clamp-2 mt-1 leading-relaxed">
                           {item.about}
                         </p>
                       )}
 
                       {/* Main Category Service Tags */}
                       {mainCats.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mt-3">
+                        <div className="hidden sm:flex flex-wrap gap-1.5 mt-3">
                           {mainCats.slice(0, 4).map((catName, idx) => (
                             <span
                               key={idx}

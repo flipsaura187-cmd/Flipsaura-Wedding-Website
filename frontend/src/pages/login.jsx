@@ -20,14 +20,23 @@ export default function LoginPage() {
 
   const navigateAfterLogin = (u) => {
     const role = String(u?.role || "").toLowerCase();
-    const next =
-      sp?.get("next") ||
-      (role === "admin"
+    const rawNext = sp?.get("next") || "";
+    const isVendorRoute = rawNext.startsWith("/vendor");
+    const isAdminRoute = rawNext.startsWith("/admin");
+
+    const canAccessNext =
+      Boolean(rawNext) &&
+      (!isVendorRoute || role === "vendor" || role === "admin") &&
+      (!isAdminRoute || role === "admin");
+
+    const defaultHome =
+      role === "admin"
         ? "/admin/dashboard"
         : role === "vendor"
         ? "/vendor/dashboard"
-        : "/");
-    router.push(next);
+        : "/";
+
+    router.push(canAccessNext ? rawNext : defaultHome);
   };
 
   useEffect(() => {

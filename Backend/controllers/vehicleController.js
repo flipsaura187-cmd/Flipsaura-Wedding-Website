@@ -95,9 +95,16 @@ export function calculatePricing(vehicle, serviceType, details) {
     };
   } else if (serviceType === "TRANSPORT") {
     const isRoundTrip = details.tripType === "round_trip";
-    const pricingType = vehicle.transportPricing?.pricingType || "fixed";
-    const baseTripPrice = vehicle.transportPricing?.baseTripPrice || 0;
-    const driverAllowance = vehicle.transportPricing?.driverAllowance || 0;
+    const useNormalPricing =
+      details.bookingPurpose === "normal" &&
+      ((vehicle.normalPricing?.baseTripPrice || 0) > 0 ||
+        (vehicle.normalPricing?.perKmRate || 0) > 0 ||
+        vehicle.normalPricing?.pricingType === "quote");
+    const activePricing = useNormalPricing ? vehicle.normalPricing : vehicle.transportPricing;
+
+    const pricingType = activePricing?.pricingType || "fixed";
+    const baseTripPrice = activePricing?.baseTripPrice || 0;
+    const driverAllowance = activePricing?.driverAllowance || 0;
 
     if (pricingType === "quote") {
       return {
@@ -168,11 +175,33 @@ export async function getVehicles(req, res) {
     const filter = { active: true, verificationStatus: "verified" };
 
     if (serviceType) {
-      filter.supportedServices = serviceType;
+      const sType = String(serviceType).trim().toLowerCase();
+      if (sType === "rental") {
+        filter.supportedServices = "rental";
+      } else if (sType === "wedding") {
+        filter.supportedServices = { $in: ["wedding", "transport"] };
+      } else if (sType === "normal") {
+        filter.supportedServices = { $in: ["normal", "transport"] };
+      } else if (sType === "transport") {
+        filter.supportedServices = { $in: ["transport", "normal", "wedding"] };
+      } else {
+        filter.supportedServices = sType;
+      }
     }
 
     if (vehicleType) {
-      filter.vehicleType = vehicleType;
+      const vt = String(vehicleType).trim().toLowerCase();
+      if (vt === "car") {
+        filter.vehicleType = /car|sedan|limo/i;
+      } else if (vt === "four_wheeler") {
+        filter.vehicleType = /four_wheeler|4x4|suv|thar|innova|fortuner/i;
+      } else if (vt === "auto") {
+        filter.vehicleType = /auto|rickshaw/i;
+      } else if (vt === "bus") {
+        filter.vehicleType = /bus|coach|tempo|traveller/i;
+      } else {
+        filter.vehicleType = new RegExp(vt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      }
     }
 
     if (city) {
@@ -213,7 +242,9 @@ export async function getVehicles(req, res) {
 
     if (minPrice || maxPrice) {
       const priceField =
-        serviceType === "transport"
+        serviceType === "normal"
+          ? "normalPricing.baseTripPrice"
+          : serviceType === "wedding" || serviceType === "transport"
           ? "transportPricing.baseTripPrice"
           : "rentalPricing.pricePerDay";
 
@@ -224,9 +255,9 @@ export async function getVehicles(req, res) {
 
     let sortOption = { featured: -1, rating: -1, createdAt: -1 };
     if (sort === "priceAsc") {
-      sortOption = { "rentalPricing.pricePerDay": 1, "transportPricing.baseTripPrice": 1 };
+      sortOption = { "rentalPricing.pricePerDay": 1, "normalPricing.baseTripPrice": 1, "transportPricing.baseTripPrice": 1 };
     } else if (sort === "priceDesc") {
-      sortOption = { "rentalPricing.pricePerDay": -1, "transportPricing.baseTripPrice": -1 };
+      sortOption = { "rentalPricing.pricePerDay": -1, "normalPricing.baseTripPrice": -1, "transportPricing.baseTripPrice": -1 };
     } else if (sort === "seating") {
       sortOption = { seatingCapacity: -1 };
     } else if (sort === "newest") {
@@ -380,10 +411,21 @@ export async function createVehicleBooking(req, res) {
       });
     }
 
-    if (!vehicle.supportedServices.includes(serviceType.toLowerCase())) {
+    const services = Array.isArray(vehicle.supportedServices) ? vehicle.supportedServices : [];
+    const requestedPurpose = String(transportDetails?.bookingPurpose || "").toLowerCase();
+    const isServiceAllowed =
+      serviceType === "RENTAL"
+        ? services.includes("rental")
+        : requestedPurpose === "normal"
+        ? services.includes("normal") || services.includes("transport")
+        : requestedPurpose === "wedding"
+        ? services.includes("wedding") || services.includes("transport")
+        : services.includes("transport") || services.includes("normal") || services.includes("wedding");
+
+    if (!isServiceAllowed) {
       return res.status(400).json({
         ok: false,
-        error: `This vehicle does not support ${serviceType.toLowerCase()} service.`,
+        error: `This vehicle does not support ${requestedPurpose || serviceType.toLowerCase()} service.`,
       });
     }
 
@@ -459,6 +501,10 @@ export async function createVehicleBooking(req, res) {
       calculatedBreakdown = calculatePricing(vehicle, "TRANSPORT", transportDetails);
 
       finalTransportDetails = {
+        bookingPurpose:
+          transportDetails.bookingPurpose === "normal" || transportDetails.bookingPurpose === "wedding"
+            ? transportDetails.bookingPurpose
+            : "",
         tripType: transportDetails.tripType || "one_way",
         travelDate,
         pickupTime: transportDetails.pickupTime || "10:00 AM",
@@ -674,6 +720,7 @@ export async function createVehicle(req, res) {
       serviceAreas,
       rentalPricing,
       transportPricing,
+      normalPricing,
     } = req.body;
 
     if (!brand || !model || !vehicleType || !registrationNumber || !seatingCapacity || !city) {
@@ -700,7 +747,7 @@ export async function createVehicle(req, res) {
       brand,
       model,
       vehicleType: String(vehicleType).trim(),
-      supportedServices: supportedServices || ["rental", "transport"],
+      supportedServices: supportedServices || ["normal", "wedding", "rental"],
       registrationNumber,
       seatingCapacity: Number(seatingCapacity),
       fuelType: fuelType || "diesel",
@@ -714,6 +761,7 @@ export async function createVehicle(req, res) {
       serviceAreas: normalizedAreas,
       rentalPricing: rentalPricing || {},
       transportPricing: transportPricing || {},
+      normalPricing: normalPricing || {},
       availabilityStatus: "available",
       verificationStatus: req.user.role === "admin" ? "verified" : "pending",
       active: req.user.role === "admin",
@@ -758,6 +806,7 @@ export async function updateVehicle(req, res) {
       "serviceAreas",
       "rentalPricing",
       "transportPricing",
+      "normalPricing",
       "availabilityStatus",
       "active",
     ];

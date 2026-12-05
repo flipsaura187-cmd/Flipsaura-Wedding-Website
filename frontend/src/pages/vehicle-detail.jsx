@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { useParams, useRouter } from "@/compat/navigation";
+import { useParams, useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
@@ -8,6 +8,7 @@ import { cldUrl } from "@/lib/cloudinary";
 
 export default function VehicleDetailPage() {
   const { id } = useParams();
+  const sp = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
 
@@ -16,8 +17,13 @@ export default function VehicleDetailPage() {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [error, setError] = useState("");
 
-  // Service Tabs: "rental" vs "transport"
-  const [activeTab, setActiveTab] = useState("rental");
+  // Service Tabs: "normal" | "wedding" | "rental"
+  const [activeTab, setActiveTab] = useState(() => {
+    const qService = String(sp?.get("service") || "").toLowerCase();
+    if (["normal", "wedding", "rental"].includes(qService)) return qService;
+    if (qService === "transport") return "wedding";
+    return "normal";
+  });
 
   // Rental Form State (Service A)
   const [rentalForm, setRentalForm] = useState({
@@ -79,10 +85,19 @@ export default function VehicleDetailPage() {
             pickupLocation: v.pickupLocation || v.city || "",
             returnLocation: v.pickupLocation || v.city || "",
           }));
-          // Set initial active tab based on supported services
-          if (!v.supportedServices?.includes("rental") && v.supportedServices?.includes("transport")) {
-            setActiveTab("transport");
-          }
+          // Set initial active tab based on URL preference & supported services
+          const svcs = Array.isArray(v.supportedServices) ? v.supportedServices : [];
+          const hasNormal = svcs.includes("normal") || svcs.includes("transport");
+          const hasWedding = svcs.includes("wedding") || svcs.includes("transport");
+          const hasRental = svcs.includes("rental");
+          const qService = String(sp?.get("service") || "").toLowerCase();
+
+          if (qService === "rental" && hasRental) setActiveTab("rental");
+          else if ((qService === "wedding" || qService === "transport") && hasWedding) setActiveTab("wedding");
+          else if (qService === "normal" && hasNormal) setActiveTab("normal");
+          else if (hasNormal) setActiveTab("normal");
+          else if (hasWedding) setActiveTab("wedding");
+          else if (hasRental) setActiveTab("rental");
         } else {
           setError("Vehicle not found.");
         }
@@ -187,6 +202,7 @@ export default function VehicleDetailPage() {
         }
 
         payload.transportDetails = {
+          bookingPurpose: activeTab === "normal" ? "normal" : "wedding",
           tripType: transportForm.tripType,
           travelDate: `${transportForm.travelDate}T${transportForm.pickupTime}:00`,
           pickupTime: transportForm.pickupTime,
@@ -240,8 +256,18 @@ export default function VehicleDetailPage() {
     ? vehicle.images
     : ["https://images.unsplash.com/photo-1549399542-7e3f8b79c341?q=80&w=1200&auto=format&fit=crop"];
 
-  const supportsRental = vehicle.supportedServices?.includes("rental");
-  const supportsTransport = vehicle.supportedServices?.includes("transport");
+  const svcs = Array.isArray(vehicle.supportedServices) ? vehicle.supportedServices : [];
+  const supportsNormal = svcs.includes("normal") || svcs.includes("transport");
+  const supportsWedding = svcs.includes("wedding") || svcs.includes("transport");
+  const supportsRental = svcs.includes("rental");
+
+  const activeTripPricing =
+    activeTab === "normal" &&
+    ((vehicle.normalPricing?.baseTripPrice || 0) > 0 ||
+      (vehicle.normalPricing?.perKmRate || 0) > 0 ||
+      vehicle.normalPricing?.pricingType === "quote")
+      ? vehicle.normalPricing
+      : vehicle.transportPricing;
 
   return (
     <div style={{ background: "#F9FAFB", minHeight: "100vh", padding: "32px 0 80px" }}>
@@ -298,7 +324,7 @@ export default function VehicleDetailPage() {
         )}
 
         {/* Main Content Layout */}
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(360px, 1fr)", gap: 32, alignItems: "start" }}>
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(360px,1fr)] gap-6 lg:gap-8 items-start">
           {/* LEFT COLUMN: Vehicle Presentation & Details */}
           <div>
             {/* Header Titles */}
@@ -536,47 +562,68 @@ export default function VehicleDetailPage() {
                 overflow: "hidden",
               }}
             >
-              {/* Service Tab Switcher */}
+              {/* Service Tab Switcher: Normal / Wedding / Rental */}
               <div style={{ display: "flex", borderBottom: "1px solid #E5E7EB", background: "#F9FAFB" }}>
+                {supportsNormal && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("normal")}
+                    style={{
+                      flex: 1,
+                      padding: "14px 8px",
+                      border: "none",
+                      background: activeTab === "normal" ? "#fff" : "transparent",
+                      color: activeTab === "normal" ? "#075985" : "#6B7280",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      borderBottom: activeTab === "normal" ? "2px solid #0284C7" : "none",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    🚕 Normal
+                  </button>
+                )}
+
+                {supportsWedding && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("wedding")}
+                    style={{
+                      flex: 1,
+                      padding: "14px 8px",
+                      border: "none",
+                      background: activeTab === "wedding" ? "#fff" : "transparent",
+                      color: activeTab === "wedding" ? "var(--pink-700, #8B1E3F)" : "#6B7280",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      borderBottom: activeTab === "wedding" ? "2px solid var(--pink-700, #8B1E3F)" : "none",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    💒 Wedding
+                  </button>
+                )}
+
                 {supportsRental && (
                   <button
                     type="button"
                     onClick={() => setActiveTab("rental")}
                     style={{
                       flex: 1,
-                      padding: "16px 14px",
+                      padding: "14px 8px",
                       border: "none",
                       background: activeTab === "rental" ? "#fff" : "transparent",
-                      color: activeTab === "rental" ? "var(--pink-700, #8B1E3F)" : "#6B7280",
+                      color: activeTab === "rental" ? "#065F46" : "#6B7280",
                       fontWeight: 700,
-                      fontSize: 14,
+                      fontSize: 13,
                       cursor: "pointer",
-                      borderBottom: activeTab === "rental" ? "2px solid var(--pink-700, #8B1E3F)" : "none",
+                      borderBottom: activeTab === "rental" ? "2px solid #059669" : "none",
                       transition: "all 0.15s ease",
                     }}
                   >
-                    ⏱️ Rent for a Period
-                  </button>
-                )}
-
-                {supportsTransport && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("transport")}
-                    style={{
-                      flex: 1,
-                      padding: "16px 14px",
-                      border: "none",
-                      background: activeTab === "transport" ? "#fff" : "transparent",
-                      color: activeTab === "transport" ? "var(--pink-700, #8B1E3F)" : "#6B7280",
-                      fontWeight: 700,
-                      fontSize: 14,
-                      cursor: "pointer",
-                      borderBottom: activeTab === "transport" ? "2px solid var(--pink-700, #8B1E3F)" : "none",
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    🚌 Book Transport
+                    ⏱️ Rental
                   </button>
                 )}
               </div>
@@ -769,20 +816,23 @@ export default function VehicleDetailPage() {
                     </div>
                   )}
 
-                  {/* TAB 2: BOOK FOR TRANSPORT */}
-                  {activeTab === "transport" && (
+                  {/* TAB 2 & 3: NORMAL TRIP OR WEDDING TRANSPORT */}
+                  {(activeTab === "normal" || activeTab === "wedding") && (
                     <div>
                       {/* Price header */}
                       <div style={{ marginBottom: 18, paddingBottom: 14, borderBottom: "1px solid #F3F4F6" }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: activeTab === "normal" ? "#0284C7" : "#8B1E3F", marginBottom: 4 }}>
+                          {activeTab === "normal" ? "🚕 Normal Ride / Outstation Trip" : "💒 Wedding & Barat Transport"}
+                        </div>
                         <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                          {vehicle.transportPricing?.pricingType === "quote" ? (
+                          {activeTripPricing?.pricingType === "quote" ? (
                             <span style={{ fontSize: 22, fontWeight: 800, color: "var(--pink-700, #8B1E3F)" }}>
                               Custom Quote Trip
                             </span>
                           ) : (
                             <>
                               <span style={{ fontSize: 26, fontWeight: 800, color: "var(--pink-700, #8B1E3F)" }}>
-                                ₹{vehicle.transportPricing?.baseTripPrice?.toLocaleString("en-IN") || 0}
+                                ₹{activeTripPricing?.baseTripPrice?.toLocaleString("en-IN") || 0}
                               </span>
                               <span style={{ color: "#6B7280", fontSize: 14 }}>/ fixed trip</span>
                             </>
@@ -904,14 +954,14 @@ export default function VehicleDetailPage() {
                       {/* Destination Address */}
                       <div style={{ marginBottom: 12 }}>
                         <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                          Destination Address / Wedding Venue *
+                          {activeTab === "normal" ? "Destination Address / Drop Point *" : "Destination Address / Wedding Venue *"}
                         </label>
                         <input
                           type="text"
                           required
                           value={transportForm.destinationAddress}
                           onChange={(e) => setTransportForm({ ...transportForm, destinationAddress: e.target.value })}
-                          placeholder="e.g. Gyan Bhawan, Patna / Outstation Venue"
+                          placeholder={activeTab === "normal" ? "e.g. Patna Airport / Railway Station" : "e.g. Gyan Bhawan, Patna / Wedding Venue"}
                           style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
                         />
                       </div>
@@ -1002,7 +1052,9 @@ export default function VehicleDetailPage() {
                       ? "Submitting Request..."
                       : activeTab === "rental"
                       ? "Reserve / Request Rental"
-                      : "Request Transport Booking"}
+                      : activeTab === "normal"
+                      ? "Request Normal Trip Booking"
+                      : "Request Wedding Transport Booking"}
                   </button>
 
                   <p style={{ fontSize: 11, color: "#9CA3AF", textAlign: "center", margin: "12px 0 0", lineHeight: 1.4 }}>

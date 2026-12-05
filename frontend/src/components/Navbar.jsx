@@ -12,7 +12,7 @@ export default function Navbar() {
   const pathname = usePathname() || "/";
 
   const role = String(user?.role || "").toLowerCase();
-  const isVendor = role === "vendor" || pathname.startsWith("/vendor");
+  const isVendor = role === "vendor" || (!user && pathname.startsWith("/vendor"));
   const userName = user?.name || "My Account";
 
   const navLinks = isVendor

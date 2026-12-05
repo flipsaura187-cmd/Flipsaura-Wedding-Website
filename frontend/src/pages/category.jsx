@@ -223,7 +223,7 @@ export default function CategoryPage() {
 
   return (
     <section className="py-6 sm:py-8 md:py-12 bg-white min-h-[70vh] w-full">
-      <div className="w-full px-3.5 sm:px-6 lg:px-10 xl:px-12">
+      <div className="w-full px-2.5 sm:px-6 lg:px-10 xl:px-12">
         {/* Category Header */}
         <div className="mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
@@ -269,32 +269,29 @@ export default function CategoryPage() {
           </div>
         )}
 
-        {/* Horizontal Scrollable Filter Bar (Airbnb / MakeMyTrip style) */}
+        {/* Filter Bar: 2-col row-by-row on mobile, horizontal bar on md+ */}
         <form
-          className="bg-brand-50/70 p-3 sm:p-4 rounded-2xl border border-brand-100 mb-6 shadow-xs relative"
+          className="bg-brand-50/70 p-2.5 sm:p-4 rounded-2xl border border-brand-100 mb-5 sm:mb-6 shadow-xs relative"
           onSubmit={(e) => e.preventDefault()}
         >
-          {/* Mobile swipe hint banner */}
-          <div className="flex md:hidden items-center justify-between text-[11px] text-brand-600/80 mb-2 px-1">
+          {/* Mobile filter header */}
+          <div className="flex md:hidden items-center justify-between text-[11px] text-brand-600/80 mb-2 px-0.5">
             <span className="flex items-center gap-1 font-semibold">
               <span>⚡</span> Filters
             </span>
-            <span className="text-[10px] text-muted flex items-center gap-1 font-medium bg-white/80 px-2 py-0.5 rounded-full border border-brand-100">
-              Swipe horizontally ⇄
-            </span>
           </div>
 
-          <div className="flex items-end gap-2.5 overflow-x-auto pb-2 pt-0.5 scrollbar-thin scroll-smooth touch-pan-x overscroll-x-contain">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:flex md:items-end gap-2 sm:gap-2.5 md:overflow-x-auto pb-1 sm:pb-2 pt-0.5 scrollbar-thin">
             {/* Search by Name */}
-            <div className="shrink-0 w-48 sm:w-60 flex flex-col">
-              <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1">
-                <span>🔍</span> {slug === "hotels" ? "Search Hotel Name" : "Search Name"}
+            <div className="w-full md:shrink-0 md:w-60 flex flex-col">
+              <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1 truncate">
+                <span>🔍</span> {slug === "hotels" ? "Search Hotel" : "Search Name"}
               </label>
               <div className="relative">
                 <input
                   type="text"
-                  className="w-full px-3 py-2 pr-7 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs"
-                  placeholder={slug === "hotels" ? "e.g. Sky View, Imperial..." : "Search keyword..."}
+                  className="w-full px-2.5 sm:px-3 py-2 pr-7 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs"
+                  placeholder={slug === "hotels" ? "Sky View, Imperial..." : "Search keyword..."}
                   value={filters.q}
                   onChange={(e) => updateFilter({ q: e.target.value })}
                 />
@@ -312,12 +309,12 @@ export default function CategoryPage() {
             </div>
 
             {/* Bihar Districts Filter */}
-            <div className="shrink-0 w-48 sm:w-52 flex flex-col">
-              <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1">
+            <div className="w-full md:shrink-0 md:w-52 flex flex-col">
+              <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1 truncate">
                 <span>📍</span> District (Bihar)
               </label>
               <select
-                className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer shadow-xs truncate"
+                className="w-full px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer shadow-xs truncate"
                 value={filters.district}
                 onChange={(e) => updateFilter({ district: e.target.value })}
               >
@@ -331,7 +328,7 @@ export default function CategoryPage() {
             </div>
 
             {/* Min Price */}
-            <div className="shrink-0 w-32 sm:w-36 flex flex-col">
+            <div className="w-full md:shrink-0 md:w-36 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Min Price
               </label>
@@ -339,7 +336,7 @@ export default function CategoryPage() {
                 type="number"
                 min="0"
                 step="100"
-                className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs"
+                className="w-full px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs"
                 placeholder={`Min ₹ (${unitShort})`}
                 value={filters.minPrice}
                 onChange={(e) => updateFilter({ minPrice: e.target.value })}
@@ -347,7 +344,7 @@ export default function CategoryPage() {
             </div>
 
             {/* Max Price */}
-            <div className="shrink-0 w-32 sm:w-36 flex flex-col">
+            <div className="w-full md:shrink-0 md:w-36 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Max Price
               </label>
@@ -355,7 +352,7 @@ export default function CategoryPage() {
                 type="number"
                 min="0"
                 step="100"
-                className={`w-full px-3 py-2 rounded-xl border bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs ${
+                className={`w-full px-2.5 sm:px-3 py-2 rounded-xl border bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs ${
                   priceInvalid ? "border-amber-400 focus:ring-amber-400" : "border-brand-200"
                 }`}
                 placeholder={`Max ₹ (${unitShort})`}
@@ -365,12 +362,12 @@ export default function CategoryPage() {
             </div>
 
             {/* Sort By */}
-            <div className="shrink-0 w-36 sm:w-40 flex flex-col">
+            <div className="col-span-2 sm:col-span-1 w-full md:shrink-0 md:w-40 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Sort By
               </label>
               <select
-                className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer shadow-xs"
+                className="w-full px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer shadow-xs"
                 value={filters.sort}
                 onChange={(e) => updateFilter({ sort: e.target.value })}
               >
@@ -383,11 +380,11 @@ export default function CategoryPage() {
 
             {/* Reset Button (when active) */}
             {hasActiveFilters && (
-              <div className="shrink-0 flex items-center pb-0.5">
+              <div className="col-span-2 sm:col-span-1 md:shrink-0 flex items-center pb-0.5">
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="px-3.5 py-2 rounded-xl border border-brand-200 hover:bg-brand-100/60 bg-white text-ink text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shadow-xs flex items-center gap-1"
+                  className="w-full md:w-auto justify-center px-3.5 py-2 rounded-xl border border-brand-200 hover:bg-brand-100/60 bg-white text-ink text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shadow-xs flex items-center gap-1"
                 >
                   <span>↺</span> Reset Filters
                 </button>
@@ -522,7 +519,7 @@ export default function CategoryPage() {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-6">
             {items.map((it) => (
               <ItemCard key={it._id} item={it} />
             ))}

@@ -120,11 +120,11 @@ export default function ItemCard({ item }) {
           </span>
         )}
       </div>
-      <div className="p-4 flex flex-col gap-1.5">
-        <h3 className="font-serif font-bold text-ink text-base line-clamp-1 group-hover:text-brand-600 transition-colors">
+      <div className="p-2.5 sm:p-4 flex flex-col gap-1 sm:gap-1.5">
+        <h3 className="font-serif font-bold text-ink text-xs sm:text-base line-clamp-1 group-hover:text-brand-600 transition-colors">
           {item.title}
         </h3>
-        <div className="text-xs text-muted flex items-center gap-1 truncate">
+        <div className="text-[11px] sm:text-xs text-muted flex items-center gap-1 truncate">
           <span>📍</span>
           <span className="truncate">
             {item.locality ? `${item.locality}, ` : ""}{item.city || "India"}
@@ -195,7 +195,7 @@ export default function ItemCard({ item }) {
           </div>
         )}
 
-        <div className="mt-2 pt-2 border-t border-brand-50 flex items-center justify-between">
+        <div className="mt-1 sm:mt-2 pt-1.5 sm:pt-2 border-t border-brand-50 flex items-center justify-between gap-1">
           {isHotel ? (
             <div className="leading-tight">
               {item.price && item.price > 0 ? (

@@ -31,11 +31,11 @@ const VehicleSchema = new mongoose.Schema(
     },
     supportedServices: {
       type: [String],
-      enum: ["rental", "transport"],
-      default: ["rental", "transport"],
+      enum: ["normal", "wedding", "rental", "transport"],
+      default: ["normal", "wedding", "rental"],
       validate: {
         validator: (v) => Array.isArray(v) && v.length > 0,
-        message: "Vehicle must support at least one service type (rental or transport).",
+        message: "Vehicle must support at least one service type (normal, wedding, or rental).",
       },
     },
     registrationNumber: {
@@ -102,8 +102,21 @@ const VehicleSchema = new mongoose.Schema(
       rentalTerms: { type: String, default: "" },
     },
 
-    // Transport Pricing Configuration (Service B: Book for transport)
+    // Transport Pricing Configuration (Service B: Wedding / Barat / Chauffeur Trip)
     transportPricing: {
+      pricingType: {
+        type: String,
+        enum: ["fixed", "per_km", "quote"],
+        default: "fixed",
+      },
+      baseTripPrice: { type: Number, default: 0, min: 0 },
+      perKmRate: { type: Number, default: 0, min: 0 },
+      driverAllowance: { type: Number, default: 0, min: 0 },
+      transportNotes: { type: String, default: "" },
+    },
+
+    // Normal Ride / Outstation Pricing Configuration (falls back to transportPricing if unset)
+    normalPricing: {
       pricingType: {
         type: String,
         enum: ["fixed", "per_km", "quote"],

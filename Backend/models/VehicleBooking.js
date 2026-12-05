@@ -47,9 +47,14 @@ const VehicleBookingSchema = new mongoose.Schema(
     },
 
     // ============================================
-    // Service B: Book for transport (Trip / Event / Wedding)
+    // Service B: Book for transport (Normal Trip / Wedding / Event)
     // ============================================
     transportDetails: {
+      bookingPurpose: {
+        type: String,
+        enum: ["normal", "wedding", ""],
+        default: "",
+      },
       tripType: {
         type: String,
         enum: ["one_way", "round_trip"],

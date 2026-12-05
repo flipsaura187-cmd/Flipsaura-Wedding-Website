@@ -168,6 +168,13 @@ export default function VendorLayout() {
             >
               Switch Account / Sign In with Different Email
             </button>
+
+            <Link
+              href="/"
+              className="w-full block py-2.5 px-4 rounded-xl text-muted hover:text-ink font-medium text-sm bg-gray-50 hover:bg-gray-100 border border-gray-200 transition text-center"
+            >
+              ← Go to Customer Home Page
+            </Link>
           </div>
 
           <div className="pt-4 border-t border-line">

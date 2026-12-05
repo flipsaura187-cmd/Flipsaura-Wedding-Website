@@ -195,6 +195,17 @@ const UserSchema = new mongoose.Schema(
     phoneOtp: { type: String, default: null },
     phoneOtpExpires: { type: Date, default: null },
     phoneOtpLastSent: { type: Date, default: null },
+
+    // Social / OAuth fields (Firebase Google Sign-In)
+    googleUid: {
+      type: String,
+      trim: true,
+      sparse: true,
+      index: true,
+      set: (v) => (v && String(v).trim() ? String(v).trim() : undefined),
+    },
+    isEmailVerified: { type: Boolean, default: false },
+    avatar: { type: String, trim: true, default: "" },
   },
   { timestamps: true }
 );

@@ -13,6 +13,7 @@ try {
   bcrypt = mod.default || mod;
 }
 import { dbConnect } from "../lib/db.js";
+import { verifyFirebaseIdToken } from "../lib/firebaseAuth.js";
 import { sendPasswordResetMail } from "../lib/mailer.js";
 import {
   sendWhatsAppOtp,
@@ -80,6 +81,8 @@ function publicUser(user) {
     email: user.email,
     role: user.role,
     phone: user.phone,
+    avatar: user.avatar || user.vendorProfile?.profilePhoto || "",
+    isEmailVerified: Boolean(user.isEmailVerified),
     isPhoneVerified: Boolean(user.isPhoneVerified),
     isApproved,
     verificationStatus: user.vendorProfile?.verificationStatus || (user.vendorProfile?.approved ? "approved" : "profile_incomplete"),
@@ -1090,4 +1093,168 @@ export async function verifyLoginOtp(req, res) {
     console.error("[verifyLoginOtp Error]:", error);
     res.status(500).json({ ok: false, error: "Login failed" });
   }
+}
+
+const GoogleAuthSchema = z.object({
+  idToken: z.string().min(20, "Google authentication token is required"),
+  role: z.enum(["user", "customer", "vendor", "USER", "CUSTOMER", "VENDOR"]).optional(),
+});
+
+/**
+ * POST /api/auth/google
+ * Verifies a Firebase Auth Google ID token, finds or creates the corresponding User,
+ * links vendor services if applicable, and issues a standard FlipsAura JWT + session cookie.
+ */
+export async function googleAuth(req, res) {
+  const parsed = GoogleAuthSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      ok: false,
+      error: parsed.error.issues?.[0]?.message || "Invalid Google authentication request.",
+    });
+  }
+
+  let verified;
+  try {
+    verified = await verifyFirebaseIdToken(parsed.data.idToken);
+  } catch (err) {
+    console.warn("[Google Auth] Firebase token verification failed:", err.message);
+    return res.status(401).json({
+      ok: false,
+      error: "Google sign-in verification failed. Please try again.",
+    });
+  }
+
+  if (!verified.email || !verified.emailVerified) {
+    return res.status(400).json({
+      ok: false,
+      error: "A verified Google email address is required to sign in.",
+    });
+  }
+
+  await dbConnect();
+
+  const normalizedEmail = verified.email.toLowerCase();
+  const configuredAdminEmail = String(process.env.ADMIN_EMAIL || "flipsaura187@gmail.com")
+    .trim()
+    .toLowerCase();
+
+  let user = await User.findOne({
+    $or: [{ googleUid: verified.uid }, { email: normalizedEmail }],
+  });
+
+  if (user) {
+    let needsSave = false;
+    if (user.googleUid !== verified.uid) {
+      user.googleUid = verified.uid;
+      needsSave = true;
+    }
+    if (!user.email) {
+      user.email = normalizedEmail;
+      needsSave = true;
+    }
+    if (!user.isEmailVerified) {
+      user.isEmailVerified = true;
+      needsSave = true;
+    }
+    if (!user.isPhoneVerified) {
+      user.isPhoneVerified = true;
+      needsSave = true;
+    }
+    if (!user.avatar && verified.picture) {
+      user.avatar = verified.picture;
+      needsSave = true;
+    }
+    if (normalizedEmail === configuredAdminEmail && user.role !== "admin") {
+      user.role = "admin";
+      needsSave = true;
+    }
+    if (needsSave) {
+      await user.save();
+    }
+  } else {
+    const requestedRole = String(parsed.data.role || "user").toLowerCase();
+    const role =
+      normalizedEmail === configuredAdminEmail
+        ? "admin"
+        : requestedRole === "vendor"
+        ? "vendor"
+        : "user";
+
+    const displayName =
+      verified.name || normalizedEmail.split("@")[0] || "FlipsAura User";
+    const randomPassword = crypto.randomBytes(32).toString("hex");
+    const passwordHash = await User.hashPassword(randomPassword);
+
+    const userDoc = {
+      name: displayName,
+      email: normalizedEmail,
+      googleUid: verified.uid,
+      avatar: verified.picture || "",
+      passwordHash,
+      role,
+      isEmailVerified: true,
+      isPhoneVerified: true,
+    };
+
+    if (role === "vendor") {
+      userDoc.vendorProfile = {
+        ownerName: displayName,
+        vendorType: "Individual",
+        profilePhoto: verified.picture || "",
+        approved: false,
+        verificationStatus: "profile_incomplete",
+      };
+    }
+
+    user = await User.create(userDoc);
+  }
+
+  // Auto-link admin listings if user already has a phone
+  if (user.phone) {
+    await autoLinkAdminServicesToVendor(user);
+  }
+
+  const metaPayload = {
+    id: String(user._id),
+    email: user.email || null,
+    phone: user.phone || null,
+    role: user.role,
+    isPhoneVerified: Boolean(user.isPhoneVerified),
+  };
+
+  const redisOps = [
+    redisDel(`auth:user:notfound:${normalizedEmail}`),
+    redisSetJSON(
+      `auth:session:${user._id}`,
+      {
+        id: String(user._id),
+        role: user.role,
+        isPhoneVerified: Boolean(user.isPhoneVerified),
+        loginAt: Date.now(),
+      },
+      604800
+    ),
+    redisSetJSON(`auth:user:meta:${normalizedEmail}`, metaPayload, 3600),
+  ];
+
+  if (user.phone) {
+    const ph = String(user.phone).replace(/\D/g, "").slice(-10);
+    if (ph.length >= 10) {
+      redisOps.push(redisSetJSON(`auth:user:meta:phone:${ph}`, metaPayload, 3600));
+    }
+  }
+
+  await Promise.all(redisOps).catch(() => {});
+
+  const token = signToken({ uid: String(user._id), role: user.role });
+  setAuthCookie(res, token);
+
+  return res.json({
+    ok: true,
+    data: {
+      user: publicUser(user),
+      token,
+    },
+  });
 }

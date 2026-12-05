@@ -305,115 +305,133 @@ export default function VendorVehiclesPage() {
       </div>
 
       {/* 2 Transport & Vehicle Categories */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4 mb-5 sm:mb-6">
         {/* Category 1: Rental */}
         <div
-          className={`rounded-2xl border-2 p-5 transition-all bg-white flex flex-col justify-between gap-4 ${
+          className={`rounded-xl sm:rounded-2xl border-2 p-3 sm:p-5 transition-all bg-white flex flex-col justify-between gap-2.5 sm:gap-4 ${
             activeServiceFilter === "rental"
               ? "border-brand-600 shadow-md ring-2 ring-brand-100"
               : "border-rose-100 hover:border-brand-300 shadow-2xs"
           }`}
         >
           <div>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-2xl shrink-0">
+            <div className="flex items-start justify-between gap-2 sm:gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-lg sm:text-2xl shrink-0">
                   ⏱️
                 </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
+                <div className="min-w-0">
+                  <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
                     Category 1 · Service A
                   </span>
-                  <h3 className="font-serif text-lg font-bold text-ink mt-1">
-                    Rent a Vehicle (Self-Drive / Period)
+                  <h3 className="font-serif text-[13px] leading-snug sm:text-lg font-bold text-ink sm:mt-1">
+                    <span className="sm:hidden">Rent a Vehicle</span>
+                    <span className="hidden sm:inline">Rent a Vehicle (Self-Drive / Period)</span>
                   </h3>
                 </div>
               </div>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-ink shrink-0">
-                {rentalCount} listed
+              <span className="text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-ink shrink-0">
+                {rentalCount}<span className="hidden sm:inline"> listed</span>
               </span>
             </div>
-            <p className="text-xs text-muted mt-2.5 leading-relaxed">
+            <p className="hidden sm:block text-xs text-muted mt-2.5 leading-relaxed">
               Rent out luxury cars, 4x4s, or autos on hourly/daily tariffs with security deposit & included KMs.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2 pt-2 border-t border-gray-100">
             <button
               type="button"
               onClick={() => openAddModal(["rental"])}
-              className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+              className="flex-1 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-[11px] sm:text-xs font-semibold transition-all cursor-pointer shadow-2xs"
             >
-              + Add Rental Vehicle
+              <span className="sm:hidden">+ Add Rental</span>
+              <span className="hidden sm:inline">+ Add Rental Vehicle</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 setActiveServiceFilter((prev) => (prev === "rental" ? "all" : "rental"))
               }
-              className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+              className={`py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${
                 activeServiceFilter === "rental"
                   ? "bg-brand-50 border-brand-500 text-brand-700"
                   : "bg-white border-gray-200 text-ink hover:bg-gray-50"
               }`}
             >
-              {activeServiceFilter === "rental" ? "Showing Rental ✓" : "View Only"}
+              {activeServiceFilter === "rental" ? (
+                <>
+                  <span className="sm:hidden">Active ✓</span>
+                  <span className="hidden sm:inline">Showing Rental ✓</span>
+                </>
+              ) : (
+                "View Only"
+              )}
             </button>
           </div>
         </div>
 
         {/* Category 2: Transport */}
         <div
-          className={`rounded-2xl border-2 p-5 transition-all bg-white flex flex-col justify-between gap-4 ${
+          className={`rounded-xl sm:rounded-2xl border-2 p-3 sm:p-5 transition-all bg-white flex flex-col justify-between gap-2.5 sm:gap-4 ${
             activeServiceFilter === "transport"
               ? "border-emerald-600 shadow-md ring-2 ring-emerald-100"
               : "border-emerald-100 hover:border-emerald-300 shadow-2xs"
           }`}
         >
           <div>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-2xl shrink-0">
+            <div className="flex items-start justify-between gap-2 sm:gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-lg sm:text-2xl shrink-0">
                   🚌
                 </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <div className="min-w-0">
+                  <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                     Category 2 · Service B
                   </span>
-                  <h3 className="font-serif text-lg font-bold text-ink mt-1">
-                    Wedding Transport (Chauffeur / Barat)
+                  <h3 className="font-serif text-[13px] leading-snug sm:text-lg font-bold text-ink sm:mt-1">
+                    <span className="sm:hidden">Wedding Transport</span>
+                    <span className="hidden sm:inline">Wedding Transport (Chauffeur / Barat)</span>
                   </h3>
                 </div>
               </div>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-ink shrink-0">
-                {transportCount} listed
+              <span className="text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-ink shrink-0">
+                {transportCount}<span className="hidden sm:inline"> listed</span>
               </span>
             </div>
-            <p className="text-xs text-muted mt-2.5 leading-relaxed">
+            <p className="hidden sm:block text-xs text-muted mt-2.5 leading-relaxed">
               Provide chauffeur-driven Barat cars, guest airport pickup/drop & Volvo buses with fixed or quoted trip rates.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2 pt-2 border-t border-gray-100">
             <button
               type="button"
               onClick={() => openAddModal(["transport"])}
-              className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+              className="flex-1 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all cursor-pointer shadow-2xs"
             >
-              + Add Transport Vehicle
+              <span className="sm:hidden">+ Add Transport</span>
+              <span className="hidden sm:inline">+ Add Transport Vehicle</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 setActiveServiceFilter((prev) => (prev === "transport" ? "all" : "transport"))
               }
-              className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+              className={`py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl border text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${
                 activeServiceFilter === "transport"
                   ? "bg-emerald-50 border-emerald-500 text-emerald-700"
                   : "bg-white border-gray-200 text-ink hover:bg-gray-50"
               }`}
             >
-              {activeServiceFilter === "transport" ? "Showing Transport ✓" : "View Only"}
+              {activeServiceFilter === "transport" ? (
+                <>
+                  <span className="sm:hidden">Active ✓</span>
+                  <span className="hidden sm:inline">Showing Transport ✓</span>
+                </>
+              ) : (
+                "View Only"
+              )}
             </button>
           </div>
         </div>
@@ -474,24 +492,13 @@ export default function VendorVehiclesPage() {
           </button>
         </div>
       ) : (
-        <div style={{ display: "grid", gap: 16 }}>
+        <div className="grid grid-cols-2 sm:grid-cols-1 gap-2.5 sm:gap-4">
           {filteredVehicles.map((v) => (
             <div
               key={v._id}
-              style={{
-                background: "#fff",
-                borderRadius: 14,
-                border: "1px solid #E5E7EB",
-                padding: "20px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 16,
-                boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
-              }}
+              className="bg-white rounded-xl sm:rounded-[14px] border border-gray-200 p-2.5 sm:p-5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5 sm:gap-4 shadow-2xs"
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0">
                 <img
                   src={
                     v.images && v.images.length > 0
@@ -499,17 +506,16 @@ export default function VendorVehiclesPage() {
                       : "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?q=80&w=300&auto=format&fit=crop"
                   }
                   alt={v.name}
-                  style={{ width: 90, height: 65, borderRadius: 8, objectFit: "cover", background: "#f3f4f6" }}
+                  className="w-full h-24 sm:w-[90px] sm:h-[65px] rounded-lg object-cover bg-gray-100 shrink-0"
                 />
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
-                    <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: "#111827" }}>{v.name}</h3>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 mb-1 flex-wrap">
+                    <h3 className="m-0 text-[13px] sm:text-[17px] font-bold text-gray-900 truncate sm:whitespace-normal">
+                      {v.name}
+                    </h3>
                     <span
+                      className="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded-xl font-bold"
                       style={{
-                        fontSize: 11,
-                        padding: "2px 8px",
-                        borderRadius: 12,
-                        fontWeight: 700,
                         background: v.availabilityStatus === "available" ? "#ECFDF5" : "#FEF3C7",
                         color: v.availabilityStatus === "available" ? "#065F46" : "#92400E",
                       }}
@@ -518,11 +524,8 @@ export default function VendorVehiclesPage() {
                     </span>
 
                     <span
+                      className="text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded-xl font-bold"
                       style={{
-                        fontSize: 11,
-                        padding: "2px 8px",
-                        borderRadius: 12,
-                        fontWeight: 700,
                         background:
                           v.verificationStatus === "verified"
                             ? "#ECFDF5"
@@ -537,35 +540,47 @@ export default function VendorVehiclesPage() {
                             : "#92400E",
                       }}
                     >
-                      {v.verificationStatus === "verified"
-                        ? "✓ Approved by Admin"
-                        : v.verificationStatus === "rejected"
-                        ? "✕ Rejected by Admin"
-                        : "⏳ Pending Admin Approval"}
+                      <span className="sm:hidden">
+                        {v.verificationStatus === "verified"
+                          ? "✓ Approved"
+                          : v.verificationStatus === "rejected"
+                          ? "✕ Rejected"
+                          : "⏳ Pending"}
+                      </span>
+                      <span className="hidden sm:inline">
+                        {v.verificationStatus === "verified"
+                          ? "✓ Approved by Admin"
+                          : v.verificationStatus === "rejected"
+                          ? "✕ Rejected by Admin"
+                          : "⏳ Pending Admin Approval"}
+                      </span>
                     </span>
                   </div>
 
-                  <div style={{ fontSize: 13, color: "#6B7280" }}>
-                    Plate: <b>{v.registrationNumber}</b> · Type: <b style={{ textTransform: "capitalize" }}>{v.vehicleType}</b> · 👥 {v.seatingCapacity} Seats · 📍 {v.city}
+                  <div className="text-[11px] sm:text-[13px] text-gray-500 truncate sm:whitespace-normal">
+                    <span className="sm:hidden">{v.vehicleType} · 📍 {v.city}</span>
+                    <span className="hidden sm:inline">
+                      Plate: <b>{v.registrationNumber}</b> · Type: <b style={{ textTransform: "capitalize" }}>{v.vehicleType}</b> · 👥 {v.seatingCapacity} Seats · 📍 {v.city}
+                    </span>
                   </div>
                   {(v.serviceArea || v.serviceAreas?.length > 0 || v.pickupLocation) && (
-                    <div style={{ fontSize: 12, color: "#4B5563", marginTop: 2 }}>
+                    <div className="hidden sm:block text-xs text-gray-600 mt-0.5">
                       Service Areas: <b>{v.serviceAreas?.length > 0 ? v.serviceAreas.join(", ") : v.serviceArea || v.city}</b>
                       {v.pickupLocation ? ` · Pickup: ${v.pickupLocation}` : ""}
                     </div>
                   )}
-                  <div style={{ fontSize: 12, color: "#9CA3AF", marginTop: 2 }}>
+                  <div className="hidden sm:block text-xs text-gray-400 mt-0.5">
                     Services: {v.supportedServices?.join(" & ")} · Active Bookings: <b>{v.activeBookingsCount || 0}</b>
                   </div>
 
                   {v.verificationStatus === "rejected" && v.rejectionReason && (
-                    <div style={{ marginTop: 6, padding: "5px 10px", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 6, fontSize: 12, color: "#B91C1C" }}>
+                    <div className="hidden sm:block mt-1.5 px-2.5 py-1 bg-red-50 border border-red-200 rounded-md text-xs text-red-700">
                       <b>Admin Notice:</b> {v.rejectionReason}
                     </div>
                   )}
 
                   {v.verificationStatus === "pending" && (
-                    <div style={{ marginTop: 4, fontSize: 11, color: "#D97706" }}>
+                    <div className="hidden sm:block mt-1 text-[11px] text-amber-600">
                       ℹ️ Vehicle is under review by admin and will appear on the public marketplace once approved.
                     </div>
                   )}
@@ -573,60 +588,45 @@ export default function VendorVehiclesPage() {
               </div>
 
               {/* Pricing & Controls */}
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ textAlign: "right", marginRight: 8 }}>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mt-auto sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
+                <div className="text-left sm:text-right sm:mr-2 flex sm:block items-center gap-2 flex-wrap">
                   {v.rentalPricing?.pricePerDay > 0 && (
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "var(--pink-700, #8B1E3F)" }}>
+                    <div className="text-xs sm:text-sm font-bold text-brand-700">
                       ₹{v.rentalPricing.pricePerDay}/day
                     </div>
                   )}
                   {v.transportPricing?.baseTripPrice > 0 && (
-                    <div style={{ fontSize: 12, color: "#6B7280" }}>
+                    <div className="text-[11px] sm:text-xs text-gray-500">
                       ₹{v.transportPricing.baseTripPrice}/trip
                     </div>
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => toggleStatus(v._id, v.availabilityStatus)}
-                  style={{
-                    padding: "6px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #D1D5DB",
-                    background: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  {v.availabilityStatus === "available" ? "Set Maintenance" : "Set Available"}
-                </button>
+                <div className="flex items-center gap-1.5 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleStatus(v._id, v.availabilityStatus)}
+                    className="hidden sm:inline-block px-3 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-semibold cursor-pointer"
+                  >
+                    {v.availabilityStatus === "available" ? "Set Maintenance" : "Set Available"}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => openEditModal(v)}
-                  className="btn btn-ghost"
-                  style={{ padding: "6px 12px", fontSize: 12 }}
-                >
-                  Edit ✏️
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(v)}
+                    className="btn btn-ghost flex-1 sm:flex-initial py-1 sm:py-1.5 px-2 sm:px-3 text-[11px] sm:text-xs"
+                  >
+                    Edit ✏️
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleDelete(v._id)}
-                  style={{
-                    padding: "6px 10px",
-                    borderRadius: 6,
-                    border: "1px solid #FCA5A5",
-                    background: "#FFF",
-                    color: "#DC2626",
-                    fontSize: 12,
-                    cursor: "pointer",
-                  }}
-                >
-                  ✕
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(v._id)}
+                    className="py-1 sm:py-1.5 px-2 sm:px-2.5 rounded-md border border-red-300 bg-white text-red-600 text-[11px] sm:text-xs cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -683,7 +683,7 @@ export default function VendorVehiclesPage() {
 
             <form onSubmit={handleSubmit}>
               {/* Category & Basic Specs */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
                     Brand *
@@ -726,7 +726,7 @@ export default function VendorVehiclesPage() {
               </div>
 
               {/* Plate Number & Seating & City */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
                     Registration Plate *
@@ -774,7 +774,7 @@ export default function VendorVehiclesPage() {
                   📍 Service Locations (Kahan-kahan se service denge)
                 </label>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10, marginBottom: 10 }}>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr] gap-2.5 mb-2.5">
                   <div>
                     <label style={{ fontSize: 11, color: "#6B7280", display: "block", marginBottom: 3 }}>
                       Pickup Point / Garage Address

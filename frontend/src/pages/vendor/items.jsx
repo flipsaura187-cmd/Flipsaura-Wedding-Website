@@ -1035,7 +1035,7 @@ export default function VendorItems() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               {SERVICE_CATEGORY_CARDS.map((cat) => (
                 <div
                   key={cat.title || cat.type}
@@ -1060,27 +1060,27 @@ export default function VendorItems() {
                       setActiveCategoryType(cat.type);
                     }
                   }}
-                  className={`text-left p-4 sm:p-5 rounded-2xl border-2 border-line/80 bg-gradient-to-br ${cat.bgGradient} ${cat.borderColor} transition-all duration-200 hover:shadow-lg group flex flex-col justify-between cursor-pointer`}
+                  className={`text-left p-3 sm:p-5 rounded-xl sm:rounded-2xl border-2 border-line/80 bg-gradient-to-br ${cat.bgGradient} ${cat.borderColor} transition-all duration-200 hover:shadow-lg group flex flex-col justify-between cursor-pointer`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
                       <span className="text-2xl sm:text-3xl group-hover:scale-110 transition-transform">
                         {cat.icon}
                       </span>
-                      <span className={`text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-0.5 rounded-full border ${cat.badgeColor}`}>
+                      <span className={`hidden sm:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cat.badgeColor}`}>
                         {cat.badge}
                       </span>
                     </div>
-                    <h4 className="font-serif text-base sm:text-lg font-bold text-ink group-hover:text-brand-600 transition-colors">
+                    <h4 className="font-serif text-[13px] leading-snug sm:text-lg font-bold text-ink group-hover:text-brand-600 transition-colors line-clamp-2 sm:line-clamp-none">
                       {cat.title}
                     </h4>
-                    <p className="mt-1 text-xs text-muted leading-relaxed">
+                    <p className="hidden sm:block mt-1 text-xs text-muted leading-relaxed">
                       {cat.description}
                     </p>
                   </div>
 
-                  <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-line/60">
-                    <div className="flex flex-wrap gap-1.5">
+                  <div className="mt-2 sm:mt-4 pt-2 sm:pt-3 border-t border-line/60">
+                    <div className="hidden sm:flex flex-wrap gap-1.5">
                       {cat.highlights.map((h, i) => (
                         <span
                           key={i}
@@ -1102,8 +1102,9 @@ export default function VendorItems() {
                         </span>
                       ))}
                     </div>
-                    <div className="mt-2.5 sm:mt-3 text-xs font-semibold text-brand-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                      Add {cat.title} →
+                    <div className="sm:mt-3 text-[11px] sm:text-xs font-semibold text-brand-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
+                      <span className="sm:hidden">Add →</span>
+                      <span className="hidden sm:inline">Add {cat.title} →</span>
                     </div>
                   </div>
                 </div>

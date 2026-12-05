@@ -1,12 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { uploadFile } from "@/lib/uploadHelper";
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, loginWithGoogle, completeGoogleRedirect } = useAuth();
   const router = useRouter();
 
   const [form, setForm] = useState({
@@ -29,8 +30,50 @@ export default function RegisterPage() {
 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+
+  const navigateAfterGoogleSignup = (u) => {
+    const role = String(u?.role || "").toLowerCase();
+    router.push(
+      role === "admin"
+        ? "/admin/dashboard"
+        : role === "vendor"
+        ? "/vendor/dashboard"
+        : "/"
+    );
+  };
+
+  useEffect(() => {
+    let active = true;
+    completeGoogleRedirect()
+      .then((u) => {
+        if (active && u) navigateAfterGoogleSignup(u);
+      })
+      .catch((err) => {
+        if (active && err?.message) setError(err.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [completeGoogleRedirect]);
+
+  const handleGoogleRegister = async () => {
+    setError("");
+    setGoogleBusy(true);
+    try {
+      const targetRole = form.role === "vendor" ? "vendor" : "user";
+      const res = await loginWithGoogle(targetRole);
+      if (!res.redirected && res.user) {
+        navigateAfterGoogleSignup(res.user);
+      }
+    } catch (err) {
+      setError(err.message || "Google sign-up failed. Please try again.");
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   const handleFileUpload = async (file, type) => {
     try {
@@ -153,6 +196,25 @@ export default function RegisterPage() {
               >
                 🏪 Wedding Vendor
               </button>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <GoogleSignInButton
+              onClick={handleGoogleRegister}
+              busy={googleBusy}
+              disabled={busy}
+              label={form.role === "vendor" ? "Continue with Google as Vendor" : "Continue with Google"}
+            />
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-brand-100" />
+              </div>
+              <div className="relative flex justify-center text-xs">
+                <span className="bg-white px-3 text-muted uppercase tracking-wider font-medium">
+                  Or sign up with details
+                </span>
+              </div>
             </div>
           </div>
 

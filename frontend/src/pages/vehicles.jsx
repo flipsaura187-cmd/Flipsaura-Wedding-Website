@@ -368,7 +368,7 @@ export default function VehiclesPage() {
             </button>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 24 }}>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-6 sm:[grid-template-columns:repeat(auto-fill,minmax(340px,1fr))]">
             {vehicles.map((v) => {
               const mainImg =
                 v.images && v.images.length > 0
@@ -378,19 +378,10 @@ export default function VehiclesPage() {
               return (
                 <div
                   key={v._id}
-                  style={{
-                    background: "#fff",
-                    borderRadius: 16,
-                    overflow: "hidden",
-                    boxShadow: "0 4px 20px rgba(0,0,0,0.05)",
-                    border: "1px solid #f0f0f0",
-                    display: "flex",
-                    flexDirection: "column",
-                    transition: "transform 0.2s ease, box-shadow 0.2s ease",
-                  }}
+                  className="bg-white rounded-xl sm:rounded-2xl overflow-hidden shadow-sm border border-[#f0f0f0] flex flex-col transition-all"
                 >
                   {/* Vehicle Image Container */}
-                  <div style={{ position: "relative", height: 210, width: "100%", background: "#eee", overflow: "hidden" }}>
+                  <div className="relative h-28 sm:h-[210px] w-full bg-[#eee] overflow-hidden">
                     <img
                       src={cldUrl(mainImg, "f_auto,q_auto,w_600")}
                       alt={v.name}
@@ -402,93 +393,51 @@ export default function VehiclesPage() {
                     />
 
                     {/* Badge */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: 12,
-                        left: 12,
-                        background: "rgba(0,0,0,0.7)",
-                        backdropFilter: "blur(6px)",
-                        color: "#fff",
-                        padding: "4px 10px",
-                        borderRadius: 20,
-                        fontSize: 12,
-                        fontWeight: 600,
-                      }}
-                    >
+                    <div className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 bg-black/70 backdrop-blur-xs text-white px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold truncate max-w-[75%]">
                       {getVehicleBadge(v)}
                     </div>
 
                     {/* City Tag */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        bottom: 12,
-                        left: 12,
-                        background: "rgba(255,255,255,0.92)",
-                        color: "#1f2937",
-                        padding: "3px 10px",
-                        borderRadius: 14,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-                      }}
-                    >
+                    <div className="absolute bottom-1.5 left-1.5 sm:bottom-3 sm:left-3 bg-white/92 text-gray-800 px-2 py-0.5 sm:px-2.5 sm:py-[3px] rounded-xl text-[10px] sm:text-xs font-semibold shadow-xs">
                       📍 {v.city}
                     </div>
 
                     {v.featured && (
-                      <div
-                        style={{
-                          position: "absolute",
-                          top: 12,
-                          right: 12,
-                          background: "#EAB308",
-                          color: "#713F12",
-                          padding: "3px 8px",
-                          borderRadius: 12,
-                          fontSize: 11,
-                          fontWeight: 700,
-                        }}
-                      >
+                      <div className="hidden sm:block absolute top-3 right-3 bg-[#EAB308] text-[#713F12] px-2 py-[3px] rounded-xl text-[11px] font-bold">
                         ⭐ Featured
                       </div>
                     )}
                   </div>
 
                   {/* Body Content */}
-                  <div style={{ padding: "20px", display: "flex", flexDirection: "column", flex: 1 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-                      <div>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--pink-700, #8B1E3F)", textTransform: "uppercase" }}>
+                  <div className="p-2.5 sm:p-5 flex flex-col flex-1">
+                    <div className="flex justify-between items-start mb-1 sm:mb-1.5 gap-1">
+                      <div className="min-w-0">
+                        <span className="text-[10px] sm:text-xs font-bold uppercase text-brand-700 block truncate">
                           {v.brand}
                         </span>
-                        <h3 style={{ fontSize: 18, fontWeight: 700, margin: "2px 0 0", color: "#111827" }}>
+                        <h3 className="text-[13px] sm:text-lg font-bold m-0 sm:mt-0.5 text-gray-900 truncate sm:whitespace-normal">
                           {v.name}
                         </h3>
                       </div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#D97706", display: "flex", alignItems: "center", gap: 3 }}>
+                      <div className="text-[11px] sm:text-[13px] font-bold text-[#D97706] flex items-center gap-0.5 shrink-0">
                         ★ {v.rating || "5.0"}
                       </div>
                     </div>
 
-                    <p
-                      style={{
-                        fontSize: 13,
-                        color: "#6b7280",
-                        margin: "0 0 16px",
-                        lineHeight: 1.5,
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                      }}
-                    >
-                      {v.description || "Well-maintained vehicle for weddings, parties, and personal rentals."}
+                    <p className="hidden sm:block text-[13px] text-[#6b7280] m-0 mb-4 leading-relaxed">
+                      <span className="line-clamp-2">
+                        {v.description || "Well-maintained vehicle for weddings, parties, and personal rentals."}
+                      </span>
                     </p>
 
-                    {/* Quick Specs Chips */}
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18 }}>
+                    {/* Compact mobile spec line */}
+                    <div className="sm:hidden text-[10px] text-gray-500 mb-2 truncate">
+                      👥 {v.seatingCapacity} Seats · {v.fuelType}
+                    </div>
+
+                    {/* Quick Specs Chips (Tablet/Desktop) */}
+                    <div className="hidden sm:flex gap-2 flex-wrap mb-[18px]">
                       <span style={{ fontSize: 12, background: "#f3f4f6", padding: "4px 8px", borderRadius: 6, color: "#4b5563" }}>
                         👥 {v.seatingCapacity} Seats
                       </span>
@@ -504,37 +453,28 @@ export default function VehiclesPage() {
                     </div>
 
                     {/* Pricing Block */}
-                    <div
-                      style={{
-                        marginTop: "auto",
-                        paddingTop: 14,
-                        borderTop: "1px solid #f3f4f6",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
+                    <div className="mt-auto pt-2 sm:pt-3.5 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 sm:gap-2">
                       <div>
                         {v.supportedServices.includes("rental") && v.rentalPricing?.pricePerDay > 0 ? (
                           <div>
-                            <span style={{ fontSize: 11, color: "#9ca3af", display: "block" }}>Rental from</span>
-                            <span style={{ fontSize: 18, fontWeight: 800, color: "var(--pink-700, #8B1E3F)" }}>
+                            <span className="hidden sm:block text-[11px] text-gray-400">Rental from</span>
+                            <span className="text-sm sm:text-lg font-extrabold text-brand-700">
                               ₹{v.rentalPricing.pricePerDay.toLocaleString("en-IN")}
                             </span>
-                            <span style={{ fontSize: 11, color: "#6b7280" }}> / day</span>
+                            <span className="text-[10px] sm:text-[11px] text-gray-500"> / day</span>
                           </div>
                         ) : v.supportedServices.includes("transport") && v.transportPricing?.baseTripPrice > 0 ? (
                           <div>
-                            <span style={{ fontSize: 11, color: "#9ca3af", display: "block" }}>Trip from</span>
-                            <span style={{ fontSize: 18, fontWeight: 800, color: "var(--pink-700, #8B1E3F)" }}>
+                            <span className="hidden sm:block text-[11px] text-gray-400">Trip from</span>
+                            <span className="text-sm sm:text-lg font-extrabold text-brand-700">
                               ₹{v.transportPricing.baseTripPrice.toLocaleString("en-IN")}
                             </span>
-                            <span style={{ fontSize: 11, color: "#6b7280" }}> / trip</span>
+                            <span className="text-[10px] sm:text-[11px] text-gray-500"> / trip</span>
                           </div>
                         ) : (
                           <div>
-                            <span style={{ fontSize: 11, color: "#9ca3af", display: "block" }}>Custom Service</span>
-                            <span style={{ fontSize: 16, fontWeight: 700, color: "var(--pink-700, #8B1E3F)" }}>
+                            <span className="hidden sm:block text-[11px] text-gray-400">Custom Service</span>
+                            <span className="text-xs sm:text-base font-bold text-brand-700">
                               Quote on Request
                             </span>
                           </div>
@@ -544,16 +484,10 @@ export default function VehiclesPage() {
                       <Link
                         href={`/vehicles/${v._id}`}
                         to={`/vehicles/${v._id}`}
-                        className="btn btn-primary"
-                        style={{
-                          padding: "8px 18px",
-                          borderRadius: 8,
-                          fontSize: 13,
-                          fontWeight: 600,
-                          textDecoration: "none",
-                        }}
+                        className="btn btn-primary w-full sm:w-auto text-center py-1.5 sm:py-2 px-2.5 sm:px-[18px] rounded-lg text-[11px] sm:text-[13px] font-semibold no-underline"
                       >
-                        View & Book →
+                        <span className="sm:hidden">Book →</span>
+                        <span className="hidden sm:inline">View & Book →</span>
                       </Link>
                     </div>
                   </div>

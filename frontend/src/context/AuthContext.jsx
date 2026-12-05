@@ -41,19 +41,61 @@ export function AuthProvider({ children }) {
     refresh();
   }, [refresh]);
 
+  const applyAuthSession = useCallback((data) => {
+    if (data?.token && typeof window !== "undefined") {
+      localStorage.setItem("fa_token", data.token);
+      api.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;
+    }
+    store.dispatch(clearVendorCache());
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const login = async (identifier, password) => {
     const { data: j } = await api.post("/api/auth/login", { identifier, password });
     if (!j.ok) throw new Error(j.error || "Login failed");
 
-    if (j.data?.token && typeof window !== "undefined") {
-      localStorage.setItem("fa_token", j.data.token);
-      api.defaults.headers.common["Authorization"] = `Bearer ${j.data.token}`;
-    }
-
-    store.dispatch(clearVendorCache());
-    setUser(j.data.user);
-    return j.data.user;
+    return applyAuthSession(j.data);
   };
+
+  const exchangeFirebaseToken = useCallback(
+    async (idToken, role = "user") => {
+      try {
+        const { data: j } = await api.post("/api/auth/google", { idToken, role });
+        if (!j.ok) throw new Error(j.error || "Google sign-in failed");
+        return applyAuthSession(j.data);
+      } catch (err) {
+        const serverMsg = err?.response?.data?.error;
+        if (serverMsg) throw new Error(serverMsg);
+        throw err;
+      }
+    },
+    [applyAuthSession]
+  );
+
+  const loginWithGoogle = async (role = "user") => {
+    const { triggerGooglePopupOrRedirect } = await import("@/lib/firebase");
+    const res = await triggerGooglePopupOrRedirect(role);
+    if (res.redirected) {
+      return { redirected: true, user: null };
+    }
+    const loggedInUser = await exchangeFirebaseToken(res.idToken, role);
+    return { redirected: false, user: loggedInUser };
+  };
+
+  const completeGoogleRedirect = useCallback(async () => {
+    if (typeof window === "undefined") return null;
+    let hasPending = false;
+    try {
+      hasPending = Boolean(sessionStorage.getItem("fa_google_pending_role"));
+    } catch {}
+    if (!hasPending) return null;
+
+    const { consumeGoogleRedirectToken } = await import("@/lib/firebase");
+    const res = await consumeGoogleRedirectToken();
+    if (!res?.idToken) return null;
+    return exchangeFirebaseToken(res.idToken, res.role || "user");
+  }, [exchangeFirebaseToken]);
 
   const register = async (payload) => {
     const { data: j } = await api.post("/api/auth/register", payload);
@@ -92,6 +134,7 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await api.post("/api/auth/logout");
+      import("@/lib/firebase").then((m) => m.signOutFirebase()).catch(() => {});
     } catch (e) {
       console.warn("Logout error:", e);
     }
@@ -110,6 +153,8 @@ export function AuthProvider({ children }) {
         user,
         loading,
         login,
+        loginWithGoogle,
+        completeGoogleRedirect,
         register,
         verifyOtp,
         resendOtp,

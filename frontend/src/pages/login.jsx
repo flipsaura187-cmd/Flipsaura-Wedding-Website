@@ -3,9 +3,10 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 export default function LoginPage() {
-  const { login, user, logout } = useAuth();
+  const { login, loginWithGoogle, completeGoogleRedirect, user, logout } = useAuth();
   const router = useRouter();
   const [sp] = useSearchParams();
 
@@ -15,6 +16,33 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  const navigateAfterLogin = (u) => {
+    const role = String(u?.role || "").toLowerCase();
+    const next =
+      sp?.get("next") ||
+      (role === "admin"
+        ? "/admin/dashboard"
+        : role === "vendor"
+        ? "/vendor/dashboard"
+        : "/");
+    router.push(next);
+  };
+
+  useEffect(() => {
+    let active = true;
+    completeGoogleRedirect()
+      .then((u) => {
+        if (active && u) navigateAfterLogin(u);
+      })
+      .catch((err) => {
+        if (active && err?.message) setError(err.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [completeGoogleRedirect]);
 
   useEffect(() => {
     const qEmail = sp?.get("email");
@@ -47,19 +75,26 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const u = await login(val, password);
-      const role = String(u?.role || "").toLowerCase();
-      const next =
-        sp?.get("next") ||
-        (role === "admin"
-          ? "/admin/dashboard"
-          : role === "vendor"
-          ? "/vendor/dashboard"
-          : "/");
-      router.push(next);
+      navigateAfterLogin(u);
     } catch (err) {
       setError(err.message || "Invalid credentials. Please check and try again.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setGoogleBusy(true);
+    try {
+      const res = await loginWithGoogle("user");
+      if (!res.redirected && res.user) {
+        navigateAfterLogin(res.user);
+      }
+    } catch (err) {
+      setError(err.message || "Google sign-in failed. Please try again.");
+    } finally {
+      setGoogleBusy(false);
     }
   };
 
@@ -210,7 +245,7 @@ export default function LoginPage() {
           {/* Submit */}
           <button
             type="submit"
-            disabled={busy}
+            disabled={busy || googleBusy}
             className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all cursor-pointer mt-1"
           >
             {busy ? (
@@ -226,6 +261,23 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        {/* Or Google Sign-In */}
+        <div className="relative my-5">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-brand-100" />
+          </div>
+          <div className="relative flex justify-center text-xs">
+            <span className="bg-white px-3 text-muted uppercase tracking-wider font-medium">Or</span>
+          </div>
+        </div>
+
+        <GoogleSignInButton
+          onClick={handleGoogleSignIn}
+          busy={googleBusy}
+          disabled={busy}
+          label="Continue with Google"
+        />
 
         {/* Divider */}
         <div className="relative my-6">

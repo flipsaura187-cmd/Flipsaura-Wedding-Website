@@ -1,6 +1,7 @@
 import express from "express";
 import {
   login,
+  googleAuth,
   sendLoginOtp,
   verifyLoginOtp,
   register,
@@ -16,6 +17,7 @@ const router = express.Router();
 
 router.post("/register", register);
 router.post("/login", login);
+router.post("/google", googleAuth);
 router.post("/login-otp/send", sendLoginOtp);
 router.post("/login-otp/verify", verifyLoginOtp);
 router.post("/logout", logout);

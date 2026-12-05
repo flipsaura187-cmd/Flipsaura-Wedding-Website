@@ -11,6 +11,19 @@ import {
   selectVendorSlice,
 } from "@/store/vendorSlice";
 
+const QUICK_SERVICE_CITIES = [
+  "Patna",
+  "Danapur",
+  "Bihta",
+  "Gaya",
+  "Muzaffarpur",
+  "Bhagalpur",
+  "Darbhanga",
+  "Aurangabad",
+  "Jamshedpur",
+  "Ranchi",
+];
+
 export default function VendorVehiclesPage() {
   const dispatch = useDispatch();
   const { user } = useAuth();
@@ -21,17 +34,19 @@ export default function VendorVehiclesPage() {
   const [loading, setLoading] = useState(
     () => !hasFreshVendorKeys(vendorState, ["vehicles"])
   );
+  const [activeServiceFilter, setActiveServiceFilter] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [error, setError] = useState("");
+  const [areaInput, setAreaInput] = useState("");
 
   const initialForm = {
     name: "",
     brand: "",
     model: "",
-    vehicleType: "car",
+    vehicleType: "",
     supportedServices: ["rental", "transport"],
     registrationNumber: "",
     seatingCapacity: 4,
@@ -41,6 +56,7 @@ export default function VendorVehiclesPage() {
     city: "Patna",
     pickupLocation: "",
     serviceArea: "",
+    serviceAreas: [],
     description: "",
     featuresStr: "Air Conditioning, Music System, GPS Tracking",
     rentalPricing: {
@@ -85,23 +101,72 @@ export default function VendorVehiclesPage() {
     loadVehicles(false);
   }, [userId]);
 
-  const openAddModal = () => {
+  const openAddModal = (preselectedServices = null) => {
+    const services =
+      Array.isArray(preselectedServices) && preselectedServices.length > 0
+        ? preselectedServices
+        : activeServiceFilter === "rental"
+        ? ["rental"]
+        : activeServiceFilter === "transport"
+        ? ["transport"]
+        : ["rental", "transport"];
     setEditingId(null);
-    setForm(initialForm);
+    setAreaInput("");
+    setForm({
+      ...initialForm,
+      supportedServices: services,
+    });
     setError("");
     setModalOpen(true);
   };
 
   const openEditModal = (v) => {
+    const parsedAreas =
+      Array.isArray(v.serviceAreas) && v.serviceAreas.length > 0
+        ? v.serviceAreas
+        : typeof v.serviceArea === "string" && v.serviceArea.trim()
+        ? v.serviceArea.split(",").map((s) => s.trim()).filter(Boolean)
+        : [];
     setEditingId(v._id);
+    setAreaInput("");
     setForm({
       ...v,
+      vehicleType: v.vehicleType || "",
+      serviceAreas: parsedAreas,
       featuresStr: (v.features || []).join(", "),
       rentalPricing: { ...initialForm.rentalPricing, ...(v.rentalPricing || {}) },
       transportPricing: { ...initialForm.transportPricing, ...(v.transportPricing || {}) },
     });
     setError("");
     setModalOpen(true);
+  };
+
+  const addServiceArea = (rawVal) => {
+    const parts = String(rawVal || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    setForm((prev) => {
+      const next = Array.from(new Set([...(prev.serviceAreas || []), ...parts]));
+      return {
+        ...prev,
+        serviceAreas: next,
+        serviceArea: next.join(", "),
+      };
+    });
+    setAreaInput("");
+  };
+
+  const removeServiceArea = (place) => {
+    setForm((prev) => {
+      const next = (prev.serviceAreas || []).filter((p) => p !== place);
+      return {
+        ...prev,
+        serviceAreas: next,
+        serviceArea: next.join(", "),
+      };
+    });
   };
 
   const handleImageUpload = async (e) => {
@@ -132,11 +197,30 @@ export default function VendorVehiclesPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    if (!Array.isArray(form.supportedServices) || form.supportedServices.length === 0) {
+      setError("Please select at least one service category (Rental or Transport).");
+      return;
+    }
+    const resolvedVehicleType = String(form.vehicleType || "").trim();
+    if (!resolvedVehicleType) {
+      setError("Please enter a vehicle type.");
+      return;
+    }
     setBusy(true);
 
     try {
+      const pendingAreas = areaInput.trim()
+        ? areaInput.split(",").map((s) => s.trim()).filter(Boolean)
+        : [];
+      const finalAreas = Array.from(
+        new Set([...(form.serviceAreas || []), ...pendingAreas])
+      );
+
       const payload = {
         ...form,
+        vehicleType: resolvedVehicleType,
+        serviceAreas: finalAreas,
+        serviceArea: finalAreas.join(", ") || form.serviceArea || "",
         name: form.name || `${form.brand} ${form.model}`,
         features: form.featuresStr
           ? form.featuresStr.split(",").map((s) => s.trim()).filter(Boolean)
@@ -193,54 +277,205 @@ export default function VendorVehiclesPage() {
     }
   };
 
+  const rentalCount = vehicles.filter((v) => (v.supportedServices || []).includes("rental")).length;
+  const transportCount = vehicles.filter((v) => (v.supportedServices || []).includes("transport")).length;
+  const filteredVehicles =
+    activeServiceFilter === "all"
+      ? vehicles
+      : vehicles.filter((v) => (v.supportedServices || []).includes(activeServiceFilter));
+
   return (
     <div>
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#111827" }}>My Vehicle Fleet</h1>
+          <h1 style={{ margin: "0 0 4px", fontSize: 24, fontWeight: 700, color: "#111827" }}>My Vehicle Fleet</h1>
           <p style={{ margin: 0, color: "#6B7280", fontSize: 14 }}>
-            Manage cars, four-wheelers, autos, and buses available for rental or transport bookings.
+            Choose a category below to add or manage your rental & wedding transport vehicles.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={openAddModal}
-          className="btn btn-primary"
-          style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 20px" }}
+          onClick={() => openAddModal()}
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer flex items-center gap-2"
         >
-          <span>➕</span> Add New Vehicle
+          <span>+</span> Add New Vehicle
         </button>
       </div>
+
+      {/* 2 Transport & Vehicle Categories */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        {/* Category 1: Rental */}
+        <div
+          className={`rounded-2xl border-2 p-5 transition-all bg-white flex flex-col justify-between gap-4 ${
+            activeServiceFilter === "rental"
+              ? "border-brand-600 shadow-md ring-2 ring-brand-100"
+              : "border-rose-100 hover:border-brand-300 shadow-2xs"
+          }`}
+        >
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-2xl shrink-0">
+                  ⏱️
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
+                    Category 1 · Service A
+                  </span>
+                  <h3 className="font-serif text-lg font-bold text-ink mt-1">
+                    Rent a Vehicle (Self-Drive / Period)
+                  </h3>
+                </div>
+              </div>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-ink shrink-0">
+                {rentalCount} listed
+              </span>
+            </div>
+            <p className="text-xs text-muted mt-2.5 leading-relaxed">
+              Rent out luxury cars, 4x4s, or autos on hourly/daily tariffs with security deposit & included KMs.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => openAddModal(["rental"])}
+              className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+            >
+              + Add Rental Vehicle
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveServiceFilter((prev) => (prev === "rental" ? "all" : "rental"))
+              }
+              className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                activeServiceFilter === "rental"
+                  ? "bg-brand-50 border-brand-500 text-brand-700"
+                  : "bg-white border-gray-200 text-ink hover:bg-gray-50"
+              }`}
+            >
+              {activeServiceFilter === "rental" ? "Showing Rental ✓" : "View Only"}
+            </button>
+          </div>
+        </div>
+
+        {/* Category 2: Transport */}
+        <div
+          className={`rounded-2xl border-2 p-5 transition-all bg-white flex flex-col justify-between gap-4 ${
+            activeServiceFilter === "transport"
+              ? "border-emerald-600 shadow-md ring-2 ring-emerald-100"
+              : "border-emerald-100 hover:border-emerald-300 shadow-2xs"
+          }`}
+        >
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-2xl shrink-0">
+                  🚌
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    Category 2 · Service B
+                  </span>
+                  <h3 className="font-serif text-lg font-bold text-ink mt-1">
+                    Wedding Transport (Chauffeur / Barat)
+                  </h3>
+                </div>
+              </div>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-ink shrink-0">
+                {transportCount} listed
+              </span>
+            </div>
+            <p className="text-xs text-muted mt-2.5 leading-relaxed">
+              Provide chauffeur-driven Barat cars, guest airport pickup/drop & Volvo buses with fixed or quoted trip rates.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => openAddModal(["transport"])}
+              className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+            >
+              + Add Transport Vehicle
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveServiceFilter((prev) => (prev === "transport" ? "all" : "transport"))
+              }
+              className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                activeServiceFilter === "transport"
+                  ? "bg-emerald-50 border-emerald-500 text-emerald-700"
+                  : "bg-white border-gray-200 text-ink hover:bg-gray-50"
+              }`}
+            >
+              {activeServiceFilter === "transport" ? "Showing Transport ✓" : "View Only"}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {activeServiceFilter !== "all" && (
+        <div className="mb-4 flex items-center justify-between bg-gray-50 border border-gray-200 px-4 py-2 rounded-xl text-xs">
+          <span className="text-ink font-medium">
+            Filtered by:{" "}
+            <b>
+              {activeServiceFilter === "rental"
+                ? "Rent a Vehicle (Self-Drive / Period)"
+                : "Wedding Transport (Chauffeur / Barat)"}
+            </b>
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveServiceFilter("all")}
+            className="text-brand-700 font-semibold hover:underline cursor-pointer"
+          >
+            Show All Vehicles ({vehicles.length})
+          </button>
+        </div>
+      )}
 
       {/* Vehicles Table / Cards */}
       {loading ? (
         <div style={{ padding: "60px 0", textAlign: "center", color: "#666" }}>
           Loading your vehicles...
         </div>
-      ) : vehicles.length === 0 ? (
+      ) : filteredVehicles.length === 0 ? (
         <div
           style={{
             background: "#fff",
-            padding: "60px 20px",
+            padding: "48px 20px",
             borderRadius: 16,
             textAlign: "center",
             border: "1px dashed #D1D5DB",
           }}
         >
           <div style={{ fontSize: 48, marginBottom: 12 }}>🚗</div>
-          <h3 style={{ margin: "0 0 8px", color: "#374151" }}>No vehicles in your fleet yet</h3>
+          <h3 style={{ margin: "0 0 8px", color: "#374151" }}>
+            {activeServiceFilter === "rental"
+              ? "No rental vehicles listed yet"
+              : activeServiceFilter === "transport"
+              ? "No wedding transport vehicles listed yet"
+              : "No vehicles in your fleet yet"}
+          </h3>
           <p style={{ color: "#6B7280", margin: "0 0 20px", fontSize: 14 }}>
-            Add your cars, wedding 4x4s, autos, or passenger buses to start receiving client rental and trip bookings.
+            Choose one of the 2 categories above or click below to add your vehicle.
           </p>
-          <button type="button" onClick={openAddModal} className="btn btn-primary">
+          <button
+            type="button"
+            onClick={() => openAddModal()}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer"
+          >
             + Add First Vehicle
           </button>
         </div>
       ) : (
         <div style={{ display: "grid", gap: 16 }}>
-          {vehicles.map((v) => (
+          {filteredVehicles.map((v) => (
             <div
               key={v._id}
               style={{
@@ -311,8 +546,14 @@ export default function VendorVehiclesPage() {
                   </div>
 
                   <div style={{ fontSize: 13, color: "#6B7280" }}>
-                    Plate: <b>{v.registrationNumber}</b> · 👥 {v.seatingCapacity} Seats · 📍 {v.city}
+                    Plate: <b>{v.registrationNumber}</b> · Type: <b style={{ textTransform: "capitalize" }}>{v.vehicleType}</b> · 👥 {v.seatingCapacity} Seats · 📍 {v.city}
                   </div>
+                  {(v.serviceArea || v.serviceAreas?.length > 0 || v.pickupLocation) && (
+                    <div style={{ fontSize: 12, color: "#4B5563", marginTop: 2 }}>
+                      Service Areas: <b>{v.serviceAreas?.length > 0 ? v.serviceAreas.join(", ") : v.serviceArea || v.city}</b>
+                      {v.pickupLocation ? ` · Pickup: ${v.pickupLocation}` : ""}
+                    </div>
+                  )}
                   <div style={{ fontSize: 12, color: "#9CA3AF", marginTop: 2 }}>
                     Services: {v.supportedServices?.join(" & ")} · Active Bookings: <b>{v.activeBookingsCount || 0}</b>
                   </div>
@@ -473,16 +714,14 @@ export default function VendorVehiclesPage() {
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
                     Vehicle Type *
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    required
+                    placeholder="Type vehicle type (e.g. Sedan, SUV, Tempo Traveller, Bus)"
                     value={form.vehicleType}
                     onChange={(e) => setForm({ ...form, vehicleType: e.target.value })}
                     style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", background: "#fff" }}
-                  >
-                    <option value="car">🚗 Car / Luxury Sedan</option>
-                    <option value="four_wheeler">🚙 Four-Wheeler / 4x4 / SUV</option>
-                    <option value="auto">🛺 Auto Rickshaw</option>
-                    <option value="bus">🚌 Passenger Bus / Coach</option>
-                  </select>
+                  />
                 </div>
               </div>
 
@@ -517,7 +756,7 @@ export default function VendorVehiclesPage() {
 
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                    City / Base Location *
+                    Base City *
                   </label>
                   <input
                     required
@@ -526,6 +765,113 @@ export default function VendorVehiclesPage() {
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB" }}
                   />
+                </div>
+              </div>
+
+              {/* Service Areas & Pickup Locations */}
+              <div style={{ marginBottom: 16, background: "#FFF8FA", padding: "12px 14px", borderRadius: 10, border: "1px solid #F3D9E4" }}>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "#8B1E3F", display: "block", marginBottom: 6 }}>
+                  📍 Service Locations (Kahan-kahan se service denge)
+                </label>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10, marginBottom: 10 }}>
+                  <div>
+                    <label style={{ fontSize: 11, color: "#6B7280", display: "block", marginBottom: 3 }}>
+                      Pickup Point / Garage Address
+                    </label>
+                    <input
+                      placeholder="e.g. Boring Road, Airport Gate, Railway Station"
+                      value={form.pickupLocation || ""}
+                      onChange={(e) => setForm({ ...form, pickupLocation: e.target.value })}
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 11, color: "#6B7280", display: "block", marginBottom: 3 }}>
+                      Add Service Cities / Areas (Multiple)
+                    </label>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <input
+                        placeholder="Type city/area & press Add (e.g. Gaya, Bihta)"
+                        value={areaInput}
+                        onChange={(e) => setAreaInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === ",") {
+                            e.preventDefault();
+                            addServiceArea(areaInput);
+                          }
+                        }}
+                        style={{ flex: 1, padding: "7px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => addServiceArea(areaInput)}
+                        className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Selected locations chips */}
+                {form.serviceAreas?.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                    {form.serviceAreas.map((place) => (
+                      <span
+                        key={place}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "3px 10px",
+                          borderRadius: 999,
+                          background: "#fff",
+                          border: "1px solid #E63F87",
+                          color: "#8B1E3F",
+                          fontSize: 12,
+                          fontWeight: 600,
+                        }}
+                      >
+                        <span>📍 {place}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeServiceArea(place)}
+                          style={{ border: "none", background: "transparent", color: "#B91C1C", cursor: "pointer", fontWeight: 700, padding: 0 }}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Quick-pick city chips */}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
+                  <span style={{ fontSize: 11, color: "#6B7280", marginRight: 2 }}>Quick add:</span>
+                  {QUICK_SERVICE_CITIES.map((cityName) => {
+                    const added = (form.serviceAreas || []).includes(cityName);
+                    return (
+                      <button
+                        key={cityName}
+                        type="button"
+                        onClick={() => (added ? removeServiceArea(cityName) : addServiceArea(cityName))}
+                        style={{
+                          padding: "2px 8px",
+                          borderRadius: 999,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          border: added ? "1px solid #8B1E3F" : "1px solid #D1D5DB",
+                          background: added ? "#FFE6F0" : "#FFFFFF",
+                          color: added ? "#8B1E3F" : "#4B5563",
+                        }}
+                      >
+                        {added ? `✓ ${cityName}` : `+ ${cityName}`}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -567,11 +913,11 @@ export default function VendorVehiclesPage() {
 
               {/* Rental Pricing Configuration */}
               {form.supportedServices.includes("rental") && (
-                <div style={{ border: "1px solid #E5E7EB", borderRadius: 10, padding: 14, marginBottom: 16 }}>
-                  <h4 style={{ margin: "0 0 10px", fontSize: 14, color: "var(--pink-700, #8B1E3F)" }}>
+                <div style={{ border: "1px solid #F3D9E4", borderRadius: 10, padding: 14, marginBottom: 16, background: "#FFFCFD" }}>
+                  <h4 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: "var(--pink-700, #8B1E3F)" }}>
                     Rental Pricing Configuration (Service A)
                   </h4>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
                     <div>
                       <label style={{ fontSize: 11, color: "#666", display: "block" }}>Price / Day (₹)</label>
                       <input
@@ -581,6 +927,20 @@ export default function VendorVehiclesPage() {
                           setForm({
                             ...form,
                             rentalPricing: { ...form.rentalPricing, pricePerDay: e.target.value },
+                          })
+                        }
+                        style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Price / Hour (₹)</label>
+                      <input
+                        type="number"
+                        value={form.rentalPricing.pricePerHour}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            rentalPricing: { ...form.rentalPricing, pricePerHour: e.target.value },
                           })
                         }
                         style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc" }}
@@ -614,17 +974,48 @@ export default function VendorVehiclesPage() {
                         style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc" }}
                       />
                     </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Extra KM Rate (₹/km)</label>
+                      <input
+                        type="number"
+                        value={form.rentalPricing.extraKmRate}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            rentalPricing: { ...form.rentalPricing, extraKmRate: e.target.value },
+                          })
+                        }
+                        style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc" }}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
 
               {/* Transport Pricing Configuration */}
               {form.supportedServices.includes("transport") && (
-                <div style={{ border: "1px solid #E5E7EB", borderRadius: 10, padding: 14, marginBottom: 16 }}>
-                  <h4 style={{ margin: "0 0 10px", fontSize: 14, color: "#166534" }}>
-                    Transport Pricing Configuration (Service B)
+                <div style={{ border: "1px solid #BBF7D0", borderRadius: 10, padding: 14, marginBottom: 16, background: "#F9FEFB" }}>
+                  <h4 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: "#166534" }}>
+                    Wedding Transport (Chauffeur / Barat) Pricing (Service B)
                   </h4>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 10 }}>
+                    <div>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Pricing Type</label>
+                      <select
+                        value={form.transportPricing.pricingType}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            transportPricing: { ...form.transportPricing, pricingType: e.target.value },
+                          })
+                        }
+                        style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc", background: "#fff" }}
+                      >
+                        <option value="fixed">Fixed Price</option>
+                        <option value="per_km">Per KM Rate</option>
+                        <option value="quote">Quote on Request</option>
+                      </select>
+                    </div>
                     <div>
                       <label style={{ fontSize: 11, color: "#666", display: "block" }}>Base Trip Price (₹)</label>
                       <input
@@ -634,6 +1025,20 @@ export default function VendorVehiclesPage() {
                           setForm({
                             ...form,
                             transportPricing: { ...form.transportPricing, baseTripPrice: e.target.value },
+                          })
+                        }
+                        style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Per KM Rate (₹/km)</label>
+                      <input
+                        type="number"
+                        value={form.transportPricing.perKmRate}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            transportPricing: { ...form.transportPricing, perKmRate: e.target.value },
                           })
                         }
                         style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc" }}
@@ -653,22 +1058,22 @@ export default function VendorVehiclesPage() {
                         style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc" }}
                       />
                     </div>
-                    <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Pricing Type</label>
-                      <select
-                        value={form.transportPricing.pricingType}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            transportPricing: { ...form.transportPricing, pricingType: e.target.value },
-                          })
-                        }
-                        style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc" }}
-                      >
-                        <option value="fixed">Fixed Price</option>
-                        <option value="quote">Quote on Request</option>
-                      </select>
-                    </div>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: 11, color: "#666", display: "block", marginBottom: 2 }}>
+                      Transport / Barat Notes
+                    </label>
+                    <input
+                      placeholder="e.g. Chauffeur included, night charges or outstation routes..."
+                      value={form.transportPricing.transportNotes || ""}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          transportPricing: { ...form.transportPricing, transportNotes: e.target.value },
+                        })
+                      }
+                      style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc", fontSize: 13 }}
+                    />
                   </div>
                 </div>
               )}
@@ -751,16 +1156,14 @@ export default function VendorVehiclesPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="btn btn-ghost"
-                  style={{ padding: "10px 18px" }}
+                  className="px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-medium transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="btn btn-primary"
-                  style={{ padding: "10px 24px" }}
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-50"
                 >
                   {busy ? "Saving..." : editingId ? "Update Vehicle" : "Create Vehicle Listing"}
                 </button>

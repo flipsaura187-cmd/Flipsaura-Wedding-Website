@@ -25,8 +25,8 @@ const VehicleSchema = new mongoose.Schema(
     },
     vehicleType: {
       type: String,
-      enum: ["car", "four_wheeler", "auto", "bus"],
       required: true,
+      trim: true,
       index: true,
     },
     supportedServices: {
@@ -83,6 +83,11 @@ const VehicleSchema = new mongoose.Schema(
     serviceArea: {
       type: String,
       default: "",
+    },
+    serviceAreas: {
+      type: [String],
+      default: [],
+      index: true,
     },
 
     // Rental Pricing Configuration (Service A: Rent for a period)

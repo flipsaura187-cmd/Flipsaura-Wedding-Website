@@ -176,7 +176,17 @@ export async function getVehicles(req, res) {
     }
 
     if (city) {
-      filter.city = { $regex: new RegExp(city.trim(), "i") };
+      const cityRegex = new RegExp(city.trim(), "i");
+      filter.$and = (filter.$and || []).concat([
+        {
+          $or: [
+            { city: cityRegex },
+            { serviceArea: cityRegex },
+            { serviceAreas: cityRegex },
+            { pickupLocation: cityRegex },
+          ],
+        },
+      ]);
     }
 
     if (seating) {
@@ -661,6 +671,7 @@ export async function createVehicle(req, res) {
       city,
       pickupLocation,
       serviceArea,
+      serviceAreas,
       rentalPricing,
       transportPricing,
     } = req.body;
@@ -672,6 +683,15 @@ export async function createVehicle(req, res) {
       });
     }
 
+    const normalizedAreas = Array.isArray(serviceAreas)
+      ? Array.from(new Set(serviceAreas.map((s) => String(s || "").trim()).filter(Boolean)))
+      : typeof serviceArea === "string" && serviceArea.trim()
+      ? Array.from(new Set(serviceArea.split(",").map((s) => s.trim()).filter(Boolean)))
+      : [];
+    const resolvedServiceArea =
+      (typeof serviceArea === "string" && serviceArea.trim()) ||
+      normalizedAreas.join(", ");
+
     const title = name || `${brand} ${model}`;
 
     const vehicle = await Vehicle.create({
@@ -679,7 +699,7 @@ export async function createVehicle(req, res) {
       name: title,
       brand,
       model,
-      vehicleType,
+      vehicleType: String(vehicleType).trim(),
       supportedServices: supportedServices || ["rental", "transport"],
       registrationNumber,
       seatingCapacity: Number(seatingCapacity),
@@ -690,7 +710,8 @@ export async function createVehicle(req, res) {
       features: features || [],
       city,
       pickupLocation: pickupLocation || "",
-      serviceArea: serviceArea || "",
+      serviceArea: resolvedServiceArea,
+      serviceAreas: normalizedAreas,
       rentalPricing: rentalPricing || {},
       transportPricing: transportPricing || {},
       availabilityStatus: "available",
@@ -734,6 +755,7 @@ export async function updateVehicle(req, res) {
       "city",
       "pickupLocation",
       "serviceArea",
+      "serviceAreas",
       "rentalPricing",
       "transportPricing",
       "availabilityStatus",
@@ -745,6 +767,16 @@ export async function updateVehicle(req, res) {
         vehicle[field] = req.body[field];
       }
     });
+
+    if (req.body.serviceAreas !== undefined) {
+      const normalized = Array.isArray(req.body.serviceAreas)
+        ? Array.from(new Set(req.body.serviceAreas.map((s) => String(s || "").trim()).filter(Boolean)))
+        : [];
+      vehicle.serviceAreas = normalized;
+      if (req.body.serviceArea === undefined) {
+        vehicle.serviceArea = normalized.join(", ");
+      }
+    }
 
     await vehicle.save();
     await invalidateVehicleCache(vehicle._id);

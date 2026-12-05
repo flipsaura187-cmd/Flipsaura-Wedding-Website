@@ -58,7 +58,8 @@ export default function VehiclesPage() {
     if (v.vehicleType === "bus") return "🚌 Luxury Bus / Coach";
     if (v.vehicleType === "auto") return "🛺 Wedding Auto";
     if (v.vehicleType === "four_wheeler") return "🚙 4x4 / SUV";
-    return "🚗 Luxury Sedan / Car";
+    if (v.vehicleType === "car") return "🚗 Luxury Sedan / Car";
+    return `🚗 ${v.vehicleType || "Wedding Vehicle"}`;
   };
 
   return (

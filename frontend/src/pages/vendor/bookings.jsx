@@ -2,29 +2,41 @@
 import { useEffect, useState } from "react";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
+import { useDispatch, useSelector } from "react-redux";
+import { useAuth } from "@/context/AuthContext";
+import {
+  fetchVendorData,
+  hasFreshVendorKeys,
+  invalidateVendorBookings,
+  selectVendorSlice,
+} from "@/store/vendorSlice";
+
+const BOOKINGS_PAGE_KEYS = ["bookings", "status"];
 
 export default function VendorBookings() {
-  const [list, setList] = useState([]);
-  const [vendorStatus, setVendorStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const userId = user?.id || user?._id || null;
+  const vendorState = useSelector(selectVendorSlice);
 
-  const load = () =>
-    api
-      .get("/api/bookings")
-      .then((r) => r.data)
-      .then((j) => j.ok && setList(j.data.bookings))
-      .catch(() => {});
+  const list = vendorState.bookings?.data || [];
+  const vendorStatus = vendorState.status?.data || null;
+  const [loading, setLoading] = useState(
+    () => !hasFreshVendorKeys(vendorState, BOOKINGS_PAGE_KEYS)
+  );
 
-  const checkStatus = () =>
-    api
-      .get("/api/vendor/status")
-      .then((r) => r.data)
-      .then((j) => j.ok && setVendorStatus(j.data))
-      .catch(() => {});
+  const load = (force = true) => {
+    if (force) dispatch(invalidateVendorBookings());
+    return dispatch(fetchVendorData({ keys: BOOKINGS_PAGE_KEYS, force, userId }));
+  };
 
   useEffect(() => {
-    Promise.all([load(), checkStatus()]).finally(() => setLoading(false));
-  }, []);
+    if (hasFreshVendorKeys(vendorState, BOOKINGS_PAGE_KEYS)) {
+      setLoading(false);
+      return;
+    }
+    load(false).finally(() => setLoading(false));
+  }, [userId]);
 
   const isApproved = Boolean(vendorStatus?.isApproved);
 

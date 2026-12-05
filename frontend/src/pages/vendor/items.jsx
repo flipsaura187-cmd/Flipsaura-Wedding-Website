@@ -1,6 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  fetchVendorData,
+  hasFreshVendorKeys,
+  invalidateVendorServices,
+  invalidateVendorBookings,
+  selectVendorSlice,
+} from "@/store/vendorSlice";
+import { useAuth } from "@/context/AuthContext";
 import ItemForm from "@/components/vendor/ItemForm";
 import AdminVenueFormModal from "@/components/admin/AdminVenueFormModal";
 import AdminHotelFormModal from "@/components/admin/AdminHotelFormModal";
@@ -148,14 +157,32 @@ const SERVICE_CATEGORY_CARDS = [
   },
 ];
 
+const SERVICE_KEYS = [
+  "items",
+  "homeSetupServices",
+  "homeSetupProfile",
+  "vehicles",
+  "rooms",
+  "status",
+];
+const BOOKING_KEYS = ["bookings", "vehicleBookings"];
+
 export default function VendorItems() {
-  const [items, setItems] = useState([]);
-  const [homeSetupServices, setHomeSetupServices] = useState([]);
-  const [homeSetupProfile, setHomeSetupProfile] = useState(null);
-  const [vehicles, setVehicles] = useState([]);
-  const [rooms, setRooms] = useState([]);
-  const [bookings, setBookings] = useState([]);
-  const [vehicleBookings, setVehicleBookings] = useState([]);
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const userId = user?.id || user?._id || null;
+  const vendorState = useSelector(selectVendorSlice);
+
+  const items = vendorState.items?.data || [];
+  const homeSetupServices = vendorState.homeSetupServices?.data || [];
+  const homeSetupProfile = vendorState.homeSetupProfile?.data || null;
+  const vehicles = vendorState.vehicles?.data || [];
+  const rooms = vendorState.rooms?.data || [];
+  const bookings = vendorState.bookings?.data || [];
+  const vehicleBookings = vendorState.vehicleBookings?.data?.bookings || [];
+  const categories = vendorState.categories?.data || [];
+  const vendorStatus = vendorState.status?.data || null;
+
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
   const navigate = useNavigate();
   const [activeCategoryType, setActiveCategoryType] = useState(null); // 'venue' | 'hotel' | 'photography' | 'mehandi' | 'generic' | null
@@ -183,77 +210,45 @@ export default function VendorItems() {
       setSettingVehicleRole(false);
     }
   };
-  const [categories, setCategories] = useState([]);
-  const [vendorStatus, setVendorStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  const loadServices = () =>
-    Promise.all([
-      api
-        .get("/api/items?limit=48&isVendor=true")
-        .then((r) => r.data)
-        .then((j) => j.ok && setItems(j.data.items || []))
-        .catch(() => { }),
-      api
-        .get("/api/vendor/home-setup-v2/my-services")
-        .then((r) => r.data)
-        .then((j) => j.ok && setHomeSetupServices(j.data?.services || []))
-        .catch(() => { }),
-      api
-        .get("/api/vendor/home-setup-v2/profile")
-        .then((r) => r.data)
-        .then((j) => j.ok && setHomeSetupProfile(j.data?.profile || null))
-        .catch(() => { }),
-      api
-        .get("/api/vehicles/my-vehicles")
-        .then((r) => r.data)
-        .then((j) => j.ok && setVehicles(j.data?.vehicles || []))
-        .catch(() => { }),
-      api
-        .get("/api/rooms")
-        .catch((err) =>
-          err.response?.status === 404 ? api.get("/api/vendor/rooms") : Promise.reject(err)
-        )
-        .then((r) => r.data)
-        .then((j) => j.ok && setRooms(j.data?.rooms || []))
-        .catch(() => { }),
-    ]);
+  const [loading, setLoading] = useState(
+    () => !hasFreshVendorKeys(vendorState, SERVICE_KEYS)
+  );
 
-  const loadBookings = () =>
-    Promise.all([
-      api
-        .get("/api/bookings")
-        .then((r) => r.data)
-        .then((j) => j.ok && setBookings(j.data?.bookings || []))
-        .catch(() => { }),
-      api
-        .get("/api/vehicles/my-bookings")
-        .then((r) => r.data)
-        .then((j) => j.ok && setVehicleBookings(j.data?.bookings || []))
-        .catch(() => { }),
-    ]);
+  const loadServices = (force = false) =>
+    dispatch(fetchVendorData({ keys: SERVICE_KEYS, force, userId }));
 
-  const load = () => Promise.all([loadServices(), loadBookings()]);
+  const loadBookings = (force = false) =>
+    dispatch(fetchVendorData({ keys: BOOKING_KEYS, force, userId }));
 
-  const cate = () =>
-    api
-      .get("/api/categories")
-      .then((r) => r.data)
-      .then((j) => j.ok && setCategories(j.data.categories))
-      .catch(() => { });
+  const load = (force = true) => {
+    if (force) {
+      dispatch(invalidateVendorServices());
+      dispatch(invalidateVendorBookings());
+    }
+    return Promise.all([loadServices(force), loadBookings(force)]);
+  };
 
-  const checkStatus = () =>
-    api
-      .get("/api/vendor/status")
-      .then((r) => r.data)
-      .then((j) => j.ok && setVendorStatus(j.data))
-      .catch(() => { });
+  const cate = (force = false) =>
+    dispatch(fetchVendorData({ keys: ["categories"], force, userId }));
 
   useEffect(() => {
-    // Unblock primary services view immediately without waiting on bookings or categories
-    loadBookings();
-    cate();
-    Promise.all([loadServices(), checkStatus()]).finally(() => {
+    // Non-blocking background sync for bookings & categories
+    loadBookings(false);
+    cate(false);
+
+    if (hasFreshVendorKeys(vendorState, SERVICE_KEYS)) {
+      setLoading(false);
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("add") === "true") {
+          setIsCategoryPickerOpen(true);
+        }
+      } catch { }
+      return;
+    }
+
+    loadServices(false).finally(() => {
       setLoading(false);
       try {
         const params = new URLSearchParams(window.location.search);
@@ -262,7 +257,7 @@ export default function VendorItems() {
         }
       } catch { }
     });
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     try {

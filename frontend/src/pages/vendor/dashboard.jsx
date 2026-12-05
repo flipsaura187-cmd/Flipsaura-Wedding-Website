@@ -1,38 +1,39 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "@/compat/Link";
-import api from "@/api/axios";
+import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@/context/AuthContext";
+import {
+  fetchVendorData,
+  hasFreshVendorKeys,
+  selectVendorSlice,
+} from "@/store/vendorSlice";
+
+const DASHBOARD_KEYS = ["stats", "profile", "items"];
 
 export default function VendorDashboard() {
   const { user: authUser } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [profileData, setProfileData] = useState(null);
-  const [vendorItems, setVendorItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const vendorState = useSelector(selectVendorSlice);
+  const userId = authUser?.id || authUser?._id || null;
+
+  const stats = vendorState.stats?.data || null;
+  const profileData = vendorState.profile?.data || null;
+  const vendorItems = vendorState.items?.data || [];
+
+  const [loading, setLoading] = useState(
+    () => !hasFreshVendorKeys(vendorState, DASHBOARD_KEYS)
+  );
 
   useEffect(() => {
-    Promise.all([
-      api.get("/api/vendor/stats"),
-      api.get("/api/vendor/profile"),
-      api.get("/api/items?limit=48&isVendor=true"),
-    ])
-      .then(([statsRes, profRes, itemsRes]) => {
-        if (statsRes.data?.ok) {
-          setStats(statsRes.data.data.stats);
-        }
-        if (profRes.data?.ok) {
-          setProfileData(profRes.data.data);
-        }
-        if (itemsRes.data?.ok) {
-          setVendorItems(itemsRes.data.data.items || []);
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to load vendor dashboard data:", err);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    if (hasFreshVendorKeys(vendorState, DASHBOARD_KEYS)) {
+      setLoading(false);
+      return;
+    }
+    dispatch(fetchVendorData({ keys: DASHBOARD_KEYS, userId })).finally(() =>
+      setLoading(false)
+    );
+  }, [userId]);
 
   if (loading) {
     return (

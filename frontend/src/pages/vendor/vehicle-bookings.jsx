@@ -1,11 +1,26 @@
-﻿"use client";
+"use client";
 import React, { useState, useEffect } from "react";
 import api from "@/api/axios";
+import { useDispatch, useSelector } from "react-redux";
+import { useAuth } from "@/context/AuthContext";
+import {
+  fetchVendorData,
+  hasFreshVendorKeys,
+  invalidateVendorBookings,
+  selectVendorSlice,
+} from "@/store/vendorSlice";
 
 export default function VendorVehicleBookingsPage() {
-  const [bookings, setBookings] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const userId = user?.id || user?._id || null;
+  const vendorState = useSelector(selectVendorSlice);
+
+  const bookings = vendorState.vehicleBookings?.data?.bookings || [];
+  const stats = vendorState.vehicleBookings?.data?.stats || null;
+  const [loading, setLoading] = useState(
+    () => !hasFreshVendorKeys(vendorState, ["vehicleBookings"])
+  );
   const [filterStatus, setFilterStatus] = useState("all");
 
   // Modal response state
@@ -16,14 +31,15 @@ export default function VendorVehicleBookingsPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState("");
 
-  const loadBookings = async () => {
+  const loadBookings = async (force = true) => {
     try {
-      setLoading(true);
-      const res = await api.get("/api/vehicles/my-bookings");
-      if (res.data?.ok) {
-        setBookings(res.data.data.bookings || []);
-        setStats(res.data.data.stats || null);
+      if (!force && hasFreshVendorKeys(vendorState, ["vehicleBookings"])) {
+        setLoading(false);
+        return;
       }
+      if (force) dispatch(invalidateVendorBookings());
+      else setLoading(true);
+      await dispatch(fetchVendorData({ keys: ["vehicleBookings"], force, userId }));
     } catch (err) {
       console.error("Failed to load owner vehicle bookings:", err);
     } finally {
@@ -32,8 +48,8 @@ export default function VendorVehicleBookingsPage() {
   };
 
   useEffect(() => {
-    loadBookings();
-  }, []);
+    loadBookings(false);
+  }, [userId]);
 
   const openRespondModal = (b, action) => {
     setSelectedBooking(b);

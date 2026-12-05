@@ -1,7 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "@/api/axios";
+import { useDispatch, useSelector } from "react-redux";
+import { useAuth } from "@/context/AuthContext";
+import {
+  fetchVendorData,
+  hasFreshVendorKeys,
+  invalidateVendorServices,
+  selectVendorSlice,
+} from "@/store/vendorSlice";
 import HomeSetupOnboarding, { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
 
 function categoryToSlug(cat) {
@@ -29,30 +36,42 @@ function colorClass(color) {
   return map[color] || map.amber;
 }
 
+const HOME_SETUP_KEYS = ["homeSetupProfile", "homeSetupStats", "homeSetupServices"];
+
 export default function VendorHomeSetupPage() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState(null);
-  const [stats, setStats] = useState(null);
-  const [services, setServices] = useState([]);
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const userId = user?.id || user?._id || null;
+  const vendorState = useSelector(selectVendorSlice);
+
+  const profile = vendorState.homeSetupProfile?.data || null;
+  const stats = vendorState.homeSetupStats?.data || null;
+  const services = vendorState.homeSetupServices?.data || [];
+
+  const [loading, setLoading] = useState(
+    () => !hasFreshVendorKeys(vendorState, HOME_SETUP_KEYS)
+  );
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingStep, setOnboardingStep] = useState(1);
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (force = true) => {
+    if (!force && hasFreshVendorKeys(vendorState, HOME_SETUP_KEYS)) {
+      if (!vendorState.homeSetupProfile?.data) setShowOnboarding(true);
+      setLoading(false);
+      return;
+    }
+    if (force) dispatch(invalidateVendorServices());
+    else setLoading(true);
     try {
-      const [profileRes, statsRes, servicesRes] = await Promise.all([
-        api.get("/api/vendor/home-setup-v2/profile").catch(() => ({ data: { ok: false } })),
-        api.get("/api/vendor/home-setup-v2/stats").catch(() => ({ data: { ok: false } })),
-        api.get("/api/vendor/home-setup-v2/my-services").catch(() => ({ data: { ok: false } })),
-      ]);
-
-      const prof = profileRes.data?.ok ? profileRes.data.data?.profile : null;
-      setProfile(prof);
+      const res = await dispatch(
+        fetchVendorData({ keys: HOME_SETUP_KEYS, force, userId })
+      ).unwrap();
+      const prof =
+        res?.updates && "homeSetupProfile" in res.updates
+          ? res.updates.homeSetupProfile.data
+          : vendorState.homeSetupProfile?.data;
       if (!prof) setShowOnboarding(true);
-
-      if (statsRes.data?.ok) setStats(statsRes.data.data?.stats);
-      if (servicesRes.data?.ok) setServices(servicesRes.data.data?.services || []);
     } catch {
       setShowOnboarding(true);
     } finally {
@@ -60,7 +79,7 @@ export default function VendorHomeSetupPage() {
     }
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchData(false); }, [userId]);
 
   // Count services per category
   const serviceCountByCategory = {};

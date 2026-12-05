@@ -4,14 +4,17 @@ import Link from "@/compat/Link";
 import { usePathname, useRouter } from "@/compat/navigation";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import api from "@/api/axios";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchVendorData, selectVendorSlice } from "@/store/vendorSlice";
 
 export default function VendorLayout() {
   const path = usePathname();
   const location = useLocation();
   const router = useRouter();
   const { user, loading, login, logout } = useAuth();
-  const [vendorStatus, setVendorStatus] = useState(null);
+  const dispatch = useDispatch();
+  const vendorState = useSelector(selectVendorSlice);
+  const vendorStatus = vendorState.status?.data || null;
   const [loggingInDemo, setLoggingInDemo] = useState(false);
   const [localHasHotel, setLocalHasHotel] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -33,15 +36,9 @@ export default function VendorLayout() {
     };
   }, [mobileMenuOpen]);
 
-  const fetchStatus = () => {
+  const fetchStatus = (force = false) => {
     if (!loading && user && (String(user.role || "").toLowerCase() === "vendor" || String(user.role || "").toLowerCase() === "admin")) {
-      api.get("/api/vendor/status")
-        .then((res) => {
-          if (res.data?.ok) {
-            setVendorStatus(res.data.data);
-          }
-        })
-        .catch(() => {});
+      dispatch(fetchVendorData({ keys: ["status"], force, userId: user.id || user._id }));
     }
     try {
       setLocalHasHotel(localStorage.getItem("flipsaura_has_hotel") === "true");
@@ -49,11 +46,12 @@ export default function VendorLayout() {
   };
 
   useEffect(() => {
-    fetchStatus();
-    window.addEventListener("vendor_profile_updated", fetchStatus);
+    fetchStatus(false);
+    const onProfileUpdated = () => fetchStatus(true);
+    window.addEventListener("vendor_profile_updated", onProfileUpdated);
     window.addEventListener("storage", fetchStatus);
     return () => {
-      window.removeEventListener("vendor_profile_updated", fetchStatus);
+      window.removeEventListener("vendor_profile_updated", onProfileUpdated);
       window.removeEventListener("storage", fetchStatus);
     };
   }, [user, loading]);

@@ -1,10 +1,21 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams, useRouter } from "@/compat/navigation";
+import { useDispatch, useSelector } from "react-redux";
+import { useAuth } from "@/context/AuthContext";
+import {
+  fetchVendorData,
+  hasFreshVendorKeys,
+  invalidateVendorProfile,
+  patchVendorProfileCache,
+  selectVendorSlice,
+} from "@/store/vendorSlice";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CategoryFacilitiesManager from "@/components/vendor/CategoryFacilitiesManager";
 import Image from "@/compat/Image";
+
+const ONBOARDING_KEYS = ["categories", "profile", "rooms"];
 
 export const POPULAR_ROOM_FACILITIES = [
   "Air Conditioning (AC)",
@@ -59,6 +70,10 @@ export const BED_TYPES = [
 export default function VendorOnboardingPage() {
   const [sp] = useSearchParams();
   const router = useRouter();
+  const dispatch = useDispatch();
+  const { user: authUser } = useAuth();
+  const userId = authUser?.id || authUser?._id || null;
+  const vendorState = useSelector(selectVendorSlice);
   const initialTab = sp?.get("tab") || "profile";
 
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -75,7 +90,9 @@ export default function VendorOnboardingPage() {
     setActiveTab(key);
     router.push(`/vendor/onboarding?tab=${key}`);
   };
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () => !hasFreshVendorKeys(vendorState, ONBOARDING_KEYS)
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -140,103 +157,97 @@ export default function VendorOnboardingPage() {
   const [customRoomAmenityInputs, setCustomRoomAmenityInputs] = useState({});
   const [roomUrlInputs, setRoomUrlInputs] = useState({});
 
+  const hydrateFromVendorData = (cats, profPayload, roomsList) => {
+    if (Array.isArray(cats)) setCategories(cats);
+    if (Array.isArray(roomsList)) setHotelRooms(roomsList);
+    if (profPayload?.profile) {
+      const p = profPayload.profile;
+      const comp = profPayload.completion;
+      const u = profPayload.user || {};
+
+      setProfile(p);
+      setCompletion(comp);
+      setUser(u);
+
+      setProfileForm({
+        businessName: p.businessName || "",
+        ownerName: p.ownerName || u.name || "",
+        vendorType: p.vendorType || "Individual",
+        address: p.address || "",
+        city: p.city || "",
+        state: p.state || "",
+        pincode: p.pincode || "",
+        about: p.about || "",
+        profilePhoto: p.profilePhoto || "",
+        coverPhoto: p.coverPhoto || "",
+        phone: u.phone || "",
+        serviceDescription: p.serviceDescription || "",
+        startingPrice: p.startingPrice || "",
+        priceRange: p.priceRange || "",
+        serviceLocation: p.serviceLocation || p.city || "",
+        experience: p.experience || "",
+        additionalServicesStr: (p.additionalServices || []).join(", "),
+        categories: (p.categories || []).map((c) => c._id || c),
+        facilities: (p.facilities || []).map((f) => ({
+          category: f.category?._id || f.category || "",
+          categoryName: f.categoryName || f.category?.name || "",
+          group: f.group || "Popular Amenities",
+          name: f.name || "",
+          icon: f.icon || "",
+          highlight: Boolean(f.highlight),
+        })),
+        servicesList: (p.servicesList || []).map((s) => ({
+          category: s.category?._id || s.category || "",
+          categoryName: s.categoryName || s.category?.name || "",
+          serviceName: s.serviceName || "",
+          serviceDescription: s.description || s.serviceDescription || "",
+          startingPrice: s.startingPrice !== undefined ? s.startingPrice : "",
+          priceRange: s.priceRange || "",
+          serviceLocation: s.serviceLocation || s.location || "",
+          experience: s.experience || "",
+          additionalServicesStr: Array.isArray(s.additionalServices)
+            ? s.additionalServices.join(", ")
+            : s.additionalServices || "",
+        })),
+      });
+
+      if (p.bankDetails) {
+        setBankForm({
+          accountHolderName: p.bankDetails.accountHolderName || "",
+          bankName: p.bankDetails.bankName || "",
+          accountNumber: p.bankDetails.accountNumber || "",
+          ifscCode: p.bankDetails.ifscCode || "",
+          chequeUrl: p.bankDetails.chequeUrl || "",
+        });
+      }
+    }
+  };
+
   useEffect(() => {
     loadData();
-  }, []);
+  }, [userId]);
 
-  const loadData = async () => {
+  const loadData = async (force = false) => {
     try {
+      if (!force && hasFreshVendorKeys(vendorState, ONBOARDING_KEYS)) {
+        hydrateFromVendorData(
+          vendorState.categories?.data,
+          vendorState.profile?.data,
+          vendorState.rooms?.data
+        );
+        setLoading(false);
+        return;
+      }
+
       setLoading(true);
+      const res = await dispatch(
+        fetchVendorData({ keys: ONBOARDING_KEYS, force, userId })
+      ).unwrap();
 
-      // 1. Always load categories first so category selection is never blank
-      try {
-        const catRes = await api.get("/api/categories");
-        if (catRes.data?.ok) {
-          setCategories(catRes.data.data?.categories || []);
-        }
-      } catch (catErr) {
-        console.warn("Failed to load categories:", catErr);
-      }
-
-      // 2. Load vendor profile
-      try {
-        const profRes = await api.get("/api/vendor/profile");
-        if (profRes.data?.ok) {
-          const p = profRes.data.data.profile;
-          const comp = profRes.data.data.completion;
-          const u = profRes.data.data.user;
-
-          setProfile(p);
-          setCompletion(comp);
-          setUser(u);
-
-          // Populate profile form
-          setProfileForm({
-            businessName: p.businessName || "",
-            ownerName: p.ownerName || u.name || "",
-            vendorType: p.vendorType || "Individual",
-            address: p.address || "",
-            city: p.city || "",
-            state: p.state || "",
-            pincode: p.pincode || "",
-            about: p.about || "",
-            profilePhoto: p.profilePhoto || "",
-            coverPhoto: p.coverPhoto || "",
-            phone: u.phone || "",
-            serviceDescription: p.serviceDescription || "",
-            startingPrice: p.startingPrice || "",
-            priceRange: p.priceRange || "",
-            serviceLocation: p.serviceLocation || p.city || "",
-            experience: p.experience || "",
-            additionalServicesStr: (p.additionalServices || []).join(", "),
-            categories: (p.categories || []).map((c) => c._id || c),
-            facilities: (p.facilities || []).map((f) => ({
-              category: f.category?._id || f.category || "",
-              categoryName: f.categoryName || f.category?.name || "",
-              group: f.group || "Popular Amenities",
-              name: f.name || "",
-              icon: f.icon || "",
-              highlight: Boolean(f.highlight),
-            })),
-            servicesList: (p.servicesList || []).map((s) => ({
-              category: s.category?._id || s.category || "",
-              categoryName: s.categoryName || s.category?.name || "",
-              serviceName: s.serviceName || "",
-              serviceDescription: s.description || s.serviceDescription || "",
-              startingPrice: s.startingPrice !== undefined ? s.startingPrice : "",
-              priceRange: s.priceRange || "",
-              serviceLocation: s.serviceLocation || s.location || "",
-              experience: s.experience || "",
-              additionalServicesStr: Array.isArray(s.additionalServices)
-                ? s.additionalServices.join(", ")
-                : s.additionalServices || "",
-            })),
-          });
-
-          // Populate bank form
-          if (p.bankDetails) {
-            setBankForm({
-              accountHolderName: p.bankDetails.accountHolderName || "",
-              bankName: p.bankDetails.bankName || "",
-              accountNumber: p.bankDetails.accountNumber || "",
-              ifscCode: p.bankDetails.ifscCode || "",
-              chequeUrl: p.bankDetails.chequeUrl || "",
-            });
-          }
-        }
-      } catch (profErr) {
-        console.warn("Vendor profile not loaded:", profErr);
-      }
-
-      // 3. Load vendor hotel rooms if any
-      try {
-        const roomsRes = await api.get("/api/rooms");
-        if (roomsRes.data?.ok && Array.isArray(roomsRes.data.data?.rooms)) {
-          setHotelRooms(roomsRes.data.data.rooms);
-        }
-      } catch (rErr) {
-        console.warn("Rooms not loaded:", rErr);
-      }
+      const cats = res?.updates?.categories?.data ?? vendorState.categories?.data;
+      const profPayload = res?.updates?.profile?.data ?? vendorState.profile?.data;
+      const roomsList = res?.updates?.rooms?.data ?? vendorState.rooms?.data;
+      hydrateFromVendorData(cats, profPayload, roomsList);
     } catch (err) {
       setError(err.message || "Failed to load vendor profile.");
     } finally {
@@ -548,6 +559,8 @@ export default function VendorOnboardingPage() {
 
       setProfile(data.data.profile);
       setCompletion(data.data.completion);
+      dispatch(invalidateVendorProfile());
+      dispatch(patchVendorProfileCache({ profile: data.data.profile, completion: data.data.completion }));
       setSuccess("Category services, pricing models, facilities & hotel rooms saved successfully!");
       window.dispatchEvent(new Event("vendor_profile_updated"));
     } catch (err) {
@@ -567,7 +580,11 @@ export default function VendorOnboardingPage() {
       const { data } = await api.put("/api/vendor/bank-details", bankForm);
       if (!data.ok) throw new Error(data.error);
 
-      setProfile((prev) => ({ ...prev, bankDetails: data.data.bankDetails }));
+      setProfile((prev) => {
+        const next = { ...prev, bankDetails: data.data.bankDetails };
+        dispatch(patchVendorProfileCache({ profile: next, completion: data.data.completion }));
+        return next;
+      });
       setCompletion(data.data.completion);
       setSuccess("Bank details saved successfully!");
     } catch (err) {
@@ -597,7 +614,11 @@ export default function VendorOnboardingPage() {
       const { data } = await api.post("/api/vendor/document", payload);
       if (!data.ok) throw new Error(data.error);
 
-      setProfile((prev) => ({ ...prev, documents: data.data.documents }));
+      setProfile((prev) => {
+        const next = { ...prev, documents: data.data.documents };
+        dispatch(patchVendorProfileCache({ profile: next, completion: data.data.completion }));
+        return next;
+      });
       setCompletion(data.data.completion);
       setSuccess(`${docType.toUpperCase()} uploaded successfully!`);
     } catch (err) {
@@ -628,7 +649,11 @@ export default function VendorOnboardingPage() {
 
       if (!res.data.ok) throw new Error(res.data.error);
 
-      setProfile((prev) => ({ ...prev, portfolio: res.data.data.portfolio }));
+      setProfile((prev) => {
+        const next = { ...prev, portfolio: res.data.data.portfolio };
+        dispatch(patchVendorProfileCache({ profile: next, completion: res.data.data.completion || completion }));
+        return next;
+      });
       if (res.data.data.completion) setCompletion(res.data.data.completion);
 
       setPortfolioModalOpen(false);
@@ -647,7 +672,11 @@ export default function VendorOnboardingPage() {
     try {
       const { data } = await api.delete(`/api/vendor/portfolio/${id}`);
       if (!data.ok) throw new Error(data.error);
-      setProfile((prev) => ({ ...prev, portfolio: data.data.portfolio }));
+      setProfile((prev) => {
+        const next = { ...prev, portfolio: data.data.portfolio };
+        dispatch(patchVendorProfileCache({ profile: next, completion: data.data.completion || completion }));
+        return next;
+      });
       if (data.data.completion) setCompletion(data.data.completion);
       setSuccess("Portfolio item deleted.");
     } catch (err) {
@@ -665,10 +694,12 @@ export default function VendorOnboardingPage() {
       if (!data.ok) throw new Error(data.error);
 
       setCompletion(data.data.completion);
-      setProfile((prev) => ({
-        ...prev,
-        verificationStatus: "under_review",
-      }));
+      setProfile((prev) => {
+        const next = { ...prev, verificationStatus: "under_review" };
+        dispatch(invalidateVendorProfile());
+        dispatch(patchVendorProfileCache({ profile: next, completion: data.data.completion }));
+        return next;
+      });
       setSuccess("🎉 Profile submitted for admin verification! Your status is now Under Review.");
       router.push("/vendor/dashboard");
     } catch (err) {

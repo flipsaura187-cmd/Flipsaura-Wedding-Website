@@ -1,11 +1,26 @@
-﻿"use client";
+"use client";
 import React, { useState, useEffect } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import { useDispatch, useSelector } from "react-redux";
+import { useAuth } from "@/context/AuthContext";
+import {
+  fetchVendorData,
+  hasFreshVendorKeys,
+  invalidateVendorServices,
+  selectVendorSlice,
+} from "@/store/vendorSlice";
 
 export default function VendorVehiclesPage() {
-  const [vehicles, setVehicles] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const userId = user?.id || user?._id || null;
+  const vendorState = useSelector(selectVendorSlice);
+
+  const vehicles = vendorState.vehicles?.data || [];
+  const [loading, setLoading] = useState(
+    () => !hasFreshVendorKeys(vendorState, ["vehicles"])
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -50,13 +65,15 @@ export default function VendorVehiclesPage() {
 
   const [form, setForm] = useState(initialForm);
 
-  const loadVehicles = async () => {
+  const loadVehicles = async (force = true) => {
     try {
-      setLoading(true);
-      const res = await api.get("/api/vehicles/my-vehicles");
-      if (res.data?.ok) {
-        setVehicles(res.data.data.vehicles || []);
+      if (!force && hasFreshVendorKeys(vendorState, ["vehicles"])) {
+        setLoading(false);
+        return;
       }
+      if (force) dispatch(invalidateVendorServices());
+      else setLoading(true);
+      await dispatch(fetchVendorData({ keys: ["vehicles"], force, userId }));
     } catch (err) {
       console.error("Failed to load owner vehicles:", err);
     } finally {
@@ -65,8 +82,8 @@ export default function VendorVehiclesPage() {
   };
 
   useEffect(() => {
-    loadVehicles();
-  }, []);
+    loadVehicles(false);
+  }, [userId]);
 
   const openAddModal = () => {
     setEditingId(null);

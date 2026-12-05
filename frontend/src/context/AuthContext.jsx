@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 
 import api from "@/api/axios";
 import { detachAccountDraftsOnLogout } from "@/components/invites/builder/builderSchema";
+import { store } from "@/store/store";
+import { clearVendorCache } from "@/store/vendorSlice";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -24,8 +26,12 @@ export function AuthProvider({ children }) {
         headers: { "Cache-Control": "no-cache" },
       });
       setUser(j.ok && j.data?.user ? j.data.user : null);
+      if (!j.ok || !j.data?.user) {
+        store.dispatch(clearVendorCache());
+      }
     } catch {
       setUser(null);
+      store.dispatch(clearVendorCache());
     } finally {
       setLoading(false);
     }
@@ -44,6 +50,7 @@ export function AuthProvider({ children }) {
       api.defaults.headers.common["Authorization"] = `Bearer ${j.data.token}`;
     }
 
+    store.dispatch(clearVendorCache());
     setUser(j.data.user);
     return j.data.user;
   };
@@ -94,6 +101,7 @@ export function AuthProvider({ children }) {
       detachAccountDraftsOnLogout();
     }
     setUser(null);
+    store.dispatch(clearVendorCache());
   };
 
   return (

@@ -4,42 +4,40 @@ import Link from "@/compat/Link";
 import api from "@/api/axios";
 import RoomFormModal from "@/components/vendor/RoomFormModal";
 import { cldUrl } from "@/lib/cloudinary";
+import { useDispatch, useSelector } from "react-redux";
+import { useAuth } from "@/context/AuthContext";
+import {
+  fetchVendorData,
+  hasFreshVendorKeys,
+  invalidateVendorServices,
+  selectVendorSlice,
+} from "@/store/vendorSlice";
+
+const ROOMS_KEYS = ["rooms", "items", "status"];
 
 export default function VendorRooms() {
-  const [rooms, setRooms] = useState([]);
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const userId = user?.id || user?._id || null;
+  const vendorState = useSelector(selectVendorSlice);
+
+  const rooms = vendorState.rooms?.data || [];
+  const items = vendorState.items?.data || [];
+  const vendorStatus = vendorState.status?.data || null;
+
+  const [loading, setLoading] = useState(
+    () => !hasFreshVendorKeys(vendorState, ROOMS_KEYS)
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
-  const [vendorStatus, setVendorStatus] = useState(null);
   const [filterHotel, setFilterHotel] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [actionMsg, setActionMsg] = useState("");
 
-  const loadData = async () => {
+  const loadData = async (force = true) => {
     try {
-      const [roomsRes, itemsRes, statusRes] = await Promise.all([
-        api
-          .get("/api/rooms")
-          .catch((err) =>
-            err.response?.status === 404
-              ? api.get("/api/vendor/rooms")
-              : Promise.reject(err)
-          )
-          .catch(() => ({ data: { ok: false, data: { rooms: [] } } })),
-        api.get("/api/items?limit=100&isVendor=true").catch(() => ({ data: { ok: false, data: { items: [] } } })),
-        api.get("/api/vendor/status").catch(() => ({ data: { ok: false } })),
-      ]);
-
-      if (roomsRes.data?.ok) {
-        setRooms(roomsRes.data.data?.rooms || []);
-      }
-      if (itemsRes.data?.ok) {
-        setItems(itemsRes.data.data?.items || []);
-      }
-      if (statusRes.data?.ok) {
-        setVendorStatus(statusRes.data.data);
-      }
+      if (force) dispatch(invalidateVendorServices());
+      await dispatch(fetchVendorData({ keys: ROOMS_KEYS, force, userId }));
     } catch (err) {
       console.error("Failed to load rooms data:", err);
     } finally {
@@ -48,8 +46,12 @@ export default function VendorRooms() {
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (hasFreshVendorKeys(vendorState, ROOMS_KEYS)) {
+      setLoading(false);
+      return;
+    }
+    loadData(false);
+  }, [userId]);
 
   const isApproved = Boolean(vendorStatus?.isApproved);
 

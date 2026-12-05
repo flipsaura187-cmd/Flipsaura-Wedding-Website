@@ -11,6 +11,7 @@ dotenv.config({ path: path.resolve(__dirname, ".env") });
 
 import net from "net";
 import express from "express";
+import compression from "compression";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { dbConnect } from "./lib/db.js";
@@ -204,6 +205,16 @@ app.use(
     credentials: true,
   })
 );
+
+function shouldCompress(req, res) {
+  if (req.headers["x-no-compression"]) return false;
+  if (res.getHeader("Content-Encoding")) return false;
+  const contentType = String(res.getHeader("Content-Type") || "").toLowerCase();
+  if (contentType.includes("text/event-stream")) return false;
+  return compression.filter(req, res);
+}
+
+app.use(compression({ threshold: 1024, filter: shouldCompress }));
 const invitationWebhookLimiter = createInvitationRateLimiter({
   scope: "webhook",
   windowMs: 60_000,

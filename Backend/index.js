@@ -15,6 +15,7 @@ import compression from "compression";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { dbConnect } from "./lib/db.js";
+import { validateJwtSecurityConfig } from "./middleware/auth.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import itemRoutes from "./routes/itemRoutes.js";
@@ -278,6 +279,7 @@ export { app };
 
 export async function startServer() {
   try {
+    validateJwtSecurityConfig({ allowThrow: true });
     await dbConnect();
     console.log("MongoDB connected");
     app.listen(PORT, () => {

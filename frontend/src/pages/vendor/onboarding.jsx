@@ -728,6 +728,13 @@ export default function VendorOnboardingPage() {
       {/* Page Title & Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
         <div>
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? router.back() : router.push("/vendor/dashboard"))}
+            className="text-xs font-medium text-brand-700 hover:text-brand-900 mb-1.5 inline-flex items-center gap-1 cursor-pointer"
+          >
+            ← Back
+          </button>
           <h1 className="font-serif text-2xl md:text-3xl font-bold text-wine tracking-tight">
             Vendor Profile & Verification
           </h1>

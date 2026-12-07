@@ -14,6 +14,7 @@ import ItemForm from "@/components/vendor/ItemForm";
 import AdminVenueFormModal from "@/components/admin/AdminVenueFormModal";
 import AdminHotelFormModal from "@/components/admin/AdminHotelFormModal";
 import HotelLocationModal from "@/components/vendor/HotelLocationModal";
+import RoomFormModal from "@/components/vendor/RoomFormModal";
 import AdminPhotographyFormModal from "@/components/admin/AdminPhotographyFormModal";
 import AdminMehandiFormModal from "@/components/admin/AdminMehandiFormModal";
 import AdminHomeSetupFormModal from "@/components/admin/AdminHomeSetupFormModal";
@@ -188,8 +189,10 @@ export default function VendorItems() {
   const [activeCategoryType, setActiveCategoryType] = useState(null); // 'venue' | 'hotel' | 'photography' | 'mehandi' | 'generic' | null
   const [selectedVenueCategory, setSelectedVenueCategory] = useState("Banquet Halls");
   const [editingItem, setEditingItem] = useState(null);
-  const [isHotelLocationModalOpen, setIsHotelLocationModalOpen] = useState(false);
-  const [pendingHotelLocation, setPendingHotelLocation] = useState(null);
+  const [pendingLocationCategory, setPendingLocationCategory] = useState(null);
+  const [pendingLocation, setPendingLocation] = useState(null);
+  const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
+  const [roomTargetHotelId, setRoomTargetHotelId] = useState("");
   const [isVehicleRoleModalOpen, setIsVehicleRoleModalOpen] = useState(false);
   const [selectedVehicleRole, setSelectedVehicleRole] = useState("Vehicle Owner");
   const [settingVehicleRole, setSettingVehicleRole] = useState(false);
@@ -455,8 +458,7 @@ export default function VendorItems() {
   const closeModal = () => {
     setActiveCategoryType(null);
     setEditingItem(null);
-    setPendingHotelLocation(null);
-    setIsHotelLocationModalOpen(false);
+    setPendingLocation(null);
     load();
   };
 
@@ -507,26 +509,38 @@ export default function VendorItems() {
     }
   };
 
+  const hotelOnlyItems = items.filter((it) => detectCategory(it) === "hotel");
+  const roomHotelChoices = hotelOnlyItems.length > 0 ? hotelOnlyItems : items;
+
   const unifiedServices = [
-    ...items.map((it) => ({
-      key: `item-${it._id}`,
-      id: it._id,
-      source: "item",
-      raw: it,
-      title: it.title,
-      badge: getCategoryBadge(it),
-      subtitle:
-        it.subcategories?.length > 0
-          ? `${it.subcategories.length} equipment/options`
-          : it.rooms?.length > 0
-            ? `${it.rooms.length} rooms`
-            : "",
-      price: it.rentalPrice || it.price || 0,
-      city: it.city || "Pan India",
-      active: Boolean(it.active),
-      image: it.images?.[0] || "",
-      viewHref: detectCategory(it) === "hotel" ? `/hotels/${it._id}` : `/venues/${it._id}`,
-    })),
+    ...items.map((it) => {
+      const catType = detectCategory(it);
+      const isHotelItem = catType === "hotel";
+      const linkedRoomCount = isHotelItem
+        ? rooms.filter((r) => String(r.hotel?._id || r.hotel) === String(it._id)).length
+        : 0;
+      const roomCount = linkedRoomCount || it.rooms?.length || 0;
+      return {
+        key: `item-${it._id}`,
+        id: it._id,
+        source: "item",
+        isHotel: isHotelItem,
+        raw: it,
+        title: it.title,
+        badge: getCategoryBadge(it),
+        subtitle:
+          it.subcategories?.length > 0
+            ? `${it.subcategories.length} equipment/options`
+            : roomCount > 0
+              ? `${roomCount} ${roomCount === 1 ? "room" : "rooms"}`
+              : "",
+        price: it.rentalPrice || it.price || 0,
+        city: it.city || "Pan India",
+        active: Boolean(it.active),
+        image: it.images?.[0] || "",
+        viewHref: isHotelItem ? `/hotels/${it._id}` : `/venues/${it._id}`,
+      };
+    }),
     ...homeSetupServices.map((svc) => {
       const catMeta = HOME_SETUP_CATEGORIES.find((c) => c.id === svc.mainCategory);
       return {
@@ -766,7 +780,20 @@ export default function VendorItems() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                    {svc.isHotel && (
+                      <button
+                        type="button"
+                        disabled={!isApproved}
+                        onClick={() => {
+                          setRoomTargetHotelId(svc.id);
+                          setIsRoomModalOpen(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        + Add Rooms
+                      </button>
+                    )}
                     <Link
                       href={svc.viewHref}
                       className="px-2.5 py-1.5 rounded-lg border border-line text-xs font-semibold text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
@@ -858,6 +885,19 @@ export default function VendorItems() {
                       </td>
                       <td className="py-3.5 px-4 md:px-6 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2">
+                          {svc.isHotel && (
+                            <button
+                              type="button"
+                              disabled={!isApproved}
+                              onClick={() => {
+                                setRoomTargetHotelId(svc.id);
+                                setIsRoomModalOpen(true);
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              + Add Rooms
+                            </button>
+                          )}
                           <Link
                             href={svc.viewHref}
                             className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
@@ -1048,8 +1088,7 @@ export default function VendorItems() {
                       setSelectedVenueCategory(cat.venueCategory || "Banquet Halls");
                       setActiveCategoryType("venue");
                     } else if (cat.type === "hotel") {
-                      setPendingHotelLocation(null);
-                      setIsHotelLocationModalOpen(true);
+                      setActiveCategoryType("hotel");
                     } else if (cat.type === "transportation") {
                       if (vendorStatus?.isVehicleProvider) {
                         navigate("/vendor/vehicles");
@@ -1057,7 +1096,8 @@ export default function VendorItems() {
                         setIsVehicleRoleModalOpen(true);
                       }
                     } else {
-                      setActiveCategoryType(cat.type);
+                      setPendingLocation(null);
+                      setPendingLocationCategory(cat);
                     }
                   }}
                   className={`text-left p-3 sm:p-5 rounded-xl sm:rounded-2xl border-2 border-line/80 bg-gradient-to-br ${cat.bgGradient} ${cat.borderColor} transition-all duration-200 hover:shadow-lg group flex flex-col justify-between cursor-pointer`}
@@ -1114,17 +1154,18 @@ export default function VendorItems() {
         </div>
       )}
 
-      {/* Hotel Location Onboarding Modal (Step 1 for adding a hotel) */}
-      <HotelLocationModal
-        isOpen={isHotelLocationModalOpen}
-        defaultCity={vendorStatus?.vendorProfile?.city || "Daudnagar"}
-        defaultState={vendorStatus?.vendorProfile?.state || "Bihar"}
-        onClose={() => setIsHotelLocationModalOpen(false)}
-        onProceed={(locData) => {
-          setPendingHotelLocation(locData);
-          setIsHotelLocationModalOpen(false);
-          setActiveCategoryType("hotel");
+      {/* Room Add Modal (triggered from "+ Add Rooms" on any Hotel row) */}
+      <RoomFormModal
+        isOpen={isRoomModalOpen}
+        onClose={() => {
+          setIsRoomModalOpen(false);
+          setRoomTargetHotelId("");
         }}
+        onSaved={() => {
+          load(true);
+        }}
+        hotelItems={roomHotelChoices}
+        preselectedHotelId={roomTargetHotelId}
       />
 
       {/* Transportation / Vehicle Role Modal */}
@@ -1261,20 +1302,46 @@ export default function VendorItems() {
         />
       )}
 
-      {/* 2. Hotel Form Modal (Rooms & Tariffs) */}
+      {/* 2. Hotel Form Modal (Hotel creation directly, rooms added afterward) */}
       {activeCategoryType === "hotel" && (
         <AdminHotelFormModal
           isOpen={true}
           isVendor={true}
           initialData={editingItem}
-          initialLocation={pendingHotelLocation}
           onClose={closeModal}
           onSaved={() => {
             closeModal();
-            load();
           }}
         />
       )}
+
+      {/* Pre-Form Service Location Dialog (All categories except Hotel & Venue) */}
+      <HotelLocationModal
+        isOpen={Boolean(pendingLocationCategory)}
+        onClose={() => {
+          setPendingLocationCategory(null);
+          setPendingLocation(null);
+        }}
+        onProceed={(loc) => {
+          const targetType = pendingLocationCategory?.type;
+          setPendingLocation(loc);
+          setPendingLocationCategory(null);
+          if (targetType) {
+            setActiveCategoryType(targetType);
+          }
+        }}
+        icon={pendingLocationCategory?.icon || "📍"}
+        title={pendingLocationCategory ? `${pendingLocationCategory.title} Location` : "Service Location"}
+        subtitle="Set the operating location for your service"
+        step1Label="Service Location"
+        step2Label="Service Details"
+        promptText={
+          pendingLocationCategory
+            ? `Add the city and locality where you offer ${pendingLocationCategory.title} services.`
+            : "Add the city and locality where you provide this service."
+        }
+        nextButtonLabel="Next: Enter Service Details"
+      />
 
       {/* 3. Photography Form Modal (4 Packages, Albums, Videos & Options) */}
       {activeCategoryType === "photography" && (
@@ -1282,6 +1349,7 @@ export default function VendorItems() {
           isOpen={true}
           isVendor={true}
           initialData={editingItem}
+          initialLocation={editingItem ? null : pendingLocation}
           onClose={closeModal}
           onSaved={() => {
             closeModal();
@@ -1296,6 +1364,7 @@ export default function VendorItems() {
           isOpen={true}
           isVendor={true}
           initialData={editingItem}
+          initialLocation={editingItem ? null : pendingLocation}
           onClose={closeModal}
           onSaved={() => {
             closeModal();
@@ -1310,6 +1379,7 @@ export default function VendorItems() {
           isOpen={true}
           isVendor={true}
           initialData={editingItem}
+          initialLocation={editingItem ? null : pendingLocation}
           onClose={closeModal}
           onSaved={() => {
             closeModal();
@@ -1324,6 +1394,7 @@ export default function VendorItems() {
           isOpen={true}
           isVendor={true}
           initialData={editingItem}
+          initialLocation={editingItem ? null : pendingLocation}
           onClose={closeModal}
           onSaved={() => {
             closeModal();
@@ -1338,6 +1409,7 @@ export default function VendorItems() {
           isOpen={true}
           isVendor={true}
           initialData={editingItem}
+          initialLocation={editingItem ? null : pendingLocation}
           onClose={closeModal}
           onSaved={() => {
             closeModal();
@@ -1352,6 +1424,7 @@ export default function VendorItems() {
           isOpen={true}
           isVendor={true}
           initialData={editingItem}
+          initialLocation={editingItem ? null : pendingLocation}
           onClose={closeModal}
           onSaved={() => {
             closeModal();
@@ -1379,6 +1452,7 @@ export default function VendorItems() {
             <ItemForm
               key={editingItem?._id || "new"}
               initialData={editingItem}
+              initialLocation={editingItem ? null : pendingLocation}
               categories={categories}
               onSaved={closeModal}
             />

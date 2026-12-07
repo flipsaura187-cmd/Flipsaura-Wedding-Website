@@ -62,6 +62,7 @@ export default function RoomFormModal({
   onSaved,
   initialData = null,
   hotelItems = [],
+  preselectedHotelId = "",
 }) {
   const isEdit = Boolean(initialData?._id);
 
@@ -148,8 +149,10 @@ export default function RoomFormModal({
       setCustomBedTypeInput("");
       setCustomBedsList([]);
 
-      // Auto-select hotel if only 1 exists
-      const defaultHotelId = hotelItems.length === 1 ? hotelItems[0]._id : (hotelItems[0]?._id || "");
+      // Auto-select clicked hotel, or fallback to first available hotel
+      const defaultHotelId =
+        preselectedHotelId ||
+        (hotelItems.length === 1 ? hotelItems[0]._id : (hotelItems[0]?._id || ""));
       setForm({
         hotel: defaultHotelId,
         name: "",
@@ -167,7 +170,7 @@ export default function RoomFormModal({
         active: true,
       });
     }
-  }, [isOpen, initialData, hotelItems]);
+  }, [isOpen, initialData, hotelItems, preselectedHotelId]);
 
   if (!isOpen) return null;
 
@@ -501,20 +504,20 @@ export default function RoomFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-line flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className="relative w-full max-w-3xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-line flex flex-col max-h-[88vh] sm:max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-auto">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4.5 border-b border-line bg-surface/50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-50 border border-brand-200 text-brand-700 flex items-center justify-center text-xl shadow-2xs">
+        <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4.5 border-b border-line bg-surface/50 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-brand-50 border border-brand-200 text-brand-700 flex items-center justify-center text-base sm:text-xl shadow-2xs shrink-0">
               🛏️
             </div>
-            <div>
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-wine leading-tight">
+            <div className="min-w-0">
+              <h2 className="font-serif text-base sm:text-2xl font-bold text-wine leading-tight truncate">
                 {isEdit ? "Edit Hotel Room" : "Add New Hotel Room"}
               </h2>
-              <p className="text-xs text-muted">
+              <p className="hidden sm:block text-xs text-muted">
                 {isEdit
                   ? "Update room tariff, availability, and guest amenities."
                   : "Create a room type (Deluxe, Suite, AC) for your hotel guests."}
@@ -524,50 +527,51 @@ export default function RoomFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center text-sm font-bold transition cursor-pointer"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center text-sm font-bold transition cursor-pointer shrink-0 ml-2"
           >
             ✕
           </button>
         </div>
 
         {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-6 flex-1">
+        <form onSubmit={handleSubmit} className="overflow-y-auto p-3.5 sm:p-6 space-y-4 sm:space-y-6 flex-1">
           {/* Error & Success Messages */}
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-center gap-2">
+            <div className="p-3 sm:p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-center gap-2">
               <span>⚠️</span>
               <span>{error}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-center gap-2">
+            <div className="p-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-center gap-2">
               <span>✅</span>
               <span>{successMsg}</span>
             </div>
           )}
 
           {/* Section 1: Hotel Selection & Basic Room Identity */}
-          <div className="space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
+          <div className="space-y-3 sm:space-y-4">
+            <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
               1. Hotel & Room Identity
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               {/* Hotel Selector */}
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  Assign to Hotel Listing <span className="text-rose-500">*</span>
+              <div className={isCustomRoomType ? "col-span-2 sm:col-span-1" : ""}>
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
+                  <span className="sm:hidden">Hotel <span className="text-rose-500">*</span></span>
+                  <span className="hidden sm:inline">Assign to Hotel Listing <span className="text-rose-500">*</span></span>
                 </label>
                 <select
                   name="hotel"
                   value={form.hotel}
                   onChange={handleChange}
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 >
-                  <option value="">-- Select Your Hotel --</option>
+                  <option value="">-- Select Hotel --</option>
                   {hotelItems.map((h) => (
                     <option key={h._id} value={h._id}>
                       {h.title} {h.city ? `(${h.city})` : ""}
@@ -582,10 +586,11 @@ export default function RoomFormModal({
               </div>
 
               {/* Room Type Preset & Custom */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-ink">
-                    Room Category / Type <span className="text-rose-500">*</span>
+              <div className={isCustomRoomType ? "col-span-2 sm:col-span-1" : ""}>
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <label className="block text-[11px] sm:text-xs font-semibold text-ink truncate">
+                    <span className="sm:hidden">Category <span className="text-rose-500">*</span></span>
+                    <span className="hidden sm:inline">Room Category / Type <span className="text-rose-500">*</span></span>
                   </label>
                   {!isCustomRoomType ? (
                     <button
@@ -596,9 +601,10 @@ export default function RoomFormModal({
                           setCustomRoomTypeSelected(form.roomType);
                         }
                       }}
-                      className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
+                      className="text-[10px] sm:text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer shrink-0"
                     >
-                      + Custom Category
+                      <span className="sm:hidden">+ Custom</span>
+                      <span className="hidden sm:inline">+ Custom Category</span>
                     </button>
                   ) : (
                     <button
@@ -612,9 +618,9 @@ export default function RoomFormModal({
                           name: !prev.name || prev.name === customRoomTypeSelected ? fallbackType : prev.name,
                         }));
                       }}
-                      className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
+                      className="text-[10px] sm:text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer shrink-0"
                     >
-                      ← Choose from Presets
+                      ← Presets
                     </button>
                   )}
                 </div>
@@ -641,7 +647,7 @@ export default function RoomFormModal({
                         }));
                       }
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                    className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                   >
                     <optgroup label="Popular Room Categories">
                       {ROOM_TYPES.map((rt) => (
@@ -669,12 +675,12 @@ export default function RoomFormModal({
                         }}
                         placeholder="Write custom room category (e.g. Royal Suite)..."
                         autoFocus
-                        className="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-brand-500 bg-white text-ink text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-500 placeholder:font-normal placeholder:text-muted/60"
+                        className="flex-1 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border-2 border-brand-500 bg-white text-ink text-xs sm:text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-500 placeholder:font-normal placeholder:text-muted/60"
                       />
                       <button
                         type="button"
                         onClick={handleAddCustomRoomType}
-                        className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0 active:scale-95"
+                        className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0 active:scale-95"
                       >
                         + Add
                       </button>
@@ -709,8 +715,8 @@ export default function RoomFormModal({
               </div>
 
               {/* Room Name / Title */}
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-ink mb-1">
+              <div className="col-span-2">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
                   Room Display Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -720,9 +726,9 @@ export default function RoomFormModal({
                   onChange={handleChange}
                   placeholder="e.g. Deluxe Room with Balcony, King Executive Suite"
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
-                <p className="text-[11px] text-muted mt-1">
+                <p className="hidden sm:block text-[11px] text-muted mt-1">
                   The exact room title displayed on your hotel's customer page.
                 </p>
               </div>
@@ -730,20 +736,20 @@ export default function RoomFormModal({
           </div>
 
           {/* Section 2: Pricing, Availability & Capacity */}
-          <div className="space-y-4 pt-2 border-t border-line">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
+          <div className="space-y-3 sm:space-y-4 pt-2 border-t border-line">
+            <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
               2. Tariff, Capacity & Beds
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
               {/* Price per night */}
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
                   Price / Night (₹) <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-sm">
+                  <span className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-xs sm:text-sm">
                     ₹
                   </span>
                   <input
@@ -755,14 +761,14 @@ export default function RoomFormModal({
                     min="0"
                     step="1"
                     required
-                    className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-bold focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                    className="w-full pl-7 sm:pl-8 pr-2.5 sm:pr-3.5 py-2 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-bold focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
               </div>
 
               {/* Rooms available */}
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
                   Total Rooms <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -773,14 +779,14 @@ export default function RoomFormModal({
                   min="0"
                   placeholder="5"
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
               </div>
 
               {/* Max guests */}
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  Max Guests Allowed <span className="text-rose-500">*</span>
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
+                  Max Guests <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -791,13 +797,13 @@ export default function RoomFormModal({
                   max="20"
                   placeholder="2"
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
               </div>
 
               {/* Number of beds */}
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
                   No. of Beds
                 </label>
                 <input
@@ -808,12 +814,12 @@ export default function RoomFormModal({
                   min="1"
                   max="10"
                   placeholder="1"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
               </div>
 
               {/* Bed Type */}
-              <div className="sm:col-span-2">
+              <div className="col-span-2">
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-ink">
                     Bed Configuration
@@ -934,8 +940,8 @@ export default function RoomFormModal({
               </div>
 
               {/* Room Size */}
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
                   Room Size / Dimensions
                 </label>
                 <input
@@ -944,13 +950,13 @@ export default function RoomFormModal({
                   value={form.roomSize}
                   onChange={handleChange}
                   placeholder="e.g. 140 sq ft (13 sq m)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
               </div>
 
               {/* Cancellation Policy */}
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
                   Cancellation Policy
                 </label>
                 <input
@@ -959,9 +965,9 @@ export default function RoomFormModal({
                   value={form.cancellationPolicy}
                   onChange={handleChange}
                   placeholder="e.g. Free Cancellation Till Check-in"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
-                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                <div className="flex flex-wrap gap-1 sm:gap-1.5 mt-1.5">
                   {[
                     "Free Cancellation Till Check-in",
                     "Free Cancellation (Up to 24 hrs)",
@@ -985,7 +991,7 @@ export default function RoomFormModal({
               </div>
 
               {/* Active Toggle */}
-              <div className="sm:col-span-2 flex items-center pt-2">
+              <div className="col-span-2 flex items-center pt-1 sm:pt-2">
                 <label className="relative flex items-center gap-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1333,12 +1339,12 @@ export default function RoomFormModal({
         </form>
 
         {/* Footer Buttons */}
-        <div className="px-6 py-4 border-t border-line bg-surface/50 flex items-center justify-end gap-3">
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-line bg-surface/50 flex items-center justify-end gap-2.5 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-5 py-2.5 rounded-xl border border-line hover:bg-gray-100 text-ink font-semibold text-sm transition"
+            className="flex-1 sm:flex-initial px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border border-line hover:bg-gray-100 text-ink font-semibold text-xs sm:text-sm transition"
           >
             Cancel
           </button>
@@ -1347,7 +1353,7 @@ export default function RoomFormModal({
             type="button"
             onClick={handleSubmit}
             disabled={submitting || uploadingImage}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+            className="flex-[1.5] sm:flex-initial px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-brand-500/20 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             {submitting ? (
               <>

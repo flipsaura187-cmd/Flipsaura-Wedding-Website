@@ -5,6 +5,8 @@ import Image from "@/compat/Image";
 import api from "@/api/axios";
 import axios from "axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 export const POPULAR_ROOM_FACILITIES = [
   "Air Conditioning (AC)",
@@ -56,7 +58,7 @@ export const BED_TYPES = [
   "Custom / Extra Bed Available",
 ];
 
-export default function ItemForm({ onSaved, initialData = null, categories }) {
+export default function ItemForm({ onSaved, initialData = null, categories, initialLocation = null }) {
   const router = useRouter();
   const isEdit = !!initialData?._id;
   const [form, setForm] = useState({
@@ -274,8 +276,13 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         active: initialData.active !== undefined ? initialData.active : true,
         featured: initialData.featured || false,
       });
+    } else if (initialLocation) {
+      setForm((prev) => ({
+        ...prev,
+        city: initialLocation.city || prev.city || "",
+      }));
     }
-  }, [initialData]);
+  }, [initialData, initialLocation]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -501,6 +508,20 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
           </label>
         </div>
       </div>
+
+      <CoverImageField
+        images={form.images}
+        onChange={(nextImgs) => {
+          const blanks = form.images.filter((u) => !u || !u.trim());
+          setForm((prev) => ({
+            ...prev,
+            images: nextImgs.length > 0 ? [...nextImgs, ...blanks] : blanks.length > 0 ? blanks : [""],
+          }));
+        }}
+        uploadFolder="flipsaura/items"
+        label="Cover Page / Main Photo"
+        subtitle="Primary cover image shown on service cards & listings"
+      />
 
       <div>
         <label className={labelClass}>About (short description)</label>
@@ -1131,30 +1152,42 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
           {uploading && <span className="text-xs text-brand-600 font-medium">Uploading...</span>}
         </div>
 
+        {form.images.some((u) => u && u.trim()) && (
+          <CoverPhotoGrid
+            images={form.images.filter((u) => u && u.trim())}
+            onChange={(nextImgs) => {
+              const blanks = form.images.filter((u) => !u || !u.trim());
+              setForm((prev) => ({
+                ...prev,
+                images: nextImgs.length > 0 ? [...nextImgs, ...blanks] : blanks.length > 0 ? blanks : [""],
+              }));
+            }}
+            aspectClass="aspect-[4/3]"
+            gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5"
+            altPrefix="Item photo"
+          />
+        )}
+
         <div className="space-y-2">
-          {form.images.map((url, idx) => (
-            <div key={idx} className="flex items-center gap-3 bg-surface p-2 rounded-xl border border-brand-100">
-              {url !== "" ? (
-                <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-brand-200 flex-shrink-0">
-                  <Image src={url} alt="Image" fill className="object-cover" />
-                </div>
-              ) : (
+          {form.images.map((url, idx) =>
+            url !== "" ? null : (
+              <div key={idx} className="flex items-center gap-3 bg-surface p-2 rounded-xl border border-brand-100">
                 <input
                   placeholder="Or paste direct Image URL"
                   value={url}
                   onChange={(e) => handleImageChange(idx, e.target.value)}
                   className={inputClass}
                 />
-              )}
-              <button
-                type="button"
-                onClick={() => removeImage(idx)}
-                className="text-rose-600 hover:text-rose-800 text-lg font-bold px-2 ml-auto"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => removeImage(idx)}
+                  className="text-rose-600 hover:text-rose-800 text-lg font-bold px-2 ml-auto"
+                >
+                  ✕
+                </button>
+              </div>
+            )
+          )}
         </div>
 
         <button

@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 const DEFAULT_PANDIT_CEREMONIES = [
   "Complete Vedic Vivah Sanskar (Full Wedding Vidhi)",
@@ -67,6 +69,7 @@ export default function AdminPanditFormModal({
   onSaved,
   initialData = null,
   isVendor = false,
+  initialLocation = null,
 }) {
   const isEdit = Boolean(initialData?._id);
 
@@ -208,8 +211,15 @@ export default function AdminPanditFormModal({
         active: initialData.active !== undefined ? initialData.active : true,
         featured: Boolean(initialData.featured),
       });
+    } else if (initialLocation) {
+      setForm((prev) => ({
+        ...prev,
+        city: initialLocation.city || prev.city || "Daudnagar",
+        state: initialLocation.state || prev.state || "Bihar",
+        locality: initialLocation.localities || prev.locality || "",
+      }));
     }
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData, initialLocation]);
 
   if (!isOpen) return null;
 
@@ -569,6 +579,16 @@ export default function AdminPanditFormModal({
                   className="w-full px-3.5 py-2 rounded-xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs sm:text-sm"
                 />
               </div>
+
+              <div className="md:col-span-2">
+                <CoverImageField
+                  images={form.images}
+                  onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                  uploadFolder="flipsaura/pandit"
+                  label="Cover Page / Main Pandit Photo"
+                  subtitle="Shown as the main card photo on Pandit & Vedic Rituals listings"
+                />
+              </div>
             </div>
           </div>
 
@@ -823,19 +843,14 @@ export default function AdminPanditFormModal({
 
               {/* Photo thumbnails */}
               {form.images.length > 0 && (
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 pt-3">
-                  {form.images.map((img, idx) => (
-                    <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-amber-200 group">
-                      <img src={img} alt="Pooja" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setForm((prev) => ({ ...prev, images: prev.images.filter((_, i) => i !== idx) }))}
-                        className="absolute top-1 right-1 w-5 h-5 bg-black/70 hover:bg-rose-600 text-white rounded-full flex items-center justify-center text-[10px] cursor-pointer"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
+                <div className="pt-3">
+                  <CoverPhotoGrid
+                    images={form.images}
+                    onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                    aspectClass="aspect-square"
+                    gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5"
+                    altPrefix="Pooja"
+                  />
                 </div>
               )}
             </div>

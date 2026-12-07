@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 const POPULAR_HOTEL_AMENITIES = [
   "Free High-Speed Wi-Fi",
@@ -412,6 +414,16 @@ export default function AdminHotelFormModal({
                   Reference source where data was collected from.
                 </p>
               </div>
+
+              <div className="md:col-span-2">
+                <CoverImageField
+                  images={form.images}
+                  onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                  uploadFolder="flipsaura/hotels"
+                  label="Cover Page / Main Hotel Photo"
+                  subtitle="Shown as the main card photo on Hotel & Room Stays listings"
+                />
+              </div>
             </div>
           </div>
 
@@ -710,32 +722,12 @@ export default function AdminHotelFormModal({
             </div>
 
             {form.images.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                {form.images.map((imgUrl, idx) => (
-                  <div
-                    key={idx}
-                    className="relative aspect-[4/3] rounded-xl overflow-hidden border border-line bg-gray-50 group shadow-2xs"
-                  >
-                    <img
-                      src={imgUrl}
-                      alt={`Hotel photo ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                    {idx === 0 && (
-                      <span className="absolute top-1.5 left-1.5 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow">
-                        Cover
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => removeImage(idx)}
-                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-xs font-bold shadow transition cursor-pointer"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <CoverPhotoGrid
+                images={form.images}
+                onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                gridClass="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2"
+                altPrefix="Hotel photo"
+              />
             )}
           </div>
 

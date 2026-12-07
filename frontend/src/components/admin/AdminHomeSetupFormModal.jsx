@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 const COMMON_CITIES = [
   "Daudnagar",
@@ -1034,6 +1036,16 @@ export default function AdminHomeSetupFormModal({
                     <span>Showcase as Featured Setup</span>
                   </label>
                 </div>
+
+                <div className="md:col-span-2">
+                  <CoverImageField
+                    images={form.images}
+                    onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                    uploadFolder="flipsaura/homesetup"
+                    label="Cover Page / Main Listing Photo"
+                    subtitle="Primary cover shown on Home Setup listings (add per-category photos in the next step)"
+                  />
+                </div>
               </div>
 
               <div className="pt-4 flex justify-between items-center">
@@ -1303,62 +1315,56 @@ export default function AdminHomeSetupFormModal({
                                 Uploaded Photos ({currentCategoryPhotos.length})
                               </h5>
                               <span className="text-[11px] text-muted">
-                                Top photo or set cover becomes main listing card image
+                                {activePhotoCategory === "general"
+                                  ? "Choose Main Listing Cover photo"
+                                  : `Choose cover for ${curMeta.title} or set as Main Cover`}
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
-                              {currentCategoryPhotos.map((img, idx) => {
-                                const isMainCover = form.images?.[0] === img;
-                                return (
-                                  <div
-                                    key={idx}
-                                    className="relative group rounded-xl overflow-hidden border border-line aspect-video bg-gray-100 shadow-2xs"
-                                  >
-                                    <img
-                                      src={img}
-                                      alt={`${curMeta.title} ${idx + 1}`}
-                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                    />
-
-                                    {/* Action buttons */}
-                                    <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          if (activePhotoCategory === "general") {
-                                            removeImage(idx);
-                                          } else {
-                                            removeCategoryPhoto(activePhotoCategory, img);
-                                          }
-                                        }}
-                                        className="w-7 h-7 rounded-full bg-black/75 hover:bg-rose-600 text-white flex items-center justify-center text-xs transition cursor-pointer shadow"
-                                        title="Remove this photo"
-                                      >
-                                        ✕
-                                      </button>
-                                    </div>
-
-                                    {/* Set as Cover button on hover */}
-                                    {!isMainCover && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setAsCoverPhoto(img)}
-                                        className="absolute bottom-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition px-2 py-0.5 rounded-md bg-black/70 hover:bg-amber-600 text-white text-[10px] font-bold shadow-xs cursor-pointer"
-                                      >
-                                        Set as Cover
-                                      </button>
-                                    )}
-
-                                    {isMainCover && (
-                                      <span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-600 text-white shadow-2xs">
-                                        ⭐ Main Cover
-                                      </span>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
+                            <CoverPhotoGrid
+                              images={currentCategoryPhotos}
+                              onChange={(nextImgs) => {
+                                if (activePhotoCategory === "general") {
+                                  setForm((prev) => ({ ...prev, images: nextImgs }));
+                                } else {
+                                  setCategoryPhotosMap((prev) => ({
+                                    ...prev,
+                                    [activePhotoCategory]: nextImgs,
+                                  }));
+                                }
+                              }}
+                              aspectClass="aspect-video"
+                              gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3"
+                              coverLabel={activePhotoCategory === "general" ? "⭐ Main Cover" : "★ Cat Cover"}
+                              coverBtnLabel={activePhotoCategory === "general" ? "★ Cover" : "★ Cat Cover"}
+                              tipText={
+                                activePhotoCategory === "general"
+                                  ? 'Click "★ Cover" to set the main listing cover photo.'
+                                  : `Click "★ Cat Cover" to set this category's cover image.`
+                              }
+                              altPrefix={curMeta.title}
+                              extraAction={
+                                activePhotoCategory !== "general"
+                                  ? (imgUrl) => {
+                                      const isMain = form.images?.[0] === imgUrl;
+                                      return isMain ? (
+                                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">
+                                          ⭐ Main
+                                        </span>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => setAsCoverPhoto(imgUrl)}
+                                          className="text-[10px] text-white hover:text-amber-300 font-bold bg-amber-600/80 hover:bg-amber-600 px-1.5 py-0.5 rounded transition cursor-pointer"
+                                          title="Set as main listing cover"
+                                        >
+                                          ⭐ Main
+                                        </button>
+                                      );
+                                    }
+                                  : null
+                              }
+                            />
                           </div>
                         ) : (
                           <div className="p-8 rounded-xl border-2 border-dashed border-gray-200 bg-white/70 text-center space-y-2">
@@ -1437,23 +1443,21 @@ export default function AdminHomeSetupFormModal({
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                          {imgs.map((img, iIdx) => (
-                            <div
-                              key={iIdx}
-                              className="relative group rounded-xl overflow-hidden border border-line aspect-video bg-gray-100"
-                            >
-                              <img src={img} alt={`${grp.name} ${iIdx + 1}`} className="w-full h-full object-cover" />
-                              <button
-                                type="button"
-                                onClick={() => removeCategoryPhoto(grp.name, img)}
-                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center text-xs transition cursor-pointer opacity-80 group-hover:opacity-100"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ))}
-                        </div>
+                        <CoverPhotoGrid
+                          images={imgs}
+                          onChange={(nextImgs) =>
+                            setCategoryPhotosMap((prev) => ({
+                              ...prev,
+                              [grp.name]: nextImgs,
+                            }))
+                          }
+                          aspectClass="aspect-video"
+                          gridClass="grid grid-cols-2 sm:grid-cols-4 gap-3"
+                          coverLabel="★ Cat Cover"
+                          coverBtnLabel="★ Cat Cover"
+                          tipText={`Cover image for ${grp.name}`}
+                          altPrefix={grp.name}
+                        />
                       </div>
                     );
                   })}

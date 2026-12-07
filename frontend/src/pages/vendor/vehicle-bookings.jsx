@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "@/api/axios";
 import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@/context/AuthContext";
@@ -11,6 +12,7 @@ import {
 } from "@/store/vendorSlice";
 
 export default function VendorVehicleBookingsPage() {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useAuth();
   const userId = user?.id || user?._id || null;
@@ -118,6 +120,13 @@ export default function VendorVehicleBookingsPage() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
         <div>
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/vendor/items"))}
+            className="text-xs font-medium text-brand-700 hover:text-brand-900 mb-1.5 inline-flex items-center gap-1 cursor-pointer"
+          >
+            ← Back
+          </button>
           <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#111827" }}>
             Incoming Vehicle Bookings & Trips
           </h1>

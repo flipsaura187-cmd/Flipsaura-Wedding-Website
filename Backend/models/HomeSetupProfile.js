@@ -18,6 +18,7 @@ const HomeSetupProfileSchema = new mongoose.Schema({
   locations: [LocationSchema],
   selectedCategories: [String],      // e.g. ["Tent & Pandal", "DJ & Sound System"]
   customCategories: [CustomCategorySchema],
+  categoryCovers: { type: mongoose.Schema.Types.Mixed, default: {} }, // { [categoryName]: coverImageUrl }
   onboardingCompleted: { type: Boolean, default: false },
   onboardingCompletedAt: Date,
 }, { timestamps: true });

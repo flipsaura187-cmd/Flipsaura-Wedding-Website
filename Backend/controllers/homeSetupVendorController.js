@@ -53,11 +53,12 @@ export async function saveHomeSetupOnboarding(req, res) {
 export async function updateHomeSetupProfile(req, res) {
   try {
     await dbConnect();
-    const { locations, selectedCategories, customCategories } = req.body;
+    const { locations, selectedCategories, customCategories, categoryCovers } = req.body;
     const update = {};
     if (locations !== undefined) update.locations = locations;
     if (selectedCategories !== undefined) update.selectedCategories = selectedCategories;
     if (customCategories !== undefined) update.customCategories = customCategories;
+    if (categoryCovers !== undefined) update.categoryCovers = categoryCovers;
 
     const profile = await HomeSetupProfile.findOneAndUpdate(
       { vendor: req.user.id },
@@ -65,6 +66,7 @@ export async function updateHomeSetupProfile(req, res) {
       { new: true }
     );
     if (!profile) return res.status(404).json({ ok: false, error: "Profile not found" });
+    await invalidateHomeSetupCache();
     res.json({ ok: true, data: { profile } });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -263,6 +265,7 @@ export async function getPublicServices(req, res) {
 
     const services = await HomeSetupService.find(q)
       .populate("vendor", "name phone vendorProfile")
+      .populate("profile", "categoryCovers")
       .sort({ startingPrice: 1 })
       .lean();
 
@@ -272,6 +275,8 @@ export async function getPublicServices(req, res) {
       return v?.vendorProfile?.approved && v?.vendorProfile?.verificationStatus === "approved";
     }).map(s => ({
       ...s,
+      categoryCoverImage: s.profile?.categoryCovers?.[s.mainCategory] || "",
+      profile: s.profile?._id || s.profile,
       vendor: {
         _id: s.vendor._id,
         name: s.vendor.vendorProfile?.businessName || s.vendor.name,

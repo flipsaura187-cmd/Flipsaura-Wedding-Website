@@ -2,6 +2,8 @@
 import { useState, useRef } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 const PRICING_MODELS = [
   { value: "per_event", label: "Per Event" },
@@ -88,6 +90,7 @@ export default function HomeSetupServiceForm({
         mainCategory,
         subcategory,
         images,
+        coverImageIndex: 0,
         startingPrice: Number(form.startingPrice) || 0,
         minimumBookingQty: form.minimumBookingQty ? Number(form.minimumBookingQty) : undefined,
         setupCharge: form.setupCharge ? Number(form.setupCharge) : undefined,
@@ -176,6 +179,14 @@ export default function HomeSetupServiceForm({
                 className="w-full px-3 py-2.5 rounded-xl border border-amber-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"
               />
             </div>
+
+            <CoverImageField
+              images={images}
+              onChange={setImages}
+              uploadFolder="flipsaura/homesetup"
+              label="Cover Page / Main Service Photo"
+              subtitle="Shown as the main card photo for this Home Setup service"
+            />
           </div>
 
           {/* Pricing */}
@@ -262,29 +273,13 @@ export default function HomeSetupServiceForm({
 
             {/* Image grid */}
             {images.length > 0 && (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                {images.map((url, idx) => (
-                  <div key={idx} className="relative group">
-                    <img
-                      src={url}
-                      alt={`Photo ${idx + 1}`}
-                      className="w-full aspect-square object-cover rounded-xl border border-amber-100"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeImage(idx)}
-                      className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-rose-600"
-                    >
-                      ×
-                    </button>
-                    {idx === 0 && (
-                      <span className="absolute bottom-1 left-1 text-[9px] font-bold bg-amber-500 text-white px-1.5 py-0.5 rounded-full">
-                        Cover
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <CoverPhotoGrid
+                images={images}
+                onChange={setImages}
+                aspectClass="aspect-square"
+                gridClass="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+                altPrefix="Service photo"
+              />
             )}
 
             <label className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 cursor-pointer hover:bg-amber-50 transition-colors">
@@ -293,7 +288,7 @@ export default function HomeSetupServiceForm({
                 {uploadingImages ? "Uploading..." : "Click to upload photos"}
               </span>
               <span className="text-xs text-amber-600">
-                JPG, PNG up to 10MB each. First photo = cover image.
+                JPG, PNG up to 10MB each. Click &quot;★ Cover&quot; on any photo to set it as cover.
               </span>
               <input
                 ref={fileInputRef}

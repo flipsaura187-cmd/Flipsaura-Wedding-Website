@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 // Default Photography Catalogue Options
 const DEFAULT_PHOTOGRAPHY_CATALOGUE = [
@@ -79,6 +81,7 @@ export default function AdminPhotographyFormModal({
   initialData,
   onSaved,
   isVendor = false,
+  initialLocation = null,
 }) {
   const [activeTab, setActiveTab] = useState("basic"); // basic | options | packages | photos | albums | videos | about
 
@@ -261,8 +264,15 @@ export default function AdminPhotographyFormModal({
         rating: initialData.rating ? String(initialData.rating) : "4.8",
         reviewsCount: initialData.reviewsCount ? String(initialData.reviewsCount) : "0",
       });
+    } else if (isOpen && initialLocation) {
+      setForm((prev) => ({
+        ...prev,
+        city: initialLocation.city || prev.city || "Daudnagar",
+        state: initialLocation.state || prev.state || "Bihar",
+        locality: initialLocation.localities || prev.locality || "",
+      }));
     }
-  }, [initialData]);
+  }, [isOpen, initialData, initialLocation]);
 
   if (!isOpen) return null;
 
@@ -839,6 +849,14 @@ export default function AdminPhotographyFormModal({
                   </label>
                 </div>
               </div>
+
+              <CoverImageField
+                images={form.photos}
+                onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
+                uploadFolder="flipsaura/photography"
+                label="Cover Page / Main Studio Photo"
+                subtitle="Shown as the main card photo on Photography listings"
+              />
             </div>
           )}
 
@@ -1227,23 +1245,13 @@ export default function AdminPhotographyFormModal({
                   No photos added yet. Upload files or paste image URLs above.
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {form.photos.map((src, idx) => (
-                    <div key={idx} className="relative aspect-[4/3] rounded-xl overflow-hidden border border-brand-100 bg-brand-50 group">
-                      <img src={src} alt={`Studio Photo ${idx + 1}`} className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => handleRemovePhoto(idx)}
-                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-xs"
-                      >
-                        ✕
-                      </button>
-                      <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px]">
-                        #{idx + 1}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <CoverPhotoGrid
+                  images={form.photos}
+                  onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
+                  aspectClass="aspect-[4/3]"
+                  gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
+                  altPrefix="Studio Photo"
+                />
               )}
             </div>
           )}

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const SERVICE_RADIUS_OPTIONS = ["5 km", "10 km", "20 km", "30 km", "50 km+", "Pan City"];
 
@@ -27,6 +27,13 @@ export default function HotelLocationModal({
   onProceed,
   defaultState = "Bihar",
   defaultCity = "Daudnagar",
+  icon = "🏨",
+  title = "Hotel Property Location",
+  subtitle = "Set the operating location for your hotel property",
+  step1Label = "Hotel Location",
+  step2Label = "Hotel & Rooms Info",
+  promptText = "Add the city and locality where your hotel property is located.",
+  nextButtonLabel = "Next: Enter Hotel Details",
 }) {
   const [locForm, setLocForm] = useState({
     state: defaultState || "Bihar",
@@ -37,6 +44,19 @@ export default function HotelLocationModal({
 
   const [confirmedLocation, setConfirmedLocation] = useState(null);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (isOpen) {
+      setLocForm({
+        state: defaultState || "Bihar",
+        city: defaultCity || "Daudnagar",
+        localities: "",
+        serviceRadius: "",
+      });
+      setConfirmedLocation(null);
+      setError("");
+    }
+  }, [isOpen, defaultState, defaultCity]);
 
   if (!isOpen) return null;
 
@@ -64,7 +84,7 @@ export default function HotelLocationModal({
     };
 
     if (!targetLoc.city) {
-      setError("Please specify the City / District for the hotel.");
+      setError("Please specify the City / District.");
       return;
     }
 
@@ -87,13 +107,13 @@ export default function HotelLocationModal({
             ×
           </button>
           <div className="flex items-center gap-3">
-            <span className="text-3xl sm:text-4xl">🏨</span>
+            <span className="text-3xl sm:text-4xl">{icon}</span>
             <div>
               <h2 className="font-serif text-lg sm:text-xl font-bold text-amber-900">
-                Hotel Property Location
+                {title}
               </h2>
               <p className="text-xs text-amber-700 mt-0.5">
-                Set the operating location for your hotel property
+                {subtitle}
               </p>
             </div>
           </div>
@@ -104,14 +124,14 @@ export default function HotelLocationModal({
               <span className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px]">
                 1
               </span>
-              <span>Hotel Location</span>
+              <span>{step1Label}</span>
             </div>
             <span className="text-amber-400 text-xs">→</span>
             <div className="flex items-center gap-1.5 text-xs text-gray-400 px-2 py-1">
               <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-[10px]">
                 2
               </span>
-              <span>Hotel & Rooms Info</span>
+              <span>{step2Label}</span>
             </div>
           </div>
         </div>
@@ -119,7 +139,7 @@ export default function HotelLocationModal({
         {/* Body */}
         <div className="p-4 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
           <p className="text-xs sm:text-sm text-gray-600">
-            Add the city and locality where your hotel property is located.
+            {promptText}
           </p>
 
           {/* Location Form Card */}
@@ -248,7 +268,7 @@ export default function HotelLocationModal({
               onClick={handleContinue}
               className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-sm font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
             >
-              <span>Next: Enter Hotel Details</span>
+              <span>{nextButtonLabel}</span>
               <span>→</span>
             </button>
           </div>

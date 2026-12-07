@@ -10,6 +10,8 @@ import {
   selectVendorSlice,
 } from "@/store/vendorSlice";
 import HomeSetupOnboarding, { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
+import api from "@/api/axios";
+import { uploadFile } from "@/lib/uploadHelper";
 
 function categoryToSlug(cat) {
   return cat.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -54,6 +56,37 @@ export default function VendorHomeSetupPage() {
   );
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingStep, setOnboardingStep] = useState(1);
+  const [uploadingCoverCat, setUploadingCoverCat] = useState(null);
+
+  const handleCategoryCoverUpload = async (catId, file) => {
+    if (!file) return;
+    setUploadingCoverCat(catId);
+    try {
+      const url = await uploadFile(file, "flipsaura/homesetup");
+      if (!url) throw new Error("Upload failed");
+      const nextCovers = { ...(profile?.categoryCovers || {}), [catId]: url };
+      await api.put("/api/vendor/home-setup-v2/profile", { categoryCovers: nextCovers });
+      await fetchData(true);
+    } catch (err) {
+      alert(err.response?.data?.error || err.message || "Failed to update category cover.");
+    } finally {
+      setUploadingCoverCat(null);
+    }
+  };
+
+  const handleRemoveCategoryCover = async (catId) => {
+    setUploadingCoverCat(catId);
+    try {
+      const nextCovers = { ...(profile?.categoryCovers || {}) };
+      delete nextCovers[catId];
+      await api.put("/api/vendor/home-setup-v2/profile", { categoryCovers: nextCovers });
+      await fetchData(true);
+    } catch (err) {
+      alert(err.response?.data?.error || err.message || "Failed to remove category cover.");
+    } finally {
+      setUploadingCoverCat(null);
+    }
+  };
 
   const fetchData = async (force = true) => {
     if (!force && hasFreshVendorKeys(vendorState, HOME_SETUP_KEYS)) {
@@ -136,6 +169,13 @@ export default function VendorHomeSetupPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-amber-100">
         <div>
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/vendor/items"))}
+            className="text-xs font-medium text-amber-700 hover:text-amber-900 mb-2 inline-flex items-center gap-1 cursor-pointer"
+          >
+            ← Back
+          </button>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-2xl">🎪</span>
             <h1 className="font-serif text-2xl md:text-3xl font-bold text-amber-900 tracking-tight">
@@ -194,12 +234,64 @@ export default function VendorHomeSetupPage() {
             const count = serviceCountByCategory[cat.id] || 0;
             const published = publishedCountByCategory[cat.id] || 0;
             const slug = categoryToSlug(cat.id);
+            const coverImg = profile?.categoryCovers?.[cat.id] || "";
+            const isUploadingThisCover = uploadingCoverCat === cat.id;
 
             return (
               <div
                 key={cat.id}
                 className={`rounded-2xl border ${color.border} ${color.bg} p-5 flex flex-col gap-3 hover:shadow-md transition-shadow`}
               >
+                {/* Category Cover Image Banner / Picker */}
+                <div className="relative h-28 rounded-xl overflow-hidden border border-white/80 bg-white/60 flex items-center justify-center group">
+                  {coverImg ? (
+                    <img
+                      src={coverImg}
+                      alt={`${cat.label} cover`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-1 text-gray-400">
+                      <span className="text-3xl">{cat.icon}</span>
+                      <span className="text-[11px] font-medium">No cover image</span>
+                    </div>
+                  )}
+
+                  {coverImg && (
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold">
+                      ★ Cover
+                    </span>
+                  )}
+
+                  <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+                    <label className="px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white text-gray-800 text-[11px] font-semibold shadow-xs border border-gray-200 cursor-pointer">
+                      {isUploadingThisCover ? "Uploading..." : coverImg ? "Change Cover" : "+ Cover Image"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={isUploadingThisCover}
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleCategoryCoverUpload(cat.id, file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {coverImg && (
+                      <button
+                        type="button"
+                        disabled={isUploadingThisCover}
+                        onClick={() => handleRemoveCategoryCover(cat.id)}
+                        className="w-6 h-6 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center shadow-xs cursor-pointer"
+                        title="Remove category cover"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+
                 <div className="flex items-center gap-3">
                   <span className="text-3xl">{cat.icon}</span>
                   <div className="flex-1 min-w-0">

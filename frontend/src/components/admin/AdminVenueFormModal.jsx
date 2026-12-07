@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 export const VENUE_PRIMARY_CATEGORIES = [
   {
@@ -842,12 +844,12 @@ export default function AdminVenueFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-ink/60 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-7xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-brand-100 flex flex-col max-h-[96vh] sm:max-h-[95vh] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-7xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-brand-100 flex flex-col max-h-[88vh] sm:max-h-[95vh] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4.5 bg-gradient-to-r from-brand-600 to-brand-700 text-white shrink-0">
-          <div>
+        <div className="flex items-center justify-between px-4 sm:px-6 py-2.5 sm:py-4.5 bg-gradient-to-r from-brand-600 to-brand-700 text-white shrink-0">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xl sm:text-2xl">
+              <span className="text-lg sm:text-2xl shrink-0">
                 {activeCategoryTab === "Marriage Garden / Lawns"
                   ? "🌿"
                   : activeCategoryTab === "Wedding Resorts"
@@ -856,13 +858,16 @@ export default function AdminVenueFormModal({
                   ? "🎉"
                   : "🏛️"}
               </span>
-              <h2 className="font-serif text-lg sm:text-2xl font-bold tracking-tight">
+              <h2
+                className="font-serif text-base sm:text-2xl font-bold tracking-tight !text-white truncate"
+                style={{ color: "#ffffff" }}
+              >
                 {isEdit
                   ? `Edit ${activeCategoryTab}`
                   : `Add ${activeCategoryTab}`}
               </h2>
             </div>
-            <p className="text-[11px] sm:text-xs text-brand-100 mt-0.5 line-clamp-1">
+            <p className="hidden sm:block text-xs text-brand-100 mt-0.5 line-clamp-1">
               Ek category bharein aur <strong>"Save Category"</strong> karein, phir doosra choose karke save karein. Aakhiri me <strong>"Full Submit"</strong> karein!
             </p>
           </div>
@@ -899,28 +904,29 @@ export default function AdminVenueFormModal({
           )}
 
           {/* STEP 1: Venue Subcategories Selector & Progress */}
-          <div className="bg-brand-50/50 p-4 sm:p-5 rounded-2xl border border-brand-100/80">
+          <div className="bg-brand-50/50 p-3 sm:p-5 rounded-2xl border border-brand-100/80">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
-              <label className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5">
-                <span>Step 1: Choose Venue Subcategory to Configure</span>
+              <label className="text-[11px] sm:text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5">
+                <span className="sm:hidden">Step 1: Venue Subcategory</span>
+                <span className="hidden sm:inline">Step 1: Choose Venue Subcategory to Configure</span>
                 <span className="text-red-500">*</span>
               </label>
               <div className="flex items-center gap-2 flex-wrap">
                 {savedCategoryIds.length > 0 && (
-                  <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300 shadow-2xs">
-                    ✓ {savedCategoryIds.length} Saved in Database
+                  <span className="text-[10px] sm:text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 sm:px-2.5 py-0.5 rounded-full border border-emerald-300 shadow-2xs">
+                    ✓ {savedCategoryIds.length} Saved
                   </span>
                 )}
-                <span className="text-[11px] font-semibold text-brand-700 bg-brand-100/80 px-2.5 py-0.5 rounded-full border border-brand-200">
+                <span className="hidden sm:inline-block text-[11px] font-semibold text-brand-700 bg-brand-100/80 px-2.5 py-0.5 rounded-full border border-brand-200">
                   Currently Editing: {activeCategoryTab}
                 </span>
               </div>
             </div>
-            <p className="text-xs text-muted mb-3">
+            <p className="hidden sm:block text-xs text-muted mb-3">
               Jo jo category aapko add karni hai, uski details bharein aur neeche <strong>"Save Category"</strong> click karein. Phir doosra category choose karke save karein. Aakhiri me neeche <strong>"Full Submit & Finish"</strong> karein.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
               {VENUE_PRIMARY_CATEGORIES.map((cat) => {
                 const isCurrentActive = activeCategoryTab === cat.id;
                 const isSaved = Boolean(savedCategoryMap[cat.id]);
@@ -930,19 +936,19 @@ export default function AdminVenueFormModal({
                     key={cat.id}
                     type="button"
                     onClick={() => handleSelectCategoryTab(cat.id)}
-                    className={`p-3.5 rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between cursor-pointer ${
+                    className={`p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between cursor-pointer ${
                       isCurrentActive
-                        ? "bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-600/20 scale-[1.01]"
+                        ? "bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-600/20 sm:scale-[1.01]"
                         : isSaved
                         ? "bg-emerald-50/80 text-emerald-950 border-emerald-400 hover:border-emerald-500 hover:bg-emerald-100/70"
                         : "bg-white text-ink border-brand-200 hover:border-brand-400 hover:bg-brand-50/50"
                     }`}
                   >
                     <div>
-                      <div className="flex items-start justify-between gap-2 mb-1.5">
-                        <div className="text-2xl">{cat.icon}</div>
+                      <div className="flex items-start justify-between gap-1.5 sm:gap-2 mb-1 sm:mb-1.5">
+                        <div className="text-xl sm:text-2xl">{cat.icon}</div>
                         <div
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase transition ${
+                          className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase transition ${
                             isCurrentActive && isSaved
                               ? "bg-white/30 text-white"
                               : isCurrentActive
@@ -953,7 +959,7 @@ export default function AdminVenueFormModal({
                           }`}
                         >
                           {isCurrentActive && isSaved
-                            ? "✓ Saved & Editing"
+                            ? "✓ Saved"
                             : isSaved
                             ? "✓ Saved"
                             : isCurrentActive
@@ -961,15 +967,15 @@ export default function AdminVenueFormModal({
                             : "+ Select"}
                         </div>
                       </div>
-                      <div className={`font-bold text-sm ${isCurrentActive ? "text-white" : "text-ink"}`}>
+                      <div className={`font-bold text-xs sm:text-sm leading-snug ${isCurrentActive ? "text-white" : "text-ink"}`}>
                         {cat.label}
                       </div>
-                      <p className={`text-[11px] mt-1 leading-snug ${isCurrentActive ? "text-brand-100" : "text-muted"}`}>
+                      <p className={`hidden sm:block text-[11px] mt-1 leading-snug ${isCurrentActive ? "text-brand-100" : "text-muted"}`}>
                         {cat.desc}
                       </p>
                     </div>
 
-                    <div className="mt-2.5 text-[10px] font-bold">
+                    <div className="hidden sm:block mt-2.5 text-[10px] font-bold">
                       {isSaved ? (
                         <span className={isCurrentActive ? "text-white" : "text-emerald-700 flex items-center gap-1"}>
                           <span>✓</span> Saved & Ready (Click to edit)
@@ -987,19 +993,19 @@ export default function AdminVenueFormModal({
           </div>
 
           {/* STEP 2: Basic Property Location & Contact Information (Shared across property) */}
-          <div className="space-y-4">
-            <h3 className="font-serif font-bold text-base text-ink border-b border-brand-100 pb-2 flex items-center gap-2">
-              <span>📍</span> Property Location & Contact Details (Shared for all venues)
+          <div className="space-y-3 sm:space-y-4">
+            <h3 className="font-serif font-bold text-sm sm:text-base text-ink border-b border-brand-100 pb-1.5 sm:pb-2 flex items-center gap-2">
+              <span>📍</span> Property Location & Contact Details
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div className="col-span-2 md:col-span-1">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
                   City / District <span className="text-red-500">*</span>
                 </label>
                 <div className="flex gap-2">
                   <select
-                    className="w-1/2 px-3 py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
+                    className="w-1/2 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
                     value={COMMON_CITIES.includes(commonInfo.city) ? commonInfo.city : "Other"}
                     onChange={(e) => {
                       if (e.target.value !== "Other") {
@@ -1021,41 +1027,27 @@ export default function AdminVenueFormModal({
                     onChange={handleCommonChange}
                     placeholder="Enter city"
                     required
-                    className="w-1/2 px-3 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
+                    className="w-1/2 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  Locality / Area / Landmark
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
+                  Locality / Area
                 </label>
                 <input
                   type="text"
                   name="locality"
                   value={commonInfo.locality}
                   onChange={handleCommonChange}
-                  placeholder="e.g. Near Bus Stand, Old GT Road, Kankarbagh"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
+                  placeholder="Near Bus Stand, Main Road"
+                  className="w-full px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  Full Address
-                </label>
-                <input
-                  type="text"
-                  name="address"
-                  value={commonInfo.address}
-                  onChange={handleCommonChange}
-                  placeholder="e.g. Station Road, Daudnagar, Aurangabad, Bihar - 824143"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
                   Contact Phone / Mobile
                 </label>
                 <input
@@ -1063,23 +1055,37 @@ export default function AdminVenueFormModal({
                   name="contactPhone"
                   value={commonInfo.contactPhone}
                   onChange={handleCommonChange}
-                  placeholder="e.g. +91 98765 43210"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
+                  placeholder="+91 98765 43210"
+                  className="w-full px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                 />
               </div>
 
-              <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-ink mb-1">
+              <div className="col-span-2 md:col-span-1">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
+                  Full Address
+                </label>
+                <input
+                  type="text"
+                  name="address"
+                  value={commonInfo.address}
+                  onChange={handleCommonChange}
+                  placeholder="e.g. Station Road, Daudnagar, Aurangabad, Bihar"
+                  className="w-full px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
+                />
+              </div>
+
+              <div className="col-span-2">
+                <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
                   Owner / Manager Name & Email
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     name="ownerName"
                     value={commonInfo.ownerName}
                     onChange={handleCommonChange}
                     placeholder="Owner / Manager"
-                    className="w-full px-3 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
+                    className="w-full px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
                   />
                   <input
                     type="email"
@@ -1087,7 +1093,7 @@ export default function AdminVenueFormModal({
                     value={commonInfo.contactEmail}
                     onChange={handleCommonChange}
                     placeholder="Email address"
-                    className="w-full px-3 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
+                    className="w-full px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
                   />
                 </div>
               </div>
@@ -1150,16 +1156,26 @@ export default function AdminVenueFormModal({
               />
             </div>
 
+            <CoverImageField
+              images={activeForm.images}
+              onChange={(nextImages) =>
+                updateActiveCategory((prev) => ({ ...prev, images: nextImages }))
+              }
+              uploadFolder="flipsaura/venues"
+              label={`Cover Page / Main Photo for ${activeCategoryTab}`}
+              subtitle={`Primary cover image displayed for ${activeCategoryTab}`}
+            />
+
             {/* Capacities & Rooms */}
-            <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-brand-100">
-              <h4 className="font-serif font-bold text-sm text-ink border-b border-brand-100 pb-2 flex items-center gap-2">
+            <div className="space-y-3 sm:space-y-4 bg-white p-3 sm:p-5 rounded-2xl border border-brand-100">
+              <h4 className="font-serif font-bold text-xs sm:text-sm text-ink border-b border-brand-100 pb-1.5 sm:pb-2 flex items-center gap-2">
                 <span>👥</span> Guest Capacity & Rooms for {activeCategoryTab}
               </h4>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
-                    Total Guest Capacity
+                  <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
+                    Guest Capacity
                   </label>
                   <input
                     type="number"
@@ -1168,13 +1184,13 @@ export default function AdminVenueFormModal({
                     value={activeForm.guestCapacity}
                     onChange={handleActiveFieldChange}
                     placeholder="e.g. 500"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
+                    className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                   />
-                  <span className="text-[10px] text-muted">Max guests capacity</span>
+                  <span className="hidden sm:block text-[10px] text-muted">Max guests capacity</span>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
                     Seating Capacity
                   </label>
                   <input
@@ -1184,13 +1200,13 @@ export default function AdminVenueFormModal({
                     value={activeForm.seatingCapacity}
                     onChange={handleActiveFieldChange}
                     placeholder="e.g. 300"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
+                    className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                   />
-                  <span className="text-[10px] text-muted">Chairs / dining seating</span>
+                  <span className="hidden sm:block text-[10px] text-muted">Chairs / dining seating</span>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
                     Floating Capacity
                   </label>
                   <input
@@ -1200,17 +1216,17 @@ export default function AdminVenueFormModal({
                     value={activeForm.floatingCapacity}
                     onChange={handleActiveFieldChange}
                     placeholder="e.g. 700"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
+                    className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                   />
-                  <span className="text-[10px] text-muted">Floating guests peak</span>
+                  <span className="hidden sm:block text-[10px] text-muted">Floating guests peak</span>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
                     {activeCategoryTab === "Wedding Resorts" ? (
-                      <span className="text-brand-700 font-bold">Guest Stay Rooms / Cottages *</span>
+                      <span className="text-brand-700 font-bold">Stay Rooms *</span>
                     ) : (
-                      <span>Guest / Bridal Rooms (Optional)</span>
+                      <span>Stay Rooms</span>
                     )}
                   </label>
                   <input
@@ -1220,9 +1236,9 @@ export default function AdminVenueFormModal({
                     value={activeForm.roomCount}
                     onChange={handleActiveFieldChange}
                     placeholder={activeCategoryTab === "Wedding Resorts" ? "e.g. 15" : "e.g. 2"}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
+                    className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                   />
-                  <span className="text-[10px] text-muted">
+                  <span className="hidden sm:block text-[10px] text-muted">
                     {activeCategoryTab === "Wedding Resorts"
                       ? "Resort accommodation rooms for destination wedding"
                       : "Bridal green room or guest stay rooms"}
@@ -1919,27 +1935,17 @@ export default function AdminVenueFormModal({
 
               {/* Images Preview Grid */}
               {activeForm.images.length > 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 pt-2">
-                  {activeForm.images.map((img, i) => (
-                    <div key={i} className="relative aspect-video rounded-xl overflow-hidden border border-brand-200 group bg-slate-100">
-                      <img src={img} alt="Venue" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => removeImage(i)}
-                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs flex items-center justify-center opacity-80 hover:opacity-100 transition-opacity"
-                        title="Remove image"
-                      >
-                        ✕
-                      </button>
-                      {i === 0 && (
-                        <span className="absolute bottom-1 left-1 bg-ink/70 text-white text-[9px] px-1.5 py-0.5 rounded font-semibold">
-                          Cover
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+                <CoverPhotoGrid
+                  images={activeForm.images}
+                  onChange={(nextImages) =>
+                    updateActiveCategory((prev) => ({ ...prev, images: nextImages }))
+                  }
+                  aspectClass="aspect-video"
+                  gridClass="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 pt-2"
+                  altPrefix={activeCategoryTab || "Venue"}
+                  tipText={`Tip: Choose a Cover Photo specifically for ${activeCategoryTab}.`}
+                />
+              )}, 
             </div>
           </div>
 
@@ -1970,31 +1976,45 @@ export default function AdminVenueFormModal({
         </form>
 
         {/* Footer Buttons */}
-        <div className="px-6 py-4 bg-surface border-t border-brand-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+        <div className="px-3.5 py-2.5 sm:px-6 sm:py-4 bg-surface border-t border-brand-100 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 shrink-0">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
             <button
               type="button"
               onClick={handleFinish}
-              className="px-4 py-2.5 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto"
+              className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto"
             >
               {savedCategoryIds.length > 0 ? "Done / Close" : "Cancel"}
             </button>
 
+            <button
+              type="button"
+              onClick={handleSaveCurrentOnly}
+              disabled={isBusy || uploadingImage}
+              className={`sm:hidden px-3 py-2 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1 w-full truncate ${
+                isCurrentSaved
+                  ? "bg-emerald-600 text-white"
+                  : "bg-brand-600 text-white"
+              }`}
+            >
+              <span>💾</span>
+              <span className="truncate">{savingCategory ? "Saving..." : isCurrentSaved ? "Update ✓" : "Save Category"}</span>
+            </button>
+
             {savedCategoryIds.length > 0 && (
-              <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1.5 rounded-xl border border-emerald-300 flex items-center gap-1 shadow-2xs">
+              <span className="col-span-2 sm:col-span-1 text-[11px] sm:text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 sm:py-1.5 rounded-xl border border-emerald-300 flex items-center justify-center gap-1 shadow-2xs">
                 <span>✓</span>
                 <span>{savedCategoryIds.length} Category Saved</span>
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
-            {/* ONLY SAVE THIS ACTIVE SUBCATEGORY */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto justify-end">
+            {/* ONLY SAVE THIS ACTIVE SUBCATEGORY (Desktop/Tablet) */}
             <button
               type="button"
               onClick={handleSaveCurrentOnly}
               disabled={isBusy || uploadingImage}
-              className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5 w-full sm:w-auto ${
+              className={`hidden sm:flex px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer items-center justify-center gap-1.5 w-auto ${
                 isCurrentSaved
                   ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20"
                   : "bg-brand-600 hover:bg-brand-700 text-white shadow-brand-600/20"
@@ -2022,7 +2042,7 @@ export default function AdminVenueFormModal({
               type="button"
               onClick={handleFullSubmit}
               disabled={isBusy || uploadingImage}
-              className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 w-full sm:w-auto"
+              className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 w-full sm:w-auto"
             >
               {fullSubmitting ? (
                 <>

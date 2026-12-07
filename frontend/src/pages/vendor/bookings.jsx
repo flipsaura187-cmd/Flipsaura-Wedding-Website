@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { useDispatch, useSelector } from "react-redux";
@@ -14,6 +15,7 @@ import {
 const BOOKINGS_PAGE_KEYS = ["bookings", "status"];
 
 export default function VendorBookings() {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useAuth();
   const userId = user?.id || user?._id || null;
@@ -63,6 +65,13 @@ export default function VendorBookings() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
         <div>
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/vendor/items"))}
+            className="text-xs font-medium text-brand-700 hover:text-brand-900 mb-1.5 inline-flex items-center gap-1 cursor-pointer"
+          >
+            ← Back
+          </button>
           <h1 className="font-serif text-2xl md:text-3xl font-bold text-wine tracking-tight">
             Client Bookings
           </h1>

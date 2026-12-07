@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 // Default Mehandi Catalogue Options
 const DEFAULT_MEHANDI_CATALOGUE = [
@@ -77,6 +79,7 @@ export default function AdminMehandiFormModal({
   initialData,
   onSaved,
   isVendor = false,
+  initialLocation = null,
 }) {
   const [activeTab, setActiveTab] = useState("basic"); // basic | options | packages | photos | albums | videos | about
 
@@ -267,8 +270,15 @@ export default function AdminMehandiFormModal({
         rating: initialData.rating ? String(initialData.rating) : "4.8",
         reviewsCount: initialData.reviewsCount ? String(initialData.reviewsCount) : "0",
       });
+    } else if (isOpen && initialLocation) {
+      setForm((prev) => ({
+        ...prev,
+        city: initialLocation.city || prev.city || "Daudnagar",
+        state: initialLocation.state || prev.state || "Bihar",
+        locality: initialLocation.localities || prev.locality || "",
+      }));
     }
-  }, [initialData]);
+  }, [isOpen, initialData, initialLocation]);
 
   if (!isOpen) return null;
 
@@ -852,6 +862,14 @@ export default function AdminMehandiFormModal({
                   </label>
                 </div>
               </div>
+
+              <CoverImageField
+                images={form.photos}
+                onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
+                uploadFolder="flipsaura/mehandi"
+                label="Cover Page / Main Photo"
+                subtitle="Shown as the main card photo on Mehndi listings"
+              />
             </div>
           )}
 
@@ -1251,20 +1269,13 @@ export default function AdminMehandiFormModal({
                     No photos added yet. Upload or paste URLs above.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
-                    {form.photos.map((url, pIdx) => (
-                      <div key={pIdx} className="relative group rounded-xl overflow-hidden border border-line aspect-square bg-gray-100">
-                        <img src={url} alt={`Mehndi ${pIdx + 1}`} className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => handleRemovePhoto(pIdx)}
-                          className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                  <CoverPhotoGrid
+                    images={form.photos}
+                    onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
+                    aspectClass="aspect-square"
+                    gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"
+                    altPrefix="Mehndi"
+                  />
                 )}
               </div>
             </div>

@@ -240,23 +240,37 @@ export default function HomeSetupListingView() {
         if (maxP !== null && !Number.isNaN(maxP) && price > maxP) return false;
         return true;
       })
-      .map((s) => ({
-        _id: s._id,
-        isV2: true,
-        v2Raw: s,
-        title: s.name,
-        about: s.shortDescription || s.description || "",
-        description: s.description || s.shortDescription || "",
-        images: Array.isArray(s.images) ? s.images : [],
-        price: Number(s.startingPrice) || 0,
-        rentalPrice: Number(s.startingPrice) || 0,
-        mainCategories: s.mainCategory ? [s.mainCategory] : [],
-        subcategories: s.subcategory ? [s.subcategory] : [],
-        city: Array.isArray(s.serviceLocations) && s.serviceLocations.length > 0 ? s.serviceLocations.join(", ") : s.vendor?.city || "Bihar",
-        contactPhone: s.vendor?.phone || "",
-        vendor: s.vendor,
-        rating: 4.9,
-      }));
+      .map((s) => {
+        const rawImgs = Array.isArray(s.images) ? [...s.images] : [];
+        const coverIdx = typeof s.coverImageIndex === "number" ? s.coverImageIndex : 0;
+        if (coverIdx > 0 && coverIdx < rawImgs.length) {
+          const [chosen] = rawImgs.splice(coverIdx, 1);
+          rawImgs.unshift(chosen);
+        }
+        const orderedImages =
+          rawImgs.length > 0
+            ? rawImgs
+            : s.categoryCoverImage
+            ? [s.categoryCoverImage]
+            : [];
+        return {
+          _id: s._id,
+          isV2: true,
+          v2Raw: s,
+          title: s.name,
+          about: s.shortDescription || s.description || "",
+          description: s.description || s.shortDescription || "",
+          images: orderedImages,
+          price: Number(s.startingPrice) || 0,
+          rentalPrice: Number(s.startingPrice) || 0,
+          mainCategories: s.mainCategory ? [s.mainCategory] : [],
+          subcategories: s.subcategory ? [s.subcategory] : [],
+          city: Array.isArray(s.serviceLocations) && s.serviceLocations.length > 0 ? s.serviceLocations.join(", ") : s.vendor?.city || "Bihar",
+          contactPhone: s.vendor?.phone || "",
+          vendor: s.vendor,
+          rating: 4.9,
+        };
+      });
   }, [v2Services, activeSubcat, selectedItemPill, filters]);
 
   const items = useMemo(() => {

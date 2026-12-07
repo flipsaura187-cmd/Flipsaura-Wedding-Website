@@ -1,7 +1,10 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -25,6 +28,7 @@ const QUICK_SERVICE_CITIES = [
 ];
 
 export default function VendorVehiclesPage() {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useAuth();
   const userId = user?.id || user?._id || null;
@@ -320,6 +324,13 @@ export default function VendorVehiclesPage() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
         <div>
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/vendor/items"))}
+            className="text-xs font-medium text-brand-700 hover:text-brand-900 mb-1.5 inline-flex items-center gap-1 cursor-pointer"
+          >
+            ← Back
+          </button>
           <h1 style={{ margin: "0 0 4px", fontSize: 24, fontWeight: 700, color: "#111827" }}>My Vehicle Fleet</h1>
           <p style={{ margin: 0, color: "#6B7280", fontSize: 14 }}>
             Choose a category below to add or manage your normal, wedding & rental vehicles.
@@ -871,6 +882,16 @@ export default function VendorVehiclesPage() {
                 </div>
               </div>
 
+              <div className="mb-3.5">
+                <CoverImageField
+                  images={form.images}
+                  onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                  uploadFolder="flipsaura/vehicles"
+                  label="Cover Page / Main Vehicle Photo"
+                  subtitle="Shown as the main card photo on customer vehicle search"
+                />
+              </div>
+
               {/* Service Areas & Pickup Locations */}
               <div style={{ marginBottom: 16, background: "#FFF8FA", padding: "12px 14px", borderRadius: 10, border: "1px solid #F3D9E4" }}>
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#8B1E3F", display: "block", marginBottom: 6 }}>
@@ -1270,32 +1291,18 @@ export default function VendorVehiclesPage() {
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 6 }}>
                   Vehicle Images
                 </label>
+                {Array.isArray(form.images) && form.images.length > 0 && (
+                  <div className="mb-3">
+                    <CoverPhotoGrid
+                      images={form.images}
+                      onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                      aspectClass="aspect-[4/3]"
+                      gridClass="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+                      altPrefix="Vehicle"
+                    />
+                  </div>
+                )}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                  {form.images?.map((img, idx) => (
-                    <div key={idx} style={{ position: "relative", width: 70, height: 50, borderRadius: 6, overflow: "hidden" }}>
-                      <img src={img} alt="Vehicle" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                      <button
-                        type="button"
-                        onClick={() => removeImage(idx)}
-                        style={{
-                          position: "absolute",
-                          top: 2,
-                          right: 2,
-                          background: "rgba(0,0,0,0.7)",
-                          color: "#fff",
-                          border: "none",
-                          borderRadius: "50%",
-                          width: 16,
-                          height: 16,
-                          fontSize: 10,
-                          cursor: "pointer",
-                        }}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-
                   <label
                     style={{
                       border: "1px dashed #9CA3AF",

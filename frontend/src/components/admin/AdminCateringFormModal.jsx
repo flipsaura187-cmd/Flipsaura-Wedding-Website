@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
+import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
+import CoverImageField from "@/components/vendor/CoverImageField";
 
 export const CATERING_GROUPS = [
   {
@@ -82,6 +84,7 @@ export default function AdminCateringFormModal({
   onSaved,
   initialData = null,
   isVendor = false,
+  initialLocation = null,
 }) {
   const isEdit = Boolean(initialData?._id);
   const [activeTab, setActiveTab] = useState("catalogue"); // 'catalogue' | 'basic' | 'photos'
@@ -177,9 +180,9 @@ export default function AdminCateringFormModal({
         contactPhone: "",
         contactEmail: "",
         address: "",
-        locality: "",
-        city: "Daudnagar",
-        state: "Bihar",
+        locality: initialLocation?.localities || "",
+        city: initialLocation?.city || "Daudnagar",
+        state: initialLocation?.state || "Bihar",
         pincode: "",
         pricePerPlateVeg: "450",
         pricePerPlateNonVeg: "650",
@@ -206,7 +209,7 @@ export default function AdminCateringFormModal({
         featured: false,
       });
     }
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData, initialLocation]);
 
   if (!isOpen) return null;
 
@@ -915,6 +918,16 @@ export default function AdminCateringFormModal({
                     <span>Featured Catering Partner</span>
                   </label>
                 </div>
+
+                <div className="md:col-span-2">
+                  <CoverImageField
+                    images={form.images}
+                    onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                    uploadFolder="flipsaura/catering"
+                    label="Cover Page / Main Catering Photo"
+                    subtitle="Shown as the main card photo on Food & Catering listings"
+                  />
+                </div>
               </div>
 
               <div className="pt-4 flex justify-between items-center">
@@ -988,29 +1001,13 @@ export default function AdminCateringFormModal({
               {form.images.length > 0 && (
                 <div className="space-y-2">
                   <h5 className="text-xs font-semibold text-ink">Added Photos ({form.images.length})</h5>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
-                    {form.images.map((img, idx) => (
-                      <div
-                        key={idx}
-                        className="relative group rounded-xl overflow-hidden border border-line aspect-video bg-gray-100"
-                      >
-                        <img src={img} alt={`Food ${idx + 1}`} className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => removeImage(idx)}
-                          className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center text-xs transition cursor-pointer opacity-80 group-hover:opacity-100"
-                          title="Remove photo"
-                        >
-                          ✕
-                        </button>
-                        {idx === 0 && (
-                          <span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-600 text-white shadow-2xs">
-                            Cover Image
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  <CoverPhotoGrid
+                    images={form.images}
+                    onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                    aspectClass="aspect-video"
+                    gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3"
+                    altPrefix="Food"
+                  />
                 </div>
               )}
 

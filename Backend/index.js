@@ -36,6 +36,7 @@ import homeSetupV2Routes from "./routes/homeSetupV2Routes.js";
 import vehicleRoutes from "./routes/vehicleRoutes.js";
 import invitationRoutes, { createInvitationRateLimiter } from "./routes/invitationRoutes.js";
 import { handleInvitationRazorpayWebhook } from "./controllers/invitationPaymentController.js";
+import { handleBookingRazorpayWebhook } from "./controllers/paymentController.js";
 
 const TRUSTED_NAMED_SUBNETS = new Set(["loopback", "linklocal", "uniquelocal"]);
 
@@ -223,12 +224,18 @@ const invitationWebhookLimiter = createInvitationRateLimiter({
   outagePolicy: "bounded_memory",
 });
 
-// Raw-body Razorpay webhook for invitations MUST be mounted before express.json()
+// Raw-body Razorpay webhooks MUST be mounted before express.json()
 app.post(
   "/api/invitations/webhook/razorpay",
   invitationWebhookLimiter,
   express.raw({ type: "application/json", limit: "1mb" }),
   handleInvitationRazorpayWebhook
+);
+app.post(
+  "/api/payment/webhook/razorpay",
+  invitationWebhookLimiter,
+  express.raw({ type: "application/json", limit: "1mb" }),
+  handleBookingRazorpayWebhook
 );
 
 app.use(express.json({ limit: "10mb" }));

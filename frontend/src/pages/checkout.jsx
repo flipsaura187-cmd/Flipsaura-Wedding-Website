@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "@/compat/navigation";
 import Script from "@/compat/Script";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
-import { cldUrl } from "@/lib/cloudinary";
+import PhotographyCheckoutView from "@/components/photography/PhotographyCheckoutView";
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -245,6 +245,7 @@ export default function CheckoutPageCom() {
   const roomName = sp.get("roomName");
   const packageKey = sp.get("package") || "";
   const packageName = sp.get("packageName") || "";
+  const bookingIdParam = sp.get("bookingId") || "";
   const queryPrice = sp.get("price") ? Number(sp.get("price")) : null;
 
   const [item, setItem] = useState(null);
@@ -296,36 +297,27 @@ export default function CheckoutPageCom() {
     }
   }, [user]);
 
-  // Determine category archetype
+  // Determine category archetype: prioritize explicit category slug & name before title heuristics
   const categoryType = useMemo(() => {
     if (!item) return "general";
     const slug = (item.category?.slug || "").toLowerCase().trim();
     const name = (item.category?.name || "").toLowerCase().trim();
     const title = (item.title || "").toLowerCase();
 
-    if (slug.includes("mehndi") || name.includes("mehndi") || title.includes("mehndi")) {
-      return "mehndi";
+    // 1. Explicit category slug & name classification
+    if (slug.includes("photograph") || slug.includes("video") || name.includes("photograph") || name.includes("videograph")) {
+      return "photography";
     }
-    if (
-      slug === "hotels" ||
-      slug.includes("hotel") ||
-      name.includes("hotel") ||
-      title.includes("hotel") ||
-      title.includes("resort") ||
-      title.includes("inn") ||
-      roomId ||
-      roomName ||
-      (Array.isArray(item.rooms) && item.rooms.length > 0)
-    ) {
+    if (slug === "hotels" || slug.includes("hotel") || name.includes("hotel")) {
       return "hotel";
     }
-    if (slug.includes("photograph") || slug.includes("video") || name.includes("photograph")) {
-      return "photography";
+    if (slug.includes("mehndi") || slug.includes("mehandi") || name.includes("mehndi") || name.includes("mehandi")) {
+      return "mehndi";
     }
     if (slug.includes("makeup") || slug.includes("grooming") || name.includes("makeup")) {
       return "makeup";
     }
-    if (slug.includes("catering") || slug.includes("food") || name.includes("catering")) {
+    if (slug.includes("catering") || slug.includes("food") || name.includes("catering") || name.includes("food")) {
       return "catering";
     }
     if (slug.includes("venue") || name.includes("venue")) {
@@ -340,7 +332,7 @@ export default function CheckoutPageCom() {
     if (slug.includes("invite") || slug.includes("gift") || name.includes("invite")) {
       return "invites";
     }
-    if (slug.includes("home-setup") || slug.includes("tent") || slug.includes("pandal") || name.includes("pandal")) {
+    if (slug.includes("home-setup") || slug.includes("tent") || slug.includes("pandal") || name.includes("pandal") || name.includes("home setup")) {
       return "homesetup";
     }
     if (slug.includes("music") || slug.includes("orchestra") || slug.includes("band") || name.includes("music") || name.includes("orchestra")) {
@@ -351,6 +343,27 @@ export default function CheckoutPageCom() {
     }
     if (slug.includes("planning") || slug.includes("decor") || name.includes("planning") || name.includes("decor")) {
       return "planning";
+    }
+
+    // 2. Fallback structural / title heuristics when category metadata is absent
+    if (roomId || roomName || (Array.isArray(item.rooms) && item.rooms.length > 0)) {
+      return "hotel";
+    }
+    if (
+      Boolean(
+        item.photographyPackages?.basic?.price ||
+        item.photographyPackages?.standard?.price ||
+        item.photographyPackages?.premium?.price ||
+        item.photographyPackages?.luxury?.price
+      )
+    ) {
+      return "photography";
+    }
+    if (title.includes("mehndi") || title.includes("mehandi")) {
+      return "mehndi";
+    }
+    if (title.includes("hotel") || title.includes("resort") || title.includes("inn")) {
+      return "hotel";
     }
     return "general";
   }, [item, roomId, roomName]);
@@ -532,6 +545,17 @@ export default function CheckoutPageCom() {
       <div className="max-w-container mx-auto px-4 py-20 text-center text-brand-600 font-semibold animate-pulse">
         Loading checkout details…
       </div>
+    );
+  }
+
+  if (categoryType === "photography") {
+    return (
+      <PhotographyCheckoutView
+        item={item}
+        initialPackageKey={packageKey}
+        initialPackageName={packageName}
+        initialBookingId={bookingIdParam}
+      />
     );
   }
 
@@ -860,12 +884,8 @@ export default function CheckoutPageCom() {
               <div className="flex gap-3.5 items-center pb-4 border-b border-brand-100">
                 {item.images?.[0] ? (
                   <img
-                    src={cldUrl(item.images[0], "f_auto,q_auto,w_200")}
+                    src={item.images[0]}
                     alt=""
-                    width={80}
-                    height={80}
-                    loading="lazy"
-                    decoding="async"
                     className="w-20 h-20 rounded-xl object-cover border border-brand-200 shrink-0"
                   />
                 ) : (

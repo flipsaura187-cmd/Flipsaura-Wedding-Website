@@ -258,20 +258,49 @@ export function bookingConfirmationHtml({
   name,
   itemTitle,
   bookingId,
+  bookingReference = "",
   eventDate,
+  eventTime = "",
+  occasionType = "",
+  address = "",
+  packageTitle = "",
+  packageDeliverables = [],
+  pricingBreakdown = null,
   amount,
   status = "paid",
   paymentId = "",
+  orderId = "",
+  paidAt = null,
   notes = "",
   phone = "",
   vendorName = "",
   vendorPhone = "",
 }) {
-  const isPaid = status === "paid";
+  const isPaid = status === "paid" || status === "confirmed";
   const formattedAmount =
     amount !== undefined && amount !== null
       ? `₹${Number(amount).toLocaleString("en-IN")}`
       : "—";
+  const displayReference = escapeEmailHtml(bookingReference || `#${bookingId}`);
+  const safeName = escapeEmailHtml(name || "Customer");
+  const safeItemTitle = escapeEmailHtml(itemTitle || "Service");
+  const safeEventDate = escapeEmailHtml(eventDate || "To be scheduled");
+  const safeEventTime = escapeEmailHtml(eventTime);
+  const safeOccasion = escapeEmailHtml(occasionType);
+  const safeAddress = escapeEmailHtml(address);
+  const safePackageTitle = escapeEmailHtml(packageTitle);
+  const safePaymentId = escapeEmailHtml(paymentId);
+  const safeOrderId = escapeEmailHtml(orderId);
+  const safeNotes = escapeEmailHtml(notes);
+  const safeVendorName = escapeEmailHtml(vendorName);
+  const safeVendorPhone = escapeEmailHtml(vendorPhone);
+  const safeDeliverables = Array.isArray(packageDeliverables)
+    ? packageDeliverables.map((d) => escapeEmailHtml(d)).filter(Boolean)
+    : [];
+  const basePriceInr = Number(pricingBreakdown?.basePrice || amount || 0);
+  const paidDateStr = paidAt
+    ? new Date(paidAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+    : "";
 
   return `
   <!DOCTYPE html>
@@ -300,7 +329,7 @@ export function bookingConfirmationHtml({
             <tr>
               <td style="padding:32px 28px;">
                 <p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#1A1A1A;">
-                  Dear <strong>${name || "Customer"}</strong>,
+                  Dear <strong>${safeName}</strong>,
                 </p>
                 <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#555555;">
                   ${
@@ -310,17 +339,17 @@ export function bookingConfirmationHtml({
                   }
                 </p>
 
-                <!-- Highlight Box: Event Date & Booking ID -->
+                <!-- Highlight Box: Event Date & Booking Reference -->
                 <div style="background:#FFF5F8;border:1px solid #FFD0E2;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
                   <table width="100%" cellspacing="0" cellpadding="0">
                     <tr>
                       <td style="vertical-align:top;width:50%;">
-                        <span style="font-size:11px;font-weight:700;color:#B32A68;text-transform:uppercase;letter-spacing:0.5px;display:block;">Booking ID</span>
-                        <span style="font-size:15px;font-weight:800;color:#2A1726;display:block;margin-top:2px;">#${bookingId}</span>
+                        <span style="font-size:11px;font-weight:700;color:#B32A68;text-transform:uppercase;letter-spacing:0.5px;display:block;">Booking Reference</span>
+                        <span style="font-size:15px;font-weight:800;color:#2A1726;display:block;margin-top:2px;">${displayReference}</span>
                       </td>
                       <td style="vertical-align:top;width:50%;">
                         <span style="font-size:11px;font-weight:700;color:#B32A68;text-transform:uppercase;letter-spacing:0.5px;display:block;">Event / Stay Date</span>
-                        <span style="font-size:15px;font-weight:800;color:#2A1726;display:block;margin-top:2px;">📅 ${eventDate || "To be scheduled"}</span>
+                        <span style="font-size:15px;font-weight:800;color:#2A1726;display:block;margin-top:2px;">📅 ${safeEventDate}${safeEventTime ? ` (${safeEventTime})` : ""}</span>
                       </td>
                     </tr>
                   </table>
@@ -330,18 +359,58 @@ export function bookingConfirmationHtml({
                 <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-bottom:24px;font-size:13px;">
                   <tr style="border-bottom:1px solid #F3EAE3;">
                     <td style="padding:10px 0;color:#7A6470;font-weight:600;width:38%;">Service / Property</td>
-                    <td style="padding:10px 0;color:#2A1726;font-weight:700;text-align:right;">${itemTitle || "Service"}</td>
+                    <td style="padding:10px 0;color:#2A1726;font-weight:700;text-align:right;">${safeItemTitle}</td>
                   </tr>
                   ${
-                    notes
+                    safePackageTitle
+                      ? `<tr style="border-bottom:1px solid #F3EAE3;">
+                          <td style="padding:10px 0;color:#7A6470;font-weight:600;">Selected Package</td>
+                          <td style="padding:10px 0;color:#2A1726;font-weight:700;text-align:right;">${safePackageTitle}</td>
+                        </tr>`
+                      : ""
+                  }
+                  ${
+                    safeOccasion
+                      ? `<tr style="border-bottom:1px solid #F3EAE3;">
+                          <td style="padding:10px 0;color:#7A6470;font-weight:600;">Occasion</td>
+                          <td style="padding:10px 0;color:#2A1726;text-align:right;">${safeOccasion}</td>
+                        </tr>`
+                      : ""
+                  }
+                  ${
+                    safeAddress
+                      ? `<tr style="border-bottom:1px solid #F3EAE3;">
+                          <td style="padding:10px 0;color:#7A6470;font-weight:600;">Location / Venue</td>
+                          <td style="padding:10px 0;color:#2A1726;text-align:right;">${safeAddress}</td>
+                        </tr>`
+                      : ""
+                  }
+                  ${
+                    safeDeliverables.length > 0
+                      ? `<tr style="border-bottom:1px solid #F3EAE3;">
+                          <td style="padding:10px 0;color:#7A6470;font-weight:600;vertical-align:top;">Package Deliverables</td>
+                          <td style="padding:10px 0;color:#2A1726;text-align:right;">${safeDeliverables.join(" • ")}</td>
+                        </tr>`
+                      : ""
+                  }
+                  ${
+                    safeNotes
                       ? `<tr style="border-bottom:1px solid #F3EAE3;">
                           <td style="padding:10px 0;color:#7A6470;font-weight:600;">Selected Option / Notes</td>
-                          <td style="padding:10px 0;color:#2A1726;text-align:right;">${notes}</td>
+                          <td style="padding:10px 0;color:#2A1726;text-align:right;">${safeNotes}</td>
+                        </tr>`
+                      : ""
+                  }
+                  ${
+                    basePriceInr > 0
+                      ? `<tr style="border-bottom:1px solid #F3EAE3;">
+                          <td style="padding:10px 0;color:#7A6470;font-weight:600;">Package Tariff</td>
+                          <td style="padding:10px 0;color:#2A1726;text-align:right;">₹${basePriceInr.toLocaleString("en-IN")} (GST Included)</td>
                         </tr>`
                       : ""
                   }
                   <tr style="border-bottom:1px solid #F3EAE3;">
-                    <td style="padding:10px 0;color:#7A6470;font-weight:600;">Amount Paid</td>
+                    <td style="padding:10px 0;color:#7A6470;font-weight:600;">Total ${isPaid ? "Paid" : "Payable"}</td>
                     <td style="padding:10px 0;color:#B32A68;font-weight:800;font-size:16px;text-align:right;">${formattedAmount}</td>
                   </tr>
                   <tr style="border-bottom:1px solid #F3EAE3;">
@@ -351,18 +420,34 @@ export function bookingConfirmationHtml({
                     </td>
                   </tr>
                   ${
-                    paymentId
+                    safePaymentId
                       ? `<tr style="border-bottom:1px solid #F3EAE3;">
                           <td style="padding:10px 0;color:#7A6470;font-weight:600;">Payment Transaction ID</td>
-                          <td style="padding:10px 0;color:#555555;font-family:monospace;font-size:12px;text-align:right;">${paymentId}</td>
+                          <td style="padding:10px 0;color:#555555;font-family:monospace;font-size:12px;text-align:right;">${safePaymentId}</td>
                         </tr>`
                       : ""
                   }
                   ${
-                    vendorName
+                    safeOrderId
+                      ? `<tr style="border-bottom:1px solid #F3EAE3;">
+                          <td style="padding:10px 0;color:#7A6470;font-weight:600;">Razorpay Order ID</td>
+                          <td style="padding:10px 0;color:#555555;font-family:monospace;font-size:12px;text-align:right;">${safeOrderId}</td>
+                        </tr>`
+                      : ""
+                  }
+                  ${
+                    paidDateStr
+                      ? `<tr style="border-bottom:1px solid #F3EAE3;">
+                          <td style="padding:10px 0;color:#7A6470;font-weight:600;">Payment Timestamp</td>
+                          <td style="padding:10px 0;color:#555555;font-size:12px;text-align:right;">${escapeEmailHtml(paidDateStr)} IST</td>
+                        </tr>`
+                      : ""
+                  }
+                  ${
+                    safeVendorName
                       ? `<tr style="border-bottom:1px solid #F3EAE3;">
                           <td style="padding:10px 0;color:#7A6470;font-weight:600;">Vendor / Host</td>
-                          <td style="padding:10px 0;color:#2A1726;text-align:right;">${vendorName} ${vendorPhone ? `(${vendorPhone})` : ""}</td>
+                          <td style="padding:10px 0;color:#2A1726;text-align:right;">${safeVendorName} ${safeVendorPhone ? `(${safeVendorPhone})` : ""}</td>
                         </tr>`
                       : ""
                   }

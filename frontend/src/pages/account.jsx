@@ -1,14 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Download, ExternalLink, RefreshCw } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useSearchParams } from "@/compat/navigation";
+import { useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import MyInvitationsSection from "@/components/invites/MyInvitationsSection";
-import { cldUrl } from "@/lib/cloudinary";
+import { downloadBookingReceiptPdf } from "@/utils/bookingReceiptPdf";
+import { executeRazorpayBookingPayment, isPhotographyBooking } from "@/utils/razorpayBooking";
 
 export default function AccountPage() {
   const { user, loading: authLoading, logout } = useAuth();
+  const router = useRouter();
   const [sp] = useSearchParams();
   const isVerifiedBanner = sp?.get("verified") === "true";
   const newBookingId = sp?.get("booking");
@@ -18,6 +21,8 @@ export default function AccountPage() {
   const [invitationsCount, setInvitationsCount] = useState(0);
   const [activeBookingTab, setActiveBookingTab] = useState(initialTab); // "services" | "vehicles" | "invitations"
   const [loading, setLoading] = useState(true);
+  const [actionBusyId, setActionBusyId] = useState("");
+  const [actionFeedback, setActionFeedback] = useState({ type: "", message: "" });
 
   const confirmedBooking = bookings.find((b) => b._id === newBookingId);
 
@@ -43,6 +48,58 @@ export default function AccountPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const handleDownloadBookingPdf = async (bookingRow) => {
+    if (!bookingRow?._id) return;
+    setActionBusyId(`pdf:${bookingRow._id}`);
+    setActionFeedback({ type: "", message: "" });
+    try {
+      const { data: res } = await api.get(`/api/bookings/${bookingRow._id}`);
+      const fullBooking = res?.data?.booking || bookingRow;
+      const filename = downloadBookingReceiptPdf(fullBooking);
+      setActionFeedback({ type: "success", message: `Downloaded receipt ${filename}` });
+    } catch (err) {
+      setActionFeedback({
+        type: "error",
+        message: err?.response?.data?.error || err.message || "Could not download PDF receipt.",
+      });
+    } finally {
+      setActionBusyId("");
+    }
+  };
+
+  const handleRetryBookingPayment = async (bookingRow) => {
+    if (!bookingRow?._id) return;
+    setActionBusyId(`retry:${bookingRow._id}`);
+    setActionFeedback({ type: "", message: "" });
+    try {
+      await executeRazorpayBookingPayment({
+        booking: bookingRow,
+        description: `${bookingRow.packageDetails?.title || bookingRow.item?.title || "Photography Booking"}`,
+        onSuccess: async (verifiedBooking) => {
+          setActionBusyId("");
+          await loadData();
+          router.push(`/bookings/${verifiedBooking._id}/confirmation`);
+        },
+        onFailure: async (msg) => {
+          setActionBusyId("");
+          setActionFeedback({ type: "error", message: msg });
+          await loadData();
+        },
+        onCancel: async (msg) => {
+          setActionBusyId("");
+          setActionFeedback({ type: "warning", message: msg });
+          await loadData();
+        },
+      });
+    } catch (err) {
+      setActionBusyId("");
+      setActionFeedback({
+        type: "error",
+        message: err?.response?.data?.error || err.message || "Unable to retry payment.",
+      });
+    }
+  };
 
   if (authLoading) {
     return (
@@ -264,12 +321,8 @@ export default function AccountPage() {
                     <div className="flex items-start gap-4">
                       {v?.images?.[0] ? (
                         <img
-                          src={cldUrl(v.images[0], "f_auto,q_auto,w_200")}
+                          src={v.images[0]}
                           alt={v.name}
-                          width={80}
-                          height={64}
-                          loading="lazy"
-                          decoding="async"
                           className="w-20 h-16 rounded-xl object-cover border border-line shrink-0"
                         />
                       ) : (
@@ -334,80 +387,298 @@ export default function AccountPage() {
             You haven't booked anything yet.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-brand-100 shadow-sm">
-            <table className="w-full text-left border-collapse bg-white">
-              <thead>
-                <tr className="bg-brand-50/80 border-b border-brand-100 text-xs font-bold uppercase tracking-wider text-muted">
-                  <th className="py-3.5 px-5">Item</th>
-                  <th className="py-3.5 px-5">Event Date</th>
-                  <th className="py-3.5 px-5">Amount</th>
-                  <th className="py-3.5 px-5">Status</th>
-                  <th className="py-3.5 px-5 text-right">Vendor Contact</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-brand-50 text-sm">
-                {bookings.map((b) => {
-                  const itemPhone =
-                    b.item?.contactPhone ||
-                    b.vendor?.phone ||
-                    b.item?.vendor?.phone ||
-                    b.vendor?.vendorProfile?.ownerPhone ||
-                    "";
-                  const cleanItemPhone = String(itemPhone).replace(/\D/g, "").slice(-10);
+          <div className="space-y-4">
+            {actionFeedback.message && (
+              <div
+                role="status"
+                className={`rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium ${
+                  actionFeedback.type === "error"
+                    ? "bg-rose-50 border-rose-200 text-rose-800"
+                    : actionFeedback.type === "warning"
+                      ? "bg-amber-50 border-amber-200 text-amber-900"
+                      : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                }`}
+              >
+                {actionFeedback.message}
+              </div>
+            )}
 
-                  return (
-                    <tr key={b._id} className="hover:bg-brand-50/30 transition-colors">
-                      <td className="py-4 px-5 font-semibold text-ink">{b.item?.title || "—"}</td>
-                      <td className="py-4 px-5 text-muted">{b.eventDate || "—"}</td>
-                      <td className="py-4 px-5 font-bold text-brand-700">
-                        ₹{b.amount?.toLocaleString("en-IN")}
-                      </td>
-                      <td className="py-4 px-5">
-                        <span
-                          className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                            b.status === "CONFIRMED" || b.status === "paid" || b.status === "confirmed"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : b.status === "PENDING" || b.status === "pending"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200"
-                              : "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {b.status}
-                        </span>
-                      </td>
-                      <td className="py-4 px-5 text-right">
-                        {cleanItemPhone ? (
-                          <div className="inline-flex items-center gap-1.5 justify-end">
-                            <a
-                              href={`https://wa.me/91${cleanItemPhone}?text=${encodeURIComponent(
-                                `Hi ${b.item?.title || "Team"}! Regarding my Beplanr booking #${b._id} on date ${b.eventDate || "my event"}:`
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200 transition"
-                              title={`WhatsApp ${cleanItemPhone}`}
-                            >
-                              <span>💬</span>
-                              <span>WhatsApp</span>
-                            </a>
-                            <a
-                              href={`tel:${cleanItemPhone}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-semibold border border-brand-200 transition"
-                              title={`Call ${cleanItemPhone}`}
-                            >
-                              <span>📞</span>
-                              <span>Call</span>
-                            </a>
-                          </div>
-                        ) : (
-                          <span className="text-muted text-xs">—</span>
+            {/* Mobile Responsive Cards (< md) */}
+            <div className="md:hidden space-y-3">
+              {bookings.map((b) => {
+                const statusLower = String(b.status || "").toLowerCase();
+                const isPaid = statusLower === "paid" || statusLower === "confirmed";
+                const isPending = statusLower === "pending";
+                const isPhoto = isPhotographyBooking(b);
+                const itemPhone =
+                  b.item?.contactPhone ||
+                  b.vendor?.phone ||
+                  b.item?.vendor?.phone ||
+                  b.vendor?.vendorProfile?.ownerPhone ||
+                  "";
+                const cleanItemPhone = String(itemPhone).replace(/\D/g, "").slice(-10);
+
+                return (
+                  <div
+                    key={b._id}
+                    className={`rounded-2xl border p-4 bg-white shadow-xs space-y-3 ${
+                      isPhoto ? "border-gold/50 bg-ivory/60" : "border-brand-100"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 className="font-serif font-bold text-ink text-base leading-snug">
+                          {b.item?.title || "—"}
+                        </h4>
+                        {b.packageDetails?.title && (
+                          <p className="text-xs font-medium text-wine mt-0.5">
+                            {b.packageDetails.title}
+                          </p>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        {b.bookingReference && (
+                          <p className="font-mono text-[11px] text-muted mt-0.5">
+                            Ref: {b.bookingReference}
+                          </p>
+                        )}
+                      </div>
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 ${
+                          isPaid
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : isPending
+                              ? "bg-amber-50 text-amber-800 border border-amber-200"
+                              : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {isPhoto
+                          ? isPaid
+                            ? "Confirmed & Paid"
+                            : isPending
+                              ? "Pending Payment"
+                              : b.status
+                          : b.status}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs border-t border-brand-50 pt-2.5">
+                      <span className="text-muted">Event: <strong className="text-ink">{b.eventDate || "—"}</strong></span>
+                      <span className="font-bold text-base text-brand-700">
+                        ₹{Number(b.amount || 0).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+
+                    {isPhoto && isPending && b.payment?.failureReason && (
+                      <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-100 rounded-lg px-2.5 py-1.5">
+                        {b.payment.failureReason}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {isPhoto && (
+                        <>
+                          <Link
+                            href={`/bookings/${b._id}/confirmation`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-gold/60 bg-white hover:bg-champagne/40 px-3 py-1.5 text-xs font-semibold text-ink transition"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5 text-wine" />
+                            <span>{isPaid ? "View Confirmation" : "Payment Status"}</span>
+                          </Link>
+                          {isPaid && (
+                            <button
+                              type="button"
+                              disabled={actionBusyId === `pdf:${b._id}`}
+                              onClick={() => handleDownloadBookingPdf(b)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-wine hover:bg-[#731833] px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>{actionBusyId === `pdf:${b._id}` ? "Preparing…" : "PDF Receipt"}</span>
+                            </button>
+                          )}
+                          {isPending && (
+                            <button
+                              type="button"
+                              disabled={actionBusyId === `retry:${b._id}`}
+                              onClick={() => handleRetryBookingPayment(b)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-wine hover:bg-[#731833] px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              <span>{actionBusyId === `retry:${b._id}` ? "Opening…" : "Retry Payment"}</span>
+                            </button>
+                          )}
+                        </>
+                      )}
+
+                      {cleanItemPhone && (
+                        <>
+                          <a
+                            href={`https://wa.me/91${cleanItemPhone}?text=${encodeURIComponent(
+                              `Hi ${b.item?.title || "Team"}! Regarding my Beplanr booking ${b.bookingReference || `#${b._id}`} on date ${b.eventDate || "my event"}:`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200 transition"
+                          >
+                            <span>💬</span>
+                            <span>WhatsApp</span>
+                          </a>
+                          <a
+                            href={`tel:${cleanItemPhone}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-semibold border border-brand-200 transition"
+                          >
+                            <span>📞</span>
+                            <span>Call</span>
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto rounded-2xl border border-brand-100 shadow-sm">
+              <table className="w-full text-left border-collapse bg-white">
+                <thead>
+                  <tr className="bg-brand-50/80 border-b border-brand-100 text-xs font-bold uppercase tracking-wider text-muted">
+                    <th className="py-3.5 px-5">Item &amp; Reference</th>
+                    <th className="py-3.5 px-5">Event Date</th>
+                    <th className="py-3.5 px-5">Amount</th>
+                    <th className="py-3.5 px-5">Status</th>
+                    <th className="py-3.5 px-5 text-right">Actions &amp; Contact</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-brand-50 text-sm">
+                  {bookings.map((b) => {
+                    const statusLower = String(b.status || "").toLowerCase();
+                    const isPaid = statusLower === "paid" || statusLower === "confirmed";
+                    const isPending = statusLower === "pending";
+                    const isPhoto = isPhotographyBooking(b);
+                    const itemPhone =
+                      b.item?.contactPhone ||
+                      b.vendor?.phone ||
+                      b.item?.vendor?.phone ||
+                      b.vendor?.vendorProfile?.ownerPhone ||
+                      "";
+                    const cleanItemPhone = String(itemPhone).replace(/\D/g, "").slice(-10);
+
+                    return (
+                      <tr key={b._id} className="hover:bg-brand-50/30 transition-colors">
+                        <td className="py-4 px-5">
+                          <div className="font-semibold text-ink">{b.item?.title || "—"}</div>
+                          {b.packageDetails?.title && (
+                            <div className="text-xs font-medium text-wine mt-0.5">
+                              {b.packageDetails.title}
+                            </div>
+                          )}
+                          {b.bookingReference && (
+                            <div className="font-mono text-[11px] text-muted mt-0.5">
+                              {b.bookingReference}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-4 px-5 text-muted">
+                          <div>{b.eventDate || "—"}</div>
+                          {b.eventTime && (
+                            <div className="text-[11px] text-muted/80">{b.eventTime}</div>
+                          )}
+                        </td>
+                        <td className="py-4 px-5 font-bold text-brand-700">
+                          ₹{b.amount?.toLocaleString("en-IN")}
+                        </td>
+                        <td className="py-4 px-5">
+                          <span
+                            className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                              statusLower === "confirmed" || statusLower === "paid"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : statusLower === "pending"
+                                ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {isPhoto
+                              ? isPaid
+                                ? "Confirmed & Paid"
+                                : isPending
+                                  ? "Pending Payment"
+                                  : b.status
+                              : b.status}
+                          </span>
+                          {isPhoto && isPending && b.payment?.failureReason && (
+                            <div className="text-[11px] text-rose-700 mt-1 max-w-[190px] truncate" title={b.payment.failureReason}>
+                              {b.payment.failureReason}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-4 px-5 text-right">
+                          <div className="inline-flex flex-wrap items-center gap-1.5 justify-end">
+                            {isPhoto && (
+                              <>
+                                <Link
+                                  href={`/bookings/${b._id}/confirmation`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ivory hover:bg-champagne/50 text-ink text-xs font-semibold border border-gold/50 transition"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5 text-wine" />
+                                  <span>{isPaid ? "View Confirmation" : "View Booking"}</span>
+                                </Link>
+                                {isPaid && (
+                                  <button
+                                    type="button"
+                                    disabled={actionBusyId === `pdf:${b._id}`}
+                                    onClick={() => handleDownloadBookingPdf(b)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-wine hover:bg-[#731833] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                    <span>{actionBusyId === `pdf:${b._id}` ? "PDF…" : "PDF Receipt"}</span>
+                                  </button>
+                                )}
+                                {isPending && (
+                                  <button
+                                    type="button"
+                                    disabled={actionBusyId === `retry:${b._id}`}
+                                    onClick={() => handleRetryBookingPayment(b)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-wine hover:bg-[#731833] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                                  >
+                                    <RefreshCw className="w-3.5 h-3.5" />
+                                    <span>{actionBusyId === `retry:${b._id}` ? "Retrying…" : "Retry Payment"}</span>
+                                  </button>
+                                )}
+                              </>
+                            )}
+                            {cleanItemPhone ? (
+                              <>
+                                <a
+                                  href={`https://wa.me/91${cleanItemPhone}?text=${encodeURIComponent(
+                                    `Hi ${b.item?.title || "Team"}! Regarding my Beplanr booking ${b.bookingReference || `#${b._id}`} on date ${b.eventDate || "my event"}:`
+                                  )}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200 transition"
+                                  title={`WhatsApp ${cleanItemPhone}`}
+                                >
+                                  <span>💬</span>
+                                  <span>WhatsApp</span>
+                                </a>
+                                <a
+                                  href={`tel:${cleanItemPhone}`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-semibold border border-brand-200 transition"
+                                  title={`Call ${cleanItemPhone}`}
+                                >
+                                  <span>📞</span>
+                                  <span>Call</span>
+                                </a>
+                              </>
+                            ) : !isPhoto ? (
+                              <span className="text-muted text-xs">—</span>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

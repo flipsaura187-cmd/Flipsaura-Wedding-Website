@@ -15,6 +15,7 @@ const BlogsPage = lazy(routeLoaders.blogs);
 const BlogDetail = lazy(routeLoaders.blogDetail);
 const CategoryPage = lazy(routeLoaders.category);
 const CheckoutPage = lazy(routeLoaders.checkout);
+const BookingConfirmationPage = lazy(() => import("@/pages/booking-confirmation"));
 const ContactPage = lazy(routeLoaders.contact);
 const ForgotPasswordPage = lazy(routeLoaders.forgotPassword);
 const LoginPage = lazy(routeLoaders.login);
@@ -111,6 +112,7 @@ function AppShell() {
             <Route path="/venue-details/:id" element={<VenueDetailPage />} />
             <Route path="/venues/:id" element={<VenueDetailPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/bookings/:id/confirmation" element={<BookingConfirmationPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/login" element={<LoginPage />} />

@@ -154,6 +154,13 @@ export default function CategoryPage() {
     });
   }, [filterMeta.states]);
 
+  const { availableDistricts, unavailableDistricts } = useMemo(() => {
+    return {
+      availableDistricts: biharDistricts.filter((d) => d.hasItems),
+      unavailableDistricts: biharDistricts.filter((d) => !d.hasItems),
+    };
+  }, [biharDistricts]);
+
   const updateFilter = (patch) => {
     const next = { ...filters, ...patch };
     setFilters(next);
@@ -269,21 +276,14 @@ export default function CategoryPage() {
           </div>
         )}
 
-        {/* Filter Bar: 2-col row-by-row on mobile, horizontal bar on md+ */}
+        {/* Responsive Filter Bar */}
         <form
           className="bg-brand-50/70 p-2.5 sm:p-4 rounded-2xl border border-brand-100 mb-5 sm:mb-6 shadow-xs relative"
           onSubmit={(e) => e.preventDefault()}
         >
-          {/* Mobile filter header */}
-          <div className="flex md:hidden items-center justify-between text-[11px] text-brand-600/80 mb-2 px-0.5">
-            <span className="flex items-center gap-1 font-semibold">
-              <span>⚡</span> Filters
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:flex md:items-end gap-2 sm:gap-2.5 md:overflow-x-auto pb-1 sm:pb-2 pt-0.5 scrollbar-thin">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:items-end gap-2 sm:gap-3">
             {/* Search by Name */}
-            <div className="w-full md:shrink-0 md:w-60 flex flex-col">
+            <div className="col-span-2 sm:col-span-3 lg:flex-1 lg:min-w-[180px] flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1 truncate">
                 <span>🔍</span> {slug === "hotels" ? "Search Hotel" : "Search Name"}
               </label>
@@ -309,7 +309,7 @@ export default function CategoryPage() {
             </div>
 
             {/* Bihar Districts Filter */}
-            <div className="w-full md:shrink-0 md:w-52 flex flex-col">
+            <div className="col-span-2 sm:col-span-1 lg:w-56 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1 truncate">
                 <span>📍</span> District (Bihar)
               </label>
@@ -319,16 +319,29 @@ export default function CategoryPage() {
                 onChange={(e) => updateFilter({ district: e.target.value })}
               >
                 <option value="">All Bihar Districts</option>
-                {biharDistricts.map((d) => (
-                  <option key={d.name} value={d.name}>
-                    {d.name} {d.count > 0 ? `(${d.count})` : ""}
-                  </option>
-                ))}
+                {availableDistricts.length > 0 && (
+                  <optgroup label="Available Locations">
+                    {availableDistricts.map((d) => (
+                      <option key={d.name} value={d.name}>
+                        {d.name} ({d.count})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {unavailableDistricts.length > 0 && (
+                  <optgroup label="Other Districts (No listings yet)">
+                    {unavailableDistricts.map((d) => (
+                      <option key={d.name} value={d.name}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </div>
 
             {/* Min Price */}
-            <div className="w-full md:shrink-0 md:w-36 flex flex-col">
+            <div className="col-span-1 lg:w-36 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Min Price
               </label>
@@ -344,7 +357,7 @@ export default function CategoryPage() {
             </div>
 
             {/* Max Price */}
-            <div className="w-full md:shrink-0 md:w-36 flex flex-col">
+            <div className="col-span-1 lg:w-36 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Max Price
               </label>
@@ -362,7 +375,7 @@ export default function CategoryPage() {
             </div>
 
             {/* Sort By */}
-            <div className="col-span-2 sm:col-span-1 w-full md:shrink-0 md:w-40 flex flex-col">
+            <div className="col-span-2 sm:col-span-1 lg:w-44 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Sort By
               </label>
@@ -380,11 +393,11 @@ export default function CategoryPage() {
 
             {/* Reset Button (when active) */}
             {hasActiveFilters && (
-              <div className="col-span-2 sm:col-span-1 md:shrink-0 flex items-center pb-0.5">
+              <div className="col-span-2 sm:col-span-3 lg:w-auto lg:shrink-0 flex items-center lg:pb-0.5">
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="w-full md:w-auto justify-center px-3.5 py-2 rounded-xl border border-brand-200 hover:bg-brand-100/60 bg-white text-ink text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shadow-xs flex items-center gap-1"
+                  className="w-full lg:w-auto justify-center px-3.5 py-2 rounded-xl border border-brand-200 hover:bg-brand-100/60 bg-white text-ink text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shadow-xs flex items-center gap-1"
                 >
                   <span>↺</span> Reset Filters
                 </button>

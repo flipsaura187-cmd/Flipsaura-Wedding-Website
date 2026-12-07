@@ -74,12 +74,26 @@ export default function ItemCard({ item }) {
   const guestCap = item.guestCapacity || item.capacity || 0;
   const rental = item.rentalPrice || (isVenue ? item.price : 0);
 
+  const getMinPackagePrice = (pkgs) => {
+    if (!pkgs) return 0;
+    const positivePrices = ["basic", "standard", "premium", "luxury"]
+      .map((tier) => Number(pkgs[tier]?.price) || 0)
+      .filter((p) => p > 0);
+    return positivePrices.length > 0 ? Math.min(...positivePrices) : 0;
+  };
+
+  const packageStartingPrice = isPhotography
+    ? getMinPackagePrice(item.photographyPackages) || Number(item.startingPrice) || Number(item.price) || 0
+    : isMehandi
+    ? getMinPackagePrice(item.mehandiPackages) || Number(item.price) || 0
+    : Number(item.price) || 0;
+
   return (
     <Link
       href={isVenue ? `/venue_details/${item._id}` : `/product/${item._id}`}
       className="group block bg-white rounded-2xl overflow-hidden border border-brand-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
     >
-      <div className="relative aspect-[4/3] bg-brand-50 overflow-hidden">
+      <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
         {item.images?.[0] ? (
           <img
             src={item.images[0]}
@@ -111,7 +125,7 @@ export default function ItemCard({ item }) {
         )}
       </div>
       <div className="p-4 flex flex-col gap-1.5">
-        <h3 className="font-serif font-bold text-ink text-base line-clamp-1 group-hover:text-brand-600 transition-colors">
+        <h3 className="font-serif font-bold text-ink text-base leading-snug line-clamp-2 min-h-[2.75rem] group-hover:text-brand-600 transition-colors">
           {item.title}
         </h3>
         <div className="text-xs text-muted flex items-center gap-1 truncate">
@@ -230,11 +244,11 @@ export default function ItemCard({ item }) {
             </div>
           ) : isPhotography || isMehandi ? (
             <div className="leading-tight">
-              {item.price && item.price > 0 ? (
+              {packageStartingPrice > 0 ? (
                 <>
                   <span className="text-[10px] text-muted font-medium block">Packages from</span>
                   <span className="text-sm font-bold text-brand-700">
-                    ₹{item.price.toLocaleString("en-IN")}
+                    ₹{packageStartingPrice.toLocaleString("en-IN")}
                   </span>
                 </>
               ) : (
@@ -266,7 +280,14 @@ export default function ItemCard({ item }) {
 
           {!isVenue && (
             <span className="text-xs font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-              ★ {item.rating?.toFixed?.(1) || item.rating || "—"}
+              {Number(item.reviewsCount) > 0 && Number(item.rating) > 0 ? (
+                <>
+                  ★ {Number(item.rating).toFixed(1)}{" "}
+                  <span className="text-[10px] text-amber-700/80">({item.reviewsCount})</span>
+                </>
+              ) : (
+                <>★ New</>
+              )}
             </span>
           )}
         </div>

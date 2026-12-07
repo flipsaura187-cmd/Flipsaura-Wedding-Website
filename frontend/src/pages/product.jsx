@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
+import Link from "@/compat/Link";
 import { useParams, useRouter } from "@/compat/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import ServiceAmenities from "@/components/ServiceAmenities";
@@ -24,9 +25,11 @@ export default function ProductPage() {
 
   const [item, setItem] = useState(() => cachedItem || null);
   const [reviews, setReviews] = useState([]);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const [loading, setLoading] = useState(() => !cachedItem);
   const [showLightbox, setShowLightbox] = useState(false);
+  const [isFooterVisible, setIsFooterVisible] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [quoteForm, setQuoteForm] = useState({ name: "", phone: "", eventDate: "", notes: "" });
   const [quoteBusy, setQuoteBusy] = useState(false);
@@ -40,13 +43,43 @@ export default function ProductPage() {
   const [submitError, setSubmitError] = useState("");
   const [user, setUser] = useState(null);
 
-  // ── Sync redux cachedItem into local state when it arrives ─────────────
+  // ── Reset transient state on ID navigation & sync redux cachedItem ──────
+  useEffect(() => {
+    setActiveImage(0);
+    setReviewsLoaded(false);
+  }, [id]);
+
   useEffect(() => {
     if (cachedItem && !item) {
       setItem(cachedItem);
       setLoading(false);
     }
   }, [cachedItem]);
+
+  // ── Observe footer visibility so mobile sticky bar does not overlap Footer ─
+  useEffect(() => {
+    const footerEl = document.querySelector("footer");
+    if (!footerEl) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsFooterVisible(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(footerEl);
+    return () => observer.disconnect();
+  }, [loading, item]);
+
+  // ── Lightbox Escape key closing ──────────────────────────────────────────
+  useEffect(() => {
+    if (!showLightbox) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setShowLightbox(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showLightbox]);
 
   // ── Fetch item + reviews + user in parallel ────────────────────────────
   useEffect(() => {
@@ -55,7 +88,7 @@ export default function ProductPage() {
 
     (async () => {
       try {
-        // Dispatch Redux thunk (skips API if already in store & fresh)
+        // Dispatch Redux thunk (fetches full detail whenever cache holds only a list summary)
         const result = await dispatch(fetchItemDetail(id));
         const fetchedItem = result?.payload?.item;
 
@@ -70,6 +103,7 @@ export default function ProductPage() {
           }
           if (reviewRes.data?.ok) {
             setReviews(reviewRes.data.data?.reviews || reviewRes.data.reviews || []);
+            setReviewsLoaded(true);
           }
           if (userRes.data?.ok) {
             const u = userRes.data.data?.user || userRes.data.user || null;
@@ -94,6 +128,29 @@ export default function ProductPage() {
       active = false;
     };
   }, [id, dispatch]);
+
+  const isVerifiedVendor = useMemo(() => {
+    return Boolean(
+      item?.vendor?.vendorProfile?.verificationStatus === "approved" ||
+        item?.vendor?.vendorProfile?.approved
+    );
+  }, [item]);
+
+  const { displayRating, displayReviewsCount } = useMemo(() => {
+    if (reviewsLoaded) {
+      const count = reviews.length;
+      const avg =
+        count > 0
+          ? Math.round(
+              (reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / count) * 10
+            ) / 10
+          : 0;
+      return { displayRating: avg, displayReviewsCount: count };
+    }
+    const fallbackCount = Number(item?.reviewsCount) || 0;
+    const fallbackRating = fallbackCount > 0 ? Number(item?.rating) || 0 : 0;
+    return { displayRating: fallbackRating, displayReviewsCount: fallbackCount };
+  }, [reviewsLoaded, reviews, item]);
 
   // Compute resolved facilities for this item/service
   const facilitiesList = useMemo(() => {
@@ -379,22 +436,28 @@ export default function ProductPage() {
 
   return (
     <>
-      <main className="py-8 md:py-12 bg-white w-full pb-24 lg:pb-12">
+      <div className="py-8 md:py-12 bg-white w-full pb-24 lg:pb-12">
         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-xs md:text-sm text-muted mb-8 flex-wrap">
-            <button onClick={() => router.push("/")} className="hover:text-brand-600 transition-colors">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs md:text-sm text-muted mb-8 flex-wrap">
+            <Link href="/" className="hover:text-brand-600 transition-colors">
               Home
-            </button>
-            <span>›</span>
-            <button
-              onClick={() => router.push(`/categories/${item.category?.slug}`)}
-              className="hover:text-brand-600 transition-colors"
-            >
-              {item.category?.name || "Listings"}
-            </button>
-            <span>›</span>
-            <span className="font-semibold text-ink truncate max-w-xs">{item.title}</span>
+            </Link>
+            <span aria-hidden="true">›</span>
+            {item.category?.slug ? (
+              <Link
+                href={`/categories/${item.category.slug}`}
+                className="hover:text-brand-600 transition-colors"
+              >
+                {item.category?.name || "Listings"}
+              </Link>
+            ) : (
+              <span>{item.category?.name || "Listings"}</span>
+            )}
+            <span aria-hidden="true">›</span>
+            <span aria-current="page" className="font-semibold text-ink truncate max-w-xs">
+              {item.title}
+            </span>
           </nav>
 
           {isHotel ? (
@@ -481,9 +544,14 @@ export default function ProductPage() {
                           📸 No image available
                         </div>
                       )}
-                      <div className="absolute bottom-2.5 right-2.5 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg text-xs font-semibold shadow group-hover:scale-105 transition-transform flex items-center gap-1 text-ink">
+                      <button
+                        type="button"
+                        onClick={() => setShowLightbox(true)}
+                        aria-label="Expand hotel photo"
+                        className="absolute bottom-2.5 right-2.5 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg text-xs font-semibold shadow group-hover:scale-105 transition-transform flex items-center gap-1 text-ink cursor-pointer"
+                      >
                         <span>🔍</span> Expand
-                      </div>
+                      </button>
                     </div>
 
                     {/* Small Thumbnails */}
@@ -568,30 +636,54 @@ export default function ProductPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Gallery (Left: 7 cols) */}
               <div className="lg:col-span-7 space-y-4">
-                <div
-                  className="relative w-full h-64 sm:h-80 lg:h-[420px] rounded-2xl overflow-hidden border border-brand-100 bg-brand-50 shadow-sm cursor-zoom-in group"
-                  onClick={() => setShowLightbox(true)}
-                >
+                <div className="relative w-full aspect-[4/3] max-h-[480px] rounded-2xl overflow-hidden border border-brand-100 bg-stone-100 shadow-sm group">
                   {item.images?.[activeImage] ? (
-                    <img
-                      src={item.images[activeImage]}
-                      alt={item.title}
-                      loading="eager"
-                      decoding="sync"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = "/images/categories/venues.jpg";
-                      }}
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                    <>
+                      <img
+                        src={item.images[activeImage]}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-30 pointer-events-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowLightbox(true)}
+                        aria-label={`View full size photo ${activeImage + 1} of ${item.images.length} for ${item.title}`}
+                        className="relative z-10 w-full h-full flex items-center justify-center cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                      >
+                        <img
+                          src={item.images[activeImage]}
+                          alt={item.title}
+                          loading="eager"
+                          decoding="sync"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = "/images/categories/venues.jpg";
+                          }}
+                          className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                      </button>
+                    </>
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted">
                       📸 No image available
                     </div>
                   )}
-                  <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm p-2 rounded-xl text-xs font-semibold shadow group-hover:scale-110 transition-transform flex items-center gap-1 text-ink">
-                    <span>🔍</span> Expand
-                  </div>
+                  {item.images?.length > 1 && (
+                    <span className="absolute top-3 left-3 z-20 bg-black/65 backdrop-blur-sm text-white px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums">
+                      {activeImage + 1} / {item.images.length}
+                    </span>
+                  )}
+                  {item.images?.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowLightbox(true)}
+                      aria-label="Expand photo gallery"
+                      className="absolute bottom-3 right-3 z-20 bg-white/95 hover:bg-white backdrop-blur-sm px-3 py-1.5 rounded-xl text-xs font-semibold shadow-md group-hover:scale-105 transition-transform flex items-center gap-1.5 text-ink cursor-pointer"
+                    >
+                      <span>🔍</span> Expand
+                    </button>
+                  )}
                 </div>
 
                 {/* Thumbnails */}
@@ -757,7 +849,11 @@ export default function ProductPage() {
                         📍 {item.city || "Pan India"}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 font-bold text-xs rounded-lg border border-amber-200/60">
-                        ★ {item.rating?.toFixed(1) || "New"} ({item.reviewsCount || 0})
+                        {displayReviewsCount > 0 && displayRating > 0 ? (
+                          <>★ {displayRating.toFixed(1)} ({displayReviewsCount})</>
+                        ) : (
+                          <>★ New (No reviews yet)</>
+                        )}
                       </span>
                     </div>
                     <h1 className="font-serif text-2xl md:text-3xl font-bold text-ink leading-snug">
@@ -827,7 +923,7 @@ export default function ProductPage() {
                       <h4 className="font-bold text-ink text-sm leading-tight">
                         {item.vendor?.vendorProfile?.businessName || item.vendor?.businessName || item.vendor?.name || "Trusted Wedding Partner"}
                       </h4>
-                      {item.vendor?.vendorProfile?.verificationStatus === "approved" || item.vendor?.vendorProfile?.approved ? (
+                      {isVerifiedVendor ? (
                         <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
                           ✓ Verified Vendor
                         </span>
@@ -923,7 +1019,9 @@ export default function ProductPage() {
                   </div>
 
                   <div className="text-center text-xs text-muted pt-2 border-t border-brand-50">
-                    ✅ Safe Payments | 🔒 100% Verified Service
+                    {isVerifiedVendor
+                      ? "✅ Safe Payments | ✓ Verified Service Partner"
+                      : "✅ Secure Razorpay Checkout • Details by Listing Partner"}
                   </div>
                 </div>
               </div>
@@ -1046,13 +1144,19 @@ export default function ProductPage() {
             )}
           </section>
         </div>
-      </main>
+      </div>
 
-      {/* Mobile Sticky Booking Bar (Visible on < 1024px screens) */}
+      {/* Mobile Sticky Booking Bar (Visible on < 1024px screens; retracts cleanly and becomes non-focusable when Footer enters view) */}
       {!isHotel && (
         <aside
           aria-label="Mobile booking action bar"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-200 px-4 py-2.5 shadow-2xl shadow-brand-900/20 flex items-center justify-between gap-3 animate-in slide-in-from-bottom duration-300"
+          aria-hidden={isFooterVisible ? "true" : "false"}
+          inert={isFooterVisible}
+          className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-200 px-4 py-2.5 shadow-2xl shadow-brand-900/20 flex items-center justify-between gap-3 transition-all duration-200 ${
+            isFooterVisible
+              ? "translate-y-full opacity-0 pointer-events-none invisible"
+              : "translate-y-0 opacity-100 visible"
+          }`}
         >
           <div className="min-w-0 flex-1">
             <span className="text-[10px] text-muted font-medium block truncate">
@@ -1079,14 +1183,17 @@ export default function ProductPage() {
               )}`}
               target="_blank"
               rel="noreferrer"
+              tabIndex={isFooterVisible ? -1 : undefined}
               className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-lg active:scale-95 transition-transform"
               title="Chat on WhatsApp"
+              aria-label="Chat on WhatsApp"
             >
               💬
             </a>
 
             <button
               type="button"
+              tabIndex={isFooterVisible ? -1 : undefined}
               onClick={handleBookingClick}
               className="py-2.5 px-4 rounded-xl text-white font-bold text-xs sm:text-sm bg-gradient-to-r from-brand-600 to-brand-700 shadow-md shadow-brand-500/25 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
             >
@@ -1099,6 +1206,9 @@ export default function ProductPage() {
       {/* Lightbox Modal */}
       {showLightbox && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Photo gallery for ${item.title}`}
           className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowLightbox(false)}
         >
@@ -1109,24 +1219,33 @@ export default function ProductPage() {
               className="max-h-[80vh] w-auto object-contain rounded-2xl shadow-2xl"
             />
             <button
+              type="button"
+              aria-label="Close photo gallery"
               onClick={() => setShowLightbox(false)}
-              className="absolute -top-12 right-0 text-white hover:text-brand-300 text-2xl font-bold p-2"
+              className="absolute -top-12 right-0 text-white hover:text-brand-300 text-2xl font-bold p-2 cursor-pointer"
             >
               ✕
             </button>
-            <div className="flex gap-4 mt-4">
+            <div className="flex items-center gap-4 mt-4">
               {activeImage > 0 && (
                 <button
+                  type="button"
                   onClick={() => setActiveImage((prev) => prev - 1)}
-                  className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold text-sm rounded-xl backdrop-blur-sm"
+                  className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold text-sm rounded-xl backdrop-blur-sm cursor-pointer"
                 >
                   ← Prev
                 </button>
               )}
+              {item.images?.length > 1 && (
+                <span className="text-xs font-semibold text-white/80 tabular-nums">
+                  {activeImage + 1} / {item.images.length}
+                </span>
+              )}
               {activeImage < (item.images?.length || 1) - 1 && (
                 <button
+                  type="button"
                   onClick={() => setActiveImage((prev) => prev + 1)}
-                  className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold text-sm rounded-xl backdrop-blur-sm"
+                  className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold text-sm rounded-xl backdrop-blur-sm cursor-pointer"
                 >
                   Next →
                 </button>

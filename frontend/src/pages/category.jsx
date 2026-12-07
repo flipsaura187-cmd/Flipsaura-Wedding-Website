@@ -154,6 +154,13 @@ export default function CategoryPage() {
     });
   }, [filterMeta.states]);
 
+  const { availableDistricts, unavailableDistricts } = useMemo(() => {
+    return {
+      availableDistricts: biharDistricts.filter((d) => d.hasItems),
+      unavailableDistricts: biharDistricts.filter((d) => !d.hasItems),
+    };
+  }, [biharDistricts]);
+
   const updateFilter = (patch) => {
     const next = { ...filters, ...patch };
     setFilters(next);
@@ -269,24 +276,14 @@ export default function CategoryPage() {
           </div>
         )}
 
-        {/* Horizontal Scrollable Filter Bar (Airbnb / MakeMyTrip style) */}
+        {/* Responsive Filter Bar */}
         <form
-          className="bg-brand-50/70 p-3 sm:p-4 rounded-2xl border border-brand-100 mb-6 shadow-xs relative"
+          className="bg-brand-50/70 p-3.5 sm:p-4 rounded-2xl border border-brand-100 mb-6 shadow-xs relative"
           onSubmit={(e) => e.preventDefault()}
         >
-          {/* Mobile swipe hint banner */}
-          <div className="flex md:hidden items-center justify-between text-[11px] text-brand-600/80 mb-2 px-1">
-            <span className="flex items-center gap-1 font-semibold">
-              <span>⚡</span> Filters
-            </span>
-            <span className="text-[10px] text-muted flex items-center gap-1 font-medium bg-white/80 px-2 py-0.5 rounded-full border border-brand-100">
-              Swipe horizontally ⇄
-            </span>
-          </div>
-
-          <div className="flex items-end gap-2.5 overflow-x-auto pb-2 pt-0.5 scrollbar-thin scroll-smooth touch-pan-x overscroll-x-contain">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:items-end gap-2.5 sm:gap-3">
             {/* Search by Name */}
-            <div className="shrink-0 w-48 sm:w-60 flex flex-col">
+            <div className="col-span-2 sm:col-span-3 lg:flex-1 lg:min-w-[180px] flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1">
                 <span>🔍</span> {slug === "hotels" ? "Search Hotel Name" : "Search Name"}
               </label>
@@ -312,7 +309,7 @@ export default function CategoryPage() {
             </div>
 
             {/* Bihar Districts Filter */}
-            <div className="shrink-0 w-48 sm:w-52 flex flex-col">
+            <div className="col-span-2 sm:col-span-1 lg:w-56 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1">
                 <span>📍</span> District (Bihar)
               </label>
@@ -322,16 +319,29 @@ export default function CategoryPage() {
                 onChange={(e) => updateFilter({ district: e.target.value })}
               >
                 <option value="">All Bihar Districts</option>
-                {biharDistricts.map((d) => (
-                  <option key={d.name} value={d.name}>
-                    {d.name} {d.count > 0 ? `(${d.count})` : ""}
-                  </option>
-                ))}
+                {availableDistricts.length > 0 && (
+                  <optgroup label="Available Locations">
+                    {availableDistricts.map((d) => (
+                      <option key={d.name} value={d.name}>
+                        {d.name} ({d.count})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {unavailableDistricts.length > 0 && (
+                  <optgroup label="Other Districts (No listings yet)">
+                    {unavailableDistricts.map((d) => (
+                      <option key={d.name} value={d.name}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </div>
 
             {/* Min Price */}
-            <div className="shrink-0 w-32 sm:w-36 flex flex-col">
+            <div className="col-span-1 lg:w-36 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Min Price
               </label>
@@ -347,7 +357,7 @@ export default function CategoryPage() {
             </div>
 
             {/* Max Price */}
-            <div className="shrink-0 w-32 sm:w-36 flex flex-col">
+            <div className="col-span-1 lg:w-36 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Max Price
               </label>
@@ -365,7 +375,7 @@ export default function CategoryPage() {
             </div>
 
             {/* Sort By */}
-            <div className="shrink-0 w-36 sm:w-40 flex flex-col">
+            <div className="col-span-2 sm:col-span-1 lg:w-44 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
                 Sort By
               </label>
@@ -383,11 +393,11 @@ export default function CategoryPage() {
 
             {/* Reset Button (when active) */}
             {hasActiveFilters && (
-              <div className="shrink-0 flex items-center pb-0.5">
+              <div className="col-span-2 sm:col-span-3 lg:w-auto lg:shrink-0 flex items-center lg:pb-0.5">
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="px-3.5 py-2 rounded-xl border border-brand-200 hover:bg-brand-100/60 bg-white text-ink text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shadow-xs flex items-center gap-1"
+                  className="w-full lg:w-auto justify-center px-3.5 py-2 rounded-xl border border-brand-200 hover:bg-brand-100/60 bg-white text-ink text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shadow-xs flex items-center gap-1"
                 >
                   <span>↺</span> Reset Filters
                 </button>

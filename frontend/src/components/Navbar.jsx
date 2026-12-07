@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import Image from "@/compat/Image";
@@ -8,7 +8,34 @@ import { usePathname } from "@/compat/navigation";
 export default function Navbar() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef(null);
   const pathname = usePathname() || "/";
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (moreRef.current && !moreRef.current.contains(e.target)) {
+        setMoreOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMoreOpen(false);
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    setMoreOpen(false);
+    setOpen(false);
+  }, [pathname]);
 
   const role = String(user?.role || "").toLowerCase();
   const isVendor = role === "vendor" || pathname.startsWith("/vendor");
@@ -27,13 +54,27 @@ export default function Navbar() {
         { href: "/vehicles", label: "Vehicles" },
         { href: "/categories/photographer-videographer", label: "Photography" },
         { href: "/categories/mehndi-services", label: "Mehndi" },
+        { href: "/categories/food-catering", label: "Food & Catering" },
+      ];
+
+  const overflowLinks = isVendor
+    ? []
+    : [
         { href: "/categories/home-setup-pandal-tent-dj", label: "Home Setup" },
         { href: "/categories/planning-decor", label: "Planning & Decor" },
-        { href: "/categories/food-catering", label: "Food & Catering" },
         { href: "/invites", label: "Digital Invites" },
         { href: "/events", label: "Events" },
         { href: "/blogs", label: "Blogs" },
       ];
+
+  const isLinkActive = (href) =>
+    href === "/"
+      ? pathname === "/"
+      : href === "/vendor/dashboard"
+      ? pathname.startsWith("/vendor")
+      : pathname === href || pathname.startsWith(href + "/");
+
+  const isOverflowActive = overflowLinks.some((l) => isLinkActive(l.href));
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-line shadow-xs">
@@ -50,19 +91,14 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden md:flex items-center gap-0.5 xl:gap-1 min-w-0 overflow-x-auto no-scrollbar">
+        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1 xl:gap-1.5 min-w-0">
           {navLinks.map((link) => {
-            const isActive =
-              link.href === "/"
-                ? pathname === "/"
-                : link.href === "/vendor/dashboard"
-                ? pathname.startsWith("/vendor")
-                : pathname === link.href || pathname.startsWith(link.href + "/");
+            const isActive = isLinkActive(link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-1.5 xl:px-2 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-all duration-200 ${
+                className={`px-2 xl:px-2.5 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-all duration-200 ${
                   isActive
                     ? "text-brand-600 font-semibold bg-brand-50"
                     : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/50"
@@ -72,10 +108,57 @@ export default function Navbar() {
               </Link>
             );
           })}
+
+          {overflowLinks.length > 0 && (
+            <div ref={moreRef} className="relative flex-shrink-0">
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                onClick={() => setMoreOpen((prev) => !prev)}
+                className={`px-2 xl:px-2.5 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-1 transition-all duration-200 cursor-pointer ${
+                  isOverflowActive || moreOpen
+                    ? "text-brand-600 font-semibold bg-brand-50"
+                    : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/50"
+                }`}
+              >
+                <span>More</span>
+                <span className={`text-[10px] transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`}>
+                  ▾
+                </span>
+              </button>
+
+              {moreOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-line shadow-xl py-2 z-50"
+                >
+                  {overflowLinks.map((link) => {
+                    const isActive = isLinkActive(link.href);
+                    return (
+                      <Link
+                        key={link.href}
+                        role="menuitem"
+                        href={link.href}
+                        onClick={() => setMoreOpen(false)}
+                        className={`block px-4 py-2 text-xs xl:text-[13px] font-medium transition-colors ${
+                          isActive
+                            ? "text-brand-600 font-semibold bg-brand-50"
+                            : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/60"
+                        }`}
+                      >
+                        {link.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         {/* Desktop Auth / User Controls */}
-        <div className="hidden md:flex items-center gap-2 flex-shrink-0">
+        <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
           {user ? (
             <>
               {role === "admin" && (
@@ -139,7 +222,7 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Header Controls */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex lg:hidden items-center gap-2">
           {user ? (
             <Link
               href={
@@ -154,18 +237,20 @@ export default function Navbar() {
               <span>{role === "admin" ? "👑" : role === "vendor" ? "🏪" : "👤"}</span>
               <span className="max-w-[90px] truncate">{userName.split(" ")[0]}</span>
             </Link>
-          ) : (
+          ) : !open ? (
             <Link
               href="/login"
               className="px-3 py-1.5 rounded-xl text-xs font-medium text-brand-700 bg-brand-50 border border-brand-200"
             >
               Login
             </Link>
-          )}
+          ) : null}
 
           <button
             type="button"
             aria-label="Toggle Navigation Menu"
+            aria-expanded={open}
+            aria-controls="mobile-nav-drawer"
             onClick={() => setOpen((prev) => !prev)}
             className="w-10 h-10 rounded-xl border border-line flex items-center justify-center text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
           >
@@ -180,7 +265,10 @@ export default function Navbar() {
 
       {/* Mobile Drawer Menu */}
       {open && (
-        <div className="md:hidden border-t border-line bg-white/98 backdrop-blur-md px-5 py-4 space-y-3 animate-in slide-in-from-top-2 duration-200 max-h-[85vh] overflow-y-auto">
+        <div
+          id="mobile-nav-drawer"
+          className="lg:hidden border-t border-line bg-white/98 backdrop-blur-md px-5 py-4 space-y-3 animate-in slide-in-from-top-2 duration-200 max-h-[85vh] overflow-y-auto"
+        >
           {user && (
             <div className="p-3.5 rounded-xl bg-brand-50/70 border border-brand-100 mb-2">
               <div className="flex items-center justify-between">

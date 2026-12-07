@@ -88,8 +88,11 @@ export const fetchItemDetail = createAsyncThunk(
   async (idOrSlug, { getState, rejectWithValue }) => {
     const key = String(idOrSlug);
     const existing = getState().listings.itemDetailsCache[key];
+    const hasPopulatedVendor = Boolean(
+      existing?.item?.vendor && typeof existing.item.vendor === "object"
+    );
 
-    if (isFresh(existing?.timestamp)) {
+    if (existing?.isDetail && hasPopulatedVendor && isFresh(existing?.timestamp)) {
       return { key, item: existing.item, fromCache: true };
     }
 
@@ -186,9 +189,13 @@ const listingsSlice = createSlice({
       const now = Date.now();
       for (const item of items) {
         if (!item) continue;
-        const entry = { item, timestamp: now };
-        if (item._id) state.itemDetailsCache[String(item._id)] = entry;
-        if (item.slug) state.itemDetailsCache[String(item.slug)] = entry;
+        const entry = { item, timestamp: now, isDetail: false };
+        if (item._id && !state.itemDetailsCache[String(item._id)]?.isDetail) {
+          state.itemDetailsCache[String(item._id)] = entry;
+        }
+        if (item.slug && !state.itemDetailsCache[String(item.slug)]?.isDetail) {
+          state.itemDetailsCache[String(item.slug)] = entry;
+        }
       }
     },
 
@@ -244,13 +251,17 @@ const listingsSlice = createSlice({
         state.categoriesCache[queryKey] = data;
         state.loadingStates[queryKey] = "succeeded";
 
-        // Pre-fill item details from list
+        // Pre-fill item summary cache without overwriting full detail entries
         const now = Date.now();
         for (const item of data.items || []) {
           if (!item) continue;
-          const entry = { item, timestamp: now };
-          if (item._id) state.itemDetailsCache[String(item._id)] = entry;
-          if (item.slug) state.itemDetailsCache[String(item.slug)] = entry;
+          const entry = { item, timestamp: now, isDetail: false };
+          if (item._id && !state.itemDetailsCache[String(item._id)]?.isDetail) {
+            state.itemDetailsCache[String(item._id)] = entry;
+          }
+          if (item.slug && !state.itemDetailsCache[String(item.slug)]?.isDetail) {
+            state.itemDetailsCache[String(item.slug)] = entry;
+          }
         }
       })
       .addCase(fetchCategoryItems.rejected, (state, action) => {
@@ -281,7 +292,7 @@ const listingsSlice = createSlice({
       })
       .addCase(fetchItemDetail.fulfilled, (state, action) => {
         const { key, item, timestamp } = action.payload;
-        const entry = { item, timestamp: timestamp || Date.now() };
+        const entry = { item, timestamp: timestamp || Date.now(), isDetail: true };
         state.itemDetailsCache[key] = entry;
         if (item._id) state.itemDetailsCache[String(item._id)] = entry;
         if (item.slug) state.itemDetailsCache[String(item.slug)] = entry;
@@ -305,13 +316,17 @@ const listingsSlice = createSlice({
               : state.homeCache?.categories || null,
             featured: { data: featured || [], timestamp },
           };
-          // Pre-fill item details from featured items
+          // Pre-fill item summary cache without overwriting full detail entries
           const now = Date.now();
           for (const item of featured || []) {
             if (!item) continue;
-            const entry = { item, timestamp: now };
-            if (item._id) state.itemDetailsCache[String(item._id)] = entry;
-            if (item.slug) state.itemDetailsCache[String(item.slug)] = entry;
+            const entry = { item, timestamp: now, isDetail: false };
+            if (item._id && !state.itemDetailsCache[String(item._id)]?.isDetail) {
+              state.itemDetailsCache[String(item._id)] = entry;
+            }
+            if (item.slug && !state.itemDetailsCache[String(item.slug)]?.isDetail) {
+              state.itemDetailsCache[String(item.slug)] = entry;
+            }
           }
         }
         state.loadingStates["home"] = "succeeded";

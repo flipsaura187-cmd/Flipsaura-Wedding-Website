@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/i/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|whatsapp|facebookexternalhit|Facebot|Twitterbot|twitterbot|LinkedInBot|linkedinbot|Slackbot|slackbot|TelegramBot|telegrambot|Discordbot|discordbot).*"
+        }
+      ],
+      "destination": "https://flipsaura-wedding-website.onrender.com/api/invitations/og/:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

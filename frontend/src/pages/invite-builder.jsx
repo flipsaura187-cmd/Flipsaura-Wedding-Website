@@ -56,6 +56,60 @@ import {
   validateBuilderStep,
 } from "@/components/invites/builder/builderSchema";
 
+/**
+ * Environment-aware Razorpay client key guard.
+ *
+ * Defaults strictly to Razorpay Test Mode ("test"), requiring `rzp_test_...`.
+ * Live payments require BOTH:
+ *   1. Explicit frontend build flag: `VITE_RAZORPAY_MODE=live`
+ *   2. Authoritative backend Razorpay key prefix `rzp_live_...`
+ * Never accepts secret keys on the client; server-side pricing, order creation,
+ * and HMAC verification remain unchanged.
+ */
+export function evaluateRazorpayKeyPolicy({ keyId, razorpayMode } = {}) {
+  const cleanKey = String(keyId || "").trim();
+  const configuredMode =
+    razorpayMode !== undefined
+      ? razorpayMode
+      : typeof import.meta !== "undefined" && import.meta.env
+      ? import.meta.env.VITE_RAZORPAY_MODE
+      : "test";
+
+  const normalizedMode =
+    String(configuredMode || "test").trim().toLowerCase() === "live" ? "live" : "test";
+
+  if (!cleanKey) {
+    return {
+      allowed: false,
+      mode: normalizedMode,
+      error: "Payment order initialization returned incomplete details.",
+    };
+  }
+
+  if (normalizedMode === "live") {
+    if (!cleanKey.startsWith("rzp_live_")) {
+      return {
+        allowed: false,
+        mode: normalizedMode,
+        error:
+          "Safety guard: Live checkout mode requires a Razorpay live key (rzp_live_...).",
+      };
+    }
+    return { allowed: true, mode: normalizedMode, keyId: cleanKey };
+  }
+
+  if (!cleanKey.startsWith("rzp_test_")) {
+    return {
+      allowed: false,
+      mode: normalizedMode,
+      error:
+        "Safety guard: Checkout is locked to Razorpay Test Mode (rzp_test_... required unless VITE_RAZORPAY_MODE=live).",
+    };
+  }
+
+  return { allowed: true, mode: normalizedMode, keyId: cleanKey };
+}
+
 export default function InviteBuilderPage() {
   const { templateSlug } = useParams();
   const [searchParams] = useSearchParams();
@@ -515,11 +569,10 @@ export default function InviteBuilderPage() {
         return;
       }
 
-      if (!keyId.startsWith("rzp_test_")) {
+      const keyPolicy = evaluateRazorpayKeyPolicy({ keyId });
+      if (!keyPolicy.allowed) {
         setCheckoutStatus("idle");
-        setCheckoutError(
-          "Safety guard: Live checkout blocked unless backend uses a Razorpay test-mode key (rzp_test_...)."
-        );
+        setCheckoutError(keyPolicy.error);
         return;
       }
 

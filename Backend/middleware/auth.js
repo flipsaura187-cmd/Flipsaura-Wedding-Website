@@ -3,16 +3,66 @@ import { dbConnect } from "../lib/db.js";
 import User from "../models/User.js";
 
 export const COOKIE_NAME = "fa_token";
-const SECRET = process.env.JWT_SECRET || "dev-only-secret";
-const EXPIRES = process.env.JWT_EXPIRES_IN || "7d";
+const DEV_FALLBACK_JWT_SECRET = "dev-only-secret";
+const MIN_PROD_JWT_SECRET_LENGTH = 32;
+const KNOWN_WEAK_JWT_SECRETS = new Set([
+  "dev-only-secret",
+  "your_jwt_secret_key_here",
+  "secret",
+  "changeme",
+  "change-me",
+  "default",
+  "jwt-secret",
+  "jwt_secret",
+  "password",
+  "test",
+  "123456",
+  "admin",
+]);
+
+function isProductionEnv() {
+  return String(process.env.NODE_ENV || "").trim().toLowerCase() === "production";
+}
+
+export function validateJwtSecurityConfig({ allowThrow = false } = {}) {
+  const secret = String(process.env.JWT_SECRET || "").trim();
+
+  if (isProductionEnv()) {
+    let error = null;
+    if (!secret) {
+      error = "JWT_SECRET is required in production (dev fallback is disabled).";
+    } else if (
+      KNOWN_WEAK_JWT_SECRETS.has(secret.toLowerCase()) ||
+      secret.length < MIN_PROD_JWT_SECRET_LENGTH
+    ) {
+      error =
+        "JWT_SECRET is too weak or uses a placeholder in production (minimum 32 characters required).";
+    }
+
+    if (error) {
+      if (allowThrow) throw new Error(error);
+      return { ok: false, error };
+    }
+  }
+
+  return { ok: true };
+}
+
+export function getJwtSecret() {
+  validateJwtSecurityConfig({ allowThrow: true });
+  const secret = String(process.env.JWT_SECRET || "").trim();
+  if (secret) return secret;
+  return DEV_FALLBACK_JWT_SECRET;
+}
 
 export function signToken(payload) {
-  return jwt.sign(payload, SECRET, { expiresIn: EXPIRES });
+  const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
+  return jwt.sign(payload, getJwtSecret(), { expiresIn });
 }
 
 export function verifyToken(token) {
   try {
-    return jwt.verify(token, SECRET);
+    return jwt.verify(token, getJwtSecret());
   } catch {
     return null;
   }
@@ -72,6 +122,10 @@ export async function getCurrentUser(req) {
 }
 
 export function requireAuth(req, res, next) {
+  const jwtCheck = validateJwtSecurityConfig();
+  if (!jwtCheck.ok) {
+    return res.status(500).json({ ok: false, error: "Authentication configuration error" });
+  }
   getCurrentUser(req)
     .then((user) => {
       if (!user) return res.status(401).json({ ok: false, error: "Unauthorized" });

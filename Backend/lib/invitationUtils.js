@@ -148,6 +148,10 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
     gallery: gallery.map((item) => ({
       ...item,
       caption: decodePlainAmpersand(item?.caption || ""),
+      category: item?.category || "couple",
+      focalX: clampNumber(item?.focalX, 0, 100, 50),
+      focalY: clampNumber(item?.focalY, 0, 100, 50),
+      zoom: clampNumber(item?.zoom, 1, 2.5, 1),
     })),
     personalMessage: decodePlainAmpersand(content.personalMessage || ""),
     music: content.music || { enabled: false, trackKey: "shehnai-soft" },

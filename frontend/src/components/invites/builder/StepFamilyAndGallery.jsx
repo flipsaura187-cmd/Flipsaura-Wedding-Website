@@ -1,9 +1,12 @@
 import React, { useRef, useState } from "react";
 import {
   AlertCircle,
+  Crop,
   Heart,
   ImagePlus,
   Lock,
+  RefreshCw,
+  RotateCcw,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -11,6 +14,16 @@ import {
   uploadInvitationMediaFile,
   validateInvitationImageFile,
 } from "@/api/invitations";
+
+const GALLERY_CATEGORY_OPTIONS = [
+  { value: "couple", label: "Couple" },
+  { value: "bride", label: "Bride" },
+  { value: "groom", label: "Groom" },
+  { value: "venue", label: "Venue" },
+  { value: "family", label: "Family" },
+  { value: "ceremony", label: "Ceremony" },
+  { value: "other", label: "Other" },
+];
 
 /**
  * Builder Step 6 — Family Details, Entitled Love Story, and Secure Gallery Uploader.
@@ -30,13 +43,17 @@ export default function StepFamilyAndGallery({
   const gallery = Array.isArray(content.gallery) ? content.gallery : [];
 
   const allowLoveStory = Boolean(pkgLimits?.allowLoveStory);
+  const allowPhotoCrop = Boolean(pkgLimits?.allowPhotoCrop);
   const maxPhotos = Number(pkgLimits?.maxGalleryPhotos ?? 4);
   const canAddPhotos = gallery.length < maxPhotos;
 
   const fileInputRef = useRef(null);
+  const replaceInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState("");
+  const [replacingIndex, setReplacingIndex] = useState(null);
+  const [expandedCropIndex, setExpandedCropIndex] = useState(null);
 
   const updateFamily = (patch) => {
     onUpdateContent({ familyDetails: { ...family, ...patch } });
@@ -72,7 +89,15 @@ export default function StepFamilyAndGallery({
       const secureUrl = await uploadInvitationMediaFile(file, setUploadProgress);
       const next = [
         ...gallery,
-        { url: secureUrl, caption: "", order: gallery.length },
+        {
+          url: secureUrl,
+          caption: "",
+          category: "couple",
+          focalX: 50,
+          focalY: 50,
+          zoom: 1,
+          order: gallery.length,
+        },
       ];
       onUpdateContent({ gallery: next });
     } catch (err) {
@@ -84,9 +109,52 @@ export default function StepFamilyAndGallery({
     }
   };
 
-  const updateCaption = (index, caption) => {
+  const triggerReplacePhoto = (index) => {
+    setReplacingIndex(index);
+    replaceInputRef.current?.click();
+  };
+
+  const handleReplaceFileSelected = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    const targetIdx = replacingIndex;
+    setReplacingIndex(null);
+    if (!file || targetIdx === null || targetIdx < 0 || targetIdx >= gallery.length) return;
+
+    const precheck = validateInvitationImageFile(file);
+    if (!precheck.valid) {
+      setUploadError(precheck.reason);
+      return;
+    }
+
+    if (!isAuthenticated) {
+      setUploadError("Sign in to replace gallery photos securely.");
+      return;
+    }
+
+    setUploadError("");
+    setUploading(true);
+    setUploadProgress(5);
+    try {
+      const secureUrl = await uploadInvitationMediaFile(file, setUploadProgress);
+      const next = gallery.map((item, i) =>
+        i === targetIdx
+          ? { ...item, url: secureUrl, focalX: 50, focalY: 50, zoom: 1 }
+          : item
+      );
+      onUpdateContent({ gallery: next });
+    } catch (err) {
+      setUploadError(
+        err?.message || "Photo replacement failed. Verify backend upload configuration."
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const updatePhotoItem = (index, patch) => {
     const next = gallery.map((item, i) =>
-      i === index ? { ...item, caption } : item
+      i === index ? { ...item, ...patch } : item
     );
     onUpdateContent({ gallery: next });
   };
@@ -95,6 +163,7 @@ export default function StepFamilyAndGallery({
     const next = gallery
       .filter((_, i) => i !== index)
       .map((item, idx) => ({ ...item, order: idx }));
+    if (expandedCropIndex === index) setExpandedCropIndex(null);
     onUpdateContent({ gallery: next });
   };
 
@@ -322,36 +391,187 @@ export default function StepFamilyAndGallery({
           </div>
         )}
 
+        <input
+          ref={replaceInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleReplaceFileSelected}
+          className="hidden"
+        />
+
         {gallery.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {gallery.map((photo, idx) => (
-              <div
-                key={`${photo.url}-${idx}`}
-                className="flex items-center gap-3 rounded-xl border border-amber-900/12 p-2.5 bg-ivory/40"
-              >
-                <img
-                  src={photo.url}
-                  alt={photo.caption || `Gallery photo ${idx + 1}`}
-                  className="h-14 w-14 rounded-lg object-cover shrink-0 border border-amber-900/10"
-                />
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={photo.caption || ""}
-                  onChange={(e) => updateCaption(idx, e.target.value)}
-                  placeholder="Optional caption"
-                  className="min-w-0 flex-1 rounded-lg border border-amber-900/15 bg-white px-2.5 py-1.5 text-xs text-espresso"
-                />
-                <button
-                  type="button"
-                  onClick={() => removePhoto(idx)}
-                  aria-label={`Delete gallery photo ${idx + 1}`}
-                  className="p-1.5 text-rose-700 hover:bg-rose-50 rounded-lg"
+          <div className="grid grid-cols-1 gap-3">
+            {gallery.map((photo, idx) => {
+              const fx = Number(photo.focalX ?? 50);
+              const fy = Number(photo.focalY ?? 50);
+              const zm = Number(photo.zoom ?? 1);
+              const isCropOpen = expandedCropIndex === idx;
+
+              return (
+                <div
+                  key={`${photo.url}-${idx}`}
+                  className="rounded-xl border border-amber-900/12 p-3 bg-ivory/40 space-y-2.5"
                 >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-start gap-3">
+                    <div className="h-16 w-16 rounded-lg overflow-hidden shrink-0 border border-amber-900/15 bg-champagne/30">
+                      <img
+                        src={photo.url}
+                        alt={photo.caption || `Gallery photo ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                        style={{
+                          objectPosition: `${fx}% ${fy}%`,
+                          transform: zm > 1 ? `scale(${zm})` : undefined,
+                          transformOrigin: `${fx}% ${fy}%`,
+                        }}
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={photo.caption || ""}
+                        onChange={(e) => updatePhotoItem(idx, { caption: e.target.value })}
+                        placeholder="Optional caption (e.g. Ring Ceremony)"
+                        className="w-full rounded-lg border border-amber-900/15 bg-white px-2.5 py-1.5 text-xs text-espresso"
+                      />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <select
+                          aria-label={`Category for gallery photo ${idx + 1}`}
+                          value={photo.category || "couple"}
+                          onChange={(e) => updatePhotoItem(idx, { category: e.target.value })}
+                          className="rounded-lg border border-amber-900/15 bg-white px-2 py-1 text-[11px] font-medium text-espresso"
+                        >
+                          {GALLERY_CATEGORY_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          type="button"
+                          disabled={uploading}
+                          onClick={() => triggerReplacePhoto(idx)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-900/15 bg-white px-2 py-1 text-[11px] font-medium text-espresso hover:bg-champagne/40 disabled:opacity-50"
+                        >
+                          <RefreshCw className="w-3 h-3 text-wine" aria-hidden="true" />
+                          <span>Replace</span>
+                        </button>
+
+                        {allowPhotoCrop ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedCropIndex(isCropOpen ? null : idx)
+                            }
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors ${
+                              isCropOpen
+                                ? "border-wine bg-rose-50 text-wine"
+                                : "border-amber-900/15 bg-white text-espresso hover:bg-champagne/40"
+                            }`}
+                          >
+                            <Crop className="w-3 h-3" aria-hidden="true" />
+                            <span>{isCropOpen ? "Hide Crop" : "Crop"}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onRequestUpgrade?.("premium")}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-950 hover:bg-amber-100"
+                          >
+                            <Lock className="w-3 h-3 text-wine" aria-hidden="true" />
+                            <span>Crop (Premium)</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(idx)}
+                      aria-label={`Delete gallery photo ${idx + 1}`}
+                      className="p-1.5 text-rose-700 hover:bg-rose-50 rounded-lg shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {allowPhotoCrop && isCropOpen && (
+                    <div className="rounded-lg border border-amber-900/10 bg-white p-2.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-espresso">
+                          Framing &amp; Zoom
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updatePhotoItem(idx, { focalX: 50, focalY: 50, zoom: 1 })
+                          }
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-wine hover:underline"
+                        >
+                          <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                          <span>Reset</span>
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                        <label className="space-y-0.5">
+                          <span className="flex justify-between text-muted">
+                            <span>Horizontal</span>
+                            <span>{Math.round(fx)}%</span>
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            value={fx}
+                            onChange={(e) =>
+                              updatePhotoItem(idx, { focalX: Number(e.target.value) })
+                            }
+                            className="w-full accent-wine"
+                          />
+                        </label>
+                        <label className="space-y-0.5">
+                          <span className="flex justify-between text-muted">
+                            <span>Vertical</span>
+                            <span>{Math.round(fy)}%</span>
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            value={fy}
+                            onChange={(e) =>
+                              updatePhotoItem(idx, { focalY: Number(e.target.value) })
+                            }
+                            className="w-full accent-wine"
+                          />
+                        </label>
+                        <label className="space-y-0.5">
+                          <span className="flex justify-between text-muted">
+                            <span>Zoom</span>
+                            <span>{zm.toFixed(2)}&times;</span>
+                          </span>
+                          <input
+                            type="range"
+                            min={1}
+                            max={2.5}
+                            step={0.05}
+                            value={zm}
+                            onChange={(e) =>
+                              updatePhotoItem(idx, { zoom: Number(e.target.value) })
+                            }
+                            className="w-full accent-wine"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

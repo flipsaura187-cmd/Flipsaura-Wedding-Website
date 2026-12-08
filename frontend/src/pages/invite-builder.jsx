@@ -874,7 +874,14 @@ export default function InviteBuilderPage() {
             {currentStep === 0 && (
               <StepCoupleDetails
                 content={draft.content}
+                pkgLimits={pkgLimits}
+                isAuthenticated={Boolean(user)}
+                apiOffline={apiOffline}
                 onUpdateContent={updateContent}
+                onRequestUpgrade={(targetCode) => {
+                  handleSelectPackage(targetCode);
+                }}
+                onRequireLogin={handleRequireLogin}
               />
             )}
 
@@ -905,8 +912,15 @@ export default function InviteBuilderPage() {
             {currentStep === 3 && (
               <StepVenueDetails
                 draft={draft}
+                pkgLimits={pkgLimits}
+                isAuthenticated={Boolean(user)}
+                apiOffline={apiOffline}
                 onUpdateContent={updateContent}
                 onUpdateDraftMeta={updateDraftMeta}
+                onRequestUpgrade={(targetCode) => {
+                  handleSelectPackage(targetCode);
+                }}
+                onRequireLogin={handleRequireLogin}
               />
             )}
 

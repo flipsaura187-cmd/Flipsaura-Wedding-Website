@@ -145,6 +145,10 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
       weddingDate: sample.weddingDate || "2026-12-14",
       weddingTime: sample.weddingTime || "7:30 PM",
       coverImageUrl: sample.coverImageUrl || "",
+      coverPhotoCrop: { focalX: 50, focalY: 50, zoom: 1 },
+      bridePhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
+      groomPhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
+      venuePhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
       coverHeadline: sample.coverHeadline || "We Invite You To Celebrate Our Wedding",
       openingAnimationEnabled: sample.openingAnimationEnabled ?? true,
       loveStory: {
@@ -231,8 +235,24 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
   const safeGallery = (content.gallery || []).slice(0, maxGallery).map((item, idx) => ({
     url: String(item.url || "").trim(),
     caption: String(item.caption || "").slice(0, 200),
+    category: ["couple", "bride", "groom", "venue", "family", "ceremony", "other"].includes(item.category)
+      ? item.category
+      : "couple",
+    focalX: pkgLimits.allowPhotoCrop ? Math.min(100, Math.max(0, Number(item.focalX ?? 50))) : 50,
+    focalY: pkgLimits.allowPhotoCrop ? Math.min(100, Math.max(0, Number(item.focalY ?? 50))) : 50,
+    zoom: pkgLimits.allowPhotoCrop ? Math.min(2.5, Math.max(1, Number(item.zoom ?? 1))) : 1,
     order: idx,
   }));
+
+  const serializeSlot = (slot, allowed) =>
+    allowed && slot?.url
+      ? {
+          url: String(slot.url || "").trim().slice(0, 600),
+          focalX: pkgLimits.allowPhotoCrop ? Math.min(100, Math.max(0, Number(slot.focalX ?? 50))) : 50,
+          focalY: pkgLimits.allowPhotoCrop ? Math.min(100, Math.max(0, Number(slot.focalY ?? 50))) : 50,
+          zoom: pkgLimits.allowPhotoCrop ? Math.min(2.5, Math.max(1, Number(slot.zoom ?? 1))) : 1,
+        }
+      : { url: "", focalX: 50, focalY: 50, zoom: 1 };
 
   const strictContent = {
     brideName: String(content.brideName || "").slice(0, 100),
@@ -242,6 +262,16 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     weddingDate: String(content.weddingDate || "").slice(0, 40),
     weddingTime: timeRange,
     coverImageUrl: String(content.coverImageUrl || "").slice(0, 600),
+    coverPhotoCrop: pkgLimits.allowPhotoCrop
+      ? {
+          focalX: Math.min(100, Math.max(0, Number(content.coverPhotoCrop?.focalX ?? 50))),
+          focalY: Math.min(100, Math.max(0, Number(content.coverPhotoCrop?.focalY ?? 50))),
+          zoom: Math.min(2.5, Math.max(1, Number(content.coverPhotoCrop?.zoom ?? 1))),
+        }
+      : { focalX: 50, focalY: 50, zoom: 1 },
+    bridePhoto: serializeSlot(content.bridePhoto, Boolean(pkgLimits.allowPortraitPhotos)),
+    groomPhoto: serializeSlot(content.groomPhoto, Boolean(pkgLimits.allowPortraitPhotos)),
+    venuePhoto: serializeSlot(content.venuePhoto, Boolean(pkgLimits.allowVenuePhoto)),
     coverHeadline: String(content.coverHeadline || "").slice(0, 160),
     openingAnimationEnabled: Boolean(content.openingAnimationEnabled ?? true),
     loveStory: pkgLimits.allowLoveStory

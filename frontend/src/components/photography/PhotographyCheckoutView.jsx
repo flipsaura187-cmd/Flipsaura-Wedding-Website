@@ -261,6 +261,7 @@ export default function PhotographyCheckoutView({
 
   const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
+    if (busy || verifying) return;
     setStatusNotice({ type: "", message: "" });
     setDuplicateConflict(null);
 
@@ -271,7 +272,12 @@ export default function PhotographyCheckoutView({
 
     const cleanCustName = form.name.trim();
     const cleanEmail = form.email.trim().toLowerCase();
-    const normalizedPhone = form.phone.replace(/[\s\-().]/g, "");
+    let normalizedPhone = form.phone.replace(/[\s\-().+]/g, "");
+    if (normalizedPhone.length === 12 && normalizedPhone.startsWith("91")) {
+      normalizedPhone = normalizedPhone.slice(2);
+    } else if (normalizedPhone.length === 11 && normalizedPhone.startsWith("0")) {
+      normalizedPhone = normalizedPhone.slice(1);
+    }
 
     if (cleanCustName.length < 2) {
       setStatusNotice({ type: "error", message: "Please enter your full name." });

@@ -133,6 +133,9 @@ export async function createBooking(req, res) {
     await dbConnect();
     const item = await Item.findById(itemId).populate("category", "slug name").lean();
     if (!item) return res.status(404).json({ ok: false, error: "Item not found" });
+    if (item.active === false) {
+      return res.status(400).json({ ok: false, error: "This listing is currently unavailable for booking" });
+    }
 
     const catSlug = String(item.category?.slug || "").toLowerCase();
     const catName = String(item.category?.name || "").toLowerCase();
@@ -182,7 +185,12 @@ export async function createBooking(req, res) {
         return res.status(400).json({ ok: false, error: "Please provide a valid email address" });
       }
       const rawPhone = sanitizePlainText(req.body?.phone || req.user.phone || "", 30);
-      const cleanPhone = rawPhone.replace(/[\s\-().]/g, "");
+      let cleanPhone = rawPhone.replace(/[\s\-().+]/g, "");
+      if (cleanPhone.length === 12 && cleanPhone.startsWith("91")) {
+        cleanPhone = cleanPhone.slice(2);
+      } else if (cleanPhone.length === 11 && cleanPhone.startsWith("0")) {
+        cleanPhone = cleanPhone.slice(1);
+      }
       if (!/^\d{10}$/.test(cleanPhone)) {
         return res.status(400).json({
           ok: false,

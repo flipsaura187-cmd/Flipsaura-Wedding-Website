@@ -674,7 +674,7 @@ export async function createInvitationUpgradeOrder(req, res) {
       return res.status(400).json({
         ok: false,
         error:
-          "Paid upgrade between equal-priced ₹599 packages requires an explicit upgrade fee policy",
+          "Paid upgrade between equal-priced packages requires an explicit upgrade fee policy",
       });
     }
 

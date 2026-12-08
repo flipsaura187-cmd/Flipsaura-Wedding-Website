@@ -18,10 +18,28 @@ const InvitationEventSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const InvitationPhotoSlotSchema = new mongoose.Schema(
+  {
+    url: { type: String, trim: true, maxlength: 600, default: "" },
+    focalX: { type: Number, default: 50, min: 0, max: 100 },
+    focalY: { type: Number, default: 50, min: 0, max: 100 },
+    zoom: { type: Number, default: 1, min: 1, max: 2.5 },
+  },
+  { _id: false }
+);
+
 const InvitationGalleryItemSchema = new mongoose.Schema(
   {
     url: { type: String, required: true, trim: true, maxlength: 600 },
     caption: { type: String, trim: true, maxlength: 160, default: "" },
+    category: {
+      type: String,
+      enum: ["couple", "bride", "groom", "venue", "family", "ceremony", "other"],
+      default: "couple",
+    },
+    focalX: { type: Number, default: 50, min: 0, max: 100 },
+    focalY: { type: Number, default: 50, min: 0, max: 100 },
+    zoom: { type: Number, default: 1, min: 1, max: 2.5 },
     order: { type: Number, default: 0, min: 0 },
   },
   { _id: false }
@@ -92,6 +110,14 @@ const InvitationSchema = new mongoose.Schema(
       weddingDate: { type: String, trim: true, maxlength: 40, default: "" },
       weddingTime: { type: String, trim: true, maxlength: 40, default: "" },
       coverImageUrl: { type: String, trim: true, maxlength: 600, default: "" },
+      coverPhotoCrop: {
+        focalX: { type: Number, default: 50, min: 0, max: 100 },
+        focalY: { type: Number, default: 50, min: 0, max: 100 },
+        zoom: { type: Number, default: 1, min: 1, max: 2.5 },
+      },
+      bridePhoto: { type: InvitationPhotoSlotSchema, default: () => ({}) },
+      groomPhoto: { type: InvitationPhotoSlotSchema, default: () => ({}) },
+      venuePhoto: { type: InvitationPhotoSlotSchema, default: () => ({}) },
       coverHeadline: { type: String, trim: true, maxlength: 140, default: "" },
       openingAnimationEnabled: { type: Boolean, default: true },
       loveStory: {

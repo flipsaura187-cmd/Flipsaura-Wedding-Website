@@ -200,14 +200,14 @@ export default function StepFamilyAndGallery({
               onClick={() => onRequestUpgrade?.("premium")}
               className="rounded-lg bg-wine px-3 py-1 text-[11px] font-semibold text-ivory hover:opacity-95"
             >
-              Upgrade to Premium (&#8377;599)
+              Upgrade to Premium (&#8377;499)
             </button>
           )}
         </div>
 
         {!allowLoveStory ? (
           <p className="text-xs text-amber-950 leading-relaxed">
-            Our Love Story narrative section is disabled on the <strong>Basic (₹299)</strong> plan. Upgrade to <strong>Premium</strong> or <strong>Luxury (₹599)</strong> to include your couple story.
+            Our Love Story narrative section is disabled on the <strong>Basic (₹299)</strong> plan. Upgrade to <strong>Premium (₹499)</strong> or <strong>Luxury (₹699)</strong> to include your couple story.
           </p>
         ) : (
           <div className="space-y-3">

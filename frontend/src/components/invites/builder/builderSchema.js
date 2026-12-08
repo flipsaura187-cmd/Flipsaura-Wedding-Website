@@ -82,6 +82,10 @@ export function resolvePackageConfig(packages = [], packageCode = "basic") {
         allowQrExport: false,
         allowRsvp: false,
         allowGuestWishes: false,
+        allowPortraitPhotos: false,
+        allowVenuePhoto: false,
+        allowPhotoCrop: false,
+        allowDownload: false,
         allowedAnimationTiers: ["classic"],
       },
     }

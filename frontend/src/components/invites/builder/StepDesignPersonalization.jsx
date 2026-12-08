@@ -337,7 +337,7 @@ export default function StepDesignPersonalization({
             <p className="mt-0.5 text-[11px] text-muted">
               {allowMusic
                 ? "Included in your plan"
-                : "Requires Premium or Luxury (₹599)"}
+                : "Requires Premium (₹499) or Luxury (₹699)"}
             </p>
           </div>
           {allowMusic ? (

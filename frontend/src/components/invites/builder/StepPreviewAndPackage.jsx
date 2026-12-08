@@ -167,14 +167,14 @@ export default function StepPreviewAndPackage({
               onClick={() => onSelectPackage?.("premium")}
               className="text-[11px] font-semibold text-wine hover:underline"
             >
-              Unlock with Premium (&#8377;599)
+              Unlock with Premium (&#8377;499)
             </button>
           )}
         </div>
 
         {!allowCustomSlug ? (
           <p className="text-xs text-amber-950">
-            Basic (&#8377;299) generates an automatic link on publish. Upgrade to Premium or Luxury (&#8377;599) for a custom slug.
+            Basic (&#8377;299) generates an automatic link on publish. Upgrade to Premium (&#8377;499) or Luxury (&#8377;699) for a custom slug.
           </p>
         ) : (
           <div className="space-y-2">
@@ -233,7 +233,7 @@ export default function StepPreviewAndPackage({
               <span>Guest RSVP Toggle</span>
             </p>
             <p className="text-[11px] text-muted">
-              {allowRsvp ? "Luxury suite active" : "Luxury (₹599) feature"}
+              {allowRsvp ? "Luxury suite active" : "Luxury (₹699) feature"}
             </p>
           </div>
           {allowRsvp ? (
@@ -270,7 +270,7 @@ export default function StepPreviewAndPackage({
               <span>Guest Wishes Wall</span>
             </p>
             <p className="text-[11px] text-muted">
-              {allowGuestWishes ? "Luxury suite active" : "Luxury (₹599) feature"}
+              {allowGuestWishes ? "Luxury suite active" : "Luxury (₹699) feature"}
             </p>
           </div>
           {allowGuestWishes ? (

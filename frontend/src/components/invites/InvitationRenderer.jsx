@@ -906,7 +906,7 @@ export default function InvitationRenderer({
                   </div>
                 )}
 
-                {/* PREMIUM (₹599): Editorial Vertical Gold Rail & Chapter Spread */}
+                {/* PREMIUM (₹499): Editorial Vertical Gold Rail & Chapter Spread */}
                 {tierSystem.ceremonyLayout === "editorial-chapters" && (
                   <div
                     className="mx-auto max-w-xl border-l pl-6 sm:pl-8 space-y-7"
@@ -953,7 +953,7 @@ export default function InvitationRenderer({
                   </div>
                 )}
 
-                {/* LUXURY (₹599): Royal Procession Chapters (Full Hierarchy Spread) */}
+                {/* LUXURY (₹699): Royal Procession Chapters (Full Hierarchy Spread) */}
                 {tierSystem.ceremonyLayout === "royal-procession" && (
                   <div
                     className="mx-auto max-w-2xl divide-y"

@@ -188,7 +188,7 @@ export default function InvitationShareCard({
           <div className="flex items-center gap-2 text-xs text-muted">
             <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" aria-hidden="true" />
             <span>
-              Printable keepsake QR artwork unlocks with the <strong>Luxury (₹599)</strong> edition.
+              Printable keepsake QR artwork unlocks with the <strong>Luxury (₹699)</strong> edition.
             </span>
           </div>
         )}

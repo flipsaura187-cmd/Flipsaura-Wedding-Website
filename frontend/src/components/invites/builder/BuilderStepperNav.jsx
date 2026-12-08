@@ -29,7 +29,7 @@ export default function BuilderStepperNav({
               type="button"
               onClick={() => onSelectStep?.(index)}
               aria-current={isCurrent ? "step" : undefined}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/60 ${
                 isCurrent
                   ? "border-wine bg-wine text-ivory shadow-sm"
                   : isDone
@@ -58,8 +58,9 @@ export default function BuilderStepperNav({
       <div className="flex lg:hidden rounded-xl border border-amber-900/15 bg-champagne/60 p-1">
         <button
           type="button"
+          aria-pressed={mobileTab === "edit"}
           onClick={() => onMobileTabChange?.("edit")}
-          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/50 ${
             mobileTab === "edit"
               ? "bg-white text-wine shadow-sm"
               : "text-espresso/75"
@@ -71,8 +72,9 @@ export default function BuilderStepperNav({
 
         <button
           type="button"
+          aria-pressed={mobileTab === "preview"}
           onClick={() => onMobileTabChange?.("preview")}
-          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/50 ${
             mobileTab === "preview"
               ? "bg-white text-wine shadow-sm"
               : "text-espresso/75"
@@ -96,18 +98,18 @@ export function BuilderStepFooterControls({
   const isLast = currentStep >= totalSteps - 1;
 
   return (
-    <div className="flex items-center justify-between gap-3 pt-4 border-t border-amber-900/10">
+    <div className="flex items-center justify-between gap-2 pt-4 border-t border-amber-900/10">
       <button
         type="button"
         onClick={onPrev}
         disabled={isFirst}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-900/20 bg-white px-4 py-2.5 text-xs font-semibold text-espresso hover:bg-champagne/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 sm:px-4 py-2.5 text-xs font-semibold text-espresso hover:bg-champagne/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/50"
       >
         <ChevronLeft className="w-4 h-4" aria-hidden="true" />
         <span>Previous</span>
       </button>
 
-      <span className="text-xs font-medium text-muted">
+      <span className="text-[11px] sm:text-xs font-medium text-muted whitespace-nowrap">
         Step {currentStep + 1} of {totalSteps}
       </span>
 
@@ -115,14 +117,14 @@ export function BuilderStepFooterControls({
         <button
           type="button"
           onClick={onNext}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 transition-opacity"
+          className="inline-flex items-center gap-1 rounded-xl bg-wine px-4 sm:px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/60"
         >
           <span>Next Step</span>
           <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
       ) : (
-        <span className="text-xs font-semibold text-wine">
-          Final Review Step
+        <span className="text-xs font-semibold text-wine whitespace-nowrap">
+          Final Review
         </span>
       )}
     </div>

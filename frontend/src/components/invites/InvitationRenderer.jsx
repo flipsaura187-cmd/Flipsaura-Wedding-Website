@@ -420,7 +420,7 @@ export default function InvitationRenderer({
       )}
 
       {/* Cinematic Opening Screen + Refined Music Dock */}
-      {interactiveOpening && (
+      {(interactiveOpening || (allowMusic && resolvedTierCode !== "basic")) && (
         <OpeningGateOverlay
           animationStyle={animationStyle}
           layoutKey={layoutKey}
@@ -435,6 +435,7 @@ export default function InvitationRenderer({
           audioUrl={audioUrl}
           musicTrackKey={merged.musicTrackKey}
           allowMusic={Boolean(allowMusic && resolvedTierCode !== "basic")}
+          skipCover={!interactiveOpening}
           onOpenedChange={setIsOpened}
           onPhaseChange={setGatePhase}
         />

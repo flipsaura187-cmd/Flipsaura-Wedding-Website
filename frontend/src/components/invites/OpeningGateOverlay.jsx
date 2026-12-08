@@ -80,14 +80,16 @@ export default function OpeningGateOverlay({
   audioUrl = "",
   musicTrackKey = "shehnai-soft",
   allowMusic = false,
+  skipCover = false,
   onOpenedChange,
   onPhaseChange,
 }) {
   const [reducedMotion, setReducedMotion] = useState(() => checkReducedMotion());
   const [phase, setPhase] = useState(() =>
-    checkReducedMotion() ? "open" : "closed"
+    skipCover || checkReducedMotion() ? "open" : "closed"
   );
   const [isMuted, setIsMuted] = useState(true);
+  const [musicNotice, setMusicNotice] = useState("");
   const audioRef = useRef(null);
   const synthRef = useRef(null);
   const timerRef = useRef(null);
@@ -120,7 +122,7 @@ export default function OpeningGateOverlay({
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    if (reducedMotion) {
+    if (skipCover || reducedMotion) {
       setPhase("open");
       onPhaseChange?.("open");
       onOpenedChange?.(true);
@@ -129,7 +131,7 @@ export default function OpeningGateOverlay({
     setPhase("closed");
     onPhaseChange?.("closed");
     onOpenedChange?.(false);
-  }, [replayKey, animationStyle, reducedMotion]);
+  }, [replayKey, animationStyle, reducedMotion, skipCover]);
 
   useEffect(() => {
     return () => {
@@ -146,8 +148,29 @@ export default function OpeningGateOverlay({
       if (audioRef.current) audioRef.current.pause();
       if (synthRef.current) synthRef.current.stop();
       setIsMuted(true);
+      setMusicNotice("");
     }
   }, [allowMusic]);
+
+  useEffect(() => {
+    if (!allowMusic || isMuted || hasRealAudio) return;
+    if (!synthRef.current) {
+      synthRef.current = createAmbientSoundscapeController();
+    }
+    let active = true;
+    synthRef.current.start(musicTrackKey).then((res) => {
+      if (!active) return;
+      if (!res?.ok) {
+        setIsMuted(true);
+        setMusicNotice(res?.error || "Tap Play to resume audio.");
+      } else {
+        setMusicNotice("");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [musicTrackKey, allowMusic]);
 
   const triggerOpen = (immediate = false) => {
     if (phase === "open") return;
@@ -179,6 +202,7 @@ export default function OpeningGateOverlay({
 
   const toggleMusic = async () => {
     if (!allowMusic) return;
+    setMusicNotice("");
     if (isMuted) {
       if (hasRealAudio && audioRef.current) {
         try {
@@ -186,15 +210,22 @@ export default function OpeningGateOverlay({
           setIsMuted(false);
           return;
         } catch {
-          setIsMuted(true);
-          return;
+          // Graceful fallback to original Web Audio synthesis if external audio fails or is blocked
         }
       }
       if (!synthRef.current) {
         synthRef.current = createAmbientSoundscapeController();
       }
-      const started = await synthRef.current.start(musicTrackKey);
-      setIsMuted(!started);
+      const res = await synthRef.current.start(musicTrackKey);
+      if (res?.ok) {
+        setIsMuted(false);
+        setMusicNotice("");
+      } else {
+        setIsMuted(true);
+        setMusicNotice(
+          res?.error || "Browser blocked audio playback. Tap Play again."
+        );
+      }
     } else {
       if (hasRealAudio && audioRef.current) {
         audioRef.current.pause();
@@ -213,19 +244,29 @@ export default function OpeningGateOverlay({
     : "";
 
   const musicButtonNode = allowMusic ? (
-    <>
+    <div className="flex flex-col items-start gap-1">
       {hasRealAudio && (
-        <audio ref={audioRef} loop preload="none" src={safeAudioUrl} />
+        <audio
+          ref={audioRef}
+          loop
+          preload="none"
+          src={safeAudioUrl}
+          onError={() => {
+            setMusicNotice("Audio file unavailable; using ceremonial synth.");
+          }}
+        />
       )}
       <button
         type="button"
         onClick={toggleMusic}
+        data-testid="invitation-music-toggle"
+        data-track-key={musicTrackKey}
         aria-label={isMuted ? "Play invitation music" : "Mute invitation music"}
         style={{
           backgroundColor: "rgba(26, 12, 20, 0.90)",
           color: "#FAF1E2",
         }}
-        className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] shadow-lg backdrop-blur-md border border-[#E5C585]/45 hover:opacity-95 transition-all max-w-[190px] sm:max-w-none"
+        className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] shadow-lg backdrop-blur-md border border-[#E5C585]/45 hover:opacity-95 transition-all max-w-[205px] sm:max-w-none"
       >
         {isMuted ? (
           <VolumeX className="w-3.5 h-3.5 shrink-0 text-[#E5C585]" aria-hidden="true" />
@@ -246,7 +287,15 @@ export default function OpeningGateOverlay({
           </span>
         </span>
       </button>
-    </>
+      {musicNotice && (
+        <span
+          role="status"
+          className="pointer-events-auto rounded-lg bg-black/80 px-2.5 py-1 text-[10px] font-medium text-amber-100 shadow"
+        >
+          {musicNotice}
+        </span>
+      )}
+    </div>
   ) : null;
 
   return (

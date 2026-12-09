@@ -4,6 +4,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
+import { CATALOGUE_GROUPS } from "@/constants/catalogue";
 
 export const VENUE_PRIMARY_CATEGORIES = [
   {
@@ -150,6 +151,9 @@ export const getDefaultsForCategory = (catId) => {
           "Bridal Dressing Room Available",
           "DJ & Sound System Allowed",
         ],
+        mainCategories: [],
+        subcategories: [],
+        customSubcategoriesMap: {},
         about: "",
         description: "",
         images: [],
@@ -187,6 +191,9 @@ export const getDefaultsForCategory = (catId) => {
           "Baraat Allowed with Band",
           "DJ & Sound System Allowed",
         ],
+        mainCategories: [],
+        subcategories: [],
+        customSubcategoriesMap: {},
         about: "",
         description: "",
         images: [],
@@ -207,10 +214,8 @@ export const getDefaultsForCategory = (catId) => {
         nonVegMenu: [],
         vegMenuDescription: "",
         nonVegMenuDescription: "",
-        spaceTypes: ["Indoor"],
-        spaceAreas: {
-          Indoor: { name: "Celebration Party Hall", seating: "", floating: "" },
-        },
+        spaceTypes: [],
+        spaceAreas: {},
         venueFeatures: [
           "Central Air Conditioning (AC)",
           "24/7 Power Backup Generator",
@@ -219,6 +224,9 @@ export const getDefaultsForCategory = (catId) => {
           "Outside Catering Allowed",
           "Valet Parking Available",
         ],
+        mainCategories: [],
+        subcategories: [],
+        customSubcategoriesMap: {},
         about: "",
         description: "",
         images: [],
@@ -254,6 +262,9 @@ export const getDefaultsForCategory = (catId) => {
           "DJ & Sound System Allowed",
           "Baraat Allowed with Band",
         ],
+        mainCategories: [],
+        subcategories: [],
+        customSubcategoriesMap: {},
         about: "",
         description: "",
         images: [],
@@ -339,6 +350,98 @@ export default function AdminVenueFormModal({
 
   const [vegItemInput, setVegItemInput] = useState("");
   const [nonVegItemInput, setNonVegItemInput] = useState("");
+  const [customCatalogueInputs, setCustomCatalogueInputs] = useState({});
+
+  const toggleCatalogueSubcategory = (groupName, subName) => {
+    updateActiveCategory((prev) => {
+      const currentSubs = Array.isArray(prev.subcategories) ? prev.subcategories : [];
+      const currentMains = Array.isArray(prev.mainCategories) ? prev.mainCategories : [];
+      const exists = currentSubs.includes(subName);
+      const nextSubs = exists
+        ? currentSubs.filter((s) => s !== subName)
+        : [...currentSubs, subName];
+
+      const grp = CATALOGUE_GROUPS.find((g) => g.name === groupName);
+      const customForGrp = prev.customSubcategoriesMap?.[groupName] || [];
+      const allInGrp = [...(grp?.subcategories || []), ...customForGrp];
+      const hasAnyInGrp = nextSubs.some((s) => allInGrp.includes(s));
+
+      const nextMains = hasAnyInGrp
+        ? Array.from(new Set([...currentMains, groupName]))
+        : currentMains.filter((m) => m !== groupName);
+
+      return { ...prev, subcategories: nextSubs, mainCategories: nextMains };
+    });
+  };
+
+  const selectAllCatalogueInGroup = (group) => {
+    updateActiveCategory((prev) => {
+      const currentSubs = Array.isArray(prev.subcategories) ? prev.subcategories : [];
+      const currentMains = Array.isArray(prev.mainCategories) ? prev.mainCategories : [];
+      const customForGrp = prev.customSubcategoriesMap?.[group.name] || [];
+      const allInGrp = [...group.subcategories, ...customForGrp];
+      return {
+        ...prev,
+        subcategories: Array.from(new Set([...currentSubs, ...allInGrp])),
+        mainCategories: Array.from(new Set([...currentMains, group.name])),
+      };
+    });
+  };
+
+  const clearCatalogueInGroup = (group) => {
+    updateActiveCategory((prev) => {
+      const currentSubs = Array.isArray(prev.subcategories) ? prev.subcategories : [];
+      const currentMains = Array.isArray(prev.mainCategories) ? prev.mainCategories : [];
+      const customForGrp = prev.customSubcategoriesMap?.[group.name] || [];
+      const allInGrp = new Set([...group.subcategories, ...customForGrp]);
+      return {
+        ...prev,
+        subcategories: currentSubs.filter((s) => !allInGrp.has(s)),
+        mainCategories: currentMains.filter((m) => m !== group.name),
+      };
+    });
+  };
+
+  const selectAllCatalogueGlobal = () => {
+    updateActiveCategory((prev) => {
+      const customAll = Object.values(prev.customSubcategoriesMap || {}).flat();
+      const allSubs = [...CATALOGUE_GROUPS.flatMap((g) => g.subcategories), ...customAll];
+      return {
+        ...prev,
+        mainCategories: CATALOGUE_GROUPS.map((g) => g.name),
+        subcategories: Array.from(new Set(allSubs)),
+      };
+    });
+  };
+
+  const clearAllCatalogueGlobal = () => {
+    updateActiveCategory((prev) => ({
+      ...prev,
+      mainCategories: [],
+      subcategories: [],
+    }));
+  };
+
+  const addCustomCatalogueItem = (groupName) => {
+    const val = (customCatalogueInputs[groupName] || "").trim();
+    if (!val) return;
+    updateActiveCategory((prev) => {
+      const currentMap = prev.customSubcategoriesMap || {};
+      const existingCustom = currentMap[groupName] || [];
+      const currentSubs = Array.isArray(prev.subcategories) ? prev.subcategories : [];
+      const currentMains = Array.isArray(prev.mainCategories) ? prev.mainCategories : [];
+      return {
+        ...prev,
+        customSubcategoriesMap: {
+          ...currentMap,
+          [groupName]: existingCustom.includes(val) ? existingCustom : [...existingCustom, val],
+        },
+        subcategories: currentSubs.includes(val) ? currentSubs : [...currentSubs, val],
+        mainCategories: currentMains.includes(groupName) ? currentMains : [...currentMains, groupName],
+      };
+    });
+    setCustomCatalogueInputs((prev) => ({ ...prev, [groupName]: "" }));
+  };
 
   const handleAddVegItem = () => {
     const raw = vegItemInput.trim();
@@ -437,6 +540,12 @@ export default function AdminVenueFormModal({
                 "24/7 Power Backup Generator",
                 "Bridal Dressing Room Available",
               ],
+          mainCategories: Array.isArray(initialData.mainCategories) ? initialData.mainCategories : [],
+          subcategories: Array.isArray(initialData.subcategories) ? initialData.subcategories : [],
+          customSubcategoriesMap:
+            initialData.customSubcategoriesMap && typeof initialData.customSubcategoriesMap === "object"
+              ? initialData.customSubcategoriesMap
+              : {},
           about: initialData.about || "",
           description: initialData.description || "",
           images: Array.isArray(initialData.images) ? initialData.images : [],
@@ -748,9 +857,15 @@ export default function AdminVenueFormModal({
       nonVegMenu: Array.isArray(catData.nonVegMenu) ? catData.nonVegMenu : [],
       vegMenuDescription: catData.vegMenuDescription || "",
       nonVegMenuDescription: catData.nonVegMenuDescription || "",
-      spaceTypes: catData.spaceTypes,
-      spaceAreas: catData.spaceAreas,
+      spaceTypes: catId === "Small Function / Party Halls" ? [] : catData.spaceTypes,
+      spaceAreas: catId === "Small Function / Party Halls" ? {} : catData.spaceAreas,
       venueFeatures: catData.venueFeatures,
+      mainCategories: Array.isArray(catData.mainCategories) ? catData.mainCategories : [],
+      subcategories: Array.isArray(catData.subcategories) ? catData.subcategories : [],
+      customSubcategoriesMap:
+        catData.customSubcategoriesMap && typeof catData.customSubcategoriesMap === "object"
+          ? catData.customSubcategoriesMap
+          : {},
       about: catData.about.trim(),
       description: catData.description.trim() || catData.about.trim(),
       images: catData.images.length > 0 ? catData.images : ["/images/categories/venues.jpg"],
@@ -1246,7 +1361,8 @@ export default function AdminVenueFormModal({
                 </div>
               </div>
 
-              {/* Space Types & Areas */}
+              {/* Space Types & Areas (hidden for Small Function / Party Halls) */}
+              {activeCategoryTab !== "Small Function / Party Halls" && (
               <div className="pt-2 space-y-3">
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
                   Space Types Available in {activeCategoryTab}
@@ -1384,6 +1500,7 @@ export default function AdminVenueFormModal({
                   </button>
                 </div>
               </div>
+              )}
             </div>
 
             {/* STEP 4: Pricing for active category */}
@@ -1765,6 +1882,144 @@ export default function AdminVenueFormModal({
                       ))}
                   </div>
                 )}
+              </div>
+            </div>
+
+            {/* STEP 5B: Included Event Services & Equipment Setups (Tent, Stage, DJ, Lighting, Power, Facilities) */}
+            <div className="space-y-4 bg-white p-4 sm:p-6 rounded-2xl border border-brand-100 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-100 pb-3">
+                <div>
+                  <h4 className="font-serif font-bold text-sm sm:text-base text-ink flex items-center gap-2">
+                    <span>🎪</span> Included Event Services & Equipment Setups
+                  </h4>
+                  <p className="text-[11px] sm:text-xs text-muted mt-0.5">
+                    Select Tent, Furniture, Stage, DJ, Lighting, Power & Facilities available at this venue (shown on customer venue page).
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                    ✓ {(activeForm.subcategories || []).length} Selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={selectAllCatalogueGlobal}
+                    className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    Select All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearAllCatalogueGlobal}
+                    className="px-2.5 py-1 rounded-lg border border-brand-200 bg-white hover:bg-gray-50 text-ink text-[11px] font-semibold cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-3.5">
+                {CATALOGUE_GROUPS.map((group, gIdx) => {
+                  const customForGroup = activeForm.customSubcategoriesMap?.[group.name] || [];
+                  const allInGroup = [...group.subcategories, ...customForGroup];
+                  const selectedInGroup = (activeForm.subcategories || []).filter((s) =>
+                    allInGroup.includes(s)
+                  );
+                  const isAllGroupSelected =
+                    allInGroup.length > 0 && selectedInGroup.length === allInGroup.length;
+
+                  return (
+                    <div
+                      key={group.key}
+                      className="p-3.5 sm:p-4 rounded-2xl border border-brand-100 bg-brand-50/20 space-y-2.5"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-brand-100/70">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">{group.icon}</span>
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs sm:text-sm font-bold text-ink">
+                                {String.fromCharCode(65 + gIdx)}. {group.name}
+                              </span>
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-brand-200 text-brand-800">
+                                {selectedInGroup.length} / {allInGroup.length}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-muted">{group.description}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                          {!isAllGroupSelected && (
+                            <button
+                              type="button"
+                              onClick={() => selectAllCatalogueInGroup(group)}
+                              className="text-[11px] font-semibold text-brand-700 hover:underline cursor-pointer"
+                            >
+                              + Select All
+                            </button>
+                          )}
+                          {selectedInGroup.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => clearCatalogueInGroup(group)}
+                              className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {allInGroup.map((subName) => {
+                          const selected = (activeForm.subcategories || []).includes(subName);
+                          return (
+                            <button
+                              key={subName}
+                              type="button"
+                              onClick={() => toggleCatalogueSubcategory(group.name, subName)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer flex items-center gap-1 ${
+                                selected
+                                  ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-semibold"
+                                  : "bg-white text-ink/80 border-brand-200 hover:border-brand-400"
+                              }`}
+                            >
+                              <span>{selected ? "✓" : "+"}</span>
+                              <span>{subName}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={customCatalogueInputs[group.name] || ""}
+                          onChange={(e) =>
+                            setCustomCatalogueInputs((prev) => ({
+                              ...prev,
+                              [group.name]: e.target.value,
+                            }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addCustomCatalogueItem(group.name);
+                            }
+                          }}
+                          placeholder={`Add custom option under ${group.name}...`}
+                          className="flex-1 px-3 py-1.5 rounded-lg border border-brand-200 bg-white text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-400"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => addCustomCatalogueItem(group.name)}
+                          className="px-3 py-1.5 rounded-lg bg-brand-100 hover:bg-brand-200 text-brand-800 text-xs font-semibold cursor-pointer shrink-0"
+                        >
+                          + Add
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

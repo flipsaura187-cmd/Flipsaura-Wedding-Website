@@ -799,6 +799,14 @@ export default function VenueListingView() {
                     ? cldUrl(venue.images[0], "f_auto,q_auto,w_600")
                     : "/images/categories/venues.webp";
                   const guestCap = venue.guestCapacity || venue.capacity || 0;
+                  const seatingCap = Number(venue.seatingCapacity) || 0;
+                  const floatingCap = Number(venue.floatingCapacity) || 0;
+                  const spaceAreas = (venue.spaceAreas && typeof venue.spaceAreas === "object") ? venue.spaceAreas : {};
+                  const maxSpaceCap = Object.values(spaceAreas).reduce(
+                    (acc, a) => Math.max(acc, Number(a?.seating) || 0, Number(a?.floating) || 0),
+                    0
+                  );
+                  const effectiveGuestCap = guestCap || Math.max(seatingCap, floatingCap, maxSpaceCap);
                   const rental = venue.rentalPrice || venue.price || 0;
 
                   return (
@@ -851,17 +859,32 @@ export default function VenueListingView() {
                           </div>
 
                           {/* Compact guest badge on mobile */}
-                          {guestCap > 0 && (
-                            <div className="sm:hidden mt-1.5 text-[10px] font-semibold text-brand-800 bg-brand-50 inline-block px-1.5 py-0.5 rounded border border-brand-100">
-                              👥 {guestCap} Guests
+                          {effectiveGuestCap > 0 && (
+                            <div className="sm:hidden mt-1.5 text-[10px] font-semibold text-brand-800 bg-brand-50 inline-flex flex-wrap items-center gap-1 px-1.5 py-0.5 rounded border border-brand-100">
+                              <span>👥 {effectiveGuestCap} Guests</span>
+                              {Array.isArray(venue.spaceTypes) && venue.spaceTypes.length > 0 && (
+                                <span className="text-muted">· {venue.spaceTypes.join(", ")}</span>
+                              )}
                             </div>
                           )}
 
                           {/* Quick Specs: Guests, Rooms, Spaces (sm+) */}
                           <div className="hidden sm:flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-brand-50">
-                            {guestCap > 0 && (
+                            {effectiveGuestCap > 0 && (
                               <span className="inline-flex items-center gap-1 text-xs font-semibold bg-brand-50 text-brand-800 px-2 py-0.5 rounded-md border border-brand-100">
-                                <span>👥</span> Up to {guestCap} Guests
+                                <span>👥</span> Up to {effectiveGuestCap} Guests
+                              </span>
+                            )}
+
+                            {(seatingCap > 0 || floatingCap > 0) && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-900 px-2 py-0.5 rounded-md border border-amber-200">
+                                <span>🪑</span>
+                                {[
+                                  seatingCap > 0 ? `${seatingCap} Seat` : "",
+                                  floatingCap > 0 ? `${floatingCap} Float` : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" / ")}
                               </span>
                             )}
 
@@ -872,14 +895,24 @@ export default function VenueListingView() {
                             )}
 
                             {Array.isArray(venue.spaceTypes) &&
-                              venue.spaceTypes.slice(0, 2).map((sp) => (
-                                <span
-                                  key={sp}
-                                  className="inline-flex items-center gap-1 text-[11px] font-medium bg-surface text-ink/70 px-2 py-0.5 rounded-md border border-brand-100"
-                                >
-                                  <span>🏛️</span> {sp}
-                                </span>
-                              ))}
+                              venue.spaceTypes.slice(0, 3).map((sp) => {
+                                const area = spaceAreas[sp];
+                                const aSeat = Number(area?.seating) || 0;
+                                const aFloat = Number(area?.floating) || 0;
+                                const capSuffix =
+                                  aSeat > 0 || aFloat > 0
+                                    ? `: ${[aSeat > 0 ? `${aSeat} Seat` : "", aFloat > 0 ? `${aFloat} Float` : ""].filter(Boolean).join(" / ")}`
+                                    : "";
+                                return (
+                                  <span
+                                    key={sp}
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium bg-surface text-ink/80 px-2 py-0.5 rounded-md border border-brand-100"
+                                    title={area?.name ? `${area.name}${capSuffix}` : sp}
+                                  >
+                                    <span>🏛️</span> {sp}{capSuffix}
+                                  </span>
+                                );
+                              })}
                           </div>
 
                           {/* Highlight Features (sm+) */}

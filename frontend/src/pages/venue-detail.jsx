@@ -96,6 +96,12 @@ export default function VenueDetailPage() {
   const floating = venue?.floatingCapacity || 0;
   const rooms = venue?.roomCount || 0;
   const spaces = Array.isArray(venue?.spaceTypes) ? venue.spaceTypes : [];
+  const spaceAreas = (venue?.spaceAreas && typeof venue.spaceAreas === "object") ? venue.spaceAreas : {};
+  const maxAreaCap = Object.values(spaceAreas).reduce(
+    (acc, a) => Math.max(acc, Number(a?.seating) || 0, Number(a?.floating) || 0),
+    0
+  );
+  const effectiveGuestCap = guestCap || Math.max(seating, floating, maxAreaCap);
   const features = Array.isArray(venue?.venueFeatures)
     ? venue.venueFeatures
     : Array.isArray(venue?.facilities)
@@ -291,77 +297,77 @@ export default function VenueDetailPage() {
               </div>
             )}
 
-            {/* EVENT SERVICES & CATALOGUE SETUPS (Tent, Furniture, Stage, DJ, Lighting, Power & Facilities) */}
-            <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-100 pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">🎪</span>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-ink">
-                      Included Event Services & Equipment Setups
-                    </h3>
+            {/* EVENT SERVICES & CATALOGUE SETUPS (Only shown when vendor selected setups) */}
+            {(() => {
+              const configuredGroups = CATALOGUE_GROUPS.map((group) => {
+                const customItemsForGroup = Array.isArray(venue.customSubcategoriesMap?.[group.name])
+                  ? venue.customSubcategoriesMap[group.name]
+                  : [];
+                const allGroupKnown = [...group.subcategories, ...customItemsForGroup];
+                const selectedInGroup = Array.from(
+                  new Set((venue.subcategories || []).filter((sub) => allGroupKnown.includes(sub)))
+                );
+                const isCatIncluded =
+                  (venue.mainCategories || []).includes(group.name) || selectedInGroup.length > 0;
+                if (!isCatIncluded || selectedInGroup.length === 0) return null;
+                return { group, selectedInGroup };
+              }).filter(Boolean);
+
+              if (configuredGroups.length === 0) return null;
+
+              const totalConfiguredCount = configuredGroups.reduce(
+                (acc, g) => acc + g.selectedInGroup.length,
+                0
+              );
+
+              return (
+                <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-100 pb-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-2xl">🎪</span>
+                        <h3 className="font-serif text-xl sm:text-2xl font-bold text-ink">
+                          Included Event Services & Equipment Setups
+                        </h3>
+                      </div>
+                      <p className="text-xs sm:text-sm text-muted mt-1">
+                        Event setups & equipment services included at this venue.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 self-start sm:self-auto">
+                      <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold shrink-0">
+                        ✓ {totalConfiguredCount} Setups Configured
+                      </span>
+                    </div>
                   </div>
-                  <p className="text-xs sm:text-sm text-muted mt-1">
-                    Complete wedding & event catalogue available at this venue (Tent, Stage, Sound, Lighting, Seating & Facilities).
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold shrink-0">
-                    ✓ {(venue.subcategories || []).length} Setups Configured
-                  </span>
-                </div>
-              </div>
 
-              <div className="space-y-4">
-                {CATALOGUE_GROUPS.map((group, groupIdx) => {
-                  const customItemsForGroup = Array.isArray(venue.customSubcategoriesMap?.[group.name])
-                    ? venue.customSubcategoriesMap[group.name]
-                    : [];
-                  const allGroupKnown = [...group.subcategories, ...customItemsForGroup];
-                  const selectedInGroup = (venue.subcategories || []).filter((sub) =>
-                    allGroupKnown.includes(sub)
-                  );
-                  const isCatIncluded =
-                    (venue.mainCategories || []).includes(group.name) || selectedInGroup.length > 0;
-
-                  return (
-                    <div
-                      key={group.key}
-                      className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                        selectedInGroup.length > 0
-                          ? "bg-sand-50/40 border-brand-200 shadow-2xs"
-                          : "bg-slate-50/60 border-slate-100 opacity-75"
-                      }`}
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-100/60 pb-2.5">
-                        <div className="flex items-center gap-2.5">
-                          <span className="text-xl p-1.5 bg-white rounded-xl shadow-2xs border border-brand-100">
-                            {group.icon}
-                          </span>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h4 className="font-bold text-sm sm:text-base text-ink">
-                                {String.fromCharCode(65 + groupIdx)}. {group.name}
-                              </h4>
-                              {selectedInGroup.length > 0 ? (
+                  <div className="space-y-4">
+                    {configuredGroups.map(({ group, selectedInGroup }, groupIdx) => (
+                      <div
+                        key={group.key}
+                        className="p-4 sm:p-5 rounded-2xl border bg-sand-50/40 border-brand-200 shadow-2xs transition-all"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-100/60 pb-2.5">
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-xl p-1.5 bg-white rounded-xl shadow-2xs border border-brand-100">
+                              {group.icon}
+                            </span>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-bold text-sm sm:text-base text-ink">
+                                  {String.fromCharCode(65 + groupIdx)}. {group.name}
+                                </h4>
                                 <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
                                   ✓ {selectedInGroup.length} Included
                                 </span>
-                              ) : (
-                                <span className="text-[11px] px-2 py-0.5 rounded-full text-muted bg-slate-100">
-                                  Available on booking request
-                                </span>
-                              )}
+                              </div>
+                              <p className="text-[11px] sm:text-xs text-muted mt-0.5">
+                                {group.description}
+                              </p>
                             </div>
-                            <p className="text-[11px] sm:text-xs text-muted mt-0.5">
-                              {group.description}
-                            </p>
                           </div>
                         </div>
-                      </div>
 
-                      {/* Subcategories chips */}
-                      {selectedInGroup.length > 0 ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-3">
                           {selectedInGroup.map((sub) => (
                             <div
@@ -375,16 +381,12 @@ export default function VenueDetailPage() {
                             </div>
                           ))}
                         </div>
-                      ) : (
-                        <p className="text-xs text-muted pt-2.5 italic">
-                          Standard or custom setups can be arranged upon inquiry with venue management.
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* DETAILED FEATURES & RULES */}
             <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-4">
@@ -531,40 +533,71 @@ export default function VenueDetailPage() {
             {spaces.length > 0 && (
               <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-4">
                 <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                  <span>🌆</span> Event Spaces Available
+                  <span>🌆</span> Event Spaces & Guest Capacity
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                  {spaces.map((sp) => (
-                    <div
-                      key={sp}
-                      className="p-4 rounded-2xl bg-gradient-to-br from-brand-50/50 to-white border border-brand-100 space-y-1.5"
-                    >
-                      <div className="flex items-center gap-2 text-base font-bold text-ink">
-                        <span>
+                  {spaces.map((sp) => {
+                    const detail = spaceAreas[sp] || {};
+                    const spSeating = Number(detail.seating) || 0;
+                    const spFloating = Number(detail.floating) || 0;
+                    const spName = detail.name?.trim();
+                    return (
+                      <div
+                        key={sp}
+                        className="p-4 rounded-2xl bg-gradient-to-br from-brand-50/50 to-white border border-brand-100 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 text-base font-bold text-ink">
+                            <span>
+                              {sp === "Indoor"
+                                ? "🏛️"
+                                : sp === "Outdoor"
+                                ? "🌿"
+                                : sp === "Poolside"
+                                ? "🏊"
+                                : sp === "Terrace"
+                                ? "🌇"
+                                : "⛲"}
+                            </span>
+                            <div>
+                              <span>{spName || `${sp} Space`}</span>
+                              {spName && (
+                                <span className="block text-[11px] font-semibold text-brand-700">
+                                  {sp} Space
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {(spSeating > 0 || spFloating > 0) && (
+                          <div className="flex flex-wrap gap-2 pt-0.5">
+                            {spSeating > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs font-bold text-ink">
+                                🪑 {spSeating} Seating
+                              </span>
+                            )}
+                            {spFloating > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs font-bold text-brand-800">
+                                👥 {spFloating} Floating
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <p className="text-xs text-muted">
                           {sp === "Indoor"
-                            ? "🏛️"
+                            ? "Fully air-conditioned banquet hall ideal for main wedding ceremonies & dining."
                             : sp === "Outdoor"
-                            ? "🌿"
+                            ? "Open-air lush lawn perfect for grand receptions, stage, and buffet stalls."
                             : sp === "Poolside"
-                            ? "🏊"
-                            : sp === "Terrace"
-                            ? "🌇"
-                            : "⛲"}
-                        </span>
-                        <span>{sp} Space</span>
+                            ? "Vibrant poolside setting suitable for haldi, cocktail & mehendi celebrations."
+                            : "Panoramic open setting for intimate gatherings & sunset ceremonies."}
+                        </p>
                       </div>
-                      <p className="text-xs text-muted">
-                        {sp === "Indoor"
-                          ? "Fully air-conditioned banquet hall ideal for main wedding ceremonies & dining."
-                          : sp === "Outdoor"
-                          ? "Open-air lush lawn perfect for grand receptions, stage, and buffet stalls."
-                          : sp === "Poolside"
-                          ? "Vibrant poolside setting suitable for haldi, cocktail & mehendi celebrations."
-                          : "Panoramic open terrace setting for intimate gatherings & sunset ceremonies."}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -598,6 +631,55 @@ export default function VenueDetailPage() {
                   {rental > 0 && <span className="text-xs text-muted">/ day</span>}
                 </div>
               </div>
+
+              {/* Capacity & Rooms Quick Summary */}
+              {(effectiveGuestCap > 0 || seating > 0 || floating > 0 || rooms > 0 || spaces.length > 0) && (
+                <div className="p-3.5 rounded-2xl bg-brand-50/40 border border-brand-100 space-y-2 text-xs">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-900 block">
+                    👥 Capacity & Space Breakdown
+                  </span>
+                  <div className="flex flex-wrap gap-1.5 font-semibold">
+                    {effectiveGuestCap > 0 && (
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-brand-200 text-ink">
+                        Max {effectiveGuestCap} Guests
+                      </span>
+                    )}
+                    {seating > 0 && (
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-brand-200 text-ink">
+                        🪑 {seating} Seating
+                      </span>
+                    )}
+                    {floating > 0 && (
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-brand-200 text-brand-800">
+                        👥 {floating} Floating
+                      </span>
+                    )}
+                    {rooms > 0 && (
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-900">
+                        🛏️ {rooms} Rooms
+                      </span>
+                    )}
+                  </div>
+                  {spaces.some((sp) => Number(spaceAreas[sp]?.seating) > 0 || Number(spaceAreas[sp]?.floating) > 0) && (
+                    <div className="pt-1.5 border-t border-brand-100 space-y-1 text-[11px] text-ink/80">
+                      {spaces.map((sp) => {
+                        const det = spaceAreas[sp];
+                        const s = Number(det?.seating) || 0;
+                        const f = Number(det?.floating) || 0;
+                        if (s === 0 && f === 0) return null;
+                        return (
+                          <div key={sp} className="flex items-center justify-between gap-2">
+                            <span className="font-medium truncate">{det?.name || sp}</span>
+                            <span className="font-bold text-brand-800 shrink-0">
+                              {[s > 0 ? `${s} Seat` : "", f > 0 ? `${f} Float` : ""].filter(Boolean).join(" / ")}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* PRIMARY BOOKING BUTTON AT TOP */}
               <button

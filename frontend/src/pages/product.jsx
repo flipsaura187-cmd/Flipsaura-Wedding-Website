@@ -781,6 +781,11 @@ export default function ProductPage() {
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 font-bold text-xs rounded-lg border border-amber-200/60">
                         ★ {item.rating?.toFixed(1) || "New"} ({item.reviewsCount || 0})
                       </span>
+                      {(item.guestCapacity > 0 || item.capacity > 0) && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand-50 text-brand-800 font-semibold text-xs rounded-lg border border-brand-200/60">
+                          👥 {isCatering ? `Min. ${item.guestCapacity || item.capacity} Guests` : `${item.guestCapacity || item.capacity} Guests`}
+                        </span>
+                      )}
                     </div>
                     <h1 className="font-serif text-2xl md:text-3xl font-bold text-ink leading-snug">
                       {item.title}

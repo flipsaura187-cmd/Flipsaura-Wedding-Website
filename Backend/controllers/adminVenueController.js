@@ -25,6 +25,21 @@ export const VENUE_PRIMARY_CATEGORIES = [
   "Small Function / Party Halls",
 ];
 
+function sanitizeSpaceAreas(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const result = {};
+  for (const [key, val] of Object.entries(raw)) {
+    const cleanKey = String(key || "").trim();
+    if (!cleanKey || !val || typeof val !== "object") continue;
+    result[cleanKey] = {
+      name: String(val.name || "").trim(),
+      seating: Math.max(0, Number(val.seating) || 0),
+      floating: Math.max(0, Number(val.floating) || 0),
+    };
+  }
+  return result;
+}
+
 /**
  * Admin: List all venues with filters, search, and category counts
  */
@@ -125,6 +140,8 @@ export async function getAdminVenues(req, res) {
       vendorEmail: v.vendor?.email || v.contactEmail || "—",
       vendorAddress: v.vendor?.vendorProfile?.address || "—",
       guestCapacity: v.guestCapacity || v.capacity || 0,
+      seatingCapacity: v.seatingCapacity || 0,
+      floatingCapacity: v.floatingCapacity || 0,
       roomCount: v.roomCount || 0,
       rentalPrice: v.rentalPrice || v.price || 0,
       pricePerPlateVeg: v.pricePerPlateVeg || 0,
@@ -134,6 +151,7 @@ export async function getAdminVenues(req, res) {
       vegMenuDescription: v.vegMenuDescription || "",
       nonVegMenuDescription: v.nonVegMenuDescription || "",
       spaceTypes: Array.isArray(v.spaceTypes) ? v.spaceTypes : [],
+      spaceAreas: (v.spaceAreas && typeof v.spaceAreas === "object") ? v.spaceAreas : {},
       venueFeatures: Array.isArray(v.venueFeatures) ? v.venueFeatures : [],
     }));
 
@@ -236,6 +254,7 @@ export async function createAdminVenue(req, res) {
       subcategories = [],
       customSubcategoriesMap = {},
       spaceTypes = [],
+      spaceAreas = {},
       venueFeatures = [],
       facilities = [],
       about = "",
@@ -430,6 +449,7 @@ export async function createAdminVenue(req, res) {
       floatingCapacity: numericFloating,
       roomCount: numericRooms,
       spaceTypes: cleanSpaces,
+      spaceAreas: sanitizeSpaceAreas(spaceAreas),
       venueFeatures: cleanFeatures,
       mainCategories: cleanMainCategories,
       subcategories: cleanSubcategories,
@@ -515,6 +535,7 @@ export async function updateAdminVenue(req, res) {
       subcategories,
       customSubcategoriesMap,
       spaceTypes,
+      spaceAreas,
       venueFeatures,
       facilities,
       about,
@@ -585,6 +606,11 @@ export async function updateAdminVenue(req, res) {
       venue.spaceTypes = (Array.isArray(spaceTypes) ? spaceTypes : [])
         .map((s) => String(s).trim())
         .filter(Boolean);
+    }
+
+    if (spaceAreas !== undefined) {
+      venue.spaceAreas = sanitizeSpaceAreas(spaceAreas);
+      venue.markModified("spaceAreas");
     }
 
     if (venueFeatures !== undefined) {

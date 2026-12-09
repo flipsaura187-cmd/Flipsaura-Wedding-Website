@@ -23,8 +23,9 @@ export default function VenueOverviewSection({ item }) {
   const spaceAreas = (item.spaceAreas && typeof item.spaceAreas === "object") ? item.spaceAreas : {};
   const features = Array.isArray(item.venueFeatures) ? item.venueFeatures : [];
 
-  // Build area cards: use per-space details if available, else fall back to global capacity
-  const areaCards = spaces.map((sp) => {
+  // Build area cards covering all spaceTypes + any spaceAreas keys
+  const allSpaceKeys = Array.from(new Set([...spaces, ...Object.keys(spaceAreas)])).filter(Boolean);
+  const areaCards = allSpaceKeys.map((sp) => {
     const detail = spaceAreas[sp];
     return {
       spaceId: sp,
@@ -35,8 +36,8 @@ export default function VenueOverviewSection({ item }) {
     };
   });
 
-  // Count areas that have any detail filled
-  const filledAreas = areaCards.filter((a) => a.seating > 0 || a.floating > 0 || a.name !== a.spaceId);
+  const maxAreaCap = areaCards.reduce((acc, a) => Math.max(acc, a.seating, a.floating), 0);
+  const effectiveGuestCap = guestCap || Math.max(seating, floating, maxAreaCap);
 
   return (
     <div className="space-y-6 pt-4">
@@ -63,11 +64,16 @@ export default function VenueOverviewSection({ item }) {
           <span className="text-xl mb-1 block">👥</span>
           <span className="text-[11px] text-muted font-medium block">Guest Capacity</span>
           <span className="text-base sm:text-lg font-bold text-ink">
-            {guestCap > 0 ? `${guestCap} Guests` : "Flexible"}
+            {effectiveGuestCap > 0 ? `Up to ${effectiveGuestCap} Guests` : "Flexible"}
           </span>
-          {seating > 0 && (
-            <span className="text-[10px] text-muted block mt-0.5">
-              {seating} Seating • {floating > 0 ? `${floating} Floating` : ""}
+          {(seating > 0 || floating > 0) && (
+            <span className="text-[11px] text-muted block mt-0.5 font-medium">
+              {[
+                seating > 0 ? `${seating} Seating` : "",
+                floating > 0 ? `${floating} Floating` : "",
+              ]
+                .filter(Boolean)
+                .join(" • ")}
             </span>
           )}
         </div>
@@ -145,11 +151,11 @@ export default function VenueOverviewSection({ item }) {
         </div>
       </div>
 
-      {/* Areas Available — per-space breakdown (like Photo 3) */}
+      {/* Areas Available — per-space breakdown */}
       {areaCards.length > 0 && (
         <div className="bg-white p-5 rounded-3xl border border-brand-100 shadow-xs space-y-3">
           <h3 className="font-serif font-bold text-base text-ink flex items-center gap-2">
-            <span>📐</span> Areas Available ({areaCards.length})
+            <span>📐</span> Spaces & Guest Capacity ({areaCards.length})
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {areaCards.map((area) => (
@@ -157,21 +163,32 @@ export default function VenueOverviewSection({ item }) {
                 key={area.spaceId}
                 className="flex items-start gap-3 p-3.5 rounded-2xl bg-brand-50/40 border border-brand-100"
               >
-                <div className="flex flex-col items-center gap-1 w-14 shrink-0">
+                <div className="flex flex-col items-center gap-1 w-16 shrink-0">
                   <span className="text-2xl">{area.icon}</span>
-                  <span className="text-[9px] font-bold text-muted uppercase tracking-wider text-center leading-tight">
+                  <span className="text-[9px] font-bold text-brand-700 uppercase tracking-wider text-center leading-tight">
                     {area.spaceId}
                   </span>
                 </div>
-                <div>
-                  {(area.seating > 0 || area.floating > 0) && (
-                    <div className="text-sm font-bold text-ink leading-tight">
-                      {area.seating > 0 && `${area.seating} Seating`}
-                      {area.seating > 0 && area.floating > 0 && " | "}
-                      {area.floating > 0 && `${area.floating} Floating`}
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold text-ink leading-tight truncate">
+                    {area.name}
+                  </div>
+                  {(area.seating > 0 || area.floating > 0) ? (
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      {area.seating > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-white text-ink px-2 py-0.5 rounded-md border border-brand-200">
+                          🪑 {area.seating} Seating
+                        </span>
+                      )}
+                      {area.floating > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-white text-brand-800 px-2 py-0.5 rounded-md border border-brand-200">
+                          👥 {area.floating} Floating
+                        </span>
+                      )}
                     </div>
+                  ) : (
+                    <div className="text-[11px] text-muted mt-1">Capacity flexible / on request</div>
                   )}
-                  <div className="text-xs text-muted mt-0.5">{area.name}</div>
                 </div>
               </div>
             ))}

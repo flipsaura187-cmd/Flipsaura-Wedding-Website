@@ -5,6 +5,8 @@ import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { useDispatch, useSelector } from "react-redux";
 import VenueOverviewSection from "@/components/VenueOverviewSection";
+import AddToCartButton from "@/components/AddToCartButton";
+import WishlistButton from "@/components/WishlistButton";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
 import { fetchItemDetail, selectItemDetail } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
@@ -203,6 +205,7 @@ export default function VenueDetailPage() {
           </div>
 
           <div className="flex items-center gap-3 self-start md:self-end">
+            <WishlistButton itemId={venue._id} variant="pill" />
             <button
               type="button"
               onClick={() => {
@@ -682,13 +685,23 @@ export default function VenueDetailPage() {
               )}
 
               {/* PRIMARY BOOKING BUTTON AT TOP */}
-              <button
-                type="button"
-                onClick={handleSendWhatsAppInquiry}
-                className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-700/20 hover:shadow-emerald-700/30 transition-all flex items-center justify-center gap-2 cursor-pointer transform active:scale-98"
-              >
-                <span className="text-base">💬</span> Inquire on WhatsApp
-              </button>
+              <div className="space-y-2.5">
+                {(rental > 0 || vegPlate > 0) && (
+                  <AddToCartButton
+                    item={venue}
+                    packageKey={rental > 0 ? "rental" : "veg_plate"}
+                    packageName={rental > 0 ? "Full Venue Rental" : "Veg Catering (Per Plate)"}
+                    price={rental > 0 ? rental : vegPlate}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={handleSendWhatsAppInquiry}
+                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-700/20 hover:shadow-emerald-700/30 transition-all flex items-center justify-center gap-2 cursor-pointer transform active:scale-98"
+                >
+                  <span className="text-base">💬</span> Inquire on WhatsApp
+                </button>
+              </div>
 
               {inquirySent && (
                 <p className="text-center text-xs font-semibold text-emerald-700 bg-emerald-50 py-2 rounded-xl border border-emerald-200">

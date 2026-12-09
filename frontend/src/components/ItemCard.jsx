@@ -1,5 +1,7 @@
 import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
+import AddToCartButton from "@/components/AddToCartButton";
+import WishlistButton from "@/components/WishlistButton";
 
 export default function ItemCard({ item }) {
   const isHotel =
@@ -89,127 +91,153 @@ export default function ItemCard({ item }) {
     ? getMinPackagePrice(item.mehandiPackages) || Number(item.price) || 0
     : Number(item.price) || 0;
 
+  const cardDisplayPrice = isHotel
+    ? Number(item.price) || 0
+    : isVenue
+    ? rental || Number(item.pricePerPlateVeg) || Number(item.price) || 0
+    : isPhotography || isMehandi
+    ? packageStartingPrice
+    : isCatering && Number(item.pricePerPlateVeg) > 0
+    ? Number(item.pricePerPlateVeg)
+    : Number(item.price) || 0;
+
+  const cardPkgKey = isVenue
+    ? rental > 0
+      ? "rental"
+      : Number(item.pricePerPlateVeg) > 0
+      ? "veg_plate"
+      : ""
+    : isCatering && Number(item.pricePerPlateVeg) > 0
+    ? "veg_plate"
+    : "";
+
+  const detailHref = isVenue ? `/venue_details/${item._id}` : `/product/${item._id}`;
+
   return (
-    <Link
-      href={isVenue ? `/venue_details/${item._id}` : `/product/${item._id}`}
-      className="group block bg-white rounded-2xl overflow-hidden border border-brand-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-    >
-      <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
-        {item.images?.[0] ? (
-          <img
-            src={cldUrl(item.images[0], "f_auto,q_auto,w_600")}
-            alt={item.title}
-            width={600}
-            height={450}
-            loading="lazy"
-            decoding="async"
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              e.currentTarget.src = "/images/categories/venues.webp";
-            }}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-        ) : (
-          <picture className="block w-full h-full">
-            <source srcSet="/images/categories/venues.webp" type="image/webp" />
+    <div className="group flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-brand-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+      <Link href={detailHref} className="block">
+        <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
+          {item.images?.[0] ? (
             <img
-              src="/images/categories/venues.jpg"
-              alt={item.title || "Wedding listing"}
-              width={740}
-              height={423}
+              src={cldUrl(item.images[0], "f_auto,q_auto,w_600")}
+              alt={item.title}
+              width={600}
+              height={450}
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = "/images/categories/venues.webp";
+              }}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
-          </picture>
-        )}
-        {item.featured && (
-          <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">
-            Featured
-          </span>
-        )}
-        {isVenue && item.venueType && (
-          <span className="absolute bottom-3 left-3 bg-ink/80 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs">
-            {item.venueType}
-          </span>
-        )}
-      </div>
-      <div className="p-2.5 sm:p-4 flex flex-col gap-1 sm:gap-1.5">
-        <h3 className="font-serif font-bold text-ink text-xs sm:text-base leading-snug line-clamp-2 min-h-[2.25rem] sm:min-h-[2.75rem] group-hover:text-brand-600 transition-colors">
-          {item.title}
-        </h3>
-        <div className="text-[11px] sm:text-xs text-muted flex items-center gap-1 truncate">
-          <span>📍</span>
-          <span className="truncate">
-            {item.locality ? `${item.locality}, ` : ""}{item.city || "India"}
-          </span>
+          ) : (
+            <picture className="block w-full h-full">
+              <source srcSet="/images/categories/venues.webp" type="image/webp" />
+              <img
+                src="/images/categories/venues.jpg"
+                alt={item.title || "Wedding listing"}
+                width={740}
+                height={423}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+            </picture>
+          )}
+          {item.featured && (
+            <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">
+              Featured
+            </span>
+          )}
+          <div className="absolute top-2.5 right-2.5 z-10">
+            <WishlistButton itemId={item._id} variant="icon" />
+          </div>
+          {isVenue && item.venueType && (
+            <span className="absolute bottom-3 left-3 bg-ink/80 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs">
+              {item.venueType}
+            </span>
+          )}
         </div>
+        <div className="p-2.5 sm:p-4 pb-1 sm:pb-2 flex flex-col gap-1 sm:gap-1.5">
+          <h3 className="font-serif font-bold text-ink text-xs sm:text-base leading-snug line-clamp-2 min-h-[2.25rem] sm:min-h-[2.75rem] group-hover:text-brand-600 transition-colors">
+            {item.title}
+          </h3>
+          <div className="text-[11px] sm:text-xs text-muted flex items-center gap-1 truncate">
+            <span>📍</span>
+            <span className="truncate">
+              {item.locality ? `${item.locality}, ` : ""}{item.city || "India"}
+            </span>
+          </div>
 
-        {isVenue && (guestCap > 0 || item.roomCount > 0) && (
-          <div className="flex items-center gap-2 text-[11px] text-ink/70 font-medium pt-0.5">
-            {guestCap > 0 && (
-              <span className="inline-flex items-center gap-1 bg-brand-50 text-brand-800 px-1.5 py-0.5 rounded">
-                <span>👥</span> {guestCap}
+          {isVenue && (guestCap > 0 || item.roomCount > 0) && (
+            <div className="flex items-center gap-2 text-[11px] text-ink/70 font-medium pt-0.5">
+              {guestCap > 0 && (
+                <span className="inline-flex items-center gap-1 bg-brand-50 text-brand-800 px-1.5 py-0.5 rounded">
+                  <span>👥</span> {guestCap}
+                </span>
+              )}
+              {item.roomCount > 0 && (
+                <span className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-800 px-1.5 py-0.5 rounded">
+                  <span>🛏️</span> {item.roomCount} Rooms
+                </span>
+              )}
+            </div>
+          )}
+
+          {isVenue && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
+                <span>🎪</span> {item.subcategories.length} Setups Included
               </span>
-            )}
-            {item.roomCount > 0 && (
-              <span className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-800 px-1.5 py-0.5 rounded">
-                <span>🛏️</span> {item.roomCount} Rooms
+            </div>
+          )}
+
+          {isPackageService && activeTierCount > 0 && (
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">
+                <span>{isMakeup ? "💄" : isPandit ? "🪔" : "📷"}</span>{" "}
+                {activeTierCount} {activeTierCount === 1 ? "Package" : "Package Tiers"}
               </span>
-            )}
-          </div>
-        )}
+            </div>
+          )}
 
-        {isVenue && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
-          <div className="pt-0.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
-              <span>🎪</span> {item.subcategories.length} Setups Included
-            </span>
-          </div>
-        )}
+          {isMehandi && (
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
+                <span>🌿</span> {activeMehandiCount > 0 ? `${activeMehandiCount} Package Tiers` : "Bridal Mehndi"}
+              </span>
+            </div>
+          )}
 
-        {isPackageService && activeTierCount > 0 && (
-          <div className="pt-0.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">
-              <span>{isMakeup ? "💄" : isPandit ? "🪔" : "📷"}</span>{" "}
-              {activeTierCount} {activeTierCount === 1 ? "Package" : "Package Tiers"}
-            </span>
-          </div>
-        )}
+          {isHomeSetup && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                <span>🎪</span> {item.subcategories.length} Setups (Pandal / DJ / Lights)
+              </span>
+            </div>
+          )}
 
-        {isMehandi && (
-          <div className="pt-0.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
-              <span>🌿</span> {activeMehandiCount > 0 ? `${activeMehandiCount} Package Tiers` : "Bridal Mehndi"}
-            </span>
-          </div>
-        )}
+          {isPlanningDecor && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">
+                <span>🎨</span> {item.subcategories.length} Decor Themes
+              </span>
+            </div>
+          )}
 
-        {isHomeSetup && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
-          <div className="pt-0.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
-              <span>🎪</span> {item.subcategories.length} Setups (Pandal / DJ / Lights)
-            </span>
-          </div>
-        )}
+          {isCatering && (
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">
+                <span>🍽️</span> {item.subcategories?.length ? `${item.subcategories.length} Menu Dishes & Counters` : "Buffet & Royal Feast"}
+              </span>
+            </div>
+          )}
+        </div>
+      </Link>
 
-        {isPlanningDecor && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
-          <div className="pt-0.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">
-              <span>🎨</span> {item.subcategories.length} Decor Themes
-            </span>
-          </div>
-        )}
-
-        {isCatering && (
-          <div className="pt-0.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">
-              <span>🍽️</span> {item.subcategories?.length ? `${item.subcategories.length} Menu Dishes & Counters` : "Buffet & Royal Feast"}
-            </span>
-          </div>
-        )}
-
-        <div className="mt-1 sm:mt-2 pt-1.5 sm:pt-2 border-t border-brand-50 flex items-center justify-between gap-1">
+      <div className="px-2.5 sm:px-4 pb-2.5 sm:pb-4 pt-1.5 border-t border-brand-50 flex items-center justify-between gap-1.5">
+        <Link href={detailHref} className="min-w-0 flex-1">
           {isHotel ? (
             <div className="leading-tight">
               {item.price && item.price > 0 ? (
@@ -221,7 +249,7 @@ export default function ItemCard({ item }) {
                   </span>
                 </>
               ) : (
-                <span className="text-xs font-bold text-brand-700">View Rooms & Rates</span>
+                <span className="text-xs font-bold text-brand-700">View Rooms &amp; Rates</span>
               )}
             </div>
           ) : isVenue ? (
@@ -287,8 +315,10 @@ export default function ItemCard({ item }) {
               Price on Request
             </span>
           )}
+        </Link>
 
-          {!isVenue && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!isVenue && cardDisplayPrice <= 0 && (
             <span className="text-xs font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
               {Number(item.reviewsCount) > 0 && Number(item.rating) > 0 ? (
                 <>
@@ -300,9 +330,17 @@ export default function ItemCard({ item }) {
               )}
             </span>
           )}
+          {!isHotel && cardDisplayPrice > 0 && (
+            <AddToCartButton
+              item={item}
+              packageKey={cardPkgKey}
+              price={cardDisplayPrice}
+              variant="card"
+            />
+          )}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
 

@@ -161,9 +161,13 @@ export default function VendorBookings() {
                       className="px-2 py-1 rounded-lg border border-line bg-white text-xs font-medium text-ink focus:outline-none focus:border-brand-600 disabled:opacity-50 cursor-pointer"
                     >
                       <option value="pending">Pending</option>
+                      <option value="paid">Paid</option>
                       <option value="confirmed">Confirmed</option>
+                      <option value="scheduled">Scheduled</option>
+                      <option value="in_progress">In Progress</option>
                       <option value="completed">Completed</option>
                       <option value="cancelled">Cancelled</option>
+                      <option value="rejected">Rejected</option>
                     </select>
                   </div>
                 </div>
@@ -224,9 +228,13 @@ export default function VendorBookings() {
                           className="px-3 py-1.5 rounded-lg border border-line bg-white text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                         >
                           <option value="pending">Pending</option>
+                          <option value="paid">Paid</option>
                           <option value="confirmed">Confirmed</option>
+                          <option value="scheduled">Scheduled</option>
+                          <option value="in_progress">In Progress</option>
                           <option value="completed">Completed</option>
                           <option value="cancelled">Cancelled</option>
+                          <option value="rejected">Rejected</option>
                         </select>
                       </td>
                     </tr>

@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "@/compat/navigation";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import AddToCartButton from "@/components/AddToCartButton";
 
 function getAmenityIcon(name) {
   const lower = (name || "").toLowerCase();
@@ -450,22 +451,34 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                     </div>
                   </div>
 
-                  {/* Actions Row: 'View Details' and 'Book Room' */}
-                  <div className="pt-3 border-t border-gray-100 flex items-center gap-2.5">
+                  {/* Actions Row: 'View Details', 'Add to Cart', and 'Book Room' */}
+                  <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={(e) => openRoomDetails(room, e)}
-                      className="flex-1 py-2.5 px-3 rounded-xl border border-brand-200 hover:border-brand-300 hover:bg-brand-50/60 text-brand-800 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 cursor-pointer"
+                      className="py-2.5 px-3 rounded-xl border border-brand-200 hover:border-brand-300 hover:bg-brand-50/60 text-brand-800 font-bold text-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <span>Room Details</span>
+                      <span>Details</span>
                       <span className="text-brand-600 font-bold">›</span>
                     </button>
+
+                    {room.availableRooms > 0 && (
+                      <AddToCartButton
+                        item={item}
+                        roomId={room._id}
+                        packageKey={`room:${room._id}`}
+                        packageName={room.name || room.roomType}
+                        price={room.pricePerNight}
+                        variant="compact"
+                        label="Add to Cart"
+                      />
+                    )}
 
                     <button
                       type="button"
                       onClick={() => handleBookRoom(room)}
                       disabled={room.availableRooms <= 0}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-brand-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-brand-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span>Book Room</span>
                       <span>→</span>

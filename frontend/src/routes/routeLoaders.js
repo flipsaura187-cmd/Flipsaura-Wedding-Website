@@ -4,6 +4,8 @@ export const routeLoaders = {
   // Public pages
   about: () => import("@/pages/about"),
   account: () => import("@/pages/account"),
+  cart: () => import("@/pages/cart"),
+  bookingSuccess: () => import("@/pages/booking-success"),
   blogs: () => import("@/pages/blogs"),
   blogDetail: () => import("@/pages/blog-detail"),
   category: () => import("@/pages/category"),
@@ -80,6 +82,8 @@ export function prefetchRoute(href) {
   else if (path === "/events") key = "events";
   else if (path === "/blogs") key = "blogs";
   else if (path === "/account") key = "account";
+  else if (path === "/cart") key = "cart";
+  else if (path === "/booking-success") key = "bookingSuccess";
   else if (path === "/login") key = "login";
   else if (path === "/register") key = "register";
   else if (path === "/vendor/dashboard") key = "vendorDashboard";

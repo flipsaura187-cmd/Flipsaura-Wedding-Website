@@ -5,11 +5,14 @@ import { store } from "./store/store";
 
 import "./globals.css";
 import App from "./app";
+import { ToastProvider } from "./components/ui/ToastProvider";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <Provider store={store}>
-      <App />
+      <ToastProvider>
+        <App />
+      </ToastProvider>
     </Provider>
   </React.StrictMode>
 );

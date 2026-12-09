@@ -5,6 +5,7 @@ import Script from "@/compat/Script";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import CartCheckoutView from "@/components/checkout/CartCheckoutView";
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -240,6 +241,7 @@ export default function CheckoutPageCom() {
   const sp = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
+  const mode = sp.get("mode") || "";
   const itemId = sp.get("itemId");
   const roomId = sp.get("roomId");
   const roomName = sp.get("roomName");
@@ -519,12 +521,8 @@ export default function CheckoutPageCom() {
     }
   };
 
-  if (!itemId) {
-    return (
-      <div className="max-w-container mx-auto px-4 py-20 text-center text-muted">
-        Pick an item first before checking out.
-      </div>
-    );
+  if (mode === "cart" || !itemId) {
+    return <CartCheckoutView />;
   }
 
   if (!item) {

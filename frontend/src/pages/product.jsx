@@ -9,6 +9,8 @@ import VenueOverviewSection from "@/components/VenueOverviewSection";
 import PhotographyOverviewSection from "@/components/PhotographyOverviewSection";
 import MehandiOverviewSection from "@/components/MehandiOverviewSection";
 import HomeSetupOverviewSection from "@/components/HomeSetupOverviewSection";
+import AddToCartButton from "@/components/AddToCartButton";
+import WishlistButton from "@/components/WishlistButton";
 import api from "@/api/axios";
 import { fetchItemDetail, selectItemDetail, selectItemDetailLoading } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
@@ -884,9 +886,12 @@ export default function ProductPage() {
                         </span>
                       )}
                     </div>
-                    <h1 className="font-serif text-2xl md:text-3xl font-bold text-ink leading-snug">
-                      {item.title}
-                    </h1>
+                    <div className="flex items-start justify-between gap-2">
+                      <h1 className="font-serif text-2xl md:text-3xl font-bold text-ink leading-snug">
+                        {item.title}
+                      </h1>
+                      <WishlistButton itemId={item._id} variant="pill" className="shrink-0 mt-1" />
+                    </div>
                   </div>
 
                   {effectivePrice > 0 ? (
@@ -966,17 +971,25 @@ export default function ProductPage() {
                   {/* Booking buttons or Price-on-Request Quote Form */}
                   <div className="space-y-3 pt-2">
                     {effectivePrice > 0 ? (
-                      <button
-                        type="button"
-                        onClick={handleBookingClick}
-                        className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 transition-all cursor-pointer"
-                      >
-                        {user
-                          ? selectedPackage
-                            ? `Confirm Booking (${selectedPackage.label || "Plan"} – ₹${effectivePrice.toLocaleString("en-IN")}${selectedPackage.unitLabel || ""}) →`
-                            : "Confirm Booking →"
-                          : "Login to Book →"}
-                      </button>
+                      <div className="space-y-2.5">
+                        <button
+                          type="button"
+                          onClick={handleBookingClick}
+                          className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 transition-all cursor-pointer"
+                        >
+                          {user
+                            ? selectedPackage
+                              ? `Confirm Booking (${selectedPackage.label || "Plan"} – ₹${effectivePrice.toLocaleString("en-IN")}${selectedPackage.unitLabel || ""}) →`
+                              : "Confirm Booking →"
+                            : "Login to Book →"}
+                        </button>
+                        <AddToCartButton
+                          item={item}
+                          packageKey={selectedPackage?.key || ""}
+                          packageName={selectedPackage?.title || selectedPackage?.label || ""}
+                          price={effectivePrice}
+                        />
+                      </div>
                     ) : (
                       <form onSubmit={handleQuoteSubmit} className="p-4 rounded-xl bg-brand-50/70 border border-brand-200 space-y-2.5">
                         <div className="text-xs font-bold uppercase tracking-wider text-brand-800">

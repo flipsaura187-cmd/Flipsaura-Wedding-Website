@@ -7,6 +7,7 @@ import {
   sendBookingWhatsAppNotifications,
   sendPaymentWhatsAppNotifications,
 } from "../lib/whatsapp.js";
+import { invalidateCustomerDashboardCache } from "../lib/redis.js";
 
 export async function createOrder(req, res) {
   const { bookingId } = req.body;
@@ -73,6 +74,7 @@ export async function verifyPayment(req, res) {
   }
 
   booking.status = "paid";
+  booking.paymentStatus = "paid";
   booking.payment = {
     provider: "razorpay",
     orderId: razorpay_order_id,
@@ -80,7 +82,17 @@ export async function verifyPayment(req, res) {
     signature: razorpay_signature,
     paidAt: new Date(),
   };
+  booking.statusHistory = booking.statusHistory || [];
+  booking.statusHistory.push({
+    status: "paid",
+    label: "Payment Verified",
+    note: `Razorpay payment ${razorpay_payment_id} verified`,
+    updatedBy: req.user.id,
+    updatedByRole: "system",
+    timestamp: new Date(),
+  });
   await booking.save();
+  await invalidateCustomerDashboardCache(booking.user);
 
   // Send WhatsApp payment confirmation asynchronously to Customer & Admin
   sendPaymentWhatsAppNotifications(booking._id).catch((error) =>

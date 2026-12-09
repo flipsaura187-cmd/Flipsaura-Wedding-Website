@@ -36,6 +36,9 @@ import homeSetupV2Routes from "./routes/homeSetupV2Routes.js";
 import vehicleRoutes from "./routes/vehicleRoutes.js";
 import invitationRoutes, { createInvitationRateLimiter } from "./routes/invitationRoutes.js";
 import { handleInvitationRazorpayWebhook } from "./controllers/invitationPaymentController.js";
+import { handleCheckoutRazorpayWebhook } from "./controllers/checkoutPaymentController.js";
+import cartRoutes from "./routes/cartRoutes.js";
+import customerRoutes from "./routes/customerRoutes.js";
 
 const TRUSTED_NAMED_SUBNETS = new Set(["loopback", "linklocal", "uniquelocal"]);
 
@@ -231,6 +234,14 @@ app.post(
   handleInvitationRazorpayWebhook
 );
 
+// Raw-body Razorpay webhook for service & cart checkout MUST also be mounted before express.json()
+app.post(
+  "/api/payment/webhook/razorpay",
+  invitationWebhookLimiter,
+  express.raw({ type: "application/json", limit: "1mb" }),
+  handleCheckoutRazorpayWebhook
+);
+
 app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
 
@@ -245,6 +256,8 @@ app.use("/api/blogs", blogRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/payment", paymentRoutes);
+app.use("/api/cart", cartRoutes);
+app.use("/api/customer", customerRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/vendor", vendorRoutes);
 app.use("/api/contact", contactRoutes);

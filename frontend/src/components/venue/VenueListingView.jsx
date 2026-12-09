@@ -3,6 +3,8 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "@/compat/Link";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Pagination from "@/components/Pagination";
+import AddToCartButton from "@/components/AddToCartButton";
+import WishlistButton from "@/components/WishlistButton";
 import { useDispatch, useSelector } from "react-redux";
 import { cldUrl } from "@/lib/cloudinary";
 import {
@@ -836,6 +838,10 @@ export default function VenueListingView() {
                           </span>
                         )}
 
+                        <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10">
+                          <WishlistButton itemId={venue._id} variant="icon" />
+                        </div>
+
                         <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-ink/80 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md shadow-xs max-w-[85%] truncate">
                           {venue.venueType || "Banquet Hall"}
                         </span>
@@ -979,7 +985,15 @@ export default function VenueListingView() {
                             )}
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                            {(rental > 0 || venue.pricePerPlateVeg > 0) && (
+                              <AddToCartButton
+                                item={venue}
+                                packageKey={rental > 0 ? "rental" : "veg_plate"}
+                                price={rental > 0 ? rental : venue.pricePerPlateVeg}
+                                variant="card"
+                              />
+                            )}
                             {venue.contactPhone && (
                               <a
                                 href={`https://wa.me/${venue.contactPhone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(

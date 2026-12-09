@@ -7,10 +7,13 @@ import { routeLoaders } from "@/routes/routeLoaders";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HomePage from "@/pages/home";
+import CustomerSessionSync from "@/components/customer/CustomerSessionSync";
 
 // Public pages (lazy-loaded)
 const AboutPage = lazy(routeLoaders.about);
 const AccountPage = lazy(routeLoaders.account);
+const CartPage = lazy(routeLoaders.cart);
+const BookingSuccessPage = lazy(routeLoaders.bookingSuccess);
 const BlogsPage = lazy(routeLoaders.blogs);
 const BlogDetail = lazy(routeLoaders.blogDetail);
 const CategoryPage = lazy(routeLoaders.category);
@@ -89,6 +92,7 @@ function AppShell() {
 
   return (
     <>
+      <CustomerSessionSync />
       {!isStandaloneInvite && <Navbar />}
 
       <main>
@@ -98,6 +102,8 @@ function AppShell() {
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/booking-success" element={<BookingSuccessPage />} />
             <Route path="/blogs" element={<BlogsPage />} />
             <Route path="/blogs/:slug" element={<BlogDetail />} />
             <Route path="/invites" element={<InvitesPage />} />

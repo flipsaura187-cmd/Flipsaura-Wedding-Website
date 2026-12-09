@@ -1,27 +1,48 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
+import { useSelector } from "react-redux";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import Image from "@/compat/Image";
 import { usePathname } from "@/compat/navigation";
 import { prefetchRoute } from "@/routes/routeLoaders";
+import {
+  ShoppingBag,
+  Heart,
+  User,
+  CalendarCheck2,
+  CreditCard,
+  LogOut,
+  ChevronDown,
+} from "lucide-react";
+import { selectCartCount } from "@/store/cartSlice";
+import { selectWishlistCount } from "@/store/customerSlice";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const moreRef = useRef(null);
+  const profileRef = useRef(null);
   const pathname = usePathname() || "/";
+
+  const cartCount = useSelector(selectCartCount);
+  const wishlistCount = useSelector(selectWishlistCount);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (moreRef.current && !moreRef.current.contains(e.target)) {
         setMoreOpen(false);
       }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
     };
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         setMoreOpen(false);
+        setProfileOpen(false);
         setOpen(false);
       }
     };
@@ -35,6 +56,7 @@ export default function Navbar() {
 
   useEffect(() => {
     setMoreOpen(false);
+    setProfileOpen(false);
     setOpen(false);
   }, [pathname]);
 
@@ -170,49 +192,180 @@ export default function Navbar() {
 
         {/* Desktop Auth / User Controls */}
         <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
+          {!isVendor && role !== "admin" && (
+            <>
+              <Link
+                href={user ? "/account?tab=wishlist" : "/login?next=/account?tab=wishlist"}
+                aria-label="Saved Services"
+                title="Saved Services"
+                className="relative w-9 h-9 rounded-xl border border-brand-100 bg-white hover:bg-rose-50 text-ink hover:text-rose-600 flex items-center justify-center transition-colors"
+              >
+                <Heart className="w-4 h-4" />
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                    {wishlistCount > 99 ? "99+" : wishlistCount}
+                  </span>
+                )}
+              </Link>
+
+              <Link
+                href="/cart"
+                onMouseEnter={() => prefetchRoute("/cart")}
+                aria-label="My Wedding Cart"
+                title="My Cart"
+                className="relative w-9 h-9 rounded-xl border border-brand-100 bg-white hover:bg-brand-50 text-ink hover:text-brand-600 flex items-center justify-center transition-colors"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                    {cartCount > 99 ? "99+" : cartCount}
+                  </span>
+                )}
+              </Link>
+            </>
+          )}
+
           {user ? (
             <>
               {role === "admin" && (
-                <Link
-                  href="/admin/dashboard"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-xs font-semibold hover:bg-amber-100 transition-colors"
-                >
-                  <span>👑 {userName}</span>
-                  <span className="bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider">
-                    Admin
-                  </span>
-                </Link>
+                <>
+                  <Link
+                    href="/admin/dashboard"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-xs font-semibold hover:bg-amber-100 transition-colors"
+                  >
+                    <span>👑 {userName}</span>
+                    <span className="bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider">
+                      Admin
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="px-3.5 py-1.5 rounded-xl border border-line text-xs font-medium text-ink hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer"
+                  >
+                    Logout
+                  </button>
+                </>
               )}
 
               {role === "vendor" && (
-                <Link
-                  href="/vendor/dashboard"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold hover:bg-brand-100 transition-colors"
-                >
-                  <span>🏪 {userName}</span>
-                  <span className="bg-brand-200 text-brand-900 px-2 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider">
-                    Vendor
-                  </span>
-                </Link>
+                <>
+                  <Link
+                    href="/vendor/dashboard"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold hover:bg-brand-100 transition-colors"
+                  >
+                    <span>🏪 {userName}</span>
+                    <span className="bg-brand-200 text-brand-900 px-2 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider">
+                      Vendor
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="px-3.5 py-1.5 rounded-xl border border-line text-xs font-medium text-ink hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer"
+                  >
+                    Logout
+                  </button>
+                </>
               )}
 
               {role !== "admin" && role !== "vendor" && (
-                <Link
-                  href="/account"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold hover:bg-brand-100 transition-colors"
-                >
-                  <span>👤</span>
-                  <span className="max-w-[120px] truncate">{userName}</span>
-                </Link>
-              )}
+                <div className="relative" ref={profileRef}>
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen((v) => !v)}
+                    aria-expanded={profileOpen}
+                    aria-haspopup="menu"
+                    className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-brand-50/90 text-brand-800 border border-brand-200 text-xs font-semibold hover:bg-brand-100 transition-colors cursor-pointer"
+                  >
+                    {user.avatar ? (
+                      <img
+                        src={user.avatar}
+                        alt={userName}
+                        className="w-6 h-6 rounded-full object-cover border border-brand-200"
+                      />
+                    ) : (
+                      <span className="w-6 h-6 rounded-full bg-brand-600 text-white text-[11px] font-bold flex items-center justify-center">
+                        {userName.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="max-w-[100px] truncate">{userName.split(" ")[0]}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${profileOpen ? "rotate-180" : ""}`} />
+                  </button>
 
-              <button
-                type="button"
-                onClick={logout}
-                className="px-3.5 py-1.5 rounded-xl border border-line text-xs font-medium text-ink hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer"
-              >
-                Logout
-              </button>
+                  {profileOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full mt-2 w-56 rounded-2xl bg-white border border-brand-100 shadow-xl py-2 z-50"
+                    >
+                      <div className="px-4 py-2 border-b border-brand-50">
+                        <div className="text-xs font-bold text-ink truncate">{userName}</div>
+                        <div className="text-[11px] text-muted truncate">{user.email}</div>
+                      </div>
+                      <Link
+                        href="/account?tab=profile"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-ink hover:bg-brand-50 hover:text-brand-700"
+                      >
+                        <User className="w-3.5 h-3.5 text-brand-600" /> My Profile
+                      </Link>
+                      <Link
+                        href="/account?tab=bookings"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-ink hover:bg-brand-50 hover:text-brand-700"
+                      >
+                        <CalendarCheck2 className="w-3.5 h-3.5 text-brand-600" /> My Bookings
+                      </Link>
+                      <Link
+                        href="/cart"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center justify-between px-4 py-2 text-xs font-semibold text-ink hover:bg-brand-50 hover:text-brand-700"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <ShoppingBag className="w-3.5 h-3.5 text-brand-600" /> My Cart
+                        </span>
+                        {cartCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px]">
+                            {cartCount}
+                          </span>
+                        )}
+                      </Link>
+                      <Link
+                        href="/account?tab=wishlist"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center justify-between px-4 py-2 text-xs font-semibold text-ink hover:bg-brand-50 hover:text-brand-700"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Heart className="w-3.5 h-3.5 text-rose-500" /> Saved Services
+                        </span>
+                        {wishlistCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px]">
+                            {wishlistCount}
+                          </span>
+                        )}
+                      </Link>
+                      <Link
+                        href="/account?tab=payments"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-ink hover:bg-brand-50 hover:text-brand-700"
+                      >
+                        <CreditCard className="w-3.5 h-3.5 text-brand-600" /> Payment History
+                      </Link>
+                      <div className="my-1 border-t border-brand-50" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          logout();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer text-left"
+                      >
+                        <LogOut className="w-3.5 h-3.5" /> Logout
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -237,7 +390,36 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Header Controls */}
-        <div className="flex lg:hidden items-center gap-2">
+        <div className="flex lg:hidden items-center gap-1.5">
+          {!isVendor && role !== "admin" && (
+            <>
+              <Link
+                href={user ? "/account?tab=wishlist" : "/login?next=/account?tab=wishlist"}
+                aria-label="Saved Services"
+                className="relative w-9 h-9 rounded-xl border border-brand-100 bg-white text-ink flex items-center justify-center"
+              >
+                <Heart className="w-4 h-4" />
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
+              <Link
+                href="/cart"
+                aria-label="My Cart"
+                className="relative w-9 h-9 rounded-xl border border-brand-100 bg-white text-ink flex items-center justify-center"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-brand-600 text-white text-[9px] font-bold flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+            </>
+          )}
+
           {user ? (
             <Link
               href={
@@ -416,14 +598,58 @@ export default function Navbar() {
                     👑 Admin Dashboard
                   </Link>
                 )}
-                {role !== "vendor" && (
-                  <Link
-                    href="/account"
-                    onClick={() => setOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-sm font-medium text-ink hover:bg-gray-50"
-                  >
-                    My Account
-                  </Link>
+                {role !== "vendor" && role !== "admin" && (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Link
+                      href="/account?tab=profile"
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-ink bg-brand-50/50 hover:bg-brand-50 border border-brand-100"
+                    >
+                      <User className="w-3.5 h-3.5 text-brand-600" /> My Profile
+                    </Link>
+                    <Link
+                      href="/account?tab=bookings"
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-ink bg-brand-50/50 hover:bg-brand-50 border border-brand-100"
+                    >
+                      <CalendarCheck2 className="w-3.5 h-3.5 text-brand-600" /> My Bookings
+                    </Link>
+                    <Link
+                      href="/cart"
+                      onClick={() => setOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-ink bg-brand-50/50 hover:bg-brand-50 border border-brand-100"
+                    >
+                      <span className="flex items-center gap-2">
+                        <ShoppingBag className="w-3.5 h-3.5 text-brand-600" /> My Cart
+                      </span>
+                      {cartCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px]">
+                          {cartCount}
+                        </span>
+                      )}
+                    </Link>
+                    <Link
+                      href="/account?tab=wishlist"
+                      onClick={() => setOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-ink bg-brand-50/50 hover:bg-brand-50 border border-brand-100"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Heart className="w-3.5 h-3.5 text-rose-500" /> Saved
+                      </span>
+                      {wishlistCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">
+                          {wishlistCount}
+                        </span>
+                      )}
+                    </Link>
+                    <Link
+                      href="/account?tab=payments"
+                      onClick={() => setOpen(false)}
+                      className="col-span-2 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-ink bg-brand-50/50 hover:bg-brand-50 border border-brand-100"
+                    >
+                      <CreditCard className="w-3.5 h-3.5 text-brand-600" /> Payment History
+                    </Link>
+                  </div>
                 )}
                 <button
                   type="button"

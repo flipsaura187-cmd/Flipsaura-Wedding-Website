@@ -437,6 +437,21 @@ export async function invalidateHomeSetupCache() {
   await cacheDelByPrefix("home-setup-v2:");
 }
 
+export async function invalidateCustomerCartCache(userId = null) {
+  if (!userId) return;
+  await cacheDel(`customer:cart:${String(userId)}`);
+  await cacheDel(`customer:dashboard:${String(userId)}`);
+}
+
+export async function invalidateCustomerDashboardCache(userId = null) {
+  if (!userId) return;
+  await cacheDel(
+    `customer:dashboard:${String(userId)}`,
+    `customer:profile:${String(userId)}`,
+    `customer:wishlist:${String(userId)}`
+  );
+}
+
 export default {
   getRedisClient,
   isRedisReady,
@@ -463,4 +478,6 @@ export default {
   invalidateEventCache,
   invalidateVehicleCache,
   invalidateHomeSetupCache,
+  invalidateCustomerCartCache,
+  invalidateCustomerDashboardCache,
 };

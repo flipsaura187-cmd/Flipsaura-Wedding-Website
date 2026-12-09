@@ -1,23 +1,81 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@/context/AuthContext";
-import { useSearchParams } from "@/compat/navigation";
+import { useSearchParams, useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
+import {
+  User,
+  CalendarCheck2,
+  Heart,
+  CreditCard,
+  ShoppingBag,
+  Car,
+  MailOpen,
+  Clock,
+  CheckCircle2,
+  IndianRupee,
+  PackageCheck,
+  LogOut,
+  CalendarHeart,
+} from "lucide-react";
 import api from "@/api/axios";
 import MyInvitationsSection from "@/components/invites/MyInvitationsSection";
 import { cldUrl } from "@/lib/cloudinary";
+import { selectCartCount } from "@/store/cartSlice";
+import {
+  fetchCustomerDashboard,
+  fetchCustomerProfile,
+  fetchWishlist,
+  selectCustomerDashboard,
+  selectCustomerProfile,
+  selectWishlistCount,
+} from "@/store/customerSlice";
+import CustomerBookingsSection from "@/components/customer/CustomerBookingsSection";
+import CustomerProfilePanel from "@/components/customer/CustomerProfilePanel";
+import PaymentHistorySection from "@/components/customer/PaymentHistorySection";
+import SavedServicesSection from "@/components/customer/SavedServicesSection";
+
+const DASHBOARD_TABS = [
+  { id: "bookings", label: "My Bookings", icon: CalendarCheck2 },
+  { id: "profile", label: "My Profile", icon: User },
+  { id: "wishlist", label: "Saved Services", icon: Heart },
+  { id: "payments", label: "Payment History", icon: CreditCard },
+  { id: "vehicles", label: "Vehicles & Fleet", icon: Car },
+  { id: "invitations", label: "My Invitations", icon: MailOpen },
+];
+
+function resolveTabFromQuery(rawTab) {
+  const t = String(rawTab || "").toLowerCase();
+  if (t === "services" || t === "bookings") return "bookings";
+  if (["profile", "wishlist", "payments", "vehicles", "invitations"].includes(t)) return t;
+  return "bookings";
+}
 
 export default function AccountPage() {
+  const dispatch = useDispatch();
+  const router = useRouter();
   const { user, loading: authLoading, logout } = useAuth();
   const [sp] = useSearchParams();
+
   const isVerifiedBanner = sp?.get("verified") === "true";
   const newBookingId = sp?.get("booking");
-  const initialTab = sp?.get("tab") === "invitations" ? "invitations" : "services";
+  const queryTab = sp?.get("tab");
+
   const [bookings, setBookings] = useState([]);
   const [vehicleBookings, setVehicleBookings] = useState([]);
   const [invitationsCount, setInvitationsCount] = useState(0);
-  const [activeBookingTab, setActiveBookingTab] = useState(initialTab); // "services" | "vehicles" | "invitations"
+  const [activeTab, setActiveTab] = useState(() => resolveTabFromQuery(queryTab));
   const [loading, setLoading] = useState(true);
+
+  const dashboard = useSelector(selectCustomerDashboard);
+  const profile = useSelector(selectCustomerProfile);
+  const wishlistCount = useSelector(selectWishlistCount);
+  const cartCount = useSelector(selectCartCount);
+
+  useEffect(() => {
+    setActiveTab(resolveTabFromQuery(queryTab));
+  }, [queryTab]);
 
   const confirmedBooking = bookings.find((b) => b._id === newBookingId);
 
@@ -41,209 +99,263 @@ export default function AccountPage() {
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (user) {
+      loadData();
+      dispatch(fetchCustomerDashboard());
+      dispatch(fetchCustomerProfile());
+      dispatch(fetchWishlist());
+    }
+  }, [user, dispatch]);
+
+  const switchTab = (tabId) => {
+    setActiveTab(tabId);
+    router.replace(`/account?tab=${tabId}`);
+  };
 
   if (authLoading) {
     return (
-      <div className="w-full px-4 sm:px-6 lg:px-10 py-20 text-center text-brand-600 font-semibold animate-pulse">
-        Loading account details…
+      <div className="max-w-container mx-auto px-4 py-14 space-y-6">
+        <div className="h-32 rounded-3xl bg-brand-100/40 animate-pulse" />
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-24 rounded-2xl bg-white border border-brand-100 animate-pulse" />
+          ))}
+        </div>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="max-w-md mx-auto px-4 py-20 text-center">
-        <div className="bg-white rounded-2xl border border-line p-8 shadow-sm">
-          <div className="text-4xl mb-3">🔒</div>
-          <h2 className="font-serif text-2xl font-bold text-ink mb-2">Sign in required</h2>
-          <p className="text-muted text-sm mb-6">
-            Please sign in to view your bookings and account profile.
+      <div className="max-w-container mx-auto px-4 py-20 text-center">
+        <div className="max-w-md mx-auto bg-white p-8 rounded-3xl border border-brand-100 shadow-sm space-y-4">
+          <h2 className="font-serif text-2xl font-bold text-ink">Customer Account Dashboard</h2>
+          <p className="text-sm text-muted">
+            Sign in to view your wedding bookings, live service tracking, saved services, and payment receipts.
           </p>
           <Link
             href="/login?next=/account"
-            className="inline-block w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition"
+            className="inline-block px-6 py-3 rounded-xl bg-brand-600 text-white font-bold text-sm"
           >
-            Sign In →
+            Sign In to Continue →
           </Link>
         </div>
       </div>
     );
   }
 
+  const summary = dashboard?.summary || {};
+  const statsCards = [
+    {
+      label: "Total Booked",
+      value: summary.totalBookedServices ?? bookings.length,
+      icon: PackageCheck,
+      tone: "bg-brand-50 text-brand-700 border-brand-200",
+    },
+    {
+      label: "Upcoming",
+      value: summary.upcomingServices ?? 0,
+      icon: CalendarCheck2,
+      tone: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    },
+    {
+      label: "Completed",
+      value: summary.completedServices ?? 0,
+      icon: CheckCircle2,
+      tone: "bg-sky-50 text-sky-700 border-sky-200",
+    },
+    {
+      label: "Pending",
+      value: summary.pendingBookings ?? 0,
+      icon: Clock,
+      tone: "bg-amber-50 text-amber-700 border-amber-200",
+    },
+    {
+      label: "Total Spent",
+      value: `₹${Number(summary.totalAmountSpent || 0).toLocaleString("en-IN")}`,
+      icon: IndianRupee,
+      tone: "bg-purple-50 text-purple-700 border-purple-200",
+    },
+  ];
+
+  const displayName = profile?.fullName || user.name || "Guest";
+  const displayAvatar = profile?.avatar || user.avatar || "";
+
   return (
-    <section className="py-10 md:py-14 bg-white min-h-[75vh] w-full">
-      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
-        {/* Booking Confirmed Banner upon successful checkout */}
-        {newBookingId && (
-          <div className="mb-8 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-200 text-emerald-950 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <span className="text-3xl shrink-0">🎉</span>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold uppercase tracking-wider">
-                    Payment Successful
-                  </span>
-                  <span className="text-xs font-semibold text-emerald-800">
-                    Booking ID: #{newBookingId}
-                  </span>
-                </div>
-                <h3 className="font-serif font-bold text-emerald-950 text-lg md:text-xl">
-                  Booking Confirmed!
-                </h3>
-                <p className="text-xs sm:text-sm text-emerald-900/90 mt-1 leading-relaxed">
-                  {confirmedBooking?.item?.title ? (
-                    <>
-                      Your reservation for <strong>{confirmedBooking.item.title}</strong> scheduled for{" "}
-                      <strong className="underline decoration-emerald-500 underline-offset-2">
-                        📅 {confirmedBooking.eventDate || "your requested date"}
-                      </strong>{" "}
-                      has been received and confirmed.
-                    </>
-                  ) : (
-                    <>
-                      Your payment was received and your booking is confirmed! Details have been sent to your email.
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {(() => {
-                const vendorPhone =
-                  confirmedBooking?.item?.contactPhone ||
-                  confirmedBooking?.vendor?.phone ||
-                  confirmedBooking?.item?.vendor?.phone ||
-                  "";
-                const cleanVendorPhone = String(vendorPhone).replace(/\D/g, "").slice(-10);
-                if (!cleanVendorPhone) return null;
-                return (
-                  <a
-                    href={`https://wa.me/91${cleanVendorPhone}?text=${encodeURIComponent(
-                      `Hi ${confirmedBooking?.item?.title || "Hotel/Vendor"}! I just paid and confirmed booking #${newBookingId} on Beplanr for date ${
-                        confirmedBooking?.eventDate || "my event date"
-                      }.`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm shadow-md shadow-teal-700/20 transition inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-                  >
-                    <span>🏨</span>
-                    <span>WhatsApp Vendor ({cleanVendorPhone})</span>
-                  </a>
-                );
-              })()}
-
-              <a
-                href={`https://wa.me/916202442499?text=${encodeURIComponent(
-                  `Hi Beplanr! I just paid and confirmed booking #${newBookingId} for ${
-                    confirmedBooking?.item?.title || "service"
-                  } on date ${confirmedBooking?.eventDate || "my event date"}.`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-              >
-                <span>💬</span>
-                <span>Connect with Admin</span>
-              </a>
-            </div>
-          </div>
-        )}
-        {isVerifiedBanner && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-sm flex items-start gap-3">
+    <section className="py-8 sm:py-12 bg-surface min-h-[85vh]">
+      <div className="max-w-container mx-auto px-4 space-y-6">
+        {confirmedBooking && (
+          <div className="bg-emerald-50 border border-emerald-200 p-5 rounded-2xl shadow-xs flex items-center gap-3">
             <span className="text-2xl">🎉</span>
             <div>
-              <h3 className="font-bold text-emerald-950 text-base">
-                WhatsApp Number Verified Successfully!
+              <h3 className="font-serif font-bold text-emerald-950 text-base">
+                Booking Confirmed! Payment Verified Successfully.
               </h3>
               <p className="text-xs sm:text-sm text-emerald-800 mt-0.5">
-                Welcome to Beplanr, <strong>{user.name}</strong>! Your account is active and you are signed in.
+                Thank you for booking <strong>{confirmedBooking.item?.title}</strong> with Beplanr!
               </p>
             </div>
           </div>
         )}
 
-        <div className="bg-brand-50/70 p-6 sm:p-8 rounded-2xl border border-brand-100 mb-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-serif text-3xl font-bold text-ink">Hi, {user.name}</h1>
-              <span className="capitalize font-semibold text-xs px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800 border border-brand-200">
-                {user.role}
-              </span>
+        {isVerifiedBanner && !confirmedBooking && (
+          <div className="bg-emerald-50 border border-emerald-200 p-5 rounded-2xl shadow-xs flex items-center gap-3">
+            <span className="text-2xl">✅</span>
+            <div>
+              <h3 className="font-serif font-bold text-emerald-950 text-base">
+                WhatsApp Number Verified Successfully!
+              </h3>
+              <p className="text-xs sm:text-sm text-emerald-800 mt-0.5">
+                Welcome to Beplanr, <strong>{displayName}</strong>! Your account is active.
+              </p>
             </div>
-            <div className="text-muted text-sm mt-2 flex flex-wrap items-center gap-y-1 gap-x-3">
-              <span>📧 {user.email}</span>
-              {user.phone && (
-                <span className="inline-flex items-center gap-1.5 font-mono text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 text-xs">
-                  <span>💬 +91 {user.phone}</span>
-                  <span className="text-[10px] bg-emerald-600 text-white font-bold px-1.5 py-0.2 rounded-full uppercase">Verified ✓</span>
+          </div>
+        )}
+
+        {/* Premium Profile Header Banner */}
+        <div className="bg-white rounded-3xl border border-brand-100 shadow-xs p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
+            {displayAvatar ? (
+              <img
+                src={displayAvatar}
+                alt={displayName}
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-brand-200 shrink-0"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-wine text-white flex items-center justify-center font-serif font-bold text-2xl shrink-0">
+                {displayName.charAt(0).toUpperCase()}
+              </div>
+            )}
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink truncate">
+                  Hi, {displayName}
+                </h1>
+                <span className="capitalize font-bold text-[11px] px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
+                  {user.role || "Customer"}
                 </span>
-              )}
+              </div>
+              <div className="text-xs sm:text-sm text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>📧 {user.email}</span>
+                {(profile?.phone || user.phone) && <span>📞 {profile?.phone || user.phone}</span>}
+                {profile?.upcomingEventDate && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-brand-700">
+                    <CalendarHeart className="w-3.5 h-3.5" /> Event: {profile.upcomingEventDate}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              href="/cart"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold transition"
+            >
+              <ShoppingBag className="w-4 h-4 text-brand-600" />
+              <span>My Cart</span>
+              {cartCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px]">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+
             <button
               type="button"
               onClick={logout}
-              className="px-4 py-2 rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 text-xs font-bold transition cursor-pointer"
             >
-              Sign Out
+              <LogOut className="w-4 h-4" /> Logout
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-6">
-          <h2 className="font-serif text-2xl font-bold text-ink">Your Bookings</h2>
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 border border-gray-200 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setActiveBookingTab("services")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                activeBookingTab === "services"
-                  ? "bg-white text-ink shadow-xs"
-                  : "text-gray-600 hover:text-ink"
-              }`}
-            >
-              Services & Venues ({bookings.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveBookingTab("vehicles")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                activeBookingTab === "vehicles"
-                  ? "bg-white text-ink shadow-xs"
-                  : "text-gray-600 hover:text-ink"
-              }`}
-            >
-              🚗 Vehicles & Fleet ({vehicleBookings.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveBookingTab("invitations")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                activeBookingTab === "invitations"
-                  ? "bg-white text-ink shadow-xs"
-                  : "text-gray-600 hover:text-ink"
-              }`}
-            >
-              💌 My Invitations{invitationsCount > 0 ? ` (${invitationsCount})` : ""}
-            </button>
-          </div>
+        {/* Real Backend Dashboard Summary Stats */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          {statsCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.label}
+                className="bg-white rounded-2xl border border-brand-100 p-4 shadow-2xs flex items-center gap-3"
+              >
+                <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${card.tone}`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted truncate">
+                    {card.label}
+                  </div>
+                  <div className="font-serif text-lg sm:text-xl font-extrabold text-ink truncate">
+                    {card.value}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
 
-        {activeBookingTab === "invitations" ? (
-          <MyInvitationsSection onCountChange={setInvitationsCount} />
-        ) : loading ? (
-          <div className="py-12 text-center text-brand-600 font-semibold animate-pulse">
-            Loading bookings…
-          </div>
-        ) : activeBookingTab === "vehicles" ? (
+        {/* Navigation Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          {DASHBOARD_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            const badge =
+              tab.id === "bookings"
+                ? bookings.length
+                : tab.id === "wishlist"
+                ? wishlistCount
+                : tab.id === "vehicles"
+                ? vehicleBookings.length
+                : tab.id === "invitations"
+                ? invitationsCount
+                : 0;
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => switchTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer ${
+                  isActive
+                    ? "bg-brand-600 text-white shadow-sm"
+                    : "bg-white text-ink/80 border border-brand-100 hover:bg-brand-50"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+                {badge > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700"
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Tab View */}
+        {activeTab === "bookings" && (
+          <CustomerBookingsSection bookings={bookings} loading={loading} onRefresh={loadData} />
+        )}
+
+        {activeTab === "profile" && <CustomerProfilePanel />}
+
+        {activeTab === "wishlist" && <SavedServicesSection />}
+
+        {activeTab === "payments" && <PaymentHistorySection />}
+
+        {activeTab === "invitations" && <MyInvitationsSection onCountChange={setInvitationsCount} />}
+
+        {activeTab === "vehicles" && (
           vehicleBookings.length === 0 ? (
-            <div className="p-12 text-center bg-brand-50/50 rounded-2xl border border-brand-100 text-muted">
+            <div className="p-12 text-center bg-white rounded-3xl border border-brand-100 text-muted">
               <p className="mb-3">You haven't booked any rental cars or transport yet.</p>
               <Link
                 href="/vehicles"
@@ -329,89 +441,8 @@ export default function AccountPage() {
               })}
             </div>
           )
-        ) : bookings.length === 0 ? (
-          <div className="p-12 text-center bg-brand-50/50 rounded-2xl border border-brand-100 text-muted">
-            You haven't booked anything yet.
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-2xl border border-brand-100 shadow-sm">
-            <table className="w-full text-left border-collapse bg-white">
-              <thead>
-                <tr className="bg-brand-50/80 border-b border-brand-100 text-xs font-bold uppercase tracking-wider text-muted">
-                  <th className="py-3.5 px-5">Item</th>
-                  <th className="py-3.5 px-5">Event Date</th>
-                  <th className="py-3.5 px-5">Amount</th>
-                  <th className="py-3.5 px-5">Status</th>
-                  <th className="py-3.5 px-5 text-right">Vendor Contact</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-brand-50 text-sm">
-                {bookings.map((b) => {
-                  const itemPhone =
-                    b.item?.contactPhone ||
-                    b.vendor?.phone ||
-                    b.item?.vendor?.phone ||
-                    b.vendor?.vendorProfile?.ownerPhone ||
-                    "";
-                  const cleanItemPhone = String(itemPhone).replace(/\D/g, "").slice(-10);
-
-                  return (
-                    <tr key={b._id} className="hover:bg-brand-50/30 transition-colors">
-                      <td className="py-4 px-5 font-semibold text-ink">{b.item?.title || "—"}</td>
-                      <td className="py-4 px-5 text-muted">{b.eventDate || "—"}</td>
-                      <td className="py-4 px-5 font-bold text-brand-700">
-                        ₹{b.amount?.toLocaleString("en-IN")}
-                      </td>
-                      <td className="py-4 px-5">
-                        <span
-                          className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                            b.status === "CONFIRMED" || b.status === "paid" || b.status === "confirmed"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : b.status === "PENDING" || b.status === "pending"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200"
-                              : "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {b.status}
-                        </span>
-                      </td>
-                      <td className="py-4 px-5 text-right">
-                        {cleanItemPhone ? (
-                          <div className="inline-flex items-center gap-1.5 justify-end">
-                            <a
-                              href={`https://wa.me/91${cleanItemPhone}?text=${encodeURIComponent(
-                                `Hi ${b.item?.title || "Team"}! Regarding my Beplanr booking #${b._id} on date ${b.eventDate || "my event"}:`
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200 transition"
-                              title={`WhatsApp ${cleanItemPhone}`}
-                            >
-                              <span>💬</span>
-                              <span>WhatsApp</span>
-                            </a>
-                            <a
-                              href={`tel:${cleanItemPhone}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-semibold border border-brand-200 transition"
-                              title={`Call ${cleanItemPhone}`}
-                            >
-                              <span>📞</span>
-                              <span>Call</span>
-                            </a>
-                          </div>
-                        ) : (
-                          <span className="text-muted text-xs">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
         )}
       </div>
     </section>
   );
 }
-

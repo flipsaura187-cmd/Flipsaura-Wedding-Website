@@ -279,11 +279,20 @@ export default function VendorItems() {
     rooms.length > 0
   );
 
+  const hasActivePackagePrices = (pkgObj) => {
+    if (!pkgObj || typeof pkgObj !== "object") return false;
+    return ["basic", "standard", "premium", "luxury"].some(
+      (tier) => Number(pkgObj?.[tier]?.price) > 0 || (pkgObj?.[tier]?.deliverables?.length || 0) > 0
+    );
+  };
+
   const detectCategory = (item) => {
     if (!item) return "generic";
-    const slug = (item.category?.slug || "").toLowerCase();
-    const name = (item.category?.name || "").toLowerCase();
+    const slug = (item.category?.slug || "").toLowerCase().trim();
+    const name = (item.category?.name || "").toLowerCase().trim();
 
+    // 1. Primary pass: Always trust explicit Category slug/name first so shared fields
+    // (like rentalPrice, contactPerson, or empty package subdocs) never hijack the category.
     if (
       slug === "home-setup-pandal-tent-dj" ||
       slug.includes("home-setup") ||
@@ -295,52 +304,11 @@ export default function VendorItems() {
     }
 
     if (
-      slug === "venues" ||
-      slug === "venues-resorts" ||
-      name.includes("venue") ||
-      item.venueType ||
-      (item.rentalPrice !== undefined && Number(item.rentalPrice) > 0) ||
-      (Array.isArray(item.spaceTypes) && item.spaceTypes.length > 0)
-    ) {
-      return "venue";
-    }
-
-    if (
-      slug === "hotels" ||
-      slug === "hotels-resorts" ||
-      name.includes("hotel") ||
-      (Array.isArray(item.rooms) && item.rooms.length > 0)
-    ) {
-      return "hotel";
-    }
-
-    if (
-      slug === "photographer-videographer" ||
-      slug === "photography" ||
-      name.includes("photo") ||
-      item.photographyPackages ||
-      (Array.isArray(item.albums) && item.albums.length > 0)
-    ) {
-      return "photography";
-    }
-
-    if (
-      slug === "mehndi-services" ||
-      slug === "mehandi" ||
-      name.includes("mehndi") ||
-      name.includes("mehandi") ||
-      item.mehandiPackages ||
-      item.contactPerson
-    ) {
-      return "mehandi";
-    }
-
-    if (
       slug === "planning-decor" ||
       slug.includes("planning") ||
       slug.includes("decor") ||
       name.includes("decor") ||
-      name.includes("planning")
+      (name.includes("planning") && !name.includes("virtual"))
     ) {
       return "planning-decor";
     }
@@ -349,8 +317,7 @@ export default function VendorItems() {
       slug === "food-catering" ||
       slug.includes("catering") ||
       name.includes("catering") ||
-      name.includes("food") ||
-      (item.pricePerPlateVeg !== undefined && Number(item.pricePerPlateVeg) > 0)
+      name.includes("food")
     ) {
       return "catering";
     }
@@ -374,6 +341,62 @@ export default function VendorItems() {
       name.includes("vedic")
     ) {
       return "pandit";
+    }
+
+    if (
+      slug === "mehndi-services" ||
+      slug === "mehandi" ||
+      slug.includes("mehndi") ||
+      slug.includes("mehandi") ||
+      name.includes("mehndi") ||
+      name.includes("mehandi")
+    ) {
+      return "mehandi";
+    }
+
+    if (
+      slug === "photographer-videographer" ||
+      slug === "photography" ||
+      slug.includes("photograph") ||
+      name.includes("photo")
+    ) {
+      return "photography";
+    }
+
+    if (slug === "hotels" || slug === "hotels-resorts" || name.includes("hotel")) {
+      return "hotel";
+    }
+
+    if (slug === "venues" || slug === "venues-resorts" || name.includes("venue")) {
+      return "venue";
+    }
+
+    // 2. Fallback pass ONLY when category slug/name is missing or unpopulated
+    if (
+      item.venueType ||
+      (Array.isArray(item.spaceTypes) && item.spaceTypes.length > 0)
+    ) {
+      return "venue";
+    }
+
+    if (Array.isArray(item.rooms) && item.rooms.length > 0) {
+      return "hotel";
+    }
+
+    if (hasActivePackagePrices(item.photographyPackages) || (Array.isArray(item.albums) && item.albums.length > 0)) {
+      return "photography";
+    }
+
+    if (hasActivePackagePrices(item.mehandiPackages)) {
+      return "mehandi";
+    }
+
+    if (item.pricePerPlateVeg !== undefined && Number(item.pricePerPlateVeg) > 0) {
+      return "catering";
+    }
+
+    if (item.rentalPrice !== undefined && Number(item.rentalPrice) > 0) {
+      return "venue";
     }
 
     return "generic";
@@ -538,7 +561,7 @@ export default function VendorItems() {
         city: it.city || "Pan India",
         active: Boolean(it.active),
         image: it.images?.[0] || "",
-        viewHref: isHotelItem ? `/hotels/${it._id}` : `/venues/${it._id}`,
+        viewHref: catType === "venue" ? `/venue_details/${it._id}` : `/product/${it._id}`,
       };
     }),
     ...homeSetupServices.map((svc) => {

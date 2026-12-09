@@ -560,7 +560,7 @@ export default function InvitationRenderer({
             </div>
 
             <h1
-              className={`mt-6 ${headingFontClass} font-semibold tracking-tight leading-[1.08] flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-3 break-words ${
+              className={`mt-6 ${headingFontClass} font-semibold tracking-tight leading-[1.2] sm:leading-[1.12] flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:gap-x-3 sm:gap-y-2 break-words ${
                 heroSummaryMode
                   ? "text-2xl sm:text-4xl"
                   : compact
@@ -575,7 +575,7 @@ export default function InvitationRenderer({
             >
               <span>{merged.groomName}</span>
               <span
-                className="font-script text-[1.22em] font-normal"
+                className="font-script text-[1.18em] leading-none font-normal px-0.5"
                 style={{
                   color:
                     isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)

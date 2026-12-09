@@ -3,6 +3,7 @@ import Item from "../models/Item.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
 import Room from "../models/Room.js";
+import Review from "../models/Review.js";
 import { getCurrentUser } from "../middleware/auth.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { resolveCategorySlug } from "./categoryController.js";
@@ -14,22 +15,40 @@ import {
   invalidateRoomCache,
 } from "../lib/redis.js";
 
+const PHOTOGRAPHY_PACKAGE_KEYS = ["basic", "standard", "premium", "luxury"];
+const PHOTOGRAPHY_PACKAGE_PRICE_FIELDS = PHOTOGRAPHY_PACKAGE_KEYS.map(
+  (tier) => `photographyPackages.${tier}.price`
+);
+
 const EFFECTIVE_PRICE_FIELDS = [
   "price",
   "rentalPrice",
   "pricePerPlateVeg",
   "pricePerPlateNonVeg",
-  "photographyPackages.basic.price",
-  "photographyPackages.standard.price",
-  "photographyPackages.premium.price",
-  "photographyPackages.luxury.price",
+  ...PHOTOGRAPHY_PACKAGE_PRICE_FIELDS,
   "mehandiPackages.basic.price",
   "mehandiPackages.standard.price",
   "mehandiPackages.premium.price",
   "mehandiPackages.luxury.price",
 ];
 
-function buildPriceRangeCondition(minPrice, maxPrice) {
+function getPhotographyPackagePrices(item) {
+  if (!item?.photographyPackages) return [];
+  return PHOTOGRAPHY_PACKAGE_KEYS.map((tier) => Number(item.photographyPackages?.[tier]?.price) || 0).filter(
+    (price) => price > 0
+  );
+}
+
+function getEffectivePhotographyPrice(item) {
+  const packagePrices = getPhotographyPackagePrices(item);
+  if (packagePrices.length > 0) {
+    return Math.min(...packagePrices);
+  }
+  const basePrice = Number(item?.price) || 0;
+  return basePrice > 0 ? basePrice : 0;
+}
+
+function buildPriceRangeCondition(minPrice, maxPrice, categorySlug = "") {
   const hasMin = !Number.isNaN(minPrice);
   const hasMax = !Number.isNaN(maxPrice);
   if (!hasMin && !hasMax) return null;
@@ -37,12 +56,70 @@ function buildPriceRangeCondition(minPrice, maxPrice) {
   const cond = {};
   if (hasMin) cond.$gte = minPrice;
   if (hasMax) cond.$lte = maxPrice;
+  const rangedCond = hasMin ? cond : { $gt: 0, ...cond };
+
+  // For photographer-videographer listings, match configured package prices first and fall back to base price only when no positive package prices exist.
+  if (categorySlug === "photographer-videographer") {
+    return {
+      $or: [
+        ...PHOTOGRAPHY_PACKAGE_PRICE_FIELDS.map((field) => ({
+          [field]: hasMin ? cond : { $gt: 0, ...cond },
+        })),
+        {
+          $and: [
+            {
+              $nor: PHOTOGRAPHY_PACKAGE_PRICE_FIELDS.map((field) => ({
+                [field]: { $gt: 0 },
+              })),
+            },
+            { price: rangedCond },
+          ],
+        },
+      ],
+    };
+  }
 
   return {
     $or: EFFECTIVE_PRICE_FIELDS.map((field) => ({
-      [field]: hasMin ? cond : { $gt: 0, ...cond },
+      [field]: rangedCond,
     })),
   };
+}
+
+async function reconcileItemReviewStats(items) {
+  if (!Array.isArray(items) || items.length === 0) return items;
+  const itemIds = items.map((it) => it?._id).filter(Boolean);
+  if (itemIds.length === 0) return items;
+
+  const stats = await Review.aggregate([
+    { $match: { item: { $in: itemIds } } },
+    {
+      $group: {
+        _id: "$item",
+        count: { $sum: 1 },
+        avg: { $avg: "$rating" },
+      },
+    },
+  ]);
+
+  const statsById = new Map(
+    stats.map((row) => [
+      String(row._id),
+      {
+        reviewsCount: row.count || 0,
+        rating: row.count > 0 ? Math.round((row.avg || 0) * 10) / 10 : 0,
+      },
+    ])
+  );
+
+  return items.map((it) => {
+    const actual = statsById.get(String(it._id)) || { reviewsCount: 0, rating: 0 };
+    return {
+      ...it,
+      rating: actual.rating,
+      reviewsCount: actual.reviewsCount,
+    };
+  });
 }
 
 function escapeRegex(str) {
@@ -63,7 +140,7 @@ export const CATEGORY_PRICING_UNITS = {
   venues: { unit: "per day", label: "₹ / day", short: "day" },
   "home-setup-pandal-tent-dj": { unit: "per event", label: "₹ / event", short: "event" },
   "planning-decor": { unit: "per event", label: "₹ / event", short: "event" },
-  "photographer-videographer": { unit: "per day", label: "₹ / day", short: "day" },
+  "photographer-videographer": { unit: "per package", label: "₹ / package", short: "package" },
   "makeup-grooming": { unit: "per session", label: "₹ / session", short: "session" },
   "mehndi-services": { unit: "per person", label: "₹ / person", short: "person" },
   "music-dance": { unit: "per event", label: "₹ / event", short: "event" },
@@ -248,9 +325,11 @@ export async function getItems(req, res) {
     delete q.active; // Allow vendor to see both active and draft listings
   }
 
+  let resolvedCategorySlug = "";
   if (req.query.category) {
     const rawSlug = req.query.category;
     const slug = resolveCategorySlug(rawSlug);
+    resolvedCategorySlug = slug;
     const cat = await Category.findOne({
       $or: [
         { slug },
@@ -475,7 +554,7 @@ export async function getItems(req, res) {
     });
   }
 
-  const priceCondition = buildPriceRangeCondition(minPrice, maxPrice);
+  const priceCondition = buildPriceRangeCondition(minPrice, maxPrice, resolvedCategorySlug);
   if (priceCondition) {
     q.$and = (q.$and || []).concat([priceCondition]);
   }
@@ -487,15 +566,75 @@ export async function getItems(req, res) {
     rating: { rating: -1 },
   };
 
-  const [items, total] = await Promise.all([
-    Item.find(q)
-      .populate("category", "name slug icon")
-      .sort(sortMap[req.query.sort] || sortMap.newest)
-      .skip(skip)
-      .limit(limit)
-      .lean(),
+  const sortKey = req.query.sort;
+  const usePhotographyPackageSort =
+    resolvedCategorySlug === "photographer-videographer" &&
+    (sortKey === "priceAsc" || sortKey === "priceDesc");
+
+  const [rawItems, total] = await Promise.all([
+    usePhotographyPackageSort
+      ? Item.aggregate([
+          { $match: q },
+          {
+            $addFields: {
+              _pkgPrices: {
+                $filter: {
+                  input: PHOTOGRAPHY_PACKAGE_PRICE_FIELDS.map((f) => `$${f}`),
+                  as: "p",
+                  cond: { $gt: [{ $ifNull: ["$$p", 0] }, 0] },
+                },
+              },
+            },
+          },
+          {
+            $addFields: {
+              effectiveStartingPrice: {
+                $cond: [
+                  { $gt: [{ $size: "$_pkgPrices" }, 0] },
+                  { $min: "$_pkgPrices" },
+                  { $ifNull: ["$price", 0] },
+                ],
+              },
+            },
+          },
+          { $sort: { effectiveStartingPrice: sortKey === "priceAsc" ? 1 : -1, createdAt: -1 } },
+          { $skip: skip },
+          { $limit: limit },
+          { $project: { _pkgPrices: 0 } },
+        ]).then((docs) =>
+          Item.populate(docs, [
+            { path: "category", select: "name slug icon" },
+            {
+              path: "vendor",
+              select:
+                "name businessName vendorProfile.businessName vendorProfile.approved vendorProfile.verificationStatus",
+            },
+          ])
+        )
+      : Item.find(q)
+          .populate("category", "name slug icon")
+          .populate(
+            "vendor",
+            "name businessName vendorProfile.businessName vendorProfile.approved vendorProfile.verificationStatus"
+          )
+          .sort(sortMap[sortKey] || sortMap.newest)
+          .skip(skip)
+          .limit(limit)
+          .lean(),
     Item.countDocuments(q),
   ]);
+
+  const reconciled = await reconcileItemReviewStats(rawItems);
+  const items = reconciled.map((it) => {
+    const catSlug = it.category?.slug || resolvedCategorySlug;
+    if (catSlug === "photographer-videographer" || getPhotographyPackagePrices(it).length > 0) {
+      return {
+        ...it,
+        startingPrice: getEffectivePhotographyPrice(it),
+      };
+    }
+    return it;
+  });
 
   const payload = { ok: true, data: { items, total, page, totalPages: Math.ceil(total / limit) } };
   if (isPublicList) {
@@ -570,6 +709,49 @@ export async function getFilterOptions(req, res) {
             },
           },
         ],
+        ...(slug === "photographer-videographer"
+          ? {
+              photographyPriceStats: [
+                {
+                  $project: {
+                    _prices: {
+                      $filter: {
+                        input: PHOTOGRAPHY_PACKAGE_PRICE_FIELDS.map((f) => `$${f}`),
+                        as: "p",
+                        cond: { $gt: [{ $ifNull: ["$$p", 0] }, 0] },
+                      },
+                    },
+                    price: 1,
+                  },
+                },
+                {
+                  $project: {
+                    effectiveMin: {
+                      $cond: [
+                        { $gt: [{ $size: "$_prices" }, 0] },
+                        { $min: "$_prices" },
+                        { $cond: [{ $gt: ["$price", 0] }, "$price", null] },
+                      ],
+                    },
+                    effectiveMax: {
+                      $cond: [
+                        { $gt: [{ $size: "$_prices" }, 0] },
+                        { $max: "$_prices" },
+                        { $cond: [{ $gt: ["$price", 0] }, "$price", null] },
+                      ],
+                    },
+                  },
+                },
+                {
+                  $group: {
+                    _id: null,
+                    minPrice: { $min: "$effectiveMin" },
+                    maxPrice: { $max: "$effectiveMax" },
+                  },
+                },
+              ],
+            }
+          : {}),
         locationCounts: [
           {
             $group: {
@@ -586,7 +768,11 @@ export async function getFilterOptions(req, res) {
   ]);
 
   const priceStats = facetResult?.priceStats || [];
+  const photographyPriceStats = facetResult?.photographyPriceStats || [];
   const locationCounts = facetResult?.locationCounts || [];
+
+  const computedMinPrice = photographyPriceStats[0]?.minPrice ?? 0;
+  const computedMaxPrice = photographyPriceStats[0]?.maxPrice ?? 0;
 
   // Aggregate states and districts present in active items
   const stateCounts = {};
@@ -682,8 +868,10 @@ export async function getFilterOptions(req, res) {
     short: "booking",
   };
 
-  const minPriceBound = priceStats[0]?.minPrice ?? 0;
-  const maxPriceBound = priceStats[0]?.maxPrice ?? 100000;
+  const minPriceBound =
+    slug === "photographer-videographer" ? computedMinPrice : priceStats[0]?.minPrice ?? 0;
+  const maxPriceBound =
+    slug === "photographer-videographer" ? computedMaxPrice : priceStats[0]?.maxPrice ?? 100000;
 
   let venueFilterMeta = null;
   if (slug === "venues") {
@@ -901,20 +1089,29 @@ export async function getItem(req, res) {
     }) || null;
   }
 
-  // Fetch active rooms for this hotel item
-  const rooms = await Room.find({ hotel: item._id, active: true })
-    .sort({ pricePerNight: 1, createdAt: -1 })
-    .lean();
+  // Fetch active rooms for this hotel item and reconcile live review stats
+  const [rooms, [reconciledItem]] = await Promise.all([
+    Room.find({ hotel: item._id, active: true })
+      .sort({ pricePerNight: 1, createdAt: -1 })
+      .lean(),
+    reconcileItemReviewStats([item]),
+  ]);
+
+  const itemPayload = {
+    ...(reconciledItem || item),
+    rooms: rooms || [],
+    resolvedFacilities,
+    resolvedCategoryService,
+  };
+
+  if (itemCatSlug === "photographer-videographer" || getPhotographyPackagePrices(itemPayload).length > 0) {
+    itemPayload.startingPrice = getEffectivePhotographyPrice(itemPayload);
+  }
 
   const payload = {
     ok: true,
     data: {
-      item: {
-        ...item,
-        rooms: rooms || [],
-        resolvedFacilities,
-        resolvedCategoryService,
-      },
+      item: itemPayload,
     },
   };
 

@@ -56,6 +56,60 @@ import {
   validateBuilderStep,
 } from "@/components/invites/builder/builderSchema";
 
+/**
+ * Environment-aware Razorpay client key guard.
+ *
+ * Defaults strictly to Razorpay Test Mode ("test"), requiring `rzp_test_...`.
+ * Live payments require BOTH:
+ *   1. Explicit frontend build flag: `VITE_RAZORPAY_MODE=live`
+ *   2. Authoritative backend Razorpay key prefix `rzp_live_...`
+ * Never accepts secret keys on the client; server-side pricing, order creation,
+ * and HMAC verification remain unchanged.
+ */
+export function evaluateRazorpayKeyPolicy({ keyId, razorpayMode } = {}) {
+  const cleanKey = String(keyId || "").trim();
+  const configuredMode =
+    razorpayMode !== undefined
+      ? razorpayMode
+      : typeof import.meta !== "undefined" && import.meta.env
+      ? import.meta.env.VITE_RAZORPAY_MODE
+      : "test";
+
+  const normalizedMode =
+    String(configuredMode || "test").trim().toLowerCase() === "live" ? "live" : "test";
+
+  if (!cleanKey) {
+    return {
+      allowed: false,
+      mode: normalizedMode,
+      error: "Payment order initialization returned incomplete details.",
+    };
+  }
+
+  if (normalizedMode === "live") {
+    if (!cleanKey.startsWith("rzp_live_")) {
+      return {
+        allowed: false,
+        mode: normalizedMode,
+        error:
+          "Safety guard: Live checkout mode requires a Razorpay live key (rzp_live_...).",
+      };
+    }
+    return { allowed: true, mode: normalizedMode, keyId: cleanKey };
+  }
+
+  if (!cleanKey.startsWith("rzp_test_")) {
+    return {
+      allowed: false,
+      mode: normalizedMode,
+      error:
+        "Safety guard: Checkout is locked to Razorpay Test Mode (rzp_test_... required unless VITE_RAZORPAY_MODE=live).",
+    };
+  }
+
+  return { allowed: true, mode: normalizedMode, keyId: cleanKey };
+}
+
 export default function InviteBuilderPage() {
   const { templateSlug } = useParams();
   const [searchParams] = useSearchParams();
@@ -304,12 +358,41 @@ export default function InviteBuilderPage() {
     );
   }, []);
 
+  const applyTierFeatureDefaults = useCallback((content, nextPackageCode, prevPackageCode) => {
+    const nextContent = { ...content };
+    if (nextPackageCode === "luxury" && prevPackageCode !== "luxury") {
+      nextContent.rsvpEnabled = true;
+      nextContent.guestWishesEnabled = true;
+    } else if (nextPackageCode !== "luxury") {
+      nextContent.rsvpEnabled = false;
+      nextContent.guestWishesEnabled = false;
+    }
+    if (nextPackageCode === "basic" && nextContent.music?.enabled) {
+      nextContent.music = { ...nextContent.music, enabled: false };
+    }
+    return nextContent;
+  }, []);
+
   const handleSelectPackage = useCallback(
     (packageCode) => {
       if (!isPackageAllowedForTemplate(activeTemplate, packageCode)) return;
-      updateDraftMeta({ selectedPackageCode: packageCode });
+      setStepErrors([]);
+      setServerSaveStatus((prev) => (prev === "saved" ? "idle" : prev));
+      setDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              selectedPackageCode: packageCode,
+              content: applyTierFeatureDefaults(
+                prev.content,
+                packageCode,
+                prev.selectedPackageCode
+              ),
+            }
+          : prev
+      );
     },
-    [activeTemplate, updateDraftMeta]
+    [activeTemplate, applyTierFeatureDefaults]
   );
 
   const handleSelectTemplate = useCallback(
@@ -326,6 +409,7 @@ export default function InviteBuilderPage() {
           ...prev,
           templateSlug: nextTpl.slug,
           selectedPackageCode: nextPkg,
+          content: applyTierFeatureDefaults(prev.content, nextPkg, prev.selectedPackageCode),
           designPreferences: {
             primaryWine:
               nextTpl.designConfig?.palette?.primaryWine ||
@@ -341,7 +425,7 @@ export default function InviteBuilderPage() {
       });
       setReplayKey((k) => k + 1);
     },
-    []
+    [applyTierFeatureDefaults]
   );
 
   const handleStepChange = (nextIndex) => {
@@ -485,11 +569,10 @@ export default function InviteBuilderPage() {
         return;
       }
 
-      if (!keyId.startsWith("rzp_test_")) {
+      const keyPolicy = evaluateRazorpayKeyPolicy({ keyId });
+      if (!keyPolicy.allowed) {
         setCheckoutStatus("idle");
-        setCheckoutError(
-          "Safety guard: Live checkout blocked unless backend uses a Razorpay test-mode key (rzp_test_...)."
-        );
+        setCheckoutError(keyPolicy.error);
         return;
       }
 
@@ -950,16 +1033,17 @@ export default function InviteBuilderPage() {
               </div>
 
               {/* Single Scroll Preview Canvas */}
-              <div className="max-h-[72vh] overflow-y-auto rounded-2xl bg-alabaster/70 p-2 sm:p-3">
+              <div className="max-h-[72vh] overflow-y-auto rounded-2xl bg-[#EFE7DB] p-2.5 sm:p-4">
                 <div
                   className={`mx-auto w-full transition-all duration-300 ${
                     previewViewport === "mobile"
                       ? "max-w-[390px] rounded-[26px] border-[5px] border-espresso/90 p-1 bg-espresso shadow-xl"
-                      : "max-w-full"
+                      : "max-w-[540px]"
                   }`}
                 >
                   <InvitationRenderer
                     template={activeTemplate}
+                    packageTier={activePackage.code}
                     content={draft.content}
                     watermark={!publishedResult}
                     interactiveOpening={Boolean(draft.content.openingAnimationEnabled ?? true)}

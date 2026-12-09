@@ -27,6 +27,7 @@ import {
   updateMyInvitationDraft,
   verifyInvitationPayment,
 } from "@/api/invitations";
+import { evaluateRazorpayKeyPolicy } from "@/pages/invite-builder";
 import InvitationShareCard from "./InvitationShareCard";
 import OwnerResponsesModal from "./OwnerResponsesModal";
 
@@ -208,6 +209,25 @@ export default function MyInvitationsSection({ onCountChange }) {
       const orderData = await createInvitationUpgradeOrder(inv.id, {
         targetPackageCode,
       });
+
+      const keyId = String(orderData?.keyId || "").trim();
+      if (!keyId || !orderData?.orderId) {
+        setActionBanner({
+          type: "error",
+          text: "Upgrade payment order initialization returned incomplete details.",
+        });
+        return;
+      }
+
+      const keyPolicy = evaluateRazorpayKeyPolicy({ keyId });
+      if (!keyPolicy.allowed) {
+        setActionBanner({
+          type: "error",
+          text: keyPolicy.error,
+        });
+        return;
+      }
+
       const sdkReady = await loadRazorpayCheckoutSdk();
       if (!sdkReady || typeof window.Razorpay !== "function") {
         setActionBanner({
@@ -218,7 +238,7 @@ export default function MyInvitationsSection({ onCountChange }) {
       }
 
       const rzp = new window.Razorpay({
-        key: orderData.keyId,
+        key: keyPolicy.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
         order_id: orderData.orderId,
@@ -258,7 +278,7 @@ export default function MyInvitationsSection({ onCountChange }) {
         type: "error",
         text:
           err?.message ||
-          "Upgrade unavailable until Razorpay test gateway is configured.",
+          "Upgrade unavailable until Razorpay checkout is configured.",
       });
     }
   };
@@ -520,7 +540,15 @@ export default function MyInvitationsSection({ onCountChange }) {
                     )}
 
                     {paidTier === "basic" ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUpgradePackage(inv, "premium")}
+                          className="inline-flex items-center gap-1 rounded-lg bg-ivory border border-amber-300 px-3 py-1 text-xs font-semibold text-espresso hover:bg-champagne/70"
+                        >
+                          <Sparkles className="w-3 h-3 text-wine" aria-hidden="true" />
+                          <span>Upgrade to Premium (+&#8377;300)</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleUpgradePackage(inv, "luxury")}

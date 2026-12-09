@@ -188,15 +188,14 @@ export default function PublicInvitationPage() {
   }`;
 
   return (
-    <div className="min-h-screen bg-champagne/35 py-4 sm:py-8 px-3 sm:px-6">
-      <div className="mx-auto max-w-3xl space-y-6">
-        {/* Subtle Floating Replay Control */}
+    <div className="min-h-screen bg-[#EFE7DB] py-4 sm:py-8 px-3 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-5">
         {Boolean(invitation.content?.openingAnimationEnabled ?? true) && (
           <div className="flex justify-end">
             <button
               type="button"
               onClick={() => setReplayKey((k) => k + 1)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-amber-900/15 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-espresso shadow-sm backdrop-blur-sm hover:bg-champagne/70 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-900/15 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-espresso shadow-sm backdrop-blur-sm hover:bg-champagne/70 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
               <span>Replay Opening</span>
@@ -204,52 +203,61 @@ export default function PublicInvitationPage() {
           </div>
         )}
 
-        {/* Watermark strictly disabled only on backend-verified PUBLISHED invitations */}
-        <InvitationRenderer
-          template={templateAdapter}
-          content={invitation.content}
-          watermark={false}
-          interactiveOpening={Boolean(invitation.content?.openingAnimationEnabled ?? true)}
-          replayKey={replayKey}
-          allowMusic={Boolean(pkgLimits.allowMusic && invitation.content?.music?.enabled)}
-          demoShowcase={false}
-          showCountdown={Boolean(pkgLimits.allowCountdown)}
-          showLoveStory={Boolean(pkgLimits.allowLoveStory)}
-          allowRsvp={Boolean(pkgLimits.allowRsvp)}
-          allowGuestWishes={Boolean(pkgLimits.allowGuestWishes)}
-          interactiveGuestActions={isPublishedLuxury}
-          wishes={wishes}
-          onSubmitRsvp={(payload) =>
-            submitPublicInvitationRsvp(invitation.slug, payload)
-          }
-          onSubmitWish={async (payload) => {
-            const res = await submitPublicInvitationWish(invitation.slug, payload);
-            if (res?.wish) {
-              setWishes((prev) => [res.wish, ...prev]);
-            }
-            return res;
-          }}
-        />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          {/* Centered Invitation Folio (preserves crisp invitation proportions on desktop without distortion) */}
+          <div className="lg:col-span-7 flex justify-center">
+            <div className="w-full max-w-[560px]">
+              {/* Watermark strictly disabled only on backend-verified PUBLISHED invitations */}
+              <InvitationRenderer
+                template={templateAdapter}
+                packageTier={invitation.packageTier || "basic"}
+                content={invitation.content}
+                watermark={false}
+                interactiveOpening={Boolean(invitation.content?.openingAnimationEnabled ?? true)}
+                replayKey={replayKey}
+                allowMusic={Boolean(pkgLimits.allowMusic && invitation.content?.music?.enabled)}
+                demoShowcase={false}
+                showCountdown={Boolean(pkgLimits.allowCountdown)}
+                showLoveStory={Boolean(pkgLimits.allowLoveStory)}
+                allowRsvp={Boolean(pkgLimits.allowRsvp)}
+                allowGuestWishes={Boolean(pkgLimits.allowGuestWishes)}
+                interactiveGuestActions={isPublishedLuxury}
+                wishes={wishes}
+                onSubmitRsvp={(payload) =>
+                  submitPublicInvitationRsvp(invitation.slug, payload)
+                }
+                onSubmitWish={async (payload) => {
+                  const res = await submitPublicInvitationWish(invitation.slug, payload);
+                  if (res?.wish) {
+                    setWishes((prev) => [res.wish, ...prev]);
+                  }
+                  return res;
+                }}
+              />
+            </div>
+          </div>
 
-        {/* Guest & Family Sharing Panel */}
-        <InvitationShareCard
-          publicUrl={invitation.publicUrl}
-          slug={invitation.slug}
-          coupleTitle={coupleTitle}
-          allowQrExport={Boolean(pkgLimits.allowQrExport)}
-          compact={true}
-        />
+          {/* Balanced Desktop Keepsake & Sharing Column */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-8 space-y-4">
+            <InvitationShareCard
+              publicUrl={invitation.publicUrl}
+              slug={invitation.slug}
+              coupleTitle={coupleTitle}
+              allowQrExport={Boolean(pkgLimits.allowQrExport)}
+              compact={true}
+            />
 
-        {/* Discreet Atelier Attribution Footer */}
-        <footer className="pb-4 text-center text-xs text-muted">
-          <Link
-            href="/invites"
-            className="inline-flex items-center gap-1.5 font-medium hover:text-wine transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
-            <span>Crafted with BEPLANR Digital Atelier</span>
-          </Link>
-        </footer>
+            <footer className="py-2 text-center lg:text-left text-xs text-muted">
+              <Link
+                href="/invites"
+                className="inline-flex items-center gap-1.5 font-medium hover:text-wine transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
+                <span>Crafted with BEPLANR Digital Atelier</span>
+              </Link>
+            </footer>
+          </aside>
+        </div>
       </div>
     </div>
   );

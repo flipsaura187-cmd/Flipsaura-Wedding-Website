@@ -23,16 +23,19 @@ import {
 export default function PhotoSlotUploader({
   label,
   hint = "",
+  description = "",
   value = { url: "", focalX: 50, focalY: 50, zoom: 1 },
   aspectClass = "aspect-square",
   locked = false,
   allowCrop = true,
   isAuthenticated = false,
+  apiOffline = false,
   onChange,
   onRequestUpgrade,
   onRequireLogin,
   testId = "photo-slot-uploader",
 }) {
+  const resolvedHint = hint || description;
   const fileInputRef = useRef(null);
   const frameRef = useRef(null);
   const dragStateRef = useRef(null);
@@ -138,7 +141,7 @@ export default function PhotoSlotUploader({
           </button>
         </div>
         <p className="text-xs text-amber-950/90 leading-relaxed">
-          {hint || "Personal photo slots with crop & focal framing unlock in Premium (₹499) and Luxury (₹699)."}
+          {resolvedHint || "Personal photo slots with crop & focal framing unlock in Premium (₹499) and Luxury (₹699)."}
         </p>
       </div>
     );
@@ -154,7 +157,9 @@ export default function PhotoSlotUploader({
           <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
             {label}
           </p>
-          {hint && <p className="mt-0.5 text-[11px] text-muted">{hint}</p>}
+          {resolvedHint && (
+            <p className="mt-0.5 text-[11px] text-muted">{resolvedHint}</p>
+          )}
         </div>
 
         <input
@@ -330,7 +335,25 @@ export default function PhotoSlotUploader({
               )}
             </div>
           )}
+          {!allowCrop && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-1.5 text-[11px] text-amber-950">
+              <span>Interactive crop &amp; zoom framing unlocks in Premium (&#8377;499).</span>
+              <button
+                type="button"
+                onClick={() => onRequestUpgrade?.("premium")}
+                className="shrink-0 font-semibold text-wine hover:underline"
+              >
+                Upgrade
+              </button>
+            </div>
+          )}
         </div>
+      )}
+
+      {apiOffline && !url && (
+        <p className="text-[11px] text-amber-800">
+          Note: Live uploads require backend connectivity &amp; Cloudinary configuration.
+        </p>
       )}
 
       {uploading && (

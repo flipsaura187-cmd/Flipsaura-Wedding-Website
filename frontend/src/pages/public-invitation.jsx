@@ -243,7 +243,16 @@ export default function PublicInvitationPage() {
               publicUrl={invitation.publicUrl}
               slug={invitation.slug}
               coupleTitle={coupleTitle}
+              isPublished={invitation.status === "PUBLISHED"}
+              allowDownload={Boolean(
+                pkgLimits.allowDownload ??
+                  (invitation.packageTier === "premium" ||
+                    invitation.packageTier === "luxury")
+              )}
               allowQrExport={Boolean(pkgLimits.allowQrExport)}
+              invitationContent={invitation.content}
+              template={templateAdapter}
+              packageTier={invitation.packageTier || "basic"}
               compact={true}
             />
 

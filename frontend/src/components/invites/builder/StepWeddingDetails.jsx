@@ -125,7 +125,7 @@ export default function StepWeddingDetails({
               <p className="mt-1 text-xs leading-relaxed opacity-90">
                 {allowCountdown
                   ? "Your invitation automatically displays a real-time Days / Hours / Mins / Secs countdown synchronized to your chosen wedding date."
-                  : "Basic (₹299) shows your formatted wedding date and time cleanly. Upgrade to Premium or Luxury (₹599) to publish the live countdown widget."}
+                  : "Basic (₹299) shows your formatted wedding date and time cleanly. Upgrade to Premium (₹499) or Luxury (₹699) to publish the live countdown widget."}
               </p>
             </div>
           </div>

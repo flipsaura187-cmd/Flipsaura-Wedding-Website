@@ -37,13 +37,31 @@ const DESIGN_COMPARISON_ROWS = [
     luxury: "20 photos (arch salon silhouettes)",
   },
   {
+    feature: "Bride, Groom & Venue Portraits",
+    basic: false,
+    premium: true,
+    luxury: true,
+  },
+  {
+    feature: "Photo Cropping & Focal Framing",
+    basic: false,
+    premium: true,
+    luxury: true,
+  },
+  {
     feature: "Countdown & Love Story",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Curated Music Controls",
+    feature: "Curated Music Library & Toggle",
+    basic: false,
+    premium: true,
+    luxury: true,
+  },
+  {
+    feature: "High-Res Keepsake Download",
     basic: false,
     premium: true,
     luxury: true,
@@ -87,7 +105,7 @@ function MatrixCellValue({ value, highlightLuxury = false }) {
 
 /**
  * Displays backend-authoritative Digital Wedding Invitation pricing packages:
- * Basic (₹299), Premium (₹599), and Luxury (₹599) with crystal-clear design and feature differentiation.
+ * Basic (₹299), Premium (₹499), and Luxury (₹699) with crystal-clear design and feature differentiation.
  */
 export default function PackageComparisonSection({
   packages = [],
@@ -116,7 +134,7 @@ export default function PackageComparisonSection({
           </h2>
           <p className="mt-2.5 text-sm text-muted">
             Every tier carries a distinct layout architecture, animation reveal, and guest experience —
-            choose Essential Minimal (&#8377;299), Rich Editorial Story (&#8377;599), or Ultra-Premium Royal Heritage (&#8377;599).
+            choose Essential Minimal (&#8377;299), Rich Editorial Story (&#8377;499), or Ultra-Premium Royal Heritage (&#8377;699).
           </p>
         </div>
 
@@ -145,10 +163,10 @@ export default function PackageComparisonSection({
           <div className="rounded-2xl border border-amber-900/12 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-wine">
               <Crown className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Why Premium &amp; Luxury Both &#8377;599</span>
+              <span>Progressive Value Across All 3 Tiers</span>
             </div>
             <p className="mt-1.5 text-xs text-muted leading-relaxed">
-              <strong>Premium</strong> focuses on wax-seal envelopes &amp; editorial storytelling; <strong>Luxury</strong> unlocks heritage 3D gates, RSVP, wishes &amp; QR passes.
+              <strong>Premium (&#8377;499)</strong> adds custom portraits, venue photos, music &amp; download; <strong>Luxury (&#8377;699)</strong> unlocks 3D royal gates, RSVP, guest wishes, 20 photos &amp; QR passes.
             </p>
           </div>
         </div>
@@ -370,9 +388,9 @@ export default function PackageComparisonSection({
                   <tr className="border-b border-amber-900/10 text-[11px] uppercase tracking-wider text-muted">
                     <th className="px-5 py-3 font-semibold">Experience Layer</th>
                     <th className="px-4 py-3 font-semibold text-center">Basic (&#8377;299)</th>
-                    <th className="px-4 py-3 font-semibold text-center text-wine">Premium (&#8377;599)</th>
+                    <th className="px-4 py-3 font-semibold text-center text-wine">Premium (&#8377;499)</th>
                     <th className="px-4 py-3 font-semibold text-center bg-espresso/5 text-espresso">
-                      Luxury (&#8377;599)
+                      Luxury (&#8377;699)
                     </th>
                   </tr>
                 </thead>

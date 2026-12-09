@@ -82,6 +82,10 @@ const FORBIDDEN_POST_PUBLISH_TOP_KEYS = new Set([
 const FORBIDDEN_POST_PUBLISH_CONTENT_KEYS = new Set([
   "gallery",
   "coverImageUrl",
+  "coverPhotoCrop",
+  "bridePhoto",
+  "groomPhoto",
+  "venuePhoto",
   "events",
   "music",
   "openingAnimationEnabled",

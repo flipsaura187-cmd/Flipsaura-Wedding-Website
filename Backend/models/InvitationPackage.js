@@ -11,6 +11,10 @@ const PackageLimitsSchema = new mongoose.Schema(
     allowQrExport: { type: Boolean, default: false },
     allowRsvp: { type: Boolean, default: false },
     allowGuestWishes: { type: Boolean, default: false },
+    allowPortraitPhotos: { type: Boolean, default: false },
+    allowVenuePhoto: { type: Boolean, default: false },
+    allowPhotoCrop: { type: Boolean, default: false },
+    allowDownload: { type: Boolean, default: false },
     allowedAnimationTiers: {
       type: [{ type: String, enum: ["classic", "envelope", "gates"] }],
       default: ["classic"],

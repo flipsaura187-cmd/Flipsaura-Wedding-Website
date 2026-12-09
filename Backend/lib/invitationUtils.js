@@ -68,11 +68,37 @@ export function sanitizePlainText(value, maxLength = 500) {
   return decodePlainAmpersand(stripped).replace(/\r\n/g, "\n").trim().slice(0, maxLength);
 }
 
+export const APPROVED_MUSIC_TRACK_KEYS = new Set([
+  "shehnai-soft",
+  "sitar-velvet",
+  "sufi-moonlight",
+  "romantic-piano",
+  "flute-serenade",
+  "royal-harp",
+]);
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizePhotoSlotForRead(rawSlot) {
+  const slot = rawSlot && typeof rawSlot === "object" ? rawSlot : {};
+  return {
+    url: slot.url || "",
+    focalX: clampNumber(slot.focalX, 0, 100, 50),
+    focalY: clampNumber(slot.focalY, 0, 100, 50),
+    zoom: clampNumber(slot.zoom, 1, 2.5, 1),
+  };
+}
+
 export function normalizeInvitationContentForRead(rawContent = {}) {
   const content = rawContent && typeof rawContent === "object" ? rawContent : {};
   const family = content.familyDetails && typeof content.familyDetails === "object" ? content.familyDetails : {};
   const venue = content.primaryVenue && typeof content.primaryVenue === "object" ? content.primaryVenue : {};
   const loveStory = content.loveStory && typeof content.loveStory === "object" ? content.loveStory : {};
+  const coverCrop = content.coverPhotoCrop && typeof content.coverPhotoCrop === "object" ? content.coverPhotoCrop : {};
   const events = Array.isArray(content.events) ? content.events : [];
   const gallery = Array.isArray(content.gallery) ? content.gallery : [];
 
@@ -84,6 +110,14 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
     weddingDate: decodePlainAmpersand(content.weddingDate || ""),
     weddingTime: decodePlainAmpersand(content.weddingTime || ""),
     coverImageUrl: content.coverImageUrl || "",
+    coverPhotoCrop: {
+      focalX: clampNumber(coverCrop.focalX, 0, 100, 50),
+      focalY: clampNumber(coverCrop.focalY, 0, 100, 50),
+      zoom: clampNumber(coverCrop.zoom, 1, 2.5, 1),
+    },
+    bridePhoto: normalizePhotoSlotForRead(content.bridePhoto),
+    groomPhoto: normalizePhotoSlotForRead(content.groomPhoto),
+    venuePhoto: normalizePhotoSlotForRead(content.venuePhoto),
     coverHeadline: decodePlainAmpersand(content.coverHeadline || ""),
     openingAnimationEnabled: content.openingAnimationEnabled !== false,
     loveStory: {
@@ -114,6 +148,10 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
     gallery: gallery.map((item) => ({
       ...item,
       caption: decodePlainAmpersand(item?.caption || ""),
+      category: item?.category || "couple",
+      focalX: clampNumber(item?.focalX, 0, 100, 50),
+      focalY: clampNumber(item?.focalY, 0, 100, 50),
+      zoom: clampNumber(item?.zoom, 1, 2.5, 1),
     })),
     personalMessage: decodePlainAmpersand(content.personalMessage || ""),
     music: content.music || { enabled: false, trackKey: "shehnai-soft" },
@@ -254,10 +292,31 @@ const RawEventSchema = z
   })
   .strict();
 
+const RawPhotoCropSchema = z
+  .object({
+    focalX: z.number().min(0).max(100).optional(),
+    focalY: z.number().min(0).max(100).optional(),
+    zoom: z.number().min(1).max(2.5).optional(),
+  })
+  .strict();
+
+const RawPhotoSlotSchema = z
+  .object({
+    url: z.string().max(600).optional(),
+    focalX: z.number().min(0).max(100).optional(),
+    focalY: z.number().min(0).max(100).optional(),
+    zoom: z.number().min(1).max(2.5).optional(),
+  })
+  .strict();
+
 const RawGallerySchema = z
   .object({
     url: z.string().min(1).max(600),
     caption: z.string().max(200).optional(),
+    category: z.enum(["couple", "bride", "groom", "venue", "family", "ceremony", "other"]).optional(),
+    focalX: z.number().min(0).max(100).optional(),
+    focalY: z.number().min(0).max(100).optional(),
+    zoom: z.number().min(1).max(2.5).optional(),
     order: z.number().int().min(0).max(100).optional(),
   })
   .strict();
@@ -271,6 +330,10 @@ export const InvitationContentInputSchema = z
     weddingDate: z.string().max(40).optional(),
     weddingTime: z.string().max(40).optional(),
     coverImageUrl: z.string().max(600).optional(),
+    coverPhotoCrop: RawPhotoCropSchema.optional(),
+    bridePhoto: RawPhotoSlotSchema.optional(),
+    groomPhoto: RawPhotoSlotSchema.optional(),
+    venuePhoto: RawPhotoSlotSchema.optional(),
     coverHeadline: z.string().max(160).optional(),
     openingAnimationEnabled: z.boolean().optional(),
     loveStory: z
@@ -336,6 +399,41 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
     };
   }
 
+  const sanitizePhotoSlotInput = (rawSlot, existingSlot, fieldLabel) => {
+    const existing = normalizePhotoSlotForRead(existingSlot);
+    if (rawSlot === undefined) return { ok: true, slot: existing };
+    const cleanUrl = rawSlot.url !== undefined ? String(rawSlot.url || "").trim() : existing.url;
+    if (!isSafeHttpsUrl(cleanUrl)) {
+      return {
+        ok: false,
+        error: `${fieldLabel} must be a valid HTTPS image URL (data URIs are not permitted)`,
+      };
+    }
+    return {
+      ok: true,
+      slot: {
+        url: cleanUrl,
+        focalX: clampNumber(rawSlot.focalX, 0, 100, existing.focalX),
+        focalY: clampNumber(rawSlot.focalY, 0, 100, existing.focalY),
+        zoom: clampNumber(rawSlot.zoom, 1, 2.5, existing.zoom),
+      },
+    };
+  };
+
+  const bridePhotoRes = sanitizePhotoSlotInput(input.bridePhoto, existingContent?.bridePhoto, "bridePhoto");
+  if (!bridePhotoRes.ok) return bridePhotoRes;
+  const groomPhotoRes = sanitizePhotoSlotInput(input.groomPhoto, existingContent?.groomPhoto, "groomPhoto");
+  if (!groomPhotoRes.ok) return groomPhotoRes;
+  const venuePhotoRes = sanitizePhotoSlotInput(input.venuePhoto, existingContent?.venuePhoto, "venuePhoto");
+  if (!venuePhotoRes.ok) return venuePhotoRes;
+
+  const existingCoverCrop = existingContent?.coverPhotoCrop || {};
+  const coverPhotoCrop = {
+    focalX: clampNumber(input.coverPhotoCrop?.focalX, 0, 100, clampNumber(existingCoverCrop.focalX, 0, 100, 50)),
+    focalY: clampNumber(input.coverPhotoCrop?.focalY, 0, 100, clampNumber(existingCoverCrop.focalY, 0, 100, 50)),
+    zoom: clampNumber(input.coverPhotoCrop?.zoom, 1, 2.5, clampNumber(existingCoverCrop.zoom, 1, 2.5, 1)),
+  };
+
   let sanitizedGallery = Array.isArray(existingContent?.gallery) ? existingContent.gallery : [];
   if (input.gallery !== undefined) {
     sanitizedGallery = [];
@@ -351,6 +449,10 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
       sanitizedGallery.push({
         url: cleanUrl,
         caption: sanitizePlainText(item.caption || "", 160),
+        category: item.category || "couple",
+        focalX: clampNumber(item.focalX, 0, 100, 50),
+        focalY: clampNumber(item.focalY, 0, 100, 50),
+        zoom: clampNumber(item.zoom, 1, 2.5, 1),
         order: typeof item.order === "number" ? item.order : i,
       });
     }
@@ -396,6 +498,10 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
         ? sanitizePlainText(input.weddingTime, 40)
         : existingContent?.weddingTime || "",
     coverImageUrl,
+    coverPhotoCrop,
+    bridePhoto: bridePhotoRes.slot,
+    groomPhoto: groomPhotoRes.slot,
+    venuePhoto: venuePhotoRes.slot,
     coverHeadline:
       input.coverHeadline !== undefined
         ? sanitizePlainText(input.coverHeadline, 140)
@@ -481,6 +587,13 @@ export function validateContentAgainstPackage(content, pkg) {
   }
   const errors = [];
   const limits = pkg.limits;
+  const isPremiumOrHigher = pkg.code === "premium" || pkg.code === "luxury";
+  const allowPortraitPhotos =
+    typeof limits.allowPortraitPhotos === "boolean" ? limits.allowPortraitPhotos : isPremiumOrHigher;
+  const allowVenuePhoto =
+    typeof limits.allowVenuePhoto === "boolean" ? limits.allowVenuePhoto : isPremiumOrHigher;
+  const allowPhotoCrop =
+    typeof limits.allowPhotoCrop === "boolean" ? limits.allowPhotoCrop : isPremiumOrHigher;
 
   const eventsCount = Array.isArray(content?.events) ? content.events.length : 0;
   if (eventsCount > limits.maxEvents) {
@@ -494,8 +607,33 @@ export function validateContentAgainstPackage(content, pkg) {
     );
   }
 
+  if ((content?.bridePhoto?.url || content?.groomPhoto?.url) && !allowPortraitPhotos) {
+    errors.push("Bride & Groom portrait uploads require the Premium (₹499) or Luxury (₹699) package");
+  }
+
+  if (content?.venuePhoto?.url && !allowVenuePhoto) {
+    errors.push("Wedding venue photo upload requires the Premium (₹499) or Luxury (₹699) package");
+  }
+
+  const hasCustomCrop = (slot) =>
+    slot &&
+    (Math.abs(Number(slot.focalX ?? 50) - 50) > 0.5 ||
+      Math.abs(Number(slot.focalY ?? 50) - 50) > 0.5 ||
+      Math.abs(Number(slot.zoom ?? 1) - 1) > 0.01);
+  if (
+    !allowPhotoCrop &&
+    (hasCustomCrop(content?.coverPhotoCrop) ||
+      (Array.isArray(content?.gallery) && content.gallery.some(hasCustomCrop)))
+  ) {
+    errors.push("Custom photo cropping and framing requires the Premium (₹499) or Luxury (₹699) package");
+  }
+
   if (content?.music?.enabled && !limits.allowMusic) {
     errors.push("Background music is not included in the Basic package");
+  }
+
+  if (content?.music?.enabled && content?.music?.trackKey && !APPROVED_MUSIC_TRACK_KEYS.has(content.music.trackKey)) {
+    errors.push("Selected background music track is not recognized");
   }
 
   if (Boolean(content?.loveStory?.narrative?.trim()) && !limits.allowLoveStory) {
@@ -503,11 +641,11 @@ export function validateContentAgainstPackage(content, pkg) {
   }
 
   if (content?.rsvpEnabled && !limits.allowRsvp) {
-    errors.push("Guest RSVP is available exclusively in the Luxury package");
+    errors.push("Guest RSVP is available exclusively in the Luxury (₹699) package");
   }
 
   if (content?.guestWishesEnabled && !limits.allowGuestWishes) {
-    errors.push("Guest Wishes is available exclusively in the Luxury package");
+    errors.push("Guest Wishes is available exclusively in the Luxury (₹699) package");
   }
 
   if (errors.length > 0) {

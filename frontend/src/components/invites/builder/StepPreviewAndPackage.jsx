@@ -102,19 +102,41 @@ export default function StepPreviewAndPackage({
             const selected = pkg.code === draft.selectedPackageCode;
             const supported = isPackageAllowedForTemplate(template, pkg.code);
 
+            const perkBullets =
+              pkg.code === "luxury"
+                ? [
+                    "Bride, Groom & Venue photos + Crop",
+                    "6-tune wedding music + Audition",
+                    "High-res PNG, A4 PDF & QR Pass",
+                    "Live Guest RSVP & Wishes Wall",
+                  ]
+                : pkg.code === "premium"
+                ? [
+                    "Bride, Groom & Venue photos + Crop",
+                    "6-tune wedding music + Audition",
+                    "High-res PNG & Printable A4 PDF",
+                    "Custom /i/your-names link",
+                  ]
+                : [
+                    "Cover photo & classic typography",
+                    "Shareable public wedding link",
+                    "Up to 2 events • 4 gallery photos",
+                  ];
+
             return (
               <button
                 key={pkg.code}
                 type="button"
                 disabled={!supported}
+                aria-pressed={selected}
                 onClick={() => onSelectPackage?.(pkg.code)}
                 data-testid={`builder-pkg-${pkg.code}`}
-                className={`flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all ${
+                className={`flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/60 focus-visible:ring-offset-1 ${
                   !supported
                     ? "border-amber-900/10 bg-champagne/30 opacity-55 cursor-not-allowed"
                     : selected
                     ? "border-wine bg-rose-50/80 ring-1 ring-wine/40 shadow-sm"
-                    : "border-amber-900/15 bg-white hover:bg-champagne/40"
+                    : "border-amber-900/15 bg-white hover:bg-champagne/40 hover:border-amber-900/30"
                 }`}
               >
                 <div>
@@ -132,11 +154,21 @@ export default function StepPreviewAndPackage({
                   <p className="mt-1 font-serif text-xl font-bold text-wine">
                     &#8377;{pkg.priceInr}
                   </p>
-                  <p className="mt-1 text-[11px] text-muted leading-snug">
+                  <p className="mt-1 text-[11px] font-medium text-espresso/80 leading-snug">
                     {supported
                       ? `Up to ${pkg.limits?.maxEvents ?? 2} events • ${pkg.limits?.maxGalleryPhotos ?? 4} photos`
                       : `Not available for ${template?.name || "this template"}`}
                   </p>
+                  {supported && (
+                    <ul className="mt-2 pt-2 border-t border-amber-900/10 space-y-1 text-[10px] text-muted">
+                      {perkBullets.map((perk) => (
+                        <li key={perk} className="flex items-start gap-1">
+                          <Check className="w-3 h-3 shrink-0 text-wine mt-0.5" aria-hidden="true" />
+                          <span>{perk}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </button>
             );
@@ -167,14 +199,14 @@ export default function StepPreviewAndPackage({
               onClick={() => onSelectPackage?.("premium")}
               className="text-[11px] font-semibold text-wine hover:underline"
             >
-              Unlock with Premium (&#8377;599)
+              Unlock with Premium (&#8377;499)
             </button>
           )}
         </div>
 
         {!allowCustomSlug ? (
           <p className="text-xs text-amber-950">
-            Basic (&#8377;299) generates an automatic link on publish. Upgrade to Premium or Luxury (&#8377;599) for a custom slug.
+            Basic (&#8377;299) generates an automatic link on publish. Upgrade to Premium (&#8377;499) or Luxury (&#8377;699) for a custom slug.
           </p>
         ) : (
           <div className="space-y-2">
@@ -233,7 +265,7 @@ export default function StepPreviewAndPackage({
               <span>Guest RSVP Toggle</span>
             </p>
             <p className="text-[11px] text-muted">
-              {allowRsvp ? "Luxury suite active" : "Luxury (₹599) feature"}
+              {allowRsvp ? "Luxury suite active" : "Luxury (₹699) feature"}
             </p>
           </div>
           {allowRsvp ? (
@@ -270,7 +302,7 @@ export default function StepPreviewAndPackage({
               <span>Guest Wishes Wall</span>
             </p>
             <p className="text-[11px] text-muted">
-              {allowGuestWishes ? "Luxury suite active" : "Luxury (₹599) feature"}
+              {allowGuestWishes ? "Luxury suite active" : "Luxury (₹699) feature"}
             </p>
           </div>
           {allowGuestWishes ? (

@@ -1,16 +1,23 @@
 import React from "react";
 import { MapPin } from "lucide-react";
+import PhotoSlotUploader from "./PhotoSlotUploader";
 
 /**
- * Builder Step 4 — Manual Venue Name, Full Address, Landmark, and Arrival Instructions.
+ * Builder Step 4 — Manual Venue Name, Full Address, Landmark, Venue Photo, and Arrival Instructions.
  * Deliberately excludes Google Maps per BEPLANR Phase 2/3 product decision.
  */
 export default function StepVenueDetails({
   draft,
+  pkgLimits = {},
+  isAuthenticated = false,
   onUpdateContent,
   onUpdateDraftMeta,
+  onRequestUpgrade,
+  onRequireLogin,
 }) {
   const venue = draft.content.primaryVenue || {};
+  const allowVenuePhoto = Boolean(pkgLimits?.allowVenuePhoto);
+  const allowCrop = Boolean(pkgLimits?.allowPhotoCrop);
 
   const updateVenue = (patch) => {
     onUpdateContent({
@@ -103,6 +110,20 @@ export default function StepVenueDetails({
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
       </div>
+
+      <PhotoSlotUploader
+        label="Wedding Venue Photograph"
+        hint="Showcase your mandap, banquet, or heritage courtyard (landscape 16:9 recommended)"
+        value={draft.content.venuePhoto}
+        aspectClass="aspect-[16/9]"
+        locked={!allowVenuePhoto}
+        allowCrop={allowCrop}
+        isAuthenticated={isAuthenticated}
+        onChange={(nextSlot) => onUpdateContent({ venuePhoto: nextSlot })}
+        onRequestUpgrade={onRequestUpgrade}
+        onRequireLogin={onRequireLogin}
+        testId="venue-photo-uploader"
+      />
 
       <div className="flex items-start gap-2.5 rounded-xl border border-amber-900/10 bg-champagne/50 px-3.5 py-3 text-xs text-espresso/85">
         <MapPin className="w-4 h-4 shrink-0 text-wine mt-0.5" aria-hidden="true" />

@@ -1,11 +1,21 @@
 import React from "react";
 import { Sparkles } from "lucide-react";
 import { buildCoupleMonogram } from "@/api/invitations";
+import PhotoSlotUploader from "./PhotoSlotUploader";
 
 /**
- * Builder Step 1 — Couple Details (Bride, Groom, Monogram, Headline, Blessing).
+ * Builder Step 1 — Couple Details (Bride, Groom, Portraits, Monogram, Headline, Blessing).
  */
-export default function StepCoupleDetails({ content, onUpdateContent }) {
+export default function StepCoupleDetails({
+  content,
+  pkgLimits = {},
+  isAuthenticated = false,
+  onUpdateContent,
+  onRequestUpgrade,
+  onRequireLogin,
+}) {
+  const allowPortraits = Boolean(pkgLimits?.allowPortraitPhotos);
+  const allowCrop = Boolean(pkgLimits?.allowPhotoCrop);
   const handleNameChange = (field, value) => {
     const nextGroom = field === "groomName" ? value : content.groomName;
     const nextBride = field === "brideName" ? value : content.brideName;
@@ -140,6 +150,47 @@ export default function StepCoupleDetails({ content, onUpdateContent }) {
           placeholder="e.g. We Invite You To Celebrate Our Wedding"
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
+      </div>
+
+      {/* Bride & Groom Portrait Upload Slots (Premium ₹499 & Luxury ₹699) */}
+      <div className="pt-2 border-t border-amber-900/10 space-y-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+            Bride &amp; Groom Portrait Photos
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted">
+            Personalize your wedding invitation with dedicated portraits framed right inside your couple section.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <PhotoSlotUploader
+            label="Bride Portrait"
+            hint="Square portrait works best"
+            value={content.bridePhoto}
+            aspectClass="aspect-square"
+            locked={!allowPortraits}
+            allowCrop={allowCrop}
+            isAuthenticated={isAuthenticated}
+            onChange={(nextSlot) => onUpdateContent({ bridePhoto: nextSlot })}
+            onRequestUpgrade={onRequestUpgrade}
+            onRequireLogin={onRequireLogin}
+            testId="bride-photo-uploader"
+          />
+          <PhotoSlotUploader
+            label="Groom Portrait"
+            hint="Square portrait works best"
+            value={content.groomPhoto}
+            aspectClass="aspect-square"
+            locked={!allowPortraits}
+            allowCrop={allowCrop}
+            isAuthenticated={isAuthenticated}
+            onChange={(nextSlot) => onUpdateContent({ groomPhoto: nextSlot })}
+            onRequestUpgrade={onRequestUpgrade}
+            onRequireLogin={onRequireLogin}
+            testId="groom-photo-uploader"
+          />
+        </div>
       </div>
     </div>
   );

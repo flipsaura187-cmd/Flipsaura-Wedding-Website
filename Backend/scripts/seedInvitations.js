@@ -5,7 +5,7 @@ import InvitationTemplate from "../models/InvitationTemplate.js";
 /**
  * Approved BEPLANR Digital Wedding Invitation Packages.
  * Prices are stored authoritatively in rupees + paise and never trusted from clients.
- * Premium and Luxury share the approved ₹599 price with distinctly differentiated feature sets.
+ * Basic (₹299), Premium (₹499), and Luxury (₹699) with clear progressive feature sets.
  */
 export const DEFAULT_INVITATION_PACKAGES = [
   {
@@ -26,6 +26,10 @@ export const DEFAULT_INVITATION_PACKAGES = [
       allowQrExport: false,
       allowRsvp: false,
       allowGuestWishes: false,
+      allowPortraitPhotos: false,
+      allowVenuePhoto: false,
+      allowPhotoCrop: false,
+      allowDownload: false,
       allowedAnimationTiers: ["classic"],
     },
     featuresList: [
@@ -44,10 +48,10 @@ export const DEFAULT_INVITATION_PACKAGES = [
   {
     code: "premium",
     name: "Premium",
-    tagline: "Story-led signature editorial invitation with wax-seal opening & music",
-    badgeText: "Editorial Signature",
-    priceInr: 599,
-    pricePaise: 59900,
+    tagline: "Story-led signature editorial invitation with custom portraits, music & download",
+    badgeText: "Most Popular",
+    priceInr: 499,
+    pricePaise: 49900,
     currency: "INR",
     limits: {
       maxEvents: 5,
@@ -59,18 +63,21 @@ export const DEFAULT_INVITATION_PACKAGES = [
       allowQrExport: false,
       allowRsvp: false,
       allowGuestWishes: false,
+      allowPortraitPhotos: true,
+      allowVenuePhoto: true,
+      allowPhotoCrop: true,
+      allowDownload: true,
       allowedAnimationTiers: ["classic", "envelope"],
     },
     featuresList: [
       "Classic + Wax-Seal Envelope templates",
+      "Bride, Groom & Venue photo personalization with crop & framing",
       "Our Love Story & family details sections",
       "Up to 5 wedding functions (Haldi, Mehendi, Wedding, Reception & more)",
       "Up to 10 couple gallery photos",
-      "Curated background music toggle",
-      "Live wedding countdown timer",
-      "Custom personalized /i/couple-slug URL",
-      "Manual venue address display & WhatsApp rich preview",
-      "Free minor edits after publishing",
+      "Curated wedding background music library & toggle",
+      "Live wedding countdown timer & custom /i/couple-slug URL",
+      "High-resolution downloadable invitation card + WhatsApp sharing",
     ],
     active: true,
     sortOrder: 2,
@@ -78,10 +85,10 @@ export const DEFAULT_INVITATION_PACKAGES = [
   {
     code: "luxury",
     name: "Luxury",
-    tagline: "Grand cinematic 3D gate reveal with RSVP, guest wishes & maximum gallery",
-    badgeText: "Complete Suite",
-    priceInr: 599,
-    pricePaise: 59900,
+    tagline: "Grand cinematic 3D gate reveal with RSVP, guest wishes, 20 photos & QR pass",
+    badgeText: "Complete Royal Suite",
+    priceInr: 699,
+    pricePaise: 69900,
     currency: "INR",
     limits: {
       maxEvents: 25,
@@ -93,16 +100,20 @@ export const DEFAULT_INVITATION_PACKAGES = [
       allowQrExport: true,
       allowRsvp: true,
       allowGuestWishes: true,
+      allowPortraitPhotos: true,
+      allowVenuePhoto: true,
+      allowPhotoCrop: true,
+      allowDownload: true,
       allowedAnimationTiers: ["classic", "envelope", "gates"],
     },
     featuresList: [
       "All templates including 3D Royal Arch Double-Gate reveals",
-      "Interactive guest RSVP & Guest Wishes support",
+      "Interactive guest RSVP & Guest Wishes wall with owner dashboard",
       "Up to 25 wedding functions with dress code notes",
-      "Up to 20 couple gallery photos",
-      "Full curated music library + Love Story & Countdown",
-      "Custom personalized /i/couple-slug URL + Printable QR export",
-      "Manual venue address display & WhatsApp rich preview",
+      "Bride, Groom & Venue portraits + up to 20 gallery photos with crop & framing",
+      "Full curated wedding music library + Love Story & Countdown",
+      "Custom personalized /i/couple-slug URL + Printable Reception QR pass",
+      "High-resolution downloadable invitation card + WhatsApp rich preview",
       "Free minor edits after publishing",
     ],
     active: true,

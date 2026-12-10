@@ -834,7 +834,17 @@ export default function InviteBuilderPage() {
               publicUrl={publishedResult.publicUrl}
               slug={publishedResult.slug}
               coupleTitle={`${draft.content.groomName} & ${draft.content.brideName}`}
+              isPublished={true}
+              allowDownload={Boolean(
+                pkgLimits.allowDownload ??
+                  (activePackage.code === "premium" ||
+                    activePackage.code === "luxury")
+              )}
               allowQrExport={Boolean(pkgLimits.allowQrExport)}
+              invitationContent={draft.content}
+              template={activeTemplate}
+              designOverrides={draft.designPreferences}
+              packageTier={activePackage.code}
               compact={true}
             />
           </div>
@@ -874,7 +884,14 @@ export default function InviteBuilderPage() {
             {currentStep === 0 && (
               <StepCoupleDetails
                 content={draft.content}
+                pkgLimits={pkgLimits}
+                isAuthenticated={Boolean(user)}
+                apiOffline={apiOffline}
                 onUpdateContent={updateContent}
+                onRequestUpgrade={(targetCode) => {
+                  handleSelectPackage(targetCode);
+                }}
+                onRequireLogin={handleRequireLogin}
               />
             )}
 
@@ -905,8 +922,15 @@ export default function InviteBuilderPage() {
             {currentStep === 3 && (
               <StepVenueDetails
                 draft={draft}
+                pkgLimits={pkgLimits}
+                isAuthenticated={Boolean(user)}
+                apiOffline={apiOffline}
                 onUpdateContent={updateContent}
                 onUpdateDraftMeta={updateDraftMeta}
+                onRequestUpgrade={(targetCode) => {
+                  handleSelectPackage(targetCode);
+                }}
+                onRequireLogin={handleRequireLogin}
               />
             )}
 

@@ -25,8 +25,8 @@ const ANIMATION_LABELS = {
 
 const PACKAGE_DISPLAY = {
   basic: "Basic • ₹299",
-  premium: "Premium • ₹599",
-  luxury: "Luxury • ₹599",
+  premium: "Premium • ₹499",
+  luxury: "Luxury • ₹699",
 };
 
 const TIER_HIGHLIGHTS = {

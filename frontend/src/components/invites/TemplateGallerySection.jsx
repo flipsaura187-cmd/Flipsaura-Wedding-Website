@@ -19,13 +19,13 @@ const ANIMATION_BADGES = {
 const TIER_FILTERS = [
   { value: "all", label: "All Tiers" },
   { value: "basic", label: "Basic ₹299+" },
-  { value: "premium", label: "Premium ₹599+" },
-  { value: "luxury", label: "Luxury ₹599" },
+  { value: "premium", label: "Premium ₹499+" },
+  { value: "luxury", label: "Luxury ₹699" },
 ];
 
 function getTierBadgeText(minPackageCode) {
-  if (minPackageCode === "luxury") return "Luxury • ₹599";
-  if (minPackageCode === "premium") return "From Premium • ₹599";
+  if (minPackageCode === "luxury") return "Luxury • ₹699";
+  if (minPackageCode === "premium") return "From Premium • ₹499";
   return "From Basic • ₹299";
 }
 

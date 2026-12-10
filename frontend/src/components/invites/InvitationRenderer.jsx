@@ -214,6 +214,20 @@ export default function InvitationRenderer({
     const explicitMonogram = String(source?.monogramInitials || "").trim();
     const sampleMonogram = String(sample?.monogramInitials || "").trim();
 
+    const normalizePhotoSlot = (slot) => {
+      const url = sanitizeAssetUrl(slot?.url || "");
+      const focalX = Math.min(100, Math.max(0, Number(slot?.focalX ?? 50)));
+      const focalY = Math.min(100, Math.max(0, Number(slot?.focalY ?? 50)));
+      const zoom = Math.min(2.5, Math.max(1, Number(slot?.zoom ?? 1)));
+      return { url, focalX, focalY, zoom };
+    };
+
+    const normalizeCrop = (crop) => ({
+      focalX: Math.min(100, Math.max(0, Number(crop?.focalX ?? 50))),
+      focalY: Math.min(100, Math.max(0, Number(crop?.focalY ?? 50))),
+      zoom: Math.min(2.5, Math.max(1, Number(crop?.zoom ?? 1))),
+    });
+
     return {
       brideName: resolvedBrideName,
       groomName: resolvedGroomName,
@@ -230,6 +244,10 @@ export default function InvitationRenderer({
       coverImageUrl: sanitizeAssetUrl(
         source?.coverImageUrl || sample?.coverImageUrl || ""
       ),
+      coverPhotoCrop: normalizeCrop(source?.coverPhotoCrop || sample?.coverPhotoCrop),
+      bridePhoto: normalizePhotoSlot(source?.bridePhoto || sample?.bridePhoto),
+      groomPhoto: normalizePhotoSlot(source?.groomPhoto || sample?.groomPhoto),
+      venuePhoto: normalizePhotoSlot(source?.venuePhoto || sample?.venuePhoto),
       coverHeadline:
         source?.coverHeadline ||
         sample?.coverHeadline ||
@@ -402,7 +420,7 @@ export default function InvitationRenderer({
       )}
 
       {/* Cinematic Opening Screen + Refined Music Dock */}
-      {interactiveOpening && (
+      {(interactiveOpening || (allowMusic && resolvedTierCode !== "basic")) && (
         <OpeningGateOverlay
           animationStyle={animationStyle}
           layoutKey={layoutKey}
@@ -417,6 +435,7 @@ export default function InvitationRenderer({
           audioUrl={audioUrl}
           musicTrackKey={merged.musicTrackKey}
           allowMusic={Boolean(allowMusic && resolvedTierCode !== "basic")}
+          skipCover={!interactiveOpening}
           onOpenedChange={setIsOpened}
           onPhaseChange={setGatePhase}
         />
@@ -541,7 +560,7 @@ export default function InvitationRenderer({
             </div>
 
             <h1
-              className={`mt-6 ${headingFontClass} font-semibold tracking-tight leading-[1.08] flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-3 break-words ${
+              className={`mt-6 ${headingFontClass} font-semibold tracking-tight leading-[1.2] sm:leading-[1.12] flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:gap-x-3 sm:gap-y-2 break-words ${
                 heroSummaryMode
                   ? "text-2xl sm:text-4xl"
                   : compact
@@ -556,7 +575,7 @@ export default function InvitationRenderer({
             >
               <span>{merged.groomName}</span>
               <span
-                className="font-script text-[1.22em] font-normal"
+                className="font-script text-[1.18em] leading-none font-normal px-0.5"
                 style={{
                   color:
                     isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)
@@ -720,7 +739,125 @@ export default function InvitationRenderer({
                     className={`w-full object-cover ${tierSystem.portraitAspectClass} ${
                       profile.portraitShape === "deckle-mat" ? "rounded-sm" : ""
                     }`}
+                    style={{
+                      objectPosition: `${merged.coverPhotoCrop.focalX}% ${merged.coverPhotoCrop.focalY}%`,
+                      transform:
+                        merged.coverPhotoCrop.zoom > 1
+                          ? `scale(${merged.coverPhotoCrop.zoom})`
+                          : undefined,
+                      transformOrigin: `${merged.coverPhotoCrop.focalX}% ${merged.coverPhotoCrop.focalY}%`,
+                    }}
                   />
+                </div>
+              </section>
+            )}
+
+            {/* 3B. BRIDE & GROOM PORTRAIT SHOWCASE (Premium & Luxury when uploaded) */}
+            {resolvedTierCode !== "basic" &&
+              (merged.bridePhoto.url || merged.groomPhoto.url) && (
+              <section
+                className="px-6 py-8 sm:px-10"
+                data-testid="renderer-couple-portraits"
+                style={{ borderColor: `${accentGold}24` }}
+              >
+                <div className="mx-auto max-w-xl">
+                  <div className="text-center mb-6">
+                    <p
+                      className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
+                      style={{ color: accentGold }}
+                    >
+                      The Bride &amp; Groom
+                    </p>
+                  </div>
+                  <div
+                    className={`grid gap-6 ${
+                      merged.bridePhoto.url && merged.groomPhoto.url
+                        ? "grid-cols-1 sm:grid-cols-2"
+                        : "grid-cols-1 max-w-xs mx-auto"
+                    }`}
+                  >
+                    {merged.bridePhoto.url && (
+                      <figure className="text-center space-y-2.5">
+                        <div
+                          className={`mx-auto max-w-[230px] aspect-[3/4] overflow-hidden shadow-md border ${getPortraitFrameClass(
+                            profile.portraitShape
+                          )}`}
+                          style={{ borderColor: `${accentGold}66` }}
+                        >
+                          <img
+                            src={cldUrl(merged.bridePhoto.url, "f_auto,q_auto,w_600")}
+                            alt={`${merged.brideName} portrait`}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover"
+                            style={{
+                              objectPosition: `${merged.bridePhoto.focalX}% ${merged.bridePhoto.focalY}%`,
+                              transform:
+                                merged.bridePhoto.zoom > 1
+                                  ? `scale(${merged.bridePhoto.zoom})`
+                                  : undefined,
+                              transformOrigin: `${merged.bridePhoto.focalX}% ${merged.bridePhoto.focalY}%`,
+                            }}
+                          />
+                        </div>
+                        <figcaption className="space-y-0.5">
+                          <p
+                            className="font-royal text-[10px] uppercase tracking-[0.22em]"
+                            style={{ color: accentGold }}
+                          >
+                            The Bride
+                          </p>
+                          <p
+                            className="font-editorial text-xl font-semibold"
+                            style={bodyHeadingStyle}
+                          >
+                            {merged.brideName}
+                          </p>
+                        </figcaption>
+                      </figure>
+                    )}
+
+                    {merged.groomPhoto.url && (
+                      <figure className="text-center space-y-2.5">
+                        <div
+                          className={`mx-auto max-w-[230px] aspect-[3/4] overflow-hidden shadow-md border ${getPortraitFrameClass(
+                            profile.portraitShape
+                          )}`}
+                          style={{ borderColor: `${accentGold}66` }}
+                        >
+                          <img
+                            src={cldUrl(merged.groomPhoto.url, "f_auto,q_auto,w_600")}
+                            alt={`${merged.groomName} portrait`}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover"
+                            style={{
+                              objectPosition: `${merged.groomPhoto.focalX}% ${merged.groomPhoto.focalY}%`,
+                              transform:
+                                merged.groomPhoto.zoom > 1
+                                  ? `scale(${merged.groomPhoto.zoom})`
+                                  : undefined,
+                              transformOrigin: `${merged.groomPhoto.focalX}% ${merged.groomPhoto.focalY}%`,
+                            }}
+                          />
+                        </div>
+                        <figcaption className="space-y-0.5">
+                          <p
+                            className="font-royal text-[10px] uppercase tracking-[0.22em]"
+                            style={{ color: accentGold }}
+                          >
+                            The Groom
+                          </p>
+                          <p
+                            className="font-editorial text-xl font-semibold"
+                            style={bodyHeadingStyle}
+                          >
+                            {merged.groomName}
+                          </p>
+                        </figcaption>
+                      </figure>
+                    )}
+                  </div>
                 </div>
               </section>
             )}
@@ -906,7 +1043,7 @@ export default function InvitationRenderer({
                   </div>
                 )}
 
-                {/* PREMIUM (₹599): Editorial Vertical Gold Rail & Chapter Spread */}
+                {/* PREMIUM (₹499): Editorial Vertical Gold Rail & Chapter Spread */}
                 {tierSystem.ceremonyLayout === "editorial-chapters" && (
                   <div
                     className="mx-auto max-w-xl border-l pl-6 sm:pl-8 space-y-7"
@@ -953,7 +1090,7 @@ export default function InvitationRenderer({
                   </div>
                 )}
 
-                {/* LUXURY (₹599): Royal Procession Chapters (Full Hierarchy Spread) */}
+                {/* LUXURY (₹699): Royal Procession Chapters (Full Hierarchy Spread) */}
                 {tierSystem.ceremonyLayout === "royal-procession" && (
                   <div
                     className="mx-auto max-w-2xl divide-y"
@@ -1029,6 +1166,30 @@ export default function InvitationRenderer({
                   </p>
                 )}
 
+                {resolvedTierCode !== "basic" && merged.venuePhoto.url && (
+                  <div
+                    className="mt-5 mx-auto max-w-md aspect-[16/9] overflow-hidden rounded-xl border shadow-md"
+                    data-testid="renderer-venue-photo"
+                    style={{ borderColor: `${accentGold}55` }}
+                  >
+                    <img
+                      src={cldUrl(merged.venuePhoto.url, "f_auto,q_auto,w_900")}
+                      alt={`${merged.primaryVenue.venueName} wedding venue`}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                      style={{
+                        objectPosition: `${merged.venuePhoto.focalX}% ${merged.venuePhoto.focalY}%`,
+                        transform:
+                          merged.venuePhoto.zoom > 1
+                            ? `scale(${merged.venuePhoto.zoom})`
+                            : undefined,
+                        transformOrigin: `${merged.venuePhoto.focalX}% ${merged.venuePhoto.focalY}%`,
+                      }}
+                    />
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={handleCopyAddress}
@@ -1086,10 +1247,14 @@ export default function InvitationRenderer({
                       tierSystem.galleryLayout === "editorial-mosaic" && index === 0;
                     const isArchSalon = tierSystem.galleryLayout === "arch-salon";
 
+                    const fx = Math.min(100, Math.max(0, Number(item.focalX ?? 50)));
+                    const fy = Math.min(100, Math.max(0, Number(item.focalY ?? 50)));
+                    const zm = Math.min(2.5, Math.max(1, Number(item.zoom ?? 1)));
+
                     return (
                       <figure
                         key={`${item.url}-${index}`}
-                        className={`overflow-hidden border ${
+                        className={`overflow-hidden border flex flex-col ${
                           isFeaturedEditorial
                             ? "col-span-2 aspect-[16/9]"
                             : isArchSalon
@@ -1098,15 +1263,29 @@ export default function InvitationRenderer({
                         }`}
                         style={{ borderColor: `${accentGold}55` }}
                       >
-                        <img
-                          src={cldUrl(sanitizeAssetUrl(item.url), "f_auto,q_auto,w_600")}
-                          alt={item.caption || `Couple memory ${index + 1}`}
-                          className={`w-full object-cover ${
+                        <div
+                          className={`overflow-hidden w-full ${
                             isFeaturedEditorial ? "h-full" : "h-36 sm:h-44"
                           }`}
-                          loading="lazy"
-                          decoding="async"
-                        />
+                        >
+                          <img
+                            src={cldUrl(sanitizeAssetUrl(item.url), "f_auto,q_auto,w_600")}
+                            alt={item.caption || `Couple memory ${index + 1}`}
+                            className="h-full w-full object-cover"
+                            style={{
+                              objectPosition: `${fx}% ${fy}%`,
+                              transform: zm > 1 ? `scale(${zm})` : undefined,
+                              transformOrigin: `${fx}% ${fy}%`,
+                            }}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </div>
+                        {item.caption && !isFeaturedEditorial && (
+                          <figcaption className="px-2 py-1 text-[10px] text-center opacity-80 truncate">
+                            {item.caption}
+                          </figcaption>
+                        )}
                       </figure>
                     );
                   })}

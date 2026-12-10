@@ -16,11 +16,32 @@ export default function ItemCard({ item }) {
     (item.category?.name || "").toLowerCase().includes("venue") ||
     Boolean(item.venueType);
 
+  const isMusicSinger =
+    item.category?.slug === "music-dance" ||
+    item.category?.slug === "orchestra-live-band" ||
+    item.category?.slug?.includes("music") ||
+    item.category?.slug?.includes("singer") ||
+    item.category?.slug?.includes("orchestra") ||
+    (item.category?.name || "").toLowerCase().includes("music") ||
+    (item.category?.name || "").toLowerCase().includes("singer") ||
+    (item.category?.name || "").toLowerCase().includes("orchestra");
+
+  const isMakeup =
+    item.category?.slug?.includes("makeup") ||
+    (item.category?.name || "").toLowerCase().includes("makeup");
+
+  const isPandit =
+    item.category?.slug?.includes("pandit") ||
+    (item.category?.name || "").toLowerCase().includes("pandit");
+
   const isPhotography =
-    item.category?.slug === "photographer-videographer" ||
-    item.category?.slug === "photography" ||
-    (item.category?.name || "").toLowerCase().includes("photograph") ||
-    Boolean(item.photographyPackages?.basic?.price || item.photographyPackages?.standard?.price);
+    !isMusicSinger &&
+    !isMakeup &&
+    !isPandit &&
+    (item.category?.slug === "photographer-videographer" ||
+      item.category?.slug === "photography" ||
+      (item.category?.name || "").toLowerCase().includes("photograph") ||
+      Boolean(item.photographyPackages?.basic?.price || item.photographyPackages?.standard?.price));
 
   const isMehandi =
     item.category?.slug?.includes("mehndi") ||
@@ -44,13 +65,21 @@ export default function ItemCard({ item }) {
       (item.category?.name || "").toLowerCase().includes("planning") ||
       (item.category?.name || "").toLowerCase().includes("decor"));
 
-  const isMakeup =
-    item.category?.slug?.includes("makeup") ||
-    (item.category?.name || "").toLowerCase().includes("makeup");
+  const isCatering =
+    item.category?.slug?.includes("catering") ||
+    (item.category?.name || "").toLowerCase().includes("catering") ||
+    (item.category?.name || "").toLowerCase().includes("food");
 
-  const isPandit =
-    item.category?.slug?.includes("pandit") ||
-    (item.category?.name || "").toLowerCase().includes("pandit");
+  const guestCap = item.guestCapacity || item.capacity || 0;
+  const rental = item.rentalPrice || (isVenue ? item.price : 0);
+
+  const getMinPackagePrice = (pkgs) => {
+    if (!pkgs) return 0;
+    const positivePrices = ["basic", "standard", "premium", "luxury"]
+      .map((tier) => Number(pkgs[tier]?.price) || 0)
+      .filter((p) => p > 0);
+    return positivePrices.length > 0 ? Math.min(...positivePrices) : 0;
+  };
 
   const isPackageService = Boolean(
     item.photographyPackages &&
@@ -69,36 +98,39 @@ export default function ItemCard({ item }) {
       ).length
     : 0;
 
-  const isCatering =
-    item.category?.slug?.includes("catering") ||
-    (item.category?.name || "").toLowerCase().includes("catering") ||
-    (item.category?.name || "").toLowerCase().includes("food");
-
-  const guestCap = item.guestCapacity || item.capacity || 0;
-  const rental = item.rentalPrice || (isVenue ? item.price : 0);
-
-  const getMinPackagePrice = (pkgs) => {
-    if (!pkgs) return 0;
-    const positivePrices = ["basic", "standard", "premium", "luxury"]
-      .map((tier) => Number(pkgs[tier]?.price) || 0)
-      .filter((p) => p > 0);
-    return positivePrices.length > 0 ? Math.min(...positivePrices) : 0;
-  };
-
-  const packageStartingPrice = isPhotography
+  const packageStartingPrice = isPhotography || isMusicSinger
     ? getMinPackagePrice(item.photographyPackages) || Number(item.startingPrice) || Number(item.price) || 0
     : isMehandi
     ? getMinPackagePrice(item.mehandiPackages) || Number(item.price) || 0
     : Number(item.price) || 0;
 
+  const cateringPrice =
+    Number(item.pricePerPlateVeg) ||
+    Number(item.pricePerPlateNonVeg) ||
+    Number(item.thaliConfig?.fullPlatePrice) ||
+    Number(item.startersConfig?.price) ||
+    Number(item.price) ||
+    0;
+
+  const cateringPkgKey =
+    Number(item.pricePerPlateVeg) > 0
+      ? "veg_plate"
+      : Number(item.pricePerPlateNonVeg) > 0
+      ? "nonveg_plate"
+      : Number(item.thaliConfig?.fullPlatePrice) > 0
+      ? "full_plate"
+      : Number(item.startersConfig?.price) > 0
+      ? "starters"
+      : "";
+
   const cardDisplayPrice = isHotel
     ? Number(item.price) || 0
     : isVenue
     ? rental || Number(item.pricePerPlateVeg) || Number(item.price) || 0
-    : isPhotography || isMehandi
+    : isPhotography || isMehandi || isMusicSinger
     ? packageStartingPrice
-    : isCatering && Number(item.pricePerPlateVeg) > 0
-    ? Number(item.pricePerPlateVeg)
+    : isCatering
+    ? cateringPrice
     : Number(item.price) || 0;
 
   const cardPkgKey = isVenue
@@ -107,8 +139,8 @@ export default function ItemCard({ item }) {
       : Number(item.pricePerPlateVeg) > 0
       ? "veg_plate"
       : ""
-    : isCatering && Number(item.pricePerPlateVeg) > 0
-    ? "veg_plate"
+    : isCatering
+    ? cateringPkgKey
     : "";
 
   const detailHref = isVenue ? `/venue_details/${item._id}` : `/product/${item._id}`;
@@ -196,8 +228,16 @@ export default function ItemCard({ item }) {
           {isPackageService && activeTierCount > 0 && (
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">
-                <span>{isMakeup ? "💄" : isPandit ? "🪔" : "📷"}</span>{" "}
+                <span>{isMakeup ? "💄" : isPandit ? "🪔" : isMusicSinger ? "🎵" : "📷"}</span>{" "}
                 {activeTierCount} {activeTierCount === 1 ? "Package" : "Package Tiers"}
+              </span>
+            </div>
+          )}
+
+          {isMusicSinger && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-full">
+                <span>🎤</span> {item.subcategories.length} Services Offered
               </span>
             </div>
           )}
@@ -227,10 +267,29 @@ export default function ItemCard({ item }) {
           )}
 
           {isCatering && (
-            <div className="pt-0.5">
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">
-                <span>🍽️</span> {item.subcategories?.length ? `${item.subcategories.length} Menu Dishes & Counters` : "Buffet & Royal Feast"}
-              </span>
+            <div className="pt-0.5 flex flex-wrap gap-1">
+              {(item.startersConfig?.enabled || item.cateringSubcategories?.includes("Starters")) && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">
+                  <span>🍢</span> Starters
+                </span>
+              )}
+              {(item.thaliConfig?.enabled ||
+                item.cateringSubcategories?.includes("Thali") ||
+                item.pricePerPlateVeg > 0 ||
+                item.pricePerPlateNonVeg > 0) && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  <span>🍛</span> Thali
+                </span>
+              )}
+              {!item.startersConfig?.enabled &&
+                !item.thaliConfig?.enabled &&
+                !item.cateringSubcategories?.length &&
+                !item.pricePerPlateVeg &&
+                !item.pricePerPlateNonVeg && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">
+                    <span>🍽️</span> Buffet &amp; Royal Feast
+                  </span>
+                )}
             </div>
           )}
         </div>
@@ -280,7 +339,7 @@ export default function ItemCard({ item }) {
                 </span>
               )}
             </div>
-          ) : isPhotography || isMehandi ? (
+          ) : isPhotography || isMehandi || isMusicSinger ? (
             <div className="leading-tight">
               {packageStartingPrice > 0 ? (
                 <>
@@ -295,11 +354,15 @@ export default function ItemCard({ item }) {
                 </span>
               )}
             </div>
-          ) : isCatering && item.pricePerPlateVeg > 0 ? (
+          ) : isCatering && cardDisplayPrice > 0 ? (
             <div className="leading-tight">
-              <span className="text-[10px] text-muted font-medium block">Per-Plate Feast</span>
+              <span className="text-[10px] text-muted font-medium block">
+                {item.pricePerPlateVeg > 0 || item.pricePerPlateNonVeg > 0 || item.thaliConfig?.fullPlatePrice > 0
+                  ? "Thali / Plate from"
+                  : "Starters from"}
+              </span>
               <span className="text-sm font-bold text-orange-700">
-                ₹{item.pricePerPlateVeg.toLocaleString("en-IN")}
+                ₹{cardDisplayPrice.toLocaleString("en-IN")}
                 <span className="text-[10px] text-muted font-normal"> / plate</span>
               </span>
             </div>

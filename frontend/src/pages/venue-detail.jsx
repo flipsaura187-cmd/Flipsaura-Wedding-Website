@@ -5,6 +5,7 @@ import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { useDispatch, useSelector } from "react-redux";
 import VenueOverviewSection from "@/components/VenueOverviewSection";
+import VideoShowcaseSection from "@/components/VideoShowcaseSection";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
@@ -604,6 +605,13 @@ export default function VenueDetailPage() {
                 </div>
               </div>
             )}
+
+            {/* VENUE VIDEOS & WALKTHROUGHS */}
+            <VideoShowcaseSection
+              videos={venue.videos}
+              title="Venue Tour & Event Videos"
+              subtitle="Watch hall walkthroughs, lawn setups, and real celebration videos"
+            />
 
             {/* LOCATION DETAILS */}
             <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-3">

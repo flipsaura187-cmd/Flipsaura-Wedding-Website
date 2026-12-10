@@ -22,6 +22,7 @@ import AdminPlanningDecorFormModal from "@/components/admin/AdminPlanningDecorFo
 import AdminCateringFormModal from "@/components/admin/AdminCateringFormModal";
 import AdminMakeupFormModal from "@/components/admin/AdminMakeupFormModal";
 import AdminPanditFormModal from "@/components/admin/AdminPanditFormModal";
+import AdminMusicSingerFormModal from "@/components/admin/AdminMusicSingerFormModal";
 import { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
@@ -133,6 +134,17 @@ const SERVICE_CATEGORY_CARDS = [
     highlights: ["Vedic Wedding (Vivah Sanskar)", "Hawan & Griha Pravesh", "Roka & Sagai Pooja", "Kundali & Shubh Muhurat", "Samagri Included Option"],
     bgGradient: "from-amber-600/10 via-yellow-500/5 to-transparent",
     borderColor: "hover:border-amber-500 hover:shadow-amber-500/10",
+  },
+  {
+    type: "music-singer",
+    title: "Music, Singers & Live Band",
+    icon: "🎵",
+    badge: "Live Shows & Band",
+    badgeColor: "bg-purple-100 text-purple-800 border-purple-200",
+    description: "Live Bollywood singers, orchestra troupes, Sufi/Ghazal nights, Jagran/Bhajan & wedding baraat bands.",
+    highlights: ["Live Singers & Orchestra", "Devotional & Jagran", "Wedding Brass Band & Dhol", "Events Covered", "Sound & Stage Setup"],
+    bgGradient: "from-purple-500/10 via-indigo-500/5 to-transparent",
+    borderColor: "hover:border-purple-400 hover:shadow-purple-500/10",
   },
   {
     type: "transportation",
@@ -323,6 +335,21 @@ export default function VendorItems() {
     }
 
     if (
+      slug === "music-dance" ||
+      slug === "orchestra-live-band" ||
+      slug.includes("music") ||
+      slug.includes("singer") ||
+      slug.includes("orchestra") ||
+      slug.includes("live-band") ||
+      name.includes("music") ||
+      name.includes("singer") ||
+      name.includes("orchestra") ||
+      name.includes("live band")
+    ) {
+      return "music-singer";
+    }
+
+    if (
       slug === "makeup-grooming" ||
       slug.includes("makeup") ||
       name.includes("makeup") ||
@@ -436,6 +463,8 @@ export default function VendorItems() {
         return { label: "Makeup & Grooming", icon: "💄", color: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200" };
       case "pandit":
         return { label: "Pandit & Vedic Rituals", icon: "🕉️", color: "bg-amber-50 text-amber-900 border-amber-300" };
+      case "music-singer":
+        return { label: "Music & Singers", icon: "🎵", color: "bg-purple-50 text-purple-800 border-purple-200" };
       default:
         return { label: item.category?.name || "Service", icon: "✨", color: "bg-gray-100 text-gray-700 border-gray-200" };
     }
@@ -1456,7 +1485,22 @@ export default function VendorItems() {
         />
       )}
 
-      {/* 9. Generic Item Form Modal */}
+      {/* 9. Music, Singers & Live Band Form Modal */}
+      {activeCategoryType === "music-singer" && (
+        <AdminMusicSingerFormModal
+          isOpen={true}
+          isVendor={true}
+          initialData={editingItem}
+          initialLocation={editingItem ? null : pendingLocation}
+          onClose={closeModal}
+          onSaved={() => {
+            closeModal();
+            load();
+          }}
+        />
+      )}
+
+      {/* 10. Generic Item Form Modal */}
       {activeCategoryType === "generic" && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto"

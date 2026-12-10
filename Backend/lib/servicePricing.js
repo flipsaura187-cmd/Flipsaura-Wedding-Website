@@ -87,23 +87,45 @@ export function resolvePackageFromItem(item, room = null, requestedPackageKey = 
     };
   }
 
-  if (pkgKey === "veg_plate" && Number(item.pricePerPlateVeg) > 0) {
+  if ((pkgKey === "veg_plate" || pkgKey === "veg-plate") && Number(item.pricePerPlateVeg) > 0) {
     return {
       itemType: "item",
       packageKey: "veg_plate",
-      packageName: "Veg Menu (Per Plate)",
+      packageName: "Veg Thali / Plate",
       unitPrice: Number(item.pricePerPlateVeg),
       titleSnapshot: item.title,
       imageSnapshot: (Array.isArray(item.images) && item.images[0]) || "",
     };
   }
 
-  if (pkgKey === "nonveg_plate" && Number(item.pricePerPlateNonVeg) > 0) {
+  if ((pkgKey === "nonveg_plate" || pkgKey === "nonveg-plate") && Number(item.pricePerPlateNonVeg) > 0) {
     return {
       itemType: "item",
       packageKey: "nonveg_plate",
-      packageName: "Non-Veg Menu (Per Plate)",
+      packageName: "Non-Veg Thali / Plate",
       unitPrice: Number(item.pricePerPlateNonVeg),
+      titleSnapshot: item.title,
+      imageSnapshot: (Array.isArray(item.images) && item.images[0]) || "",
+    };
+  }
+
+  if ((pkgKey === "full_plate" || pkgKey === "full-plate") && Number(item.thaliConfig?.fullPlatePrice) > 0) {
+    return {
+      itemType: "item",
+      packageKey: "full_plate",
+      packageName: item.thaliConfig?.fullPlateLabel || "Full Feast Plate / Royal Thali",
+      unitPrice: Number(item.thaliConfig.fullPlatePrice),
+      titleSnapshot: item.title,
+      imageSnapshot: (Array.isArray(item.images) && item.images[0]) || "",
+    };
+  }
+
+  if (pkgKey === "starters" && Number(item.startersConfig?.price) > 0) {
+    return {
+      itemType: "item",
+      packageKey: "starters",
+      packageName: "Starters & Live Appetizers",
+      unitPrice: Number(item.startersConfig.price),
       titleSnapshot: item.title,
       imageSnapshot: (Array.isArray(item.images) && item.images[0]) || "",
     };
@@ -138,13 +160,25 @@ export function resolvePackageFromItem(item, room = null, requestedPackageKey = 
   if (fallbackPrice <= 0 && Number(item.pricePerPlateVeg) > 0) {
     fallbackPrice = Number(item.pricePerPlateVeg);
     fallbackKey = "veg_plate";
-    fallbackName = "Veg Menu (Per Plate)";
+    fallbackName = "Veg Thali / Plate";
   }
 
   if (fallbackPrice <= 0 && Number(item.pricePerPlateNonVeg) > 0) {
     fallbackPrice = Number(item.pricePerPlateNonVeg);
     fallbackKey = "nonveg_plate";
-    fallbackName = "Non-Veg Menu (Per Plate)";
+    fallbackName = "Non-Veg Thali / Plate";
+  }
+
+  if (fallbackPrice <= 0 && Number(item.thaliConfig?.fullPlatePrice) > 0) {
+    fallbackPrice = Number(item.thaliConfig.fullPlatePrice);
+    fallbackKey = "full_plate";
+    fallbackName = item.thaliConfig?.fullPlateLabel || "Full Feast Plate";
+  }
+
+  if (fallbackPrice <= 0 && Number(item.startersConfig?.price) > 0) {
+    fallbackPrice = Number(item.startersConfig.price);
+    fallbackKey = "starters";
+    fallbackName = "Starters & Live Appetizers";
   }
 
   return {

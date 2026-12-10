@@ -111,6 +111,7 @@ export async function createAdminPlanningDecor(req, res) {
       description,
       photos = [],
       images = [],
+      videos = [],
       mainCategories = [],
       subcategories = [],
       customSubcategoriesMap = {},
@@ -179,6 +180,14 @@ export async function createAdminPlanningDecor(req, res) {
     const effectivePrice = Math.max(0, Number(price || rentalPrice) || 0);
     const slug = `${slugify(finalTitle)}-${slugify(city)}-${Date.now().toString().slice(-4)}`;
 
+    const cleanVideos = (Array.isArray(videos) ? videos : [])
+      .map((v) =>
+        typeof v === "string"
+          ? { title: "Decor Showcase Video", url: v.trim() }
+          : { title: v?.title?.trim() || "Decor Showcase Video", url: v?.url?.trim() || "" }
+      )
+      .filter((v) => Boolean(v.url));
+
     const newItem = await Item.create({
       title: finalTitle,
       slug,
@@ -196,6 +205,7 @@ export async function createAdminPlanningDecor(req, res) {
       about: about?.trim() || `${finalTitle} is a premier wedding planning & decor styling agency based in ${city}, ${state}.`,
       description: description?.trim() || about?.trim() || `${finalTitle} crafts unforgettable wedding aesthetics, royal mandaps, thematic floral decor, and complete wedding planning coordination.`,
       images: cleanImages,
+      videos: cleanVideos,
       mainCategories: Array.isArray(mainCategories) ? mainCategories : [],
       subcategories: Array.isArray(subcategories) ? subcategories : [],
       customSubcategoriesMap: typeof customSubcategoriesMap === "object" && customSubcategoriesMap !== null ? customSubcategoriesMap : {},
@@ -263,6 +273,7 @@ export async function updateAdminPlanningDecor(req, res) {
       description,
       photos,
       images,
+      videos,
       mainCategories,
       subcategories,
       customSubcategoriesMap,
@@ -294,6 +305,16 @@ export async function updateAdminPlanningDecor(req, res) {
 
     if (photos !== undefined) item.images = (Array.isArray(photos) ? photos : []).filter(Boolean);
     else if (images !== undefined) item.images = (Array.isArray(images) ? images : []).filter(Boolean);
+
+    if (videos !== undefined) {
+      item.videos = (Array.isArray(videos) ? videos : [])
+        .map((v) =>
+          typeof v === "string"
+            ? { title: "Decor Showcase Video", url: v.trim() }
+            : { title: v?.title?.trim() || "Decor Showcase Video", url: v?.url?.trim() || "" }
+        )
+        .filter((v) => Boolean(v.url));
+    }
 
     if (mainCategories !== undefined) {
       item.mainCategories = Array.isArray(mainCategories) ? mainCategories : [];

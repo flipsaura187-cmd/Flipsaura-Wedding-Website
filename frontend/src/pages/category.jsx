@@ -80,6 +80,10 @@ export default function CategoryPage() {
   const dispatch = useDispatch();
 
   const [page, setPage] = useState(parseInt(sp.get("page") || "1", 10));
+  const [cateringSubFilter, setCateringSubFilter] = useState("all"); // "all" | "starters" | "thali"
+  const isCateringSlug =
+    String(slug || "").toLowerCase().includes("catering") ||
+    String(slug || "").toLowerCase().includes("food");
   const [filters, setFilters] = useState({
     q: sp.get("q") || "",
     district: sp.get("district") || sp.get("city") || "",
@@ -273,6 +277,33 @@ export default function CategoryPage() {
             >
               Explore Digital Invites &rarr;
             </Link>
+          </div>
+        )}
+
+        {/* 2 Catering Subcategories Switcher (Starters & Thali) */}
+        {isCateringSlug && (
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            {[
+              { id: "all", label: "🍽️ All Catering", badge: "All" },
+              { id: "starters", label: "🍢 Starters & Appetizers", badge: "Starters" },
+              { id: "thali", label: "🍛 Thali & Full Plate", badge: "Thali" },
+            ].map((tab) => {
+              const active = cateringSubFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCateringSubFilter(tab.id)}
+                  className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer border ${
+                    active
+                      ? "bg-orange-600 text-white border-orange-600 shadow-sm"
+                      : "bg-white text-ink/80 border-orange-200 hover:bg-orange-50"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -533,7 +564,26 @@ export default function CategoryPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-6">
-            {items.map((it) => (
+            {(isCateringSlug && cateringSubFilter !== "all"
+              ? items.filter((it) => {
+                  const scList = Array.isArray(it.cateringSubcategories)
+                    ? it.cateringSubcategories
+                    : [];
+                  if (cateringSubFilter === "starters") {
+                    return Boolean(it.startersConfig?.enabled) || scList.includes("Starters");
+                  }
+                  if (cateringSubFilter === "thali") {
+                    return (
+                      Boolean(it.thaliConfig?.enabled) ||
+                      scList.includes("Thali") ||
+                      Number(it.pricePerPlateVeg) > 0 ||
+                      Number(it.pricePerPlateNonVeg) > 0
+                    );
+                  }
+                  return true;
+                })
+              : items
+            ).map((it) => (
               <ItemCard key={it._id} item={it} />
             ))}
           </div>

@@ -29,8 +29,11 @@ export async function uploadFile(file, folder = "flipsaura/documents") {
         cloudForm.append("signature", signature);
         cloudForm.append("folder", folder || "flipsaura/items");
 
-        const isPdf = file.type === "application/pdf" || (file.name && file.name.endsWith(".pdf"));
-        const resourceType = isPdf ? "auto" : "image";
+        const isPdfOrVideo =
+          file.type === "application/pdf" ||
+          (file.type && file.type.startsWith("video/")) ||
+          (file.name && /\.(pdf|mp4|mov|webm|m4v|avi)$/i.test(file.name));
+        const resourceType = isPdfOrVideo ? "auto" : "image";
 
         const { data: uploadData } = await axios.post(
           `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,

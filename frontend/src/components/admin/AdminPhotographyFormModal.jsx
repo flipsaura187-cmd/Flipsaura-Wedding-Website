@@ -4,6 +4,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
+import VideoLinksField from "@/components/admin/VideoLinksField";
 
 // Default Photography Catalogue Options
 const DEFAULT_PHOTOGRAPHY_CATALOGUE = [
@@ -182,12 +183,6 @@ export default function AdminPhotographyFormModal({
   const [uploadingAlbumCover, setUploadingAlbumCover] = useState(false);
   const [uploadingAlbumPhotos, setUploadingAlbumPhotos] = useState(false);
   const [albumPhotosList, setAlbumPhotosList] = useState([]);
-
-  // New video draft state
-  const [newVideo, setNewVideo] = useState({
-    title: "",
-    url: "",
-  });
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -529,35 +524,6 @@ export default function AdminPhotographyFormModal({
     }));
   };
 
-  // Video Handlers
-  const handleAddVideo = () => {
-    if (!newVideo.url.trim()) {
-      setError("Please enter a video URL (YouTube, Vimeo, Google Drive, or MP4)");
-      return;
-    }
-
-    setForm((prev) => ({
-      ...prev,
-      videos: [
-        ...prev.videos,
-        {
-          title: newVideo.title.trim() || "Showcase Video",
-          url: newVideo.url.trim(),
-        },
-      ],
-    }));
-
-    setNewVideo({ title: "", url: "" });
-    setError("");
-  };
-
-  const handleRemoveVideo = (idx) => {
-    setForm((prev) => ({
-      ...prev,
-      videos: prev.videos.filter((_, i) => i !== idx),
-    }));
-  };
-
   // Submit Handler
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -650,9 +616,7 @@ export default function AdminPhotographyFormModal({
     { id: "basic", label: "Basic & Contact", icon: "📋" },
     { id: "options", label: `Services & Options (${form.subcategories.length})`, icon: "✨" },
     { id: "packages", label: "Package Pricing (4)", icon: "💰" },
-    { id: "photos", label: `Photos (${form.photos.length})`, icon: "📸" },
-    { id: "albums", label: `Albums (${form.albums.length})`, icon: "📖" },
-    { id: "videos", label: `Videos (${form.videos.length})`, icon: "🎥" },
+    { id: "media", label: `Photos, Albums & Videos (${form.photos.length + form.albums.length + form.videos.length})`, icon: "🎬" },
     { id: "about", label: "About & Bio", icon: "📝" },
   ];
 
@@ -1194,74 +1158,85 @@ export default function AdminPhotographyFormModal({
             </div>
           )}
 
-          {/* TAB 4: PHOTOS */}
-          {activeTab === "photos" && (
-            <div className="space-y-4">
-              <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 text-xs text-brand-800">
-                📸 <b>Studio Photos & Portfolio Showcase:</b> Upload multiple high-res photos or paste direct image links.
+          {/* TAB 4: UNIFIED MEDIA (PHOTOS, ALBUMS & VIDEOS) */}
+          {activeTab === "media" && (
+            <div className="space-y-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-brand-50/70 border border-brand-100 text-xs text-brand-900">
+                <span>
+                  🎬 <b>Unified Studio Media:</b> Manage portfolio photos, couple albums, and wedding films in one place.
+                </span>
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">📸 {form.photos.length} Photos</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">📖 {form.albums.length} Albums</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">🎥 {form.videos.length} Videos</span>
+                </div>
               </div>
 
-              {/* Upload Controls */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-brand-50/50 rounded-xl border border-brand-100">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-ink">Upload Image Files</label>
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                    disabled={uploadingImage}
-                    className="block w-full text-xs text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-600 file:text-white hover:file:bg-brand-700 cursor-pointer"
-                  />
-                  {uploadingImage && (
-                    <p className="text-xs text-brand-600 font-medium animate-pulse">{uploadProgress}</p>
-                  )}
+              {/* 1. PHOTOS SECTION */}
+              <div className="space-y-4">
+                <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 text-xs text-brand-800">
+                  📸 <b>Studio Photos & Portfolio Showcase ({form.photos.length}):</b> Upload multiple high-res photos or paste direct image links.
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-ink">Or Paste Direct Image URL</label>
-                  <div className="flex gap-2">
+                {/* Upload Controls */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-brand-50/50 rounded-xl border border-brand-100">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-ink">Upload Image Files</label>
                     <input
-                      type="url"
-                      placeholder="https://example.com/photo.jpg"
-                      value={directPhotoUrl}
-                      onChange={(e) => setDirectPhotoUrl(e.target.value)}
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-brand-200 text-xs focus:ring-2 focus:ring-brand-500 bg-white"
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      onChange={handleFileUpload}
+                      disabled={uploadingImage}
+                      className="block w-full text-xs text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-600 file:text-white hover:file:bg-brand-700 cursor-pointer"
                     />
-                    <button
-                      type="button"
-                      onClick={handleAddDirectPhoto}
-                      className="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-xs font-semibold hover:bg-brand-700 cursor-pointer shrink-0"
-                    >
-                      Add URL
-                    </button>
+                    {uploadingImage && (
+                      <p className="text-xs text-brand-600 font-medium animate-pulse">{uploadProgress}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-ink">Or Paste Direct Image URL</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        placeholder="https://example.com/photo.jpg"
+                        value={directPhotoUrl}
+                        onChange={(e) => setDirectPhotoUrl(e.target.value)}
+                        className="flex-1 px-3 py-1.5 rounded-lg border border-brand-200 text-xs focus:ring-2 focus:ring-brand-500 bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddDirectPhoto}
+                        className="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-xs font-semibold hover:bg-brand-700 cursor-pointer shrink-0"
+                      >
+                        Add URL
+                      </button>
+                    </div>
                   </div>
                 </div>
+
+                {/* Photos Grid */}
+                {form.photos.length === 0 ? (
+                  <div className="py-6 border border-dashed border-brand-200 rounded-xl text-center text-muted text-xs">
+                    No photos added yet. Upload files or paste image URLs above.
+                  </div>
+                ) : (
+                  <CoverPhotoGrid
+                    images={form.photos}
+                    onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
+                    aspectClass="aspect-[4/3]"
+                    gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
+                    altPrefix="Studio Photo"
+                  />
+                )}
               </div>
 
-              {/* Photos Grid */}
-              {form.photos.length === 0 ? (
-                <div className="py-8 border border-dashed border-brand-200 rounded-xl text-center text-muted text-xs">
-                  No photos added yet. Upload files or paste image URLs above.
+              {/* 2. ALBUMS SECTION */}
+              <div className="pt-6 border-t border-brand-100 space-y-4">
+                <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 text-xs text-brand-800">
+                  📖 <b>Previous Work Albums ({form.albums.length}):</b> Add wedding stories, couple names, cover photos, and external gallery links.
                 </div>
-              ) : (
-                <CoverPhotoGrid
-                  images={form.photos}
-                  onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
-                  aspectClass="aspect-[4/3]"
-                  gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
-                  altPrefix="Studio Photo"
-                />
-              )}
-            </div>
-          )}
-
-          {/* TAB 5: ALBUMS */}
-          {activeTab === "albums" && (
-            <div className="space-y-4">
-              <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 text-xs text-brand-800">
-                📖 <b>Previous Work Albums:</b> Add wedding stories, couple names, cover photos, and external gallery links.
-              </div>
 
               {/* New Album Form */}
               <div className="p-4 bg-brand-50/50 rounded-xl border border-brand-100 space-y-3.5">
@@ -1480,92 +1455,22 @@ export default function AdminPhotographyFormModal({
                   ))}
                 </div>
               )}
-            </div>
-          )}
-
-          {/* TAB 6: VIDEOS */}
-          {activeTab === "videos" && (
-            <div className="space-y-4">
-              <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 text-xs text-brand-800">
-                🎥 <b>Showcase Videos & Wedding Films:</b> Add YouTube trailers, Instagram reels, or cloud video links.
               </div>
 
-              {/* Add Video Form */}
-              <div className="p-4 bg-brand-50/50 rounded-xl border border-brand-100 space-y-3">
-                <h4 className="font-bold text-xs uppercase tracking-wider text-ink">+ Add Showcase Video</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">Video Title</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Cinematic Wedding Teaser 4K"
-                      value={newVideo.title}
-                      onChange={(e) => setNewVideo({ ...newVideo, title: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-brand-200 text-xs focus:ring-2 focus:ring-brand-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">Video URL *</label>
-                    <input
-                      type="url"
-                      placeholder="https://youtube.com/watch?v=... or MP4 link"
-                      value={newVideo.url}
-                      onChange={(e) => setNewVideo({ ...newVideo, url: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-brand-200 text-xs focus:ring-2 focus:ring-brand-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="button"
-                    onClick={handleAddVideo}
-                    className="px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-semibold hover:bg-brand-700 cursor-pointer shadow-xs"
-                  >
-                    + Add Video Link
-                  </button>
-                </div>
+              {/* 3. VIDEOS SECTION */}
+              <div className="pt-6 border-t border-brand-100">
+                <VideoLinksField
+                  videos={form.videos}
+                  onChange={(nextVideos) => setForm((prev) => ({ ...prev, videos: nextVideos }))}
+                  uploadFolder="flipsaura/photography-videos"
+                  accent="brand"
+                  heading={`Showcase Videos & Wedding Films (${form.videos.length})`}
+                  subtitle="Upload short highlight clips or add YouTube trailers, Instagram reels, or MP4 links."
+                  titlePlaceholder="e.g. Cinematic Wedding Teaser 4K"
+                  defaultVideoTitle="Wedding Film"
+                  emptyText="No showcase videos added yet. Upload a clip or paste YouTube/Vimeo/Drive links above."
+                />
               </div>
-
-              {/* Videos List */}
-              {form.videos.length === 0 ? (
-                <div className="py-8 border border-dashed border-brand-200 rounded-xl text-center text-muted text-xs">
-                  No showcase videos added yet. Paste YouTube/Vimeo/Drive links above.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {form.videos.map((vid, vIdx) => (
-                    <div
-                      key={vIdx}
-                      className="p-3 rounded-xl border border-brand-100 bg-white shadow-xs flex items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                          ▶
-                        </span>
-                        <div className="min-w-0">
-                          <h4 className="font-bold text-xs text-ink truncate">{vid.title}</h4>
-                          <a
-                            href={vid.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[10px] text-muted hover:text-brand-600 truncate block"
-                          >
-                            {vid.url}
-                          </a>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveVideo(vIdx)}
-                        className="text-muted hover:text-rose-600 font-bold text-xs p-1"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 

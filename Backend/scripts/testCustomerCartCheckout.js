@@ -154,6 +154,18 @@ try {
     };
     assert.equal(pricingMod.resolvePackageFromItem(venueItem, null, "rental").unitPrice, 120000);
     assert.equal(pricingMod.resolvePackageFromItem(venueItem, null, "veg_plate").unitPrice, 950);
+
+    const cateringItem = {
+      title: "Shehnai Catering",
+      pricePerPlateVeg: 450,
+      pricePerPlateNonVeg: 650,
+      startersConfig: { enabled: true, price: 250 },
+      thaliConfig: { enabled: true, fullPlatePrice: 850, fullPlateLabel: "Royal Full Plate" },
+    };
+    assert.equal(pricingMod.resolvePackageFromItem(cateringItem, null, "starters").unitPrice, 250);
+    assert.equal(pricingMod.resolvePackageFromItem(cateringItem, null, "veg_plate").unitPrice, 450);
+    assert.equal(pricingMod.resolvePackageFromItem(cateringItem, null, "nonveg_plate").unitPrice, 650);
+    assert.equal(pricingMod.resolvePackageFromItem(cateringItem, null, "full_plate").unitPrice, 850);
   });
 
   // 2. Cart totals & Coupon tests

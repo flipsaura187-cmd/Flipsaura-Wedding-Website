@@ -9,6 +9,9 @@ import VenueOverviewSection from "@/components/VenueOverviewSection";
 import PhotographyOverviewSection from "@/components/PhotographyOverviewSection";
 import MehandiOverviewSection from "@/components/MehandiOverviewSection";
 import HomeSetupOverviewSection from "@/components/HomeSetupOverviewSection";
+import MusicSingerServicesSection from "@/components/MusicSingerServicesSection";
+import CateringServicesSection from "@/components/CateringServicesSection";
+import VideoShowcaseSection from "@/components/VideoShowcaseSection";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 import api from "@/api/axios";
@@ -135,7 +138,7 @@ export default function ProductPage() {
   const isVerifiedVendor = useMemo(() => {
     return Boolean(
       item?.vendor?.vendorProfile?.verificationStatus === "approved" ||
-        item?.vendor?.vendorProfile?.approved
+      item?.vendor?.vendorProfile?.approved
     );
   }, [item]);
 
@@ -145,8 +148,8 @@ export default function ProductPage() {
       const avg =
         count > 0
           ? Math.round(
-              (reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / count) * 10
-            ) / 10
+            (reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / count) * 10
+          ) / 10
           : 0;
       return { displayRating: avg, displayReviewsCount: count };
     }
@@ -220,10 +223,43 @@ export default function ProductPage() {
     return catSlug === "venues" || catName.includes("venue") || Boolean(item.venueType);
   }, [item]);
 
+  const isMusicSinger = useMemo(() => {
+    if (!item) return false;
+    const catSlug = (item.category?.slug || "").toLowerCase();
+    const catName = (item.category?.name || "").toLowerCase();
+    return (
+      catSlug === "music-dance" ||
+      catSlug === "orchestra-live-band" ||
+      catSlug.includes("music") ||
+      catSlug.includes("singer") ||
+      catSlug.includes("orchestra") ||
+      catSlug.includes("live-band") ||
+      catName.includes("music") ||
+      catName.includes("singer") ||
+      catName.includes("orchestra") ||
+      catName.includes("live band")
+    );
+  }, [item]);
+
+  const isMakeup = useMemo(() => {
+    if (!item) return false;
+    const catSlug = (item.category?.slug || "").toLowerCase();
+    const catName = (item.category?.name || "").toLowerCase();
+    return catSlug.includes("makeup") || catName.includes("makeup");
+  }, [item]);
+
+  const isPandit = useMemo(() => {
+    if (!item) return false;
+    const catSlug = (item.category?.slug || "").toLowerCase();
+    const catName = (item.category?.name || "").toLowerCase();
+    return catSlug.includes("pandit") || catSlug.includes("priest") || catName.includes("pandit");
+  }, [item]);
+
   const isPhotography = useMemo(() => {
     if (!item) return false;
     const catSlug = (item.category?.slug || "").toLowerCase();
     const catName = (item.category?.name || "").toLowerCase();
+    if (isMusicSinger || isMakeup || isPandit) return false;
     return (
       catSlug === "photographer-videographer" ||
       catSlug === "photography" ||
@@ -231,7 +267,7 @@ export default function ProductPage() {
       Boolean(item.photographyPackages?.basic?.price || item.photographyPackages?.standard?.price) ||
       (Array.isArray(item.albums) && item.albums.length > 0)
     );
-  }, [item]);
+  }, [item, isMusicSinger, isMakeup, isPandit]);
 
   const isMehandi = useMemo(() => {
     if (!item) return false;
@@ -274,9 +310,9 @@ export default function ProductPage() {
     const opts = [];
     if (Number(item.pricePerPlateVeg) > 0) {
       opts.push({
-        key: "veg-plate",
-        label: "Pure Veg",
-        title: "Pure Veg Feast (Per Plate)",
+        key: "veg_plate",
+        label: "Pure Veg Thali",
+        title: "Pure Veg Thali (Per Plate)",
         price: Number(item.pricePerPlateVeg),
         unitLabel: "/ plate",
         deliverables: Array.isArray(item.vegMenu) ? item.vegMenu : [],
@@ -284,12 +320,37 @@ export default function ProductPage() {
     }
     if (Number(item.pricePerPlateNonVeg) > 0) {
       opts.push({
-        key: "nonveg-plate",
-        label: "Veg + Non-Veg",
-        title: "Veg & Non-Veg Feast (Per Plate)",
+        key: "nonveg_plate",
+        label: "Non-Veg Thali",
+        title: "Non-Veg Thali (Per Plate)",
         price: Number(item.pricePerPlateNonVeg),
         unitLabel: "/ plate",
         deliverables: Array.isArray(item.nonVegMenu) ? item.nonVegMenu : [],
+      });
+    }
+    if (Number(item.thaliConfig?.fullPlatePrice) > 0) {
+      opts.push({
+        key: "full_plate",
+        label: "Full Plate",
+        title: item.thaliConfig?.fullPlateLabel || "Full Feast Plate / Royal Thali",
+        price: Number(item.thaliConfig.fullPlatePrice),
+        unitLabel: "/ full plate",
+        deliverables: Array.isArray(item.thaliConfig?.fullPlateMenu)
+          ? item.thaliConfig.fullPlateMenu
+          : [],
+      });
+    }
+    if (item.startersConfig?.enabled && Number(item.startersConfig?.price) > 0) {
+      opts.push({
+        key: "starters",
+        label: "Starters",
+        title: "Starters & Live Appetizers",
+        price: Number(item.startersConfig.price),
+        unitLabel: "/ guest",
+        deliverables: [
+          ...(Array.isArray(item.startersConfig?.vegStarters) ? item.startersConfig.vegStarters : []),
+          ...(Array.isArray(item.startersConfig?.nonVegStarters) ? item.startersConfig.nonVegStarters : []),
+        ],
       });
     }
     return opts;
@@ -569,11 +630,10 @@ export default function ProductPage() {
                             key={i}
                             type="button"
                             onClick={() => setActiveImage(i)}
-                            className={`relative w-14 h-14 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${
-                              i === activeImage
-                                ? "border-brand-600 shadow-md scale-105"
-                                : "border-transparent opacity-70 hover:opacity-100"
-                            }`}
+                            className={`relative w-14 h-14 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${i === activeImage
+                              ? "border-brand-600 shadow-md scale-105"
+                              : "border-transparent opacity-70 hover:opacity-100"
+                              }`}
                           >
                             <img
                               src={cldUrl(src, "f_auto,q_auto,w_160")}
@@ -711,11 +771,10 @@ export default function ProductPage() {
                         key={i}
                         type="button"
                         onClick={() => setActiveImage(i)}
-                        className={`relative w-20 h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${
-                          i === activeImage
-                            ? "border-brand-600 shadow-md scale-105"
-                            : "border-transparent opacity-70 hover:opacity-100"
-                        }`}
+                        className={`relative w-20 h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${i === activeImage
+                          ? "border-brand-600 shadow-md scale-105"
+                          : "border-transparent opacity-70 hover:opacity-100"
+                          }`}
                       >
                         <img
                           src={cldUrl(src, "f_auto,q_auto,w_200")}
@@ -749,85 +808,24 @@ export default function ProductPage() {
                     />
                   )}
                   {isHomeSetup && <HomeSetupOverviewSection item={item} />}
-
-                  {isCatering && (cateringOptions.length > 0 || item.vegMenu?.length > 0 || item.nonVegMenu?.length > 0) && (
-                    <section className="space-y-4 p-5 rounded-2xl border border-orange-200 bg-orange-50/40">
-                      <div>
-                        <span className="text-xs font-bold uppercase tracking-widest text-orange-700 block">
-                          🍽️ Catering Packages &amp; Menu
-                        </span>
-                        <h3 className="font-serif text-xl font-bold text-ink">
-                          Per-Plate Feast Options
-                        </h3>
-                      </div>
-
-                      {cateringOptions.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {cateringOptions.map((opt) => {
-                            const isSelected = selectedPackage?.key === opt.key;
-                            return (
-                              <button
-                                key={opt.key}
-                                type="button"
-                                onClick={() => setSelectedPackage(opt)}
-                                className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
-                                  isSelected
-                                    ? "bg-white border-orange-500 ring-2 ring-orange-500 shadow-sm"
-                                    : "bg-white/90 border-orange-200 hover:border-orange-400"
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-bold uppercase tracking-wider text-orange-800">
-                                    {opt.label}
-                                  </span>
-                                  {isSelected && (
-                                    <span className="text-[11px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">
-                                      ✓ Selected
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-2xl font-bold text-ink mt-1">
-                                  ₹{opt.price.toLocaleString("en-IN")}
-                                  <span className="text-xs text-muted font-normal"> / plate</span>
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {(item.vegMenu?.length > 0 || item.nonVegMenu?.length > 0) && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                          {item.vegMenu?.length > 0 && (
-                            <div className="p-3.5 rounded-xl bg-white border border-emerald-200 space-y-2">
-                              <div className="text-xs font-bold text-emerald-800">Pure Veg Highlights</div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {item.vegMenu.map((dish, idx) => (
-                                  <span key={idx} className="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-100">
-                                    ✓ {dish}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          {item.nonVegMenu?.length > 0 && (
-                            <div className="p-3.5 rounded-xl bg-white border border-rose-200 space-y-2">
-                              <div className="text-xs font-bold text-rose-800">Non-Veg Highlights</div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {item.nonVegMenu.map((dish, idx) => (
-                                  <span key={idx} className="text-xs px-2 py-0.5 rounded bg-rose-50 text-rose-900 border border-rose-100">
-                                    ✓ {dish}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </section>
+                  {isMusicSinger && (
+                    <MusicSingerServicesSection
+                      item={item}
+                      selectedPkgKey={selectedPackage?.key}
+                      onSelectPackage={setSelectedPackage}
+                    />
                   )}
 
-                  {!isHomeSetup && !isVenue && !isCatering && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (
+                  {isCatering && (
+                    <CateringServicesSection
+                      item={item}
+                      cateringOptions={cateringOptions}
+                      selectedPkgKey={selectedPackage?.key}
+                      onSelectPackage={setSelectedPackage}
+                    />
+                  )}
+
+                  {!isHomeSetup && !isVenue && !isCatering && !isMusicSinger && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (
                     <section className="p-5 rounded-2xl border border-brand-100 bg-brand-50/40 space-y-3">
                       <h3 className="font-serif text-lg font-bold text-ink">
                         Services &amp; Specializations
@@ -847,14 +845,16 @@ export default function ProductPage() {
                     </section>
                   )}
 
-                  <div>
-                    <h3 className="font-serif text-xl font-bold text-ink mb-2">
-                      About this service
-                    </h3>
-                    <p className="text-muted text-sm md:text-base leading-relaxed whitespace-pre-line">
-                      {item.description || item.about}
-                    </p>
-                  </div>
+                  {!isMusicSinger && (item.description || item.about) && (
+                    <div>
+                      <h3 className="font-serif text-xl font-bold text-ink mb-2">
+                        About this service
+                      </h3>
+                      <p className="text-muted text-sm md:text-base leading-relaxed whitespace-pre-line">
+                        {item.description || item.about}
+                      </p>
+                    </div>
+                  )}
 
 
                   {/* Categorized Amenities & Facilities */}
@@ -862,6 +862,20 @@ export default function ProductPage() {
                     facilities={facilitiesList}
                     categoryName={item.category?.name || "Service"}
                   />
+
+                  {/* Event Videos & Walkthroughs (for Planning & Decor, Catering, Venues, Makeup, Pandit, etc.) */}
+                  {!isMusicSinger && !isPhotography && !isMehandi && (
+                    <VideoShowcaseSection
+                      videos={item.videos}
+                      title={
+                        isCatering
+                          ? "Food Presentation & Live Counter Videos"
+                          : isVenue
+                          ? "Venue Tour & Event Videos"
+                          : "Event Videos & Showcase Reels"
+                      }
+                    />
+                  )}
                 </div>
               </div>
 
@@ -941,7 +955,7 @@ export default function ProductPage() {
                     </div>
                   )}
 
-                  {item.about && (
+                  {!isMusicSinger && item.about && (
                     <p className="text-muted text-sm leading-relaxed">
                       {item.about}
                     </p>
@@ -1045,18 +1059,20 @@ export default function ProductPage() {
                       </form>
                     )}
 
-                    <a
-                      href={`https://wa.me/${WHATSAPP_ADMIN_PHONE.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
-                        selectedPackage
-                          ? `Hello Beplanr! I would like to book the ${selectedPackage.title || `${selectedPackage.label} Package`} for ${item.title} (₹${effectivePrice.toLocaleString("en-IN")}).`
-                          : `Hello Beplanr! I would like to inquire about availability and custom pricing for ${item.title}.`
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="w-full py-3 px-4 rounded-xl text-emerald-800 font-bold text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-center flex items-center justify-center gap-2 transition-all cursor-pointer"
-                    >
-                      <span>💬</span> Chat on WhatsApp
-                    </a>
+                    {!isMusicSinger && (
+                      <a
+                        href={`https://wa.me/${WHATSAPP_ADMIN_PHONE.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                          selectedPackage
+                            ? `Hello Beplanr! I would like to book the ${selectedPackage.title || `${selectedPackage.label} Package`} for ${item.title} (₹${effectivePrice.toLocaleString("en-IN")}).`
+                            : `Hello Beplanr! I would like to inquire about availability and custom pricing for ${item.title}.`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="w-full py-3 px-4 rounded-xl text-emerald-800 font-bold text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-center flex items-center justify-center gap-2 transition-all cursor-pointer"
+                      >
+                        <span>💬</span> Chat on WhatsApp
+                      </a>
+                    )}
                   </div>
 
                   <div className="text-center text-xs text-muted pt-2 border-t border-brand-50">
@@ -1094,11 +1110,10 @@ export default function ProductPage() {
                         <button
                           key={star}
                           type="button"
-                          className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all ${
-                            star <= rating
-                              ? "bg-amber-400 text-white shadow"
-                              : "bg-white text-slate-300 border border-brand-200 hover:border-amber-400"
-                          }`}
+                          className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all ${star <= rating
+                            ? "bg-amber-400 text-white shadow"
+                            : "bg-white text-slate-300 border border-brand-200 hover:border-amber-400"
+                            }`}
                           onClick={() => setRating(star)}
                         >
                           ★
@@ -1193,11 +1208,10 @@ export default function ProductPage() {
           aria-label="Mobile booking action bar"
           aria-hidden={isFooterVisible ? "true" : "false"}
           inert={isFooterVisible}
-          className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-200 px-4 py-2.5 shadow-2xl shadow-brand-900/20 flex items-center justify-between gap-3 transition-all duration-200 ${
-            isFooterVisible
-              ? "translate-y-full opacity-0 pointer-events-none invisible"
-              : "translate-y-0 opacity-100 visible"
-          }`}
+          className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-200 px-4 py-2.5 shadow-2xl shadow-brand-900/20 flex items-center justify-between gap-3 transition-all duration-200 ${isFooterVisible
+            ? "translate-y-full opacity-0 pointer-events-none invisible"
+            : "translate-y-0 opacity-100 visible"
+            }`}
         >
           <div className="min-w-0 flex-1">
             <span className="text-[10px] text-muted font-medium block truncate">
@@ -1216,21 +1230,23 @@ export default function ProductPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <a
-              href={`https://wa.me/${WHATSAPP_ADMIN_PHONE.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
-                selectedPackage
-                  ? `Hello Beplanr! I would like to book the ${selectedPackage.title || `${selectedPackage.label} Package`} for ${item.title} (₹${effectivePrice.toLocaleString("en-IN")}).`
-                  : `Hello Beplanr! I would like to inquire about wedding availability and booking for ${item.title}.`
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              tabIndex={isFooterVisible ? -1 : undefined}
-              className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-lg active:scale-95 transition-transform"
-              title="Chat on WhatsApp"
-              aria-label="Chat on WhatsApp"
-            >
-              💬
-            </a>
+            {!isMusicSinger && (
+              <a
+                href={`https://wa.me/${WHATSAPP_ADMIN_PHONE.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                  selectedPackage
+                    ? `Hello Beplanr! I would like to book the ${selectedPackage.title || `${selectedPackage.label} Package`} for ${item.title} (₹${effectivePrice.toLocaleString("en-IN")}).`
+                    : `Hello Beplanr! I would like to inquire about wedding availability and booking for ${item.title}.`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                tabIndex={isFooterVisible ? -1 : undefined}
+                className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-lg active:scale-95 transition-transform"
+                title="Chat on WhatsApp"
+                aria-label="Chat on WhatsApp"
+              >
+                💬
+              </a>
+            )}
 
             <button
               type="button"

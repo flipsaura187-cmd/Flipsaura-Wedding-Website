@@ -108,18 +108,25 @@ export async function createAdminCatering(req, res) {
       price,
       pricePerPlateVeg,
       pricePerPlateNonVeg,
+      vegMenu = [],
+      nonVegMenu = [],
+      vegMenuDescription = "",
+      nonVegMenuDescription = "",
+      cateringSubcategories = [],
+      startersConfig = {},
+      thaliConfig = {},
+      cateringProfile = {},
       guestCapacity,
       about,
       description,
       photos = [],
       images = [],
+      videos = [],
       mainCategories = [],
       subcategories = [],
       customSubcategoriesMap = {},
       active = true,
       featured = false,
-      rating = 4.8,
-      reviewsCount = 0,
     } = req.body;
 
     const finalTitle = (name || title || "").trim();
@@ -179,8 +186,22 @@ export async function createAdminCatering(req, res) {
 
     const vegPlate = Math.max(0, Number(pricePerPlateVeg) || 0);
     const nonVegPlate = Math.max(0, Number(pricePerPlateNonVeg) || 0);
-    const effectivePrice = Math.max(0, Number(price) || (vegPlate > 0 ? vegPlate : nonVegPlate));
+    const startersPrice = Math.max(0, Number(startersConfig?.price) || 0);
+    const fullPlatePrice = Math.max(0, Number(thaliConfig?.fullPlatePrice) || 0);
+    const positiveTariffs = [vegPlate, nonVegPlate, fullPlatePrice, startersPrice].filter((v) => v > 0);
+    const minTariff = positiveTariffs.length > 0 ? Math.min(...positiveTariffs) : 0;
+    const effectivePrice = Math.max(0, Number(price) || minTariff);
     const slug = `${slugify(finalTitle)}-${slugify(city)}-${Date.now().toString().slice(-4)}`;
+
+    const normalizedSubcats = Array.isArray(cateringSubcategories)
+      ? cateringSubcategories.map((s) => String(s).trim()).filter(Boolean)
+      : [];
+    if (startersConfig?.enabled && !normalizedSubcats.includes("Starters")) {
+      normalizedSubcats.push("Starters");
+    }
+    if (thaliConfig?.enabled && !normalizedSubcats.includes("Thali")) {
+      normalizedSubcats.push("Thali");
+    }
 
     const newItem = await Item.create({
       title: finalTitle,
@@ -197,15 +218,59 @@ export async function createAdminCatering(req, res) {
       price: effectivePrice,
       pricePerPlateVeg: vegPlate,
       pricePerPlateNonVeg: nonVegPlate,
+      vegMenu: Array.isArray(vegMenu) ? vegMenu.map((d) => String(d).trim()).filter(Boolean) : [],
+      nonVegMenu: Array.isArray(nonVegMenu) ? nonVegMenu.map((d) => String(d).trim()).filter(Boolean) : [],
+      vegMenuDescription: String(vegMenuDescription || "").trim(),
+      nonVegMenuDescription: String(nonVegMenuDescription || "").trim(),
+      cateringSubcategories: normalizedSubcats,
+      startersConfig: {
+        enabled: Boolean(startersConfig?.enabled),
+        price: startersPrice,
+        vegStarters: Array.isArray(startersConfig?.vegStarters)
+          ? startersConfig.vegStarters.map((s) => String(s).trim()).filter(Boolean)
+          : [],
+        nonVegStarters: Array.isArray(startersConfig?.nonVegStarters)
+          ? startersConfig.nonVegStarters.map((s) => String(s).trim()).filter(Boolean)
+          : [],
+        notes: String(startersConfig?.notes || "").trim(),
+      },
+      thaliConfig: {
+        enabled: Boolean(thaliConfig?.enabled),
+        vegEnabled: thaliConfig?.vegEnabled !== undefined ? Boolean(thaliConfig.vegEnabled) : vegPlate > 0,
+        nonVegEnabled: thaliConfig?.nonVegEnabled !== undefined ? Boolean(thaliConfig.nonVegEnabled) : nonVegPlate > 0,
+        fullPlateEnabled: Boolean(thaliConfig?.fullPlateEnabled),
+        fullPlatePrice,
+        fullPlateLabel: String(thaliConfig?.fullPlateLabel || "Full Feast Plate / Royal Thali").trim(),
+        fullPlateMenu: Array.isArray(thaliConfig?.fullPlateMenu)
+          ? thaliConfig.fullPlateMenu.map((s) => String(s).trim()).filter(Boolean)
+          : [],
+        fullPlateDescription: String(thaliConfig?.fullPlateDescription || "").trim(),
+      },
+      cateringProfile: {
+        yearsInBusiness: String(cateringProfile?.yearsInBusiness || "").trim(),
+        occasions: Array.isArray(cateringProfile?.occasions) ? cateringProfile.occasions.filter(Boolean) : [],
+        banquetTypes: Array.isArray(cateringProfile?.banquetTypes) ? cateringProfile.banquetTypes.filter(Boolean) : [],
+        specialties: Array.isArray(cateringProfile?.specialties) ? cateringProfile.specialties.filter(Boolean) : [],
+        offerings: Array.isArray(cateringProfile?.offerings) ? cateringProfile.offerings.filter(Boolean) : [],
+        amenities: Array.isArray(cateringProfile?.amenities) ? cateringProfile.amenities.filter(Boolean) : [],
+        seatingCapacityLabel: String(cateringProfile?.seatingCapacityLabel || "").trim(),
+      },
       guestCapacity: Math.max(0, Number(guestCapacity) || 0),
       about: about?.trim() || `${finalTitle} is a premier catering and wedding feast provider in ${city}, ${state}.`,
       description: description?.trim() || about?.trim() || `${finalTitle} provides lavish multi-cuisine buffets, authentic traditional flavors, live cooking stations, and hygienic banquet food services.`,
       images: cleanImages,
+      videos: (Array.isArray(videos) ? videos : [])
+        .map((v) =>
+          typeof v === "string"
+            ? { title: "Catering Video", url: v.trim() }
+            : { title: v?.title?.trim() || "Catering Video", url: v?.url?.trim() || "" }
+        )
+        .filter((v) => Boolean(v.url)),
       mainCategories: Array.isArray(mainCategories) ? mainCategories : [],
       subcategories: Array.isArray(subcategories) ? subcategories : [],
       customSubcategoriesMap: typeof customSubcategoriesMap === "object" && customSubcategoriesMap !== null ? customSubcategoriesMap : {},
-      rating: Math.min(5, Math.max(0, Number(rating) || 4.8)),
-      reviewsCount: Math.max(0, Number(reviewsCount) || 0),
+      rating: 0,
+      reviewsCount: 0,
       active: active !== undefined ? Boolean(active) : true,
       featured: Boolean(featured),
       source: "vendor_portal",
@@ -265,18 +330,25 @@ export async function updateAdminCatering(req, res) {
       price,
       pricePerPlateVeg,
       pricePerPlateNonVeg,
+      vegMenu,
+      nonVegMenu,
+      vegMenuDescription,
+      nonVegMenuDescription,
+      cateringSubcategories,
+      startersConfig,
+      thaliConfig,
+      cateringProfile,
       guestCapacity,
       about,
       description,
       photos,
       images,
+      videos,
       mainCategories,
       subcategories,
       customSubcategoriesMap,
       active,
       featured,
-      rating,
-      reviewsCount,
     } = req.body;
 
     const finalTitle = (name || title || item.title || "").trim();
@@ -292,10 +364,76 @@ export async function updateAdminCatering(req, res) {
 
     if (pricePerPlateVeg !== undefined) item.pricePerPlateVeg = Math.max(0, Number(pricePerPlateVeg) || 0);
     if (pricePerPlateNonVeg !== undefined) item.pricePerPlateNonVeg = Math.max(0, Number(pricePerPlateNonVeg) || 0);
-    if (price !== undefined) {
+    if (vegMenu !== undefined) item.vegMenu = Array.isArray(vegMenu) ? vegMenu.map((d) => String(d).trim()).filter(Boolean) : [];
+    if (nonVegMenu !== undefined) item.nonVegMenu = Array.isArray(nonVegMenu) ? nonVegMenu.map((d) => String(d).trim()).filter(Boolean) : [];
+    if (vegMenuDescription !== undefined) item.vegMenuDescription = String(vegMenuDescription || "").trim();
+    if (nonVegMenuDescription !== undefined) item.nonVegMenuDescription = String(nonVegMenuDescription || "").trim();
+
+    if (startersConfig !== undefined && typeof startersConfig === "object") {
+      item.startersConfig = {
+        enabled: Boolean(startersConfig.enabled),
+        price: Math.max(0, Number(startersConfig.price) || 0),
+        vegStarters: Array.isArray(startersConfig.vegStarters)
+          ? startersConfig.vegStarters.map((s) => String(s).trim()).filter(Boolean)
+          : [],
+        nonVegStarters: Array.isArray(startersConfig.nonVegStarters)
+          ? startersConfig.nonVegStarters.map((s) => String(s).trim()).filter(Boolean)
+          : [],
+        notes: String(startersConfig.notes || "").trim(),
+      };
+      item.markModified("startersConfig");
+    }
+
+    if (thaliConfig !== undefined && typeof thaliConfig === "object") {
+      item.thaliConfig = {
+        enabled: Boolean(thaliConfig.enabled),
+        vegEnabled: Boolean(thaliConfig.vegEnabled),
+        nonVegEnabled: Boolean(thaliConfig.nonVegEnabled),
+        fullPlateEnabled: Boolean(thaliConfig.fullPlateEnabled),
+        fullPlatePrice: Math.max(0, Number(thaliConfig.fullPlatePrice) || 0),
+        fullPlateLabel: String(thaliConfig.fullPlateLabel || "Full Feast Plate / Royal Thali").trim(),
+        fullPlateMenu: Array.isArray(thaliConfig.fullPlateMenu)
+          ? thaliConfig.fullPlateMenu.map((s) => String(s).trim()).filter(Boolean)
+          : [],
+        fullPlateDescription: String(thaliConfig.fullPlateDescription || "").trim(),
+      };
+      item.markModified("thaliConfig");
+    }
+
+    if (cateringProfile !== undefined && typeof cateringProfile === "object") {
+      item.cateringProfile = {
+        yearsInBusiness: String(cateringProfile.yearsInBusiness || "").trim(),
+        occasions: Array.isArray(cateringProfile.occasions) ? cateringProfile.occasions.filter(Boolean) : [],
+        banquetTypes: Array.isArray(cateringProfile.banquetTypes) ? cateringProfile.banquetTypes.filter(Boolean) : [],
+        specialties: Array.isArray(cateringProfile.specialties) ? cateringProfile.specialties.filter(Boolean) : [],
+        offerings: Array.isArray(cateringProfile.offerings) ? cateringProfile.offerings.filter(Boolean) : [],
+        amenities: Array.isArray(cateringProfile.amenities) ? cateringProfile.amenities.filter(Boolean) : [],
+        seatingCapacityLabel: String(cateringProfile.seatingCapacityLabel || "").trim(),
+      };
+      item.markModified("cateringProfile");
+    }
+
+    if (cateringSubcategories !== undefined) {
+      const nextSub = Array.isArray(cateringSubcategories)
+        ? cateringSubcategories.map((s) => String(s).trim()).filter(Boolean)
+        : [];
+      if (item.startersConfig?.enabled && !nextSub.includes("Starters")) nextSub.push("Starters");
+      if (item.thaliConfig?.enabled && !nextSub.includes("Thali")) nextSub.push("Thali");
+      item.cateringSubcategories = nextSub;
+    }
+
+    if (price !== undefined && Number(price) > 0) {
       item.price = Math.max(0, Number(price) || 0);
-    } else if (item.pricePerPlateVeg || item.pricePerPlateNonVeg) {
-      item.price = item.pricePerPlateVeg || item.pricePerPlateNonVeg;
+    } else {
+      const positiveTariffs = [
+        item.pricePerPlateVeg,
+        item.pricePerPlateNonVeg,
+        item.thaliConfig?.fullPlatePrice,
+        item.startersConfig?.price,
+      ].filter((v) => Number(v) > 0);
+      if (positiveTariffs.length > 0) {
+        item.price = Math.min(...positiveTariffs);
+      }
     }
 
     if (guestCapacity !== undefined) item.guestCapacity = Math.max(0, Number(guestCapacity) || 0);
@@ -305,6 +443,16 @@ export async function updateAdminCatering(req, res) {
 
     if (photos !== undefined) item.images = (Array.isArray(photos) ? photos : []).filter(Boolean);
     else if (images !== undefined) item.images = (Array.isArray(images) ? images : []).filter(Boolean);
+
+    if (videos !== undefined) {
+      item.videos = (Array.isArray(videos) ? videos : [])
+        .map((v) =>
+          typeof v === "string"
+            ? { title: "Catering Video", url: v.trim() }
+            : { title: v?.title?.trim() || "Catering Video", url: v?.url?.trim() || "" }
+        )
+        .filter((v) => Boolean(v.url));
+    }
 
     if (mainCategories !== undefined) {
       item.mainCategories = Array.isArray(mainCategories) ? mainCategories : [];
@@ -319,8 +467,6 @@ export async function updateAdminCatering(req, res) {
 
     if (active !== undefined) item.active = Boolean(active);
     if (featured !== undefined) item.featured = Boolean(featured);
-    if (rating !== undefined) item.rating = Math.min(5, Math.max(0, Number(rating) || 4.8));
-    if (reviewsCount !== undefined) item.reviewsCount = Math.max(0, Number(reviewsCount) || 0);
 
     await item.save();
 

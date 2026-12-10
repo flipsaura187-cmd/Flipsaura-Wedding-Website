@@ -626,14 +626,33 @@ export async function getItems(req, res) {
 
   const reconciled = await reconcileItemReviewStats(rawItems);
   const items = reconciled.map((it) => {
-    const catSlug = it.category?.slug || resolvedCategorySlug;
-    if (catSlug === "photographer-videographer" || getPhotographyPackagePrices(it).length > 0) {
+    const catSlug = (it.category?.slug || resolvedCategorySlug || "").toLowerCase();
+    const catName = (it.category?.name || "").toLowerCase();
+    const isMusicCat =
+      catSlug === "music-dance" ||
+      catSlug === "orchestra-live-band" ||
+      catSlug.includes("music") ||
+      catSlug.includes("singer") ||
+      catSlug.includes("orchestra") ||
+      catName.includes("music") ||
+      catName.includes("singer") ||
+      catName.includes("orchestra");
+
+    let out = it;
+    if (isMusicCat && isPublicList) {
+      out = { ...it };
+      delete out.contactPhone;
+      delete out.contactEmail;
+      delete out.contactPerson;
+    }
+
+    if (catSlug === "photographer-videographer" || getPhotographyPackagePrices(out).length > 0) {
       return {
-        ...it,
-        startingPrice: getEffectivePhotographyPrice(it),
+        ...out,
+        startingPrice: getEffectivePhotographyPrice(out),
       };
     }
-    return it;
+    return out;
   });
 
   const payload = { ok: true, data: { items, total, page, totalPages: Math.ceil(total / limit) } };
@@ -1015,16 +1034,19 @@ export async function createItem(req, res) {
 }
 
 export async function getItem(req, res) {
+  const viewer = await getCurrentUser(req);
   const cacheKey = `item:detail:${req.params.id}`;
-  try {
-    const cached = await cacheGetJSON(cacheKey);
-    if (cached) {
-      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
-      res.setHeader("X-Cache", "HIT");
-      return res.json(cached);
+  if (!viewer) {
+    try {
+      const cached = await cacheGetJSON(cacheKey);
+      if (cached) {
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("X-Cache", "HIT");
+        return res.json(cached);
+      }
+    } catch {
+      // Fail open to DB
     }
-  } catch {
-    // Fail open to DB
   }
 
   await dbConnect();
@@ -1106,6 +1128,45 @@ export async function getItem(req, res) {
 
   if (itemCatSlug === "photographer-videographer" || getPhotographyPackagePrices(itemPayload).length > 0) {
     itemPayload.startingPrice = getEffectivePhotographyPrice(itemPayload);
+  }
+
+  const isMusicSingerCat =
+    itemCatSlug === "music-dance" ||
+    itemCatSlug === "orchestra-live-band" ||
+    itemCatSlug.includes("music") ||
+    itemCatSlug.includes("singer") ||
+    itemCatSlug.includes("orchestra") ||
+    itemCatName.includes("music") ||
+    itemCatName.includes("singer") ||
+    itemCatName.includes("orchestra");
+
+  const viewerIsOwnerOrAdmin = Boolean(
+    viewer &&
+      (String(viewer.role || "").toLowerCase() === "admin" ||
+        String(item.vendor?._id || item.vendor || "") === String(viewer.id))
+  );
+
+  // For Music & Singer listings, always sanitize direct phone/email contact fields for public/customer viewers
+  if (isMusicSingerCat) {
+    const publicCopy = { ...itemPayload };
+    delete publicCopy.contactPhone;
+    delete publicCopy.contactEmail;
+    delete publicCopy.contactPerson;
+    if (publicCopy.vendor && typeof publicCopy.vendor === "object") {
+      publicCopy.vendor = { ...publicCopy.vendor };
+      delete publicCopy.vendor.phone;
+      delete publicCopy.vendor.email;
+    }
+
+    await cacheSetJSON(cacheKey, { ok: true, data: { item: publicCopy } }, 120);
+
+    if (!viewerIsOwnerOrAdmin) {
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+      res.setHeader("X-Cache", "MISS");
+      return res.json({ ok: true, data: { item: publicCopy } });
+    }
+
+    return res.json({ ok: true, data: { item: itemPayload } });
   }
 
   const payload = {

@@ -4,6 +4,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
+import VideoLinksField from "@/components/admin/VideoLinksField";
 
 // Default Mehandi Catalogue Options
 const DEFAULT_MEHANDI_CATALOGUE = [
@@ -185,12 +186,6 @@ export default function AdminMehandiFormModal({
   const [uploadingAlbumCover, setUploadingAlbumCover] = useState(false);
   const [uploadingAlbumPhotos, setUploadingAlbumPhotos] = useState(false);
   const [albumPhotosList, setAlbumPhotosList] = useState([]);
-
-  // New video draft state
-  const [newVideo, setNewVideo] = useState({
-    title: "",
-    url: "",
-  });
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -629,8 +624,7 @@ export default function AdminMehandiFormModal({
     { id: "basic", label: "Basic & Contact", icon: "📋" },
     { id: "options", label: `Designs & Options (${form.subcategories.length})`, icon: "🌿" },
     { id: "packages", label: "Packages (4)", icon: "💰" },
-    { id: "photos", label: `Photos (${form.photos.length})`, icon: "📸" },
-    { id: "albums", label: `Albums (${form.albums.length})`, icon: "📖" },
+    { id: "media", label: `Photos, Albums & Videos (${form.photos.length + form.albums.length + form.videos.length})`, icon: "🎬" },
     { id: "about", label: "About & Bio", icon: "📝" },
   ];
 
@@ -1213,80 +1207,91 @@ export default function AdminMehandiFormModal({
             </div>
           )}
 
-          {/* TAB 4: PHOTOS */}
-          {activeTab === "photos" && (
-            <div className="space-y-5">
-              <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 text-xs">
-                <b>📸 Showcase & Previous Work Photos:</b> Upload high-resolution photos of bridal mehndi, hand & feet designs, and live events.
+          {/* TAB 4: UNIFIED MEDIA (PHOTOS, ALBUMS & VIDEOS) */}
+          {activeTab === "media" && (
+            <div className="space-y-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 text-xs">
+                <span>
+                  🎬 <b>Unified Mehndi Media:</b> Manage bridal mehndi photos, curated albums, and reels/videos together.
+                </span>
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">📸 {form.photos.length} Photos</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">📖 {form.albums.length} Albums</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">🎥 {form.videos.length} Videos</span>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Upload from PC */}
-                <div className="p-4 rounded-xl border border-line bg-surface/40 space-y-2">
-                  <label className="block text-xs font-bold text-ink">Upload from Device</label>
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                    disabled={uploadingImage}
-                    className="block w-full text-xs text-muted file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer"
-                  />
-                  {uploadingImage && (
-                    <p className="text-xs text-emerald-600 font-medium animate-pulse">{uploadProgress}</p>
+              {/* 1. PHOTOS SECTION */}
+              <div className="space-y-5">
+                <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 text-xs">
+                  <b>📸 Showcase & Previous Work Photos ({form.photos.length}):</b> Upload high-resolution photos of bridal mehndi, hand & feet designs, and live events.
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Upload from PC */}
+                  <div className="p-4 rounded-xl border border-line bg-surface/40 space-y-2">
+                    <label className="block text-xs font-bold text-ink">Upload from Device</label>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      onChange={handleFileUpload}
+                      disabled={uploadingImage}
+                      className="block w-full text-xs text-muted file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer"
+                    />
+                    {uploadingImage && (
+                      <p className="text-xs text-emerald-600 font-medium animate-pulse">{uploadProgress}</p>
+                    )}
+                  </div>
+
+                  {/* Paste direct URL */}
+                  <div className="p-4 rounded-xl border border-line bg-surface/40 space-y-2">
+                    <label className="block text-xs font-bold text-ink">Add Image via Direct URL</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        placeholder="https://example.com/mehndi-photo.jpg"
+                        value={directPhotoUrl}
+                        onChange={(e) => setDirectPhotoUrl(e.target.value)}
+                        className="flex-1 px-3 py-1.5 rounded-lg border border-line text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddDirectPhoto}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Photos Grid */}
+                <div className="space-y-2">
+                  <span className="text-xs font-semibold text-muted">
+                    Gallery Photos ({form.photos.length})
+                  </span>
+                  {form.photos.length === 0 ? (
+                    <div className="py-6 text-center text-muted text-xs border border-dashed border-line rounded-xl">
+                      No photos added yet. Upload or paste URLs above.
+                    </div>
+                  ) : (
+                    <CoverPhotoGrid
+                      images={form.photos}
+                      onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
+                      aspectClass="aspect-square"
+                      gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"
+                      altPrefix="Mehndi"
+                    />
                   )}
                 </div>
+              </div>
 
-                {/* Paste direct URL */}
-                <div className="p-4 rounded-xl border border-line bg-surface/40 space-y-2">
-                  <label className="block text-xs font-bold text-ink">Add Image via Direct URL</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      placeholder="https://example.com/mehndi-photo.jpg"
-                      value={directPhotoUrl}
-                      onChange={(e) => setDirectPhotoUrl(e.target.value)}
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-line text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddDirectPhoto}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-                    >
-                      Add
-                    </button>
-                  </div>
+              {/* 2. ALBUMS SECTION */}
+              <div className="pt-6 border-t border-emerald-100 space-y-4">
+                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 text-xs text-emerald-800">
+                  📖 <b>Previous Work Albums & Collections ({form.albums.length}):</b> Add bridal mehndi sets, collections, cover photos, and customer gallery links.
                 </div>
-              </div>
-
-              {/* Photos Grid */}
-              <div className="space-y-2">
-                <span className="text-xs font-semibold text-muted">
-                  Gallery Photos ({form.photos.length})
-                </span>
-                {form.photos.length === 0 ? (
-                  <div className="py-8 text-center text-muted text-xs border border-dashed border-line rounded-xl">
-                    No photos added yet. Upload or paste URLs above.
-                  </div>
-                ) : (
-                  <CoverPhotoGrid
-                    images={form.photos}
-                    onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
-                    aspectClass="aspect-square"
-                    gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"
-                    altPrefix="Mehndi"
-                  />
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 5: ALBUMS */}
-          {activeTab === "albums" && (
-            <div className="space-y-4">
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 text-xs text-emerald-800">
-                📖 <b>Previous Work Albums & Collections:</b> Add bridal mehndi sets, collections, cover photos, and customer gallery links.
-              </div>
 
               {/* New Album Form */}
               <div className="p-4 bg-emerald-50/40 rounded-xl border border-emerald-100 space-y-3.5">
@@ -1505,6 +1510,22 @@ export default function AdminMehandiFormModal({
                   ))}
                 </div>
               )}
+              </div>
+
+              {/* 3. VIDEOS SECTION */}
+              <div className="pt-6 border-t border-emerald-100">
+                <VideoLinksField
+                  videos={form.videos}
+                  onChange={(nextVideos) => setForm((prev) => ({ ...prev, videos: nextVideos }))}
+                  uploadFolder="flipsaura/mehandi-videos"
+                  accent="emerald"
+                  heading={`Mehndi Application Reels & Videos (${form.videos.length})`}
+                  subtitle="Upload short mehndi application clips or paste YouTube Shorts / Instagram Reel / MP4 URLs."
+                  titlePlaceholder="e.g. Royal Bridal Stain & Timelapse"
+                  defaultVideoTitle="Mehndi Video"
+                  emptyText="No mehndi videos added yet. Upload a clip or paste video links above."
+                />
+              </div>
             </div>
           )}
 

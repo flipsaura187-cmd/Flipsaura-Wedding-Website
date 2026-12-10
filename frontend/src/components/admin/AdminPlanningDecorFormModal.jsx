@@ -4,6 +4,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
+import VideoLinksField from "@/components/admin/VideoLinksField";
 
 export const PLANNING_DECOR_GROUPS = [
   {
@@ -115,6 +116,7 @@ export default function AdminPlanningDecorFormModal({
     about: "",
     description: "",
     images: [],
+    videos: [],
     mainCategories: [],
     subcategories: [],
     active: true,
@@ -151,6 +153,7 @@ export default function AdminPlanningDecorFormModal({
         about: initialData.about || "",
         description: initialData.description || "",
         images: Array.isArray(initialData.images) ? initialData.images : (Array.isArray(initialData.photos) ? initialData.photos : []),
+        videos: Array.isArray(initialData.videos) ? initialData.videos : [],
         mainCategories: Array.isArray(initialData.mainCategories) ? initialData.mainCategories : [],
         subcategories: Array.isArray(initialData.subcategories) ? initialData.subcategories : [],
         active: initialData.active !== undefined ? initialData.active : true,
@@ -196,6 +199,7 @@ export default function AdminPlanningDecorFormModal({
         about: "",
         description: "",
         images: [],
+        videos: [],
         mainCategories: [
           "A. Decor Themes & Concepts",
           "B. Mandap & Stage Styling",
@@ -426,6 +430,7 @@ export default function AdminPlanningDecorFormModal({
         about: form.about.trim(),
         description: form.description.trim() || form.about.trim(),
         images: form.images.length > 0 ? form.images : ["https://res.cloudinary.com/dvvpsnea0/image/upload/v1792226356/flipsaura/categories/category_planning-decor.png"],
+        videos: Array.isArray(form.videos) ? form.videos : [],
         mainCategories: form.mainCategories,
         subcategories: form.subcategories,
         customSubcategoriesMap: customSubcategoriesMap,
@@ -524,10 +529,10 @@ export default function AdminPlanningDecorFormModal({
                 : "border-transparent text-muted hover:text-ink"
             }`}
           >
-            <span>📷</span>
-            <span>Portfolio</span>
+            <span>🎬</span>
+            <span>Photos &amp; Videos</span>
             <span className="ml-0.5 sm:ml-1 text-[10px] sm:text-[11px] px-1.5 py-0.2 rounded-full bg-gray-100 text-gray-700">
-              {form.images.length}
+              {form.images.length + form.videos.length}
             </span>
           </button>
         </div>
@@ -913,7 +918,7 @@ export default function AdminPlanningDecorFormModal({
                   onClick={() => setActiveTab("photos")}
                   className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer inline-flex items-center gap-1"
                 >
-                  Next: Add Portfolio Photos →
+                  Next: Add Photos &amp; Videos →
                 </button>
               </div>
             </div>
@@ -980,6 +985,20 @@ export default function AdminPlanningDecorFormModal({
                   />
                 </div>
               )}
+
+              <div className="pt-4 border-t border-line">
+                <VideoLinksField
+                  videos={form.videos}
+                  onChange={(nextVideos) => setForm((prev) => ({ ...prev, videos: nextVideos }))}
+                  uploadFolder="flipsaura/planningdecor-videos"
+                  accent="rose"
+                  heading={`Decor Setup & Event Videos (${form.videos.length})`}
+                  subtitle="Upload short venue/mandap walkthrough clips or paste YouTube, Instagram Reel, or MP4 links."
+                  titlePlaceholder="e.g. Royal Mandap & Lighting Walkthrough"
+                  defaultVideoTitle="Decor Video"
+                  emptyText="No decor videos added yet. Upload a video clip or paste YouTube/Reel links above."
+                />
+              </div>
 
               <div className="pt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <button

@@ -200,6 +200,7 @@ export async function createAdminPlanningDecor(req, res) {
       pincode: pincode?.trim() || "",
       contactPhone: contactPhone?.trim() || vendorUser.phone || "",
       contactEmail: contactEmail?.trim() || vendorUser.email || "",
+      contactPerson: (contactPerson || ownerName || vendorUser.vendorProfile?.ownerName || vendorUser.name || "").trim(),
       price: effectivePrice,
       rentalPrice: effectivePrice,
       about: about?.trim() || `${finalTitle} is a premier wedding planning & decor styling agency based in ${city}, ${state}.`,
@@ -291,6 +292,9 @@ export async function updateAdminPlanningDecor(req, res) {
     if (city !== undefined) item.city = city?.trim();
     if (state !== undefined) item.state = state?.trim();
     if (pincode !== undefined) item.pincode = pincode?.trim();
+    if (contactPerson !== undefined || ownerName !== undefined) {
+      item.contactPerson = (contactPerson || ownerName || "").trim();
+    }
     if (contactPhone !== undefined) item.contactPhone = contactPhone?.trim();
     if (contactEmail !== undefined) item.contactEmail = contactEmail?.trim();
 

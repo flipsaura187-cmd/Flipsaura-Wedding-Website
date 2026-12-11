@@ -1,11 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useDispatch } from "react-redux";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
 import VideoLinksField from "@/components/admin/VideoLinksField";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
+import { invalidateVenues, invalidateItem, invalidateHome } from "@/store/listingsSlice";
+import { getVenueCapacityStats } from "@/lib/venueUtils";
 
 export const VENUE_PRIMARY_CATEGORIES = [
   {
@@ -318,6 +321,7 @@ export default function AdminVenueFormModal({
   });
 
   const [customFeature, setCustomFeature] = useState("");
+  const dispatch = useDispatch();
   const [customSpaceName, setCustomSpaceName] = useState("");
   const [directImageUrl, setDirectImageUrl] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -808,6 +812,40 @@ export default function AdminVenueFormModal({
       throw new Error(`Please enter a Listing / Venue Name for ${catId}.`);
     }
 
+    const isSmallPartyHall = catId === "Small Function / Party Halls";
+    const cleanedSpaceAreas = isSmallPartyHall ? {} : catData.spaceAreas || {};
+    const mergedSpaceTypes = isSmallPartyHall
+      ? []
+      : Array.from(
+          new Set([
+            ...(Array.isArray(catData.spaceTypes) ? catData.spaceTypes : []),
+            ...Object.keys(cleanedSpaceAreas),
+          ])
+        ).filter(Boolean);
+    const derivedCaps = getVenueCapacityStats({
+      guestCapacity: catData.guestCapacity,
+      seatingCapacity: catData.seatingCapacity,
+      floatingCapacity: catData.floatingCapacity,
+      roomCount: catData.roomCount,
+      spaceTypes: mergedSpaceTypes,
+      spaceAreas: cleanedSpaceAreas,
+    });
+
+    const pendingVeg =
+      catId === activeCategoryTab && vegItemInput.trim()
+        ? vegItemInput.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean)
+        : [];
+    const pendingNonVeg =
+      catId === activeCategoryTab && nonVegItemInput.trim()
+        ? nonVegItemInput.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean)
+        : [];
+    const finalVegMenu = Array.from(
+      new Set([...(Array.isArray(catData.vegMenu) ? catData.vegMenu : []), ...pendingVeg])
+    );
+    const finalNonVegMenu = Array.from(
+      new Set([...(Array.isArray(catData.nonVegMenu) ? catData.nonVegMenu : []), ...pendingNonVeg])
+    );
+
     const endpoint = isVendor ? `/api/vendor/venues` : `/api/admin/venues`;
     const payload = {
       title: catData.title.trim(),
@@ -821,19 +859,19 @@ export default function AdminVenueFormModal({
       city: commonInfo.city.trim(),
       state: commonInfo.state.trim() || "Bihar",
       pincode: commonInfo.pincode.trim(),
-      guestCapacity: Number(catData.guestCapacity) || 0,
-      seatingCapacity: Number(catData.seatingCapacity) || 0,
-      floatingCapacity: Number(catData.floatingCapacity) || 0,
+      guestCapacity: derivedCaps.guestCapacity,
+      seatingCapacity: derivedCaps.seating,
+      floatingCapacity: derivedCaps.floating,
       roomCount: Number(catData.roomCount) || 0,
       rentalPrice: Number(catData.rentalPrice) || 0,
       pricePerPlateVeg: Number(catData.pricePerPlateVeg) || 0,
       pricePerPlateNonVeg: Number(catData.pricePerPlateNonVeg) || 0,
-      vegMenu: Array.isArray(catData.vegMenu) ? catData.vegMenu : [],
-      nonVegMenu: Array.isArray(catData.nonVegMenu) ? catData.nonVegMenu : [],
+      vegMenu: finalVegMenu,
+      nonVegMenu: finalNonVegMenu,
       vegMenuDescription: catData.vegMenuDescription || "",
       nonVegMenuDescription: catData.nonVegMenuDescription || "",
-      spaceTypes: catId === "Small Function / Party Halls" ? [] : catData.spaceTypes,
-      spaceAreas: catId === "Small Function / Party Halls" ? {} : catData.spaceAreas,
+      spaceTypes: mergedSpaceTypes,
+      spaceAreas: cleanedSpaceAreas,
       venueFeatures: catData.venueFeatures,
       mainCategories: Array.isArray(catData.mainCategories) ? catData.mainCategories : [],
       subcategories: Array.isArray(catData.subcategories) ? catData.subcategories : [],
@@ -872,6 +910,12 @@ export default function AdminVenueFormModal({
       [catId]: newVenueId,
     }));
 
+    dispatch(invalidateVenues());
+    dispatch(invalidateHome());
+    if (newVenueId) {
+      dispatch(invalidateItem(newVenueId));
+    }
+
     if (onSaved) onSaved(savedVenue);
     return savedVenue;
   };
@@ -901,22 +945,21 @@ export default function AdminVenueFormModal({
     setFullSubmitting(true);
 
     try {
-      // If currently active category is filled with a title but not saved yet, save it
-      if (activeForm.title?.trim() && !savedCategoryMap[activeCategoryTab]) {
+      let savedCount = Object.keys(savedCategoryMap).length;
+      if (activeForm.title?.trim()) {
         await saveCategoryData(activeCategoryTab);
+        if (!savedCategoryMap[activeCategoryTab]) {
+          savedCount += 1;
+        }
       }
 
-      const totalCount =
-        Object.keys(savedCategoryMap).length +
-        (activeForm.title?.trim() && !savedCategoryMap[activeCategoryTab] ? 1 : 0);
-
-      if (totalCount === 0) {
+      if (savedCount === 0) {
         throw new Error(
           "Kripya kam se kam ek category ki details bhar kar 'Save Subcategory' karein."
         );
       }
 
-      setSuccessMsg(`🎉 All saved categories (${totalCount}) submitted successfully!`);
+      setSuccessMsg(`🎉 All saved categories (${savedCount}) submitted successfully!`);
       setTimeout(() => {
         onClose();
       }, 800);

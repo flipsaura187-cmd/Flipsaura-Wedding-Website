@@ -11,6 +11,7 @@ import WishlistButton from "@/components/WishlistButton";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
 import { fetchItemDetail, selectItemDetail } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
+import { getVenueCapacityStats } from "@/lib/venueUtils";
 
 export default function VenueDetailPage() {
   const { id } = useParams();
@@ -94,17 +95,14 @@ export default function VenueDetailPage() {
   const rental = venue?.rentalPrice || venue?.price || 0;
   const vegPlate = venue?.pricePerPlateVeg || 0;
   const nonVegPlate = venue?.pricePerPlateNonVeg || 0;
-  const guestCap = venue?.guestCapacity || venue?.capacity || 0;
-  const seating = venue?.seatingCapacity || 0;
-  const floating = venue?.floatingCapacity || 0;
-  const rooms = venue?.roomCount || 0;
-  const spaces = Array.isArray(venue?.spaceTypes) ? venue.spaceTypes : [];
-  const spaceAreas = (venue?.spaceAreas && typeof venue.spaceAreas === "object") ? venue.spaceAreas : {};
-  const maxAreaCap = Object.values(spaceAreas).reduce(
-    (acc, a) => Math.max(acc, Number(a?.seating) || 0, Number(a?.floating) || 0),
-    0
-  );
-  const effectiveGuestCap = guestCap || Math.max(seating, floating, maxAreaCap);
+  const {
+    guestCapacity: effectiveGuestCap,
+    seating,
+    floating,
+    rooms,
+    allSpaces,
+    spacesWithCapacity,
+  } = getVenueCapacityStats(venue);
   const features = Array.isArray(venue?.venueFeatures)
     ? venue.venueFeatures
     : Array.isArray(venue?.facilities)
@@ -421,24 +419,37 @@ export default function VenueDetailPage() {
             </div>
 
             {/* FOOD & CATERING MENU (VEG & NON-VEG) */}
-            {((Array.isArray(venue.vegMenu) && venue.vegMenu.length > 0) ||
+            {(vegPlate > 0 ||
+              nonVegPlate > 0 ||
+              (Array.isArray(venue.vegMenu) && venue.vegMenu.length > 0) ||
               (Array.isArray(venue.nonVegMenu) && venue.nonVegMenu.length > 0) ||
               venue.vegMenuDescription ||
-              venue.nonVegMenuDescription) && (
+              venue.nonVegMenuDescription) && (() => {
+              const showVegCard =
+                vegPlate > 0 ||
+                (Array.isArray(venue.vegMenu) && venue.vegMenu.length > 0) ||
+                Boolean(venue.vegMenuDescription);
+              const showNonVegCard =
+                nonVegPlate > 0 ||
+                (Array.isArray(venue.nonVegMenu) && venue.nonVegMenu.length > 0) ||
+                Boolean(venue.nonVegMenuDescription);
+
+              return (
               <div id="catering-menu" className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-100 pb-3">
                   <div>
                     <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                      <span>🍽️</span> Food & Catering Menu (Included per Plate)
+                      <span>🍽️</span> Food & Catering Menu (Per Plate Packages)
                     </h3>
                     <p className="text-xs text-muted mt-0.5">
-                      Curated dishes served per plate for wedding feasts, receptions & dinner buffets.
+                      Per-plate food tariffs & curated dishes served for wedding feasts, receptions & dinner buffets.
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
+                <div className={`grid grid-cols-1 ${showVegCard && showNonVegCard ? "md:grid-cols-2" : ""} gap-5 pt-1`}>
                   {/* VEG MENU CARD */}
+                  {showVegCard && (
                   <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-50/70 to-white border border-emerald-200/90 space-y-3.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -449,7 +460,7 @@ export default function VenueDetailPage() {
                       </div>
                       {vegPlate > 0 && (
                         <span className="text-xs font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-full border border-emerald-200">
-                          ₹{vegPlate} / plate
+                          ₹{vegPlate.toLocaleString("en-IN")} / plate
                         </span>
                       )}
                     </div>
@@ -483,8 +494,10 @@ export default function VenueDetailPage() {
                       <p className="text-xs text-muted italic">In-house chef prepares customized veg menu on request.</p>
                     )}
                   </div>
+                  )}
 
                   {/* NON-VEG MENU CARD */}
+                  {showNonVegCard && (
                   <div className="p-5 rounded-2xl bg-gradient-to-br from-rose-50/70 to-white border border-rose-200/90 space-y-3.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -495,7 +508,7 @@ export default function VenueDetailPage() {
                       </div>
                       {nonVegPlate > 0 && (
                         <span className="text-xs font-bold text-rose-800 bg-rose-100/80 px-2.5 py-1 rounded-full border border-rose-200">
-                          ₹{nonVegPlate} / plate
+                          ₹{nonVegPlate.toLocaleString("en-IN")} / plate
                         </span>
                       )}
                     </div>
@@ -529,79 +542,61 @@ export default function VenueDetailPage() {
                       <p className="text-xs text-muted italic">Non-veg catering and specialized dishes available upon request.</p>
                     )}
                   </div>
+                  )}
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {/* SPACES & LAYOUT */}
-            {spaces.length > 0 && (
+            {allSpaces.length > 0 && (
               <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-4">
                 <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                  <span>🌆</span> Event Spaces & Guest Capacity
+                  <span>🌆</span> Event Spaces & Guest Capacity ({allSpaces.length})
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                  {spaces.map((sp) => {
-                    const detail = spaceAreas[sp] || {};
-                    const spSeating = Number(detail.seating) || 0;
-                    const spFloating = Number(detail.floating) || 0;
-                    const spName = detail.name?.trim();
-                    return (
-                      <div
-                        key={sp}
-                        className="p-4 rounded-2xl bg-gradient-to-br from-brand-50/50 to-white border border-brand-100 space-y-2"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 text-base font-bold text-ink">
-                            <span>
-                              {sp === "Indoor"
-                                ? "🏛️"
-                                : sp === "Outdoor"
-                                ? "🌿"
-                                : sp === "Poolside"
-                                ? "🏊"
-                                : sp === "Terrace"
-                                ? "🌇"
-                                : "⛲"}
-                            </span>
-                            <div>
-                              <span>{spName || `${sp} Space`}</span>
-                              {spName && (
-                                <span className="block text-[11px] font-semibold text-brand-700">
-                                  {sp} Space
-                                </span>
-                              )}
-                            </div>
+                  {allSpaces.map((sp) => (
+                    <div
+                      key={sp.spaceId}
+                      className="p-4 rounded-2xl bg-gradient-to-br from-brand-50/50 to-white border border-brand-100 space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 text-base font-bold text-ink">
+                          <span>{sp.icon}</span>
+                          <div>
+                            <span>{sp.areaName}</span>
+                            {sp.hasCustomAreaName && (
+                              <span className="block text-[11px] font-semibold text-brand-700">
+                                {sp.typeLabel}
+                              </span>
+                            )}
                           </div>
                         </div>
-
-                        {(spSeating > 0 || spFloating > 0) && (
-                          <div className="flex flex-wrap gap-2 pt-0.5">
-                            {spSeating > 0 && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs font-bold text-ink">
-                                🪑 {spSeating} Seating
-                              </span>
-                            )}
-                            {spFloating > 0 && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs font-bold text-brand-800">
-                                👥 {spFloating} Floating
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        <p className="text-xs text-muted">
-                          {sp === "Indoor"
-                            ? "Fully air-conditioned banquet hall ideal for main wedding ceremonies & dining."
-                            : sp === "Outdoor"
-                            ? "Open-air lush lawn perfect for grand receptions, stage, and buffet stalls."
-                            : sp === "Poolside"
-                            ? "Vibrant poolside setting suitable for haldi, cocktail & mehendi celebrations."
-                            : "Panoramic open setting for intimate gatherings & sunset ceremonies."}
-                        </p>
                       </div>
-                    );
-                  })}
+
+                      {(sp.seating > 0 || sp.floating > 0) ? (
+                        <div className="flex flex-wrap gap-2 pt-0.5">
+                          {sp.seating > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs font-bold text-ink">
+                              🪑 {sp.seating} Seating
+                            </span>
+                          )}
+                          {sp.floating > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs font-bold text-brand-800">
+                              👥 {sp.floating} Floating
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="inline-block text-[11px] font-medium text-muted">
+                          Capacity flexible / on request
+                        </span>
+                      )}
+
+                      <p className="text-xs text-muted">{sp.desc}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -644,7 +639,7 @@ export default function VenueDetailPage() {
               </div>
 
               {/* Capacity & Rooms Quick Summary */}
-              {(effectiveGuestCap > 0 || seating > 0 || floating > 0 || rooms > 0 || spaces.length > 0) && (
+              {(effectiveGuestCap > 0 || seating > 0 || floating > 0 || rooms > 0 || allSpaces.length > 0) && (
                 <div className="p-3.5 rounded-2xl bg-brand-50/40 border border-brand-100 space-y-2 text-xs">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-brand-900 block">
                     👥 Capacity & Space Breakdown
@@ -671,22 +666,21 @@ export default function VenueDetailPage() {
                       </span>
                     )}
                   </div>
-                  {spaces.some((sp) => Number(spaceAreas[sp]?.seating) > 0 || Number(spaceAreas[sp]?.floating) > 0) && (
+                  {spacesWithCapacity.length > 0 && (
                     <div className="pt-1.5 border-t border-brand-100 space-y-1 text-[11px] text-ink/80">
-                      {spaces.map((sp) => {
-                        const det = spaceAreas[sp];
-                        const s = Number(det?.seating) || 0;
-                        const f = Number(det?.floating) || 0;
-                        if (s === 0 && f === 0) return null;
-                        return (
-                          <div key={sp} className="flex items-center justify-between gap-2">
-                            <span className="font-medium truncate">{det?.name || sp}</span>
-                            <span className="font-bold text-brand-800 shrink-0">
-                              {[s > 0 ? `${s} Seat` : "", f > 0 ? `${f} Float` : ""].filter(Boolean).join(" / ")}
-                            </span>
-                          </div>
-                        );
-                      })}
+                      {spacesWithCapacity.map((det) => (
+                        <div key={det.spaceId} className="flex items-center justify-between gap-2">
+                          <span className="font-medium truncate">{det.areaName}</span>
+                          <span className="font-bold text-brand-800 shrink-0">
+                            {[
+                              det.seating > 0 ? `${det.seating} Seat` : "",
+                              det.floating > 0 ? `${det.floating} Float` : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" / ")}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -731,13 +725,15 @@ export default function VenueDetailPage() {
                       </a>
                     )}
                   </div>
-                  <div className="flex items-center justify-between font-bold">
-                    <span className="text-emerald-800 flex items-center gap-1">
-                      <span>🥦 Veg:</span> ₹{vegPlate}/plate
-                    </span>
+                  <div className="flex items-center justify-between font-bold gap-2 flex-wrap">
+                    {vegPlate > 0 && (
+                      <span className="text-emerald-800 flex items-center gap-1">
+                        <span>🥦 Veg:</span> ₹{vegPlate.toLocaleString("en-IN")}/plate
+                      </span>
+                    )}
                     {nonVegPlate > 0 && (
                       <span className="text-rose-800 flex items-center gap-1">
-                        <span>🍗 Non-Veg:</span> ₹{nonVegPlate}/plate
+                        <span>🍗 Non-Veg:</span> ₹{nonVegPlate.toLocaleString("en-IN")}/plate
                       </span>
                     )}
                   </div>

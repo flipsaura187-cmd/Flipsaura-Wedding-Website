@@ -2,6 +2,7 @@ import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
+import { getVenueCapacityStats } from "@/lib/venueUtils";
 
 export default function ItemCard({ item }) {
   const isHotel =
@@ -70,7 +71,12 @@ export default function ItemCard({ item }) {
     (item.category?.name || "").toLowerCase().includes("catering") ||
     (item.category?.name || "").toLowerCase().includes("food");
 
-  const guestCap = item.guestCapacity || item.capacity || 0;
+  const {
+    guestCapacity: guestCap,
+    seating: venueSeating,
+    floating: venueFloating,
+    allSpaces: venueSpaces,
+  } = getVenueCapacityStats(item);
   const rental = item.rentalPrice || (isVenue ? item.price : 0);
 
   const getMinPackagePrice = (pkgs) => {
@@ -202,11 +208,22 @@ export default function ItemCard({ item }) {
             </span>
           </div>
 
-          {isVenue && (guestCap > 0 || item.roomCount > 0) && (
-            <div className="flex items-center gap-2 text-[11px] text-ink/70 font-medium pt-0.5">
+          {isVenue && (guestCap > 0 || venueSeating > 0 || venueFloating > 0 || item.roomCount > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink/70 font-medium pt-0.5">
               {guestCap > 0 && (
                 <span className="inline-flex items-center gap-1 bg-brand-50 text-brand-800 px-1.5 py-0.5 rounded">
-                  <span>👥</span> {guestCap}
+                  <span>👥</span> Up to {guestCap}
+                </span>
+              )}
+              {(venueSeating > 0 || venueFloating > 0) && (
+                <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 px-1.5 py-0.5 rounded">
+                  <span>🪑</span>
+                  {[
+                    venueSeating > 0 ? `${venueSeating} Seat` : "",
+                    venueFloating > 0 ? `${venueFloating} Float` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" / ")}
                 </span>
               )}
               {item.roomCount > 0 && (
@@ -214,6 +231,25 @@ export default function ItemCard({ item }) {
                   <span>🛏️</span> {item.roomCount} Rooms
                 </span>
               )}
+            </div>
+          )}
+
+          {isVenue && venueSpaces.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1 text-[10px] text-ink/75 pt-0.5">
+              {venueSpaces.slice(0, 3).map((sp) => (
+                <span
+                  key={sp.spaceId}
+                  className="inline-flex items-center gap-1 bg-surface border border-brand-100 px-1.5 py-0.5 rounded"
+                >
+                  <span>{sp.icon}</span>
+                  <span>
+                    {sp.areaName}
+                    {sp.seating > 0 || sp.floating > 0
+                      ? ` (${sp.seating > 0 ? `${sp.seating}S` : ""}${sp.seating > 0 && sp.floating > 0 ? "/" : ""}${sp.floating > 0 ? `${sp.floating}F` : ""})`
+                      : ""}
+                  </span>
+                </span>
+              ))}
             </div>
           )}
 

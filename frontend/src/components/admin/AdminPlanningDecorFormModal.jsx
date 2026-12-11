@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useDispatch } from "react-redux";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
 import VideoLinksField from "@/components/admin/VideoLinksField";
+import { invalidateAll, invalidateItem } from "@/store/listingsSlice";
 
 export const PLANNING_DECOR_GROUPS = [
   {
@@ -100,6 +102,7 @@ export default function AdminPlanningDecorFormModal({
   initialLocation = null,
 }) {
   const isEdit = Boolean(initialData?._id);
+  const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState("catalogue"); // 'catalogue' | 'basic' | 'photos'
 
   const [form, setForm] = useState({
@@ -447,6 +450,9 @@ export default function AdminPlanningDecorFormModal({
       }
 
       if (res.data?.ok) {
+        const savedId = res.data.data?.item?._id || initialData?._id;
+        dispatch(invalidateAll());
+        if (savedId) dispatch(invalidateItem(savedId));
         setSuccessMsg(isEdit ? "Planning & Decor updated successfully!" : "Planning & Decor created successfully!");
         setTimeout(() => {
           if (onSaved) onSaved(res.data.data?.item);

@@ -282,7 +282,7 @@ export async function getItems(req, res) {
     try {
       const cached = await cacheGetJSON(cacheKey);
       if (cached) {
-        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
         res.setHeader("X-Cache", "HIT");
         return res.json(cached);
       }
@@ -340,7 +340,7 @@ export async function getItems(req, res) {
       const emptyPayload = { ok: true, data: { items: [], total: 0, page, totalPages: 0 } };
       if (isPublicList) {
         await cacheSetJSON(cacheKey, emptyPayload, 120);
-        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
         res.setHeader("X-Cache", "MISS");
       }
       return res.json(emptyPayload);
@@ -658,7 +658,7 @@ export async function getItems(req, res) {
   const payload = { ok: true, data: { items, total, page, totalPages: Math.ceil(total / limit) } };
   if (isPublicList) {
     await cacheSetJSON(cacheKey, payload, 120);
-    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
     res.setHeader("X-Cache", "MISS");
   }
 
@@ -670,7 +670,7 @@ export async function getFilterOptions(req, res) {
   try {
     const cached = await cacheGetJSON(cacheKey);
     if (cached) {
-      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+      res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
       res.setHeader("X-Cache", "HIT");
       return res.json(cached);
     }
@@ -705,7 +705,7 @@ export async function getFilterOptions(req, res) {
         },
       };
       await cacheSetJSON(cacheKey, emptyMeta, 180);
-      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+      res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
       res.setHeader("X-Cache", "MISS");
       return res.json(emptyMeta);
     }
@@ -961,7 +961,7 @@ export async function getFilterOptions(req, res) {
   };
 
   await cacheSetJSON(cacheKey, payload, 180);
-  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+  res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
   res.setHeader("X-Cache", "MISS");
 
   return res.json(payload);
@@ -1040,7 +1040,7 @@ export async function getItem(req, res) {
     try {
       const cached = await cacheGetJSON(cacheKey);
       if (cached) {
-        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+        res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
         res.setHeader("X-Cache", "HIT");
         return res.json(cached);
       }
@@ -1161,7 +1161,7 @@ export async function getItem(req, res) {
     await cacheSetJSON(cacheKey, { ok: true, data: { item: publicCopy } }, 120);
 
     if (!viewerIsOwnerOrAdmin) {
-      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+      res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
       res.setHeader("X-Cache", "MISS");
       return res.json({ ok: true, data: { item: publicCopy } });
     }
@@ -1177,7 +1177,7 @@ export async function getItem(req, res) {
   };
 
   await cacheSetJSON(cacheKey, payload, 120);
-  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+  res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
   res.setHeader("X-Cache", "MISS");
 
   return res.json(payload);

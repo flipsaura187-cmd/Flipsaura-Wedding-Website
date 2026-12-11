@@ -1,43 +1,22 @@
 "use client";
 import React from "react";
-
-const SPACE_ICONS = {
-  Indoor: "🏛️",
-  Outdoor: "🌿",
-  Poolside: "🏊",
-  Terrace: "🌇",
-  Courtyard: "🏕️",
-};
+import { getVenueCapacityStats } from "@/lib/venueUtils";
 
 export default function VenueOverviewSection({ item }) {
   if (!item) return null;
 
-  const guestCap = item.guestCapacity || item.capacity || 0;
-  const seating = item.seatingCapacity || 0;
-  const floating = item.floatingCapacity || 0;
-  const rooms = item.roomCount || 0;
+  const {
+    guestCapacity: effectiveGuestCap,
+    seating,
+    floating,
+    rooms,
+    allSpaces: areaCards,
+  } = getVenueCapacityStats(item);
+
   const rental = item.rentalPrice || item.price || 0;
   const vegPlate = item.pricePerPlateVeg || 0;
   const nonVegPlate = item.pricePerPlateNonVeg || 0;
-  const spaces = Array.isArray(item.spaceTypes) ? item.spaceTypes : [];
-  const spaceAreas = (item.spaceAreas && typeof item.spaceAreas === "object") ? item.spaceAreas : {};
   const features = Array.isArray(item.venueFeatures) ? item.venueFeatures : [];
-
-  // Build area cards covering all spaceTypes + any spaceAreas keys
-  const allSpaceKeys = Array.from(new Set([...spaces, ...Object.keys(spaceAreas)])).filter(Boolean);
-  const areaCards = allSpaceKeys.map((sp) => {
-    const detail = spaceAreas[sp];
-    return {
-      spaceId: sp,
-      icon: SPACE_ICONS[sp] || "🏛️",
-      name: detail?.name || sp,
-      seating: Number(detail?.seating) || 0,
-      floating: Number(detail?.floating) || 0,
-    };
-  });
-
-  const maxAreaCap = areaCards.reduce((acc, a) => Math.max(acc, a.seating, a.floating), 0);
-  const effectiveGuestCap = guestCap || Math.max(seating, floating, maxAreaCap);
 
   return (
     <div className="space-y-6 pt-4">
@@ -91,7 +70,7 @@ export default function VenueOverviewSection({ item }) {
           <span className="text-xl mb-1 block">🏛️</span>
           <span className="text-[11px] text-muted font-medium block">Spaces Available</span>
           <span className="text-xs sm:text-sm font-bold text-purple-950 truncate block mt-0.5">
-            {spaces.length > 0 ? spaces.join(", ") : "Indoor Banquet"}
+            {areaCards.length > 0 ? areaCards.map((a) => a.areaName || a.spaceId).join(", ") : "Indoor Banquet"}
           </span>
           <span className="text-[10px] text-purple-700 block mt-0.5">Indoor / Outdoor</span>
         </div>
@@ -171,7 +150,7 @@ export default function VenueOverviewSection({ item }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-bold text-ink leading-tight truncate">
-                    {area.name}
+                    {area.areaName}
                   </div>
                   {(area.seating > 0 || area.floating > 0) ? (
                     <div className="flex flex-wrap items-center gap-1.5 mt-1.5">

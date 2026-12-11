@@ -41,6 +41,49 @@ function sanitizeSpaceAreas(raw) {
 }
 
 /**
+ * Derive top-level capacity metrics from per-space capacities when explicit
+ * top-level values are omitted or zero, ensuring filters and cards stay accurate.
+ */
+function resolveVenueSpacesAndCapacity({
+  guestCapacity = 0,
+  seatingCapacity = 0,
+  floatingCapacity = 0,
+  spaceTypes = [],
+  spaceAreas = {},
+}) {
+  const sanitizedAreas = sanitizeSpaceAreas(spaceAreas);
+  const rawSpaces = (Array.isArray(spaceTypes) ? spaceTypes : [])
+    .map((s) => String(s).trim())
+    .filter(Boolean);
+  const mergedSpaces = Array.from(
+    new Set([...rawSpaces, ...Object.keys(sanitizedAreas)])
+  ).filter(Boolean);
+
+  const areaValues = Object.values(sanitizedAreas);
+  const maxAreaSeating = areaValues.reduce((acc, a) => Math.max(acc, a.seating || 0), 0);
+  const maxAreaFloating = areaValues.reduce((acc, a) => Math.max(acc, a.floating || 0), 0);
+
+  const rawSeating = Math.max(0, Number(seatingCapacity) || 0);
+  const rawFloating = Math.max(0, Number(floatingCapacity) || 0);
+  const rawGuests = Math.max(0, Number(guestCapacity) || 0);
+
+  const resolvedSeating = rawSeating > 0 ? rawSeating : maxAreaSeating;
+  const resolvedFloating = rawFloating > 0 ? rawFloating : maxAreaFloating;
+  const resolvedGuests =
+    rawGuests > 0
+      ? rawGuests
+      : Math.max(resolvedSeating, resolvedFloating, maxAreaSeating, maxAreaFloating);
+
+  return {
+    sanitizedAreas,
+    mergedSpaces,
+    resolvedSeating,
+    resolvedFloating,
+    resolvedGuests,
+  };
+}
+
+/**
  * Admin: List all venues with filters, search, and category counts
  */
 export async function getAdminVenues(req, res) {
@@ -388,9 +431,13 @@ export async function createAdminVenue(req, res) {
       )
       .filter((v) => Boolean(v.url));
 
-    const cleanSpaces = (Array.isArray(spaceTypes) ? spaceTypes : [])
-      .map((s) => String(s).trim())
-      .filter(Boolean);
+    const resolvedCaps = resolveVenueSpacesAndCapacity({
+      guestCapacity,
+      seatingCapacity,
+      floatingCapacity,
+      spaceTypes,
+      spaceAreas,
+    });
 
     const cleanFeatures = (Array.isArray(venueFeatures) ? venueFeatures : [])
       .map((f) => String(f).trim())
@@ -415,9 +462,6 @@ export async function createAdminVenue(req, res) {
     const numericRental = Math.max(0, Number(rentalPrice) || 0);
     const numericVegPlate = Math.max(0, Number(pricePerPlateVeg) || 0);
     const numericNonVegPlate = Math.max(0, Number(pricePerPlateNonVeg) || 0);
-    const numericGuests = Math.max(0, Number(guestCapacity) || 0);
-    const numericSeating = Math.max(0, Number(seatingCapacity) || 0);
-    const numericFloating = Math.max(0, Number(floatingCapacity) || 0);
     const numericRooms = Math.max(0, Number(roomCount) || 0);
 
     const effectivePrice = numericRental > 0 ? numericRental : (numericVegPlate > 0 ? numericVegPlate : 0);
@@ -443,13 +487,13 @@ export async function createAdminVenue(req, res) {
       nonVegMenu: cleanNonVegMenu,
       vegMenuDescription: String(vegMenuDescription || "").trim(),
       nonVegMenuDescription: String(nonVegMenuDescription || "").trim(),
-      guestCapacity: numericGuests,
-      capacity: numericGuests,
-      seatingCapacity: numericSeating,
-      floatingCapacity: numericFloating,
+      guestCapacity: resolvedCaps.resolvedGuests,
+      capacity: resolvedCaps.resolvedGuests,
+      seatingCapacity: resolvedCaps.resolvedSeating,
+      floatingCapacity: resolvedCaps.resolvedFloating,
       roomCount: numericRooms,
-      spaceTypes: cleanSpaces,
-      spaceAreas: sanitizeSpaceAreas(spaceAreas),
+      spaceTypes: resolvedCaps.mergedSpaces,
+      spaceAreas: resolvedCaps.sanitizedAreas,
       venueFeatures: cleanFeatures,
       mainCategories: cleanMainCategories,
       subcategories: cleanSubcategories,
@@ -602,14 +646,24 @@ export async function updateAdminVenue(req, res) {
     const veg = venue.pricePerPlateVeg || 0;
     venue.price = rent > 0 ? rent : (veg > 0 ? veg : 0);
 
-    if (spaceTypes !== undefined) {
-      venue.spaceTypes = (Array.isArray(spaceTypes) ? spaceTypes : [])
-        .map((s) => String(s).trim())
-        .filter(Boolean);
-    }
-
-    if (spaceAreas !== undefined) {
-      venue.spaceAreas = sanitizeSpaceAreas(spaceAreas);
+    if (spaceTypes !== undefined || spaceAreas !== undefined) {
+      const nextAreas = spaceAreas !== undefined ? sanitizeSpaceAreas(spaceAreas) : sanitizeSpaceAreas(venue.spaceAreas);
+      const nextSpaces = spaceTypes !== undefined
+        ? (Array.isArray(spaceTypes) ? spaceTypes : []).map((s) => String(s).trim()).filter(Boolean)
+        : (Array.isArray(venue.spaceTypes) ? venue.spaceTypes : []);
+      const caps = resolveVenueSpacesAndCapacity({
+        guestCapacity: guestCapacity !== undefined ? guestCapacity : venue.guestCapacity,
+        seatingCapacity: seatingCapacity !== undefined ? seatingCapacity : venue.seatingCapacity,
+        floatingCapacity: floatingCapacity !== undefined ? floatingCapacity : venue.floatingCapacity,
+        spaceTypes: nextSpaces,
+        spaceAreas: nextAreas,
+      });
+      venue.spaceAreas = caps.sanitizedAreas;
+      venue.spaceTypes = caps.mergedSpaces;
+      venue.seatingCapacity = caps.resolvedSeating;
+      venue.floatingCapacity = caps.resolvedFloating;
+      venue.guestCapacity = caps.resolvedGuests;
+      venue.capacity = caps.resolvedGuests;
       venue.markModified("spaceAreas");
     }
 

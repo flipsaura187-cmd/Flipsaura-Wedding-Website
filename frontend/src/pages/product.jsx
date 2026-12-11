@@ -11,6 +11,7 @@ import MehandiOverviewSection from "@/components/MehandiOverviewSection";
 import HomeSetupOverviewSection from "@/components/HomeSetupOverviewSection";
 import MusicSingerServicesSection from "@/components/MusicSingerServicesSection";
 import CateringServicesSection from "@/components/CateringServicesSection";
+import PlanningDecorOverviewSection from "@/components/PlanningDecorOverviewSection";
 import VideoShowcaseSection from "@/components/VideoShowcaseSection";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
@@ -302,6 +303,20 @@ export default function ProductPage() {
       catSlug.includes("food") ||
       catName.includes("catering") ||
       catName.includes("food")
+    );
+  }, [item]);
+
+  const isPlanningDecor = useMemo(() => {
+    if (!item) return false;
+    const catSlug = (item.category?.slug || "").toLowerCase();
+    const catName = (item.category?.name || "").toLowerCase();
+    return (
+      !catSlug.includes("virtual") &&
+      (catSlug.includes("planning-decor") ||
+        catSlug.includes("planning") ||
+        catSlug.includes("decor") ||
+        catName.includes("planning") ||
+        catName.includes("decor"))
     );
   }, [item]);
 
@@ -825,7 +840,11 @@ export default function ProductPage() {
                     />
                   )}
 
-                  {!isHomeSetup && !isVenue && !isCatering && !isMusicSinger && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (
+                  {isPlanningDecor && (
+                    <PlanningDecorOverviewSection item={item} />
+                  )}
+
+                  {!isHomeSetup && !isVenue && !isCatering && !isMusicSinger && !isPlanningDecor && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (
                     <section className="p-5 rounded-2xl border border-brand-100 bg-brand-50/40 space-y-3">
                       <h3 className="font-serif text-lg font-bold text-ink">
                         Services &amp; Specializations
@@ -845,7 +864,7 @@ export default function ProductPage() {
                     </section>
                   )}
 
-                  {!isMusicSinger && (item.description || item.about) && (
+                  {!isMusicSinger && !isPlanningDecor && (item.description || item.about) && (
                     <div>
                       <h3 className="font-serif text-xl font-bold text-ink mb-2">
                         About this service

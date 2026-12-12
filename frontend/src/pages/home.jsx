@@ -7,6 +7,7 @@ import ItemCard from "@/components/ItemCard";
 import HeroSlideshow from "@/components/Hero";
 import EventNotificationBanner from "@/components/EventNotificationBanner";
 import { fetchHomePage, selectHomeData } from "@/store/listingsSlice";
+import { useTranslation } from "react-i18next";
 
 const indianWeddingImages = [
   {
@@ -129,6 +130,7 @@ function getCategoryImageUrl(image) {
 }
 
 export default function HomePage() {
+  const { t } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const dispatch = useDispatch();
@@ -194,7 +196,7 @@ export default function HomePage() {
     return (
       <div className="min-h-[75vh] flex flex-col items-center justify-center p-4 bg-surface">
         <div className="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-        <p className="text-muted text-base font-medium">Opening Vendor Portal...</p>
+        <p className="text-muted text-base font-medium">{t("home.openingVendorPortal")}</p>
       </div>
     );
   }
@@ -212,10 +214,10 @@ export default function HomePage() {
         <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
-              Curated Services
+              {t("home.curatedServices")}
             </span>
             <h2 className="font-serif text-3xl md:text-4xl font-bold text-ink">
-              Shop by category
+              {t("home.shopByCategory")}
             </h2>
           </div>
 

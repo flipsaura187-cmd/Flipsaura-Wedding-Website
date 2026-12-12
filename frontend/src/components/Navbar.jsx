@@ -4,8 +4,11 @@ import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import Image from "@/compat/Image";
 import { usePathname } from "@/compat/navigation";
+import { useTranslation } from "react-i18next";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function Navbar() {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -43,28 +46,28 @@ export default function Navbar() {
 
   const navLinks = isVendor
     ? [
-        { href: "/vendor/dashboard", label: "Vendor Portal" },
-        { href: "/events", label: "Events" },
-        { href: "/blogs", label: "Blogs" },
+        { href: "/vendor/dashboard", label: t("common.vendorPortal") },
+        { href: "/events", label: t("common.events") },
+        { href: "/blogs", label: t("common.blogs") },
       ]
     : [
-        { href: "/", label: "Home" },
-        { href: "/categories/hotels", label: "Hotels" },
-        { href: "/categories/venues", label: "Venues" },
-        { href: "/vehicles", label: "Vehicles" },
-        { href: "/categories/photographer-videographer", label: "Photography" },
-        { href: "/categories/mehndi-services", label: "Mehndi" },
-        { href: "/categories/food-catering", label: "Food & Catering" },
+        { href: "/", label: t("common.home") },
+        { href: "/categories/hotels", label: t("common.hotels") },
+        { href: "/categories/venues", label: t("common.venues") },
+        { href: "/vehicles", label: t("common.vehicles") },
+        { href: "/categories/photographer-videographer", label: t("common.photography") },
+        { href: "/categories/mehndi-services", label: t("common.mehndi") },
+        { href: "/categories/food-catering", label: t("common.foodCatering") },
       ];
 
   const overflowLinks = isVendor
     ? []
     : [
-        { href: "/categories/home-setup-pandal-tent-dj", label: "Home Setup" },
-        { href: "/categories/planning-decor", label: "Planning & Decor" },
-        { href: "/invites", label: "Digital Invites" },
-        { href: "/events", label: "Events" },
-        { href: "/blogs", label: "Blogs" },
+        { href: "/categories/home-setup-pandal-tent-dj", label: t("common.homeSetup") },
+        { href: "/categories/planning-decor", label: t("common.planningDecor") },
+        { href: "/invites", label: t("common.digitalInvites") },
+        { href: "/events", label: t("common.events") },
+        { href: "/blogs", label: t("common.blogs") },
       ];
 
   const isLinkActive = (href) =>
@@ -122,7 +125,7 @@ export default function Navbar() {
                     : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/50"
                 }`}
               >
-                <span>More</span>
+                <span>{t("common.more")}</span>
                 <span className={`text-[10px] transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`}>
                   ▾
                 </span>
@@ -159,6 +162,7 @@ export default function Navbar() {
 
         {/* Desktop Auth / User Controls */}
         <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
+          <LanguageSwitcher />
           {user ? (
             <>
               {role === "admin" && (
@@ -200,7 +204,7 @@ export default function Navbar() {
                 onClick={logout}
                 className="px-3.5 py-1.5 rounded-xl border border-line text-xs font-medium text-ink hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer"
               >
-                Logout
+                {t("common.logout")}
               </button>
             </>
           ) : (
@@ -209,13 +213,13 @@ export default function Navbar() {
                 href="/login"
                 className="px-3 py-2 rounded-xl text-xs xl:text-sm font-medium whitespace-nowrap flex-shrink-0 text-ink hover:text-brand-600 hover:bg-brand-50/50 transition-colors"
               >
-                Login
+                {t("common.login")}
               </Link>
               <Link
                 href="/register"
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-xs xl:text-sm font-semibold whitespace-nowrap flex-shrink-0 transition-all shadow-sm hover:shadow-md"
               >
-                Sign up
+                {t("common.signUp")}
               </Link>
             </>
           )}
@@ -223,6 +227,7 @@ export default function Navbar() {
 
         {/* Mobile Header Controls */}
         <div className="flex lg:hidden items-center gap-2">
+          <LanguageSwitcher />
           {user ? (
             <Link
               href={
@@ -242,7 +247,7 @@ export default function Navbar() {
               href="/login"
               className="px-3 py-1.5 rounded-xl text-xs font-medium text-brand-700 bg-brand-50 border border-brand-200"
             >
-              Login
+              {t("common.login")}
             </Link>
           ) : null}
 
@@ -423,7 +428,7 @@ export default function Navbar() {
                   }}
                   className="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                 >
-                  Logout
+                  {t("common.logout")}
                 </button>
               </>
             ) : (
@@ -433,14 +438,14 @@ export default function Navbar() {
                   onClick={() => setOpen(false)}
                   className="flex-1 py-2.5 rounded-xl border border-line text-center text-sm font-medium text-ink hover:bg-gray-50 transition-colors"
                 >
-                  Login
+                  {t("common.login")}
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setOpen(false)}
                   className="flex-1 py-2.5 rounded-xl bg-brand-600 text-center text-sm font-semibold text-white shadow-xs hover:bg-brand-700 transition-colors"
                 >
-                  Sign up
+                  {t("common.signUp")}
                 </Link>
               </div>
             )}

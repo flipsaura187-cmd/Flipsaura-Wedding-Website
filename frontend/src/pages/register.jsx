@@ -4,8 +4,10 @@ import { useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import { uploadFile } from "@/lib/uploadHelper";
+import { useTranslation } from "react-i18next";
 
 export default function RegisterPage() {
+  const { t } = useTranslation();
   const { register } = useAuth();
   const router = useRouter();
 
@@ -77,11 +79,11 @@ export default function RegisterPage() {
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-brand-50/40">
       <div className={`w-full ${form.role === "vendor" ? "max-w-3xl lg:max-w-4xl" : "max-w-md"} bg-white rounded-2xl shadow-xl shadow-brand-500/5 border border-brand-100 p-6 sm:p-10 transition-all duration-300`}>
         <div className="text-center mb-6">
-          <h1 className="font-serif text-3xl font-bold text-ink">Create an account</h1>
+          <h1 className="font-serif text-3xl font-bold text-ink">{t("auth.createAccount")}</h1>
           <p className="text-muted text-sm mt-1">
             {form.role === "vendor"
               ? "Register your wedding business with FlipsAura."
-              : "Join FlipsAura to book premium wedding services."}
+              : t("auth.registerSubtitleCustomer")}
           </p>
         </div>
 

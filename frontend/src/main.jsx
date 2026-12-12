@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import { store } from "./store/store";
 
 import "./globals.css";
+import "./i18n";
 import App from "./app";
 
 createRoot(document.getElementById("root")).render(

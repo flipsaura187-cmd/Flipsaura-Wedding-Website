@@ -3,8 +3,10 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
+import { useTranslation } from "react-i18next";
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const { login, user, logout } = useAuth();
   const router = useRouter();
   const [sp] = useSearchParams();
@@ -71,10 +73,10 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <span className="text-4xl">💍</span>
           <h1 className="font-serif text-3xl font-bold text-ink mt-3 mb-1">
-            Welcome back
+            {t("auth.welcomeBack")}
           </h1>
           <p className="text-muted text-sm">
-            Sign in with your mobile number or email.
+            {t("auth.signInDescription")}
           </p>
         </div>
 

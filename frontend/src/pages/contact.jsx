@@ -2,7 +2,9 @@
 import { useState } from "react";
 
 import api from "@/api/axios";
+import { useTranslation } from "react-i18next";
 export default function ContactPage() {
+    const { t } = useTranslation();
     const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
     const [status, setStatus] = useState({ type: "", message: "" });
     const [loading, setLoading] = useState(false);
@@ -30,13 +32,13 @@ export default function ContactPage() {
             <div className="max-w-container mx-auto px-4 sm:px-6">
                 <div className="text-center max-w-xl mx-auto mb-12">
                     <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
-                        Get in touch
+                        {t("contact.getInTouch")}
                     </span>
                     <h1 className="font-serif text-3xl md:text-4xl font-bold text-ink mb-2">
-                        We'd love to hear from you
+                        {t("contact.title")}
                     </h1>
                     <p className="text-muted text-sm md:text-base">
-                        Have questions about your wedding planning? Our team is here to help.
+                        {t("contact.subtitle")}
                     </p>
                 </div>
 
@@ -44,12 +46,12 @@ export default function ContactPage() {
                     {/* Contact form */}
                     <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-brand-100 shadow-xl shadow-brand-500/5">
                         <h2 className="font-serif text-2xl font-bold text-ink mb-6">
-                            Send us a message
+                            {t("contact.sendMessage")}
                         </h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
                                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                                    Full name *
+                                    {t("contact.fullName")} *
                                 </label>
                                 <input
                                     name="name"
@@ -61,7 +63,7 @@ export default function ContactPage() {
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                                    Email *
+                                    {t("contact.email")} *
                                 </label>
                                 <input
                                     type="email"
@@ -74,7 +76,7 @@ export default function ContactPage() {
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                                    Phone (optional)
+                                    {t("contact.phone")}
                                 </label>
                                 <input
                                     name="phone"
@@ -85,7 +87,7 @@ export default function ContactPage() {
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                                    Message *
+                                    {t("contact.message")} *
                                 </label>
                                 <textarea
                                     name="message"
@@ -112,7 +114,7 @@ export default function ContactPage() {
                                 className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all cursor-pointer"
                                 disabled={loading}
                             >
-                                {loading ? "Sending..." : "Send message"}
+                                {loading ? t("contact.sending") : t("contact.send")}
                             </button>
                         </form>
                     </div>

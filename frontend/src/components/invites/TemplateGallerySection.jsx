@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
   Eye,
@@ -8,25 +8,26 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import TemplateArtwork from "./TemplateArtwork";
 
 const ANIMATION_BADGES = {
-  classic: { label: "Classic Silk", tone: "bg-champagne text-espresso border-amber-800/15" },
-  envelope: { label: "Wax-Seal Envelope", tone: "bg-rose-50 text-wine border-rose-200" },
-  gates: { label: "3D Royal Gates", tone: "bg-espresso text-amber-100 border-amber-400/30" },
+  classic: { labelKey: "invites.gallery.classicSilk", tone: "bg-champagne text-espresso border-amber-800/15" },
+  envelope: { labelKey: "invites.gallery.waxSealEnvelope", tone: "bg-rose-50 text-wine border-rose-200" },
+  gates: { labelKey: "invites.gallery.royalGates", tone: "bg-espresso text-amber-100 border-amber-400/30" },
 };
 
 const TIER_FILTERS = [
-  { value: "all", label: "All Tiers" },
-  { value: "basic", label: "Basic ₹299+" },
-  { value: "premium", label: "Premium ₹599+" },
-  { value: "luxury", label: "Luxury ₹599" },
+  { value: "all", labelKey: "invites.gallery.allTiers" },
+  { value: "basic", labelKey: "invites.gallery.basicTier" },
+  { value: "premium", labelKey: "invites.gallery.premiumTier" },
+  { value: "luxury", labelKey: "invites.gallery.luxuryTier" },
 ];
 
-function getTierBadgeText(minPackageCode) {
-  if (minPackageCode === "luxury") return "Luxury • ₹599";
-  if (minPackageCode === "premium") return "From Premium • ₹599";
-  return "From Basic • ₹299";
+function getTierBadgeKey(minPackageCode) {
+  if (minPackageCode === "luxury") return "invites.gallery.luxuryFrom";
+  if (minPackageCode === "premium") return "invites.gallery.premiumFrom";
+  return "invites.gallery.basicFrom";
 }
 
 /**
@@ -44,6 +45,7 @@ export default function TemplateGallerySection({
   onPreviewTemplate,
   onCustomizeTemplate,
 }) {
+  const { t } = useTranslation();
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -104,17 +106,16 @@ export default function TemplateGallerySection({
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-wine">
-              Curated Bridal Stationery
+              {t("invites.gallery.eyebrow")}
             </p>
             <h2
               id="gallery-heading"
               className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold text-espresso"
             >
-              Signature Invitation Templates
+              {t("invites.gallery.title")}
             </h2>
             <p className="mt-2 max-w-xl text-sm text-muted">
-              Select a template crafted for Indian ceremonies, interact with its live
-              opening experience, and customize freely before you publish.
+              {t("invites.gallery.description")}
             </p>
           </div>
 
@@ -128,8 +129,8 @@ export default function TemplateGallerySection({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search floral, vedic, gates..."
-              aria-label="Search invitation templates"
+              placeholder={t("invites.gallery.searchPlaceholder")}
+              aria-label={t("invites.gallery.searchLabel")}
               className="w-full rounded-xl border border-amber-900/15 bg-white pl-10 pr-4 py-2.5 text-sm text-espresso placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-wine/30"
             />
           </div>
@@ -145,8 +146,12 @@ export default function TemplateGallerySection({
             <div className="flex items-start sm:items-center gap-2.5">
               <Info className="w-4 h-4 shrink-0 text-amber-700 mt-0.5 sm:mt-0" aria-hidden="true" />
               <span>
-                <strong>Offline Atelier Preview:</strong> Live backend API (
-                <code>/api/invitations/templates</code>) is currently unreachable ({error || "offline"}). Showing the 6 approved seeded BEPLANR template definitions for interactive evaluation.
+                <strong>{t("invites.gallery.offlineLabel")}:</strong>{" "}
+                {t("invites.gallery.offlineNotice", {
+                  endpoint: "/api/invitations/templates",
+                  error: error || t("invites.gallery.offlineFallback"),
+                  count: 6,
+                })}
               </span>
             </div>
             <button
@@ -155,7 +160,7 @@ export default function TemplateGallerySection({
               className="inline-flex shrink-0 items-center gap-1.5 self-start sm:self-center rounded-xl border border-amber-800/25 bg-white px-3.5 py-1.5 font-semibold text-amber-950 hover:bg-amber-100/60 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Retry Live API</span>
+              <span>{t("invites.gallery.retryLiveApi")}</span>
             </button>
           </div>
         )}
@@ -166,7 +171,7 @@ export default function TemplateGallerySection({
           <div
             className="flex flex-wrap items-center gap-2"
             role="tablist"
-            aria-label="Filter templates by wedding style category"
+            aria-label={t("invites.gallery.filterByStyle")}
           >
             {categoryOptions.map((cat) => {
               const active = selectedCategory === cat;
@@ -183,7 +188,7 @@ export default function TemplateGallerySection({
                       : "bg-champagne/70 text-espresso hover:bg-champagne border border-amber-900/10"
                   }`}
                 >
-                  {cat === "all" ? "All Styles" : cat}
+                  {cat === "all" ? t("invites.gallery.allStyles") : cat}
                 </button>
               );
             })}
@@ -193,7 +198,7 @@ export default function TemplateGallerySection({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-xs font-medium text-muted mr-1">
               <Filter className="w-3.5 h-3.5" aria-hidden="true" />
-              Tier:
+              {t("invites.gallery.tier")}
             </span>
             {TIER_FILTERS.map((tier) => {
               const active = selectedPackageFilter === tier.value;
@@ -209,7 +214,7 @@ export default function TemplateGallerySection({
                       : "border-amber-900/10 bg-white text-espresso/80 hover:bg-champagne/40"
                   }`}
                 >
-                  {tier.label}
+                  {t(tier.labelKey)}
                 </button>
               );
             })}
@@ -225,7 +230,7 @@ export default function TemplateGallerySection({
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 shrink-0 text-wine mt-0.5" aria-hidden="true" />
               <div>
-                <p className="font-semibold">Unable to load invitation templates</p>
+                <p className="font-semibold">{t("invites.gallery.unableToLoad")}</p>
                 <p className="mt-0.5 text-xs text-rose-800">{error}</p>
               </div>
             </div>
@@ -235,7 +240,7 @@ export default function TemplateGallerySection({
               className="inline-flex items-center gap-1.5 self-start sm:self-center rounded-xl bg-wine px-4 py-2 text-xs font-semibold text-ivory hover:opacity-95"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Retry</span>
+              <span>{t("invites.gallery.retry")}</span>
             </button>
           </div>
         )}
@@ -265,17 +270,17 @@ export default function TemplateGallerySection({
           <div className="mt-10 rounded-2xl border border-amber-900/10 bg-white px-6 py-12 text-center shadow-sm">
             <Sparkles className="mx-auto w-8 h-8 text-gold" aria-hidden="true" />
             <h3 className="mt-3 font-serif text-xl font-semibold text-espresso">
-              No matching templates found
+              {t("invites.gallery.noMatchingTemplates")}
             </h3>
             <p className="mt-1.5 text-sm text-muted">
-              Try clearing your search or switching to another wedding style or package tier.
+              {t("invites.gallery.emptyDescription")}
             </p>
             <button
               type="button"
               onClick={resetFilters}
               className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold text-ivory hover:opacity-95"
             >
-              Reset All Filters
+              {t("invites.gallery.resetFilters")}
             </button>
           </div>
         )}
@@ -316,7 +321,7 @@ export default function TemplateGallerySection({
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider shadow-sm ${animMeta.tone}`}
                       >
-                        {animMeta.label}
+                        {t(animMeta.labelKey)}
                       </span>
                     </div>
                   </div>
@@ -338,7 +343,7 @@ export default function TemplateGallerySection({
                       </p>
 
                       <p className="mt-3 text-[11px] font-semibold text-wine/90">
-                        {getTierBadgeText(template.minPackageCode)}
+                        {t(getTierBadgeKey(template.minPackageCode))}
                       </p>
                     </div>
 
@@ -349,7 +354,7 @@ export default function TemplateGallerySection({
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-900/20 bg-ivory px-3 py-2.5 text-xs font-semibold text-espresso hover:bg-champagne/70 transition-colors"
                       >
                         <Eye className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                        <span>Live Preview</span>
+                        <span>{t("invites.gallery.livePreview")}</span>
                       </button>
 
                       <button
@@ -358,7 +363,7 @@ export default function TemplateGallerySection({
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-wine px-3 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 transition-opacity"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-                        <span>Customize</span>
+                        <span>{t("invites.gallery.customize")}</span>
                       </button>
                     </div>
                   </div>

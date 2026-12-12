@@ -1,5 +1,5 @@
-import React from "react";
 import { Clock, Lock } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { TIMEZONE_OPTIONS } from "./builderSchema";
 
 /**
@@ -12,6 +12,7 @@ export default function StepWeddingDetails({
   onUpdateDraftMeta,
   onRequestUpgrade,
 }) {
+  const { t } = useTranslation();
   const { content } = draft;
   const allowCountdown = Boolean(pkgLimits?.allowCountdown);
 
@@ -19,10 +20,10 @@ export default function StepWeddingDetails({
     <div className="space-y-5" data-testid="step-wedding-details">
       <div>
         <h2 className="font-editorial text-2xl font-semibold text-espresso">
-          Wedding Date &amp; Timing
+          {t("invites.builder.weddingDetailsTitle")}
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-muted">
-          Set your celebration date, ceremony timing window, and local time zone so guests never miss the auspicious moment.
+          {t("invites.builder.weddingDetailsDescription")}
         </p>
       </div>
 
@@ -31,7 +32,7 @@ export default function StepWeddingDetails({
           htmlFor="builder-wedding-date"
           className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
         >
-          Main Wedding Date *
+          {t("invites.builder.mainWeddingDate")}
         </label>
         <input
           id="builder-wedding-date"
@@ -48,7 +49,7 @@ export default function StepWeddingDetails({
             htmlFor="builder-start-time"
             className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
           >
-            Start Time
+            {t("invites.builder.startTime")}
           </label>
           <input
             id="builder-start-time"
@@ -56,7 +57,7 @@ export default function StepWeddingDetails({
             maxLength={20}
             value={content.weddingTime || ""}
             onChange={(e) => onUpdateContent({ weddingTime: e.target.value })}
-            placeholder="e.g. 7:30 PM"
+            placeholder={t("invites.builder.startTimePlaceholder")}
             className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
           />
         </div>
@@ -66,7 +67,7 @@ export default function StepWeddingDetails({
             htmlFor="builder-end-time"
             className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
           >
-            End Time (Optional)
+            {t("invites.builder.endTimeOptional")}
           </label>
           <input
             id="builder-end-time"
@@ -74,7 +75,7 @@ export default function StepWeddingDetails({
             maxLength={20}
             value={draft.weddingEndTime || ""}
             onChange={(e) => onUpdateDraftMeta({ weddingEndTime: e.target.value })}
-            placeholder="e.g. 10:30 PM"
+            placeholder={t("invites.builder.endTimePlaceholder")}
             className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
           />
         </div>
@@ -85,7 +86,7 @@ export default function StepWeddingDetails({
           htmlFor="builder-timezone"
           className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
         >
-          Time Zone
+          {t("invites.builder.timeZone")}
         </label>
         <select
           id="builder-timezone"
@@ -119,13 +120,13 @@ export default function StepWeddingDetails({
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider">
                 {allowCountdown
-                  ? "Live Wedding Countdown Active"
-                  : "Live Countdown — Premium / Luxury Feature"}
+                  ? t("invites.builder.countdownActive")
+                  : t("invites.builder.countdownPremium")}
               </p>
               <p className="mt-1 text-xs leading-relaxed opacity-90">
                 {allowCountdown
-                  ? "Your invitation automatically displays a real-time Days / Hours / Mins / Secs countdown synchronized to your chosen wedding date."
-                  : "Basic (₹299) shows your formatted wedding date and time cleanly. Upgrade to Premium or Luxury (₹599) to publish the live countdown widget."}
+                  ? t("invites.builder.countdownActiveDescription")
+                  : t("invites.builder.countdownUpgradeDescription")}
               </p>
             </div>
           </div>
@@ -136,7 +137,7 @@ export default function StepWeddingDetails({
               onClick={() => onRequestUpgrade?.("premium")}
               className="shrink-0 rounded-lg bg-wine px-3 py-1.5 text-[11px] font-semibold text-ivory hover:opacity-95"
             >
-              Upgrade
+              {t("invites.builder.upgrade")}
             </button>
           )}
         </div>

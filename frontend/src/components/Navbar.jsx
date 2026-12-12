@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import Image from "@/compat/Image";
@@ -42,7 +42,13 @@ export default function Navbar() {
 
   const role = String(user?.role || "").toLowerCase();
   const isVendor = role === "vendor" || pathname.startsWith("/vendor");
-  const userName = user?.name || "My Account";
+  const userName = user?.name || t("common.myAccount");
+  const roleLabel =
+    role === "admin"
+      ? t("common.admin")
+      : role === "vendor"
+      ? t("common.vendor")
+      : role;
 
   const navLinks = isVendor
     ? [
@@ -86,7 +92,7 @@ export default function Navbar() {
         <Link href={isVendor ? "/vendor/dashboard" : "/"} className="flex items-center group flex-shrink-0 py-1">
           <Image
             src="/Beplanr_logo_full_transparent.png"
-            alt="Beplanr Logo"
+            alt={t("common.logoAlt")}
             width={2088}
             height={922}
             className="h-11 sm:h-12 xl:h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
@@ -94,7 +100,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1 xl:gap-1.5 min-w-0">
+        <nav aria-label={t("common.mainNavigation")} className="hidden lg:flex items-center gap-1 xl:gap-1.5 min-w-0">
           {navLinks.map((link) => {
             const isActive = isLinkActive(link.href);
             return (
@@ -172,7 +178,7 @@ export default function Navbar() {
                 >
                   <span>👑 {userName}</span>
                   <span className="bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider">
-                    Admin
+                    {t("common.admin")}
                   </span>
                 </Link>
               )}
@@ -184,7 +190,7 @@ export default function Navbar() {
                 >
                   <span>🏪 {userName}</span>
                   <span className="bg-brand-200 text-brand-900 px-2 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider">
-                    Vendor
+                    {t("common.vendor")}
                   </span>
                 </Link>
               )}
@@ -253,7 +259,7 @@ export default function Navbar() {
 
           <button
             type="button"
-            aria-label="Toggle Navigation Menu"
+            aria-label={t("common.toggleNavigation")}
             aria-expanded={open}
             aria-controls="mobile-nav-drawer"
             onClick={() => setOpen((prev) => !prev)}
@@ -279,14 +285,14 @@ export default function Navbar() {
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-brand-700 text-sm">{userName}</span>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-100 text-brand-800">
-                  {role}
+                  {roleLabel}
                 </span>
               </div>
               <div className="text-xs text-muted font-mono mt-0.5">{user.email}</div>
               {user.phone && (
                 <div className="text-[11px] text-emerald-700 mt-1 flex items-center gap-1">
                   <span>💬 +91 {user.phone}</span>
-                  <span className="text-[9px] bg-emerald-600 text-white px-1.5 py-0.2 rounded-full font-bold">Verified ✓</span>
+                  <span className="text-[9px] bg-emerald-600 text-white px-1.5 py-0.2 rounded-full font-bold">{t("common.verified")} ✓</span>
                 </div>
               )}
             </div>
@@ -296,8 +302,8 @@ export default function Navbar() {
           {isVendor && (
             <div className="space-y-2 pb-2 border-b border-line">
               <div className="text-[11px] font-bold uppercase tracking-wider text-muted px-1 flex items-center justify-between">
-                <span>Vendor Management</span>
-                <span className="text-[10px] bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-bold">Portal</span>
+                <span>{t("common.vendorManagement")}</span>
+                <span className="text-[10px] bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-bold">{t("common.portal")}</span>
               </div>
 
               {/* Quick Actions: My Services & Add Service */}
@@ -308,7 +314,7 @@ export default function Navbar() {
                   className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-700 font-bold text-xs hover:bg-brand-100 transition shadow-2xs text-center"
                 >
                   <span className="text-sm">📦</span>
-                  <span>My Services</span>
+                  <span>{t("common.myServices")}</span>
                 </Link>
                 <Link
                   href="/vendor/items?add=true"
@@ -316,25 +322,25 @@ export default function Navbar() {
                   className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine text-white font-bold text-xs shadow-2xs hover:from-brand-700 hover:to-brand-800 transition text-center"
                 >
                   <span className="text-sm font-bold leading-none">+</span>
-                  <span>Add Service</span>
+                  <span>{t("common.addService")}</span>
                 </Link>
               </div>
 
               {/* Full list of Vendor Portal links */}
               <div className="flex flex-col space-y-0.5 pt-1">
                 {[
-                  { href: "/vendor/dashboard", label: "Dashboard", icon: "📊" },
-                  { href: "/vendor/items", label: "My Services / Items", icon: "📦" },
-                  { href: "/vendor/onboarding?tab=profile", label: "Basic Profile", icon: "👤" },
-                  { href: "/vendor/onboarding?tab=services", label: "Services & Amenities", icon: "✨" },
-                  { href: "/vendor/onboarding?tab=documents", label: "KYC Documents", icon: "📄" },
-                  { href: "/vendor/onboarding?tab=bank", label: "Bank Details", icon: "🏦" },
-                  { href: "/vendor/onboarding?tab=portfolio", label: "Portfolio", icon: "🎨" },
-                  { href: "/vendor/rooms", label: "Manage Rooms", icon: "🛏️" },
-                  { href: "/vendor/home-setup", label: "Home Setup Services", icon: "🎪" },
-                  { href: "/vendor/vehicles", label: "My Fleet & Vehicles", icon: "🚗" },
-                  { href: "/vendor/vehicle-bookings", label: "Vehicle Bookings", icon: "📋" },
-                  { href: "/vendor/bookings", label: "Bookings", icon: "📅" },
+                  { href: "/vendor/dashboard", label: t("common.vendorPortal"), icon: "📊" },
+                  { href: "/vendor/items", label: t("common.myServicesItems"), icon: "📦" },
+                  { href: "/vendor/onboarding?tab=profile", label: t("common.basicProfile"), icon: "👤" },
+                  { href: "/vendor/onboarding?tab=services", label: t("common.servicesAmenities"), icon: "✨" },
+                  { href: "/vendor/onboarding?tab=documents", label: t("common.kycDocuments"), icon: "📄" },
+                  { href: "/vendor/onboarding?tab=bank", label: t("common.bankDetails"), icon: "🏦" },
+                  { href: "/vendor/onboarding?tab=portfolio", label: t("common.portfolio"), icon: "🎨" },
+                  { href: "/vendor/rooms", label: t("common.manageRooms"), icon: "🛏️" },
+                  { href: "/vendor/home-setup", label: t("common.homeSetupServices"), icon: "🎪" },
+                  { href: "/vendor/vehicles", label: t("common.myFleetVehicles"), icon: "🚗" },
+                  { href: "/vendor/vehicle-bookings", label: t("common.vehicleBookings"), icon: "📋" },
+                  { href: "/vendor/bookings", label: t("common.bookings"), icon: "📅" },
                 ].map((item) => {
                   const isActive = pathname === item.href || (item.href.includes("tab=") && location.search.includes(item.href.split("?")[1]));
                   return (
@@ -377,7 +383,7 @@ export default function Navbar() {
                   className="px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-brand-50 hover:text-brand-600 transition-colors flex items-center gap-2"
                 >
                   <span>🏠</span>
-                  <span>Customer Website Home</span>
+                  <span>{t("common.customerWebsiteHome")}</span>
                 </Link>
                 <Link
                   href="/events"
@@ -385,7 +391,7 @@ export default function Navbar() {
                   className="px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-brand-50 hover:text-brand-600 transition-colors flex items-center gap-2"
                 >
                   <span>🎉</span>
-                  <span>Events</span>
+                  <span>{t("common.events")}</span>
                 </Link>
                 <Link
                   href="/blogs"
@@ -393,7 +399,7 @@ export default function Navbar() {
                   className="px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-brand-50 hover:text-brand-600 transition-colors flex items-center gap-2"
                 >
                   <span>📝</span>
-                  <span>Blogs</span>
+                  <span>{t("common.blogs")}</span>
                 </Link>
               </>
             )}
@@ -408,7 +414,7 @@ export default function Navbar() {
                     onClick={() => setOpen(false)}
                     className="block px-3 py-2 rounded-xl text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200"
                   >
-                    👑 Admin Dashboard
+                    👑 {t("common.adminDashboard")}
                   </Link>
                 )}
                 {role !== "vendor" && (
@@ -417,7 +423,7 @@ export default function Navbar() {
                     onClick={() => setOpen(false)}
                     className="block px-3 py-2 rounded-xl text-sm font-medium text-ink hover:bg-gray-50"
                   >
-                    My Account
+                    {t("common.myAccount")}
                   </Link>
                 )}
                 <button

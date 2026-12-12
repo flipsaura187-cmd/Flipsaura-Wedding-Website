@@ -199,6 +199,12 @@ export const translations = {
   "Decorated mandap and stage": "सजा हुआ मंडप और मंच",
   "Cinematic wedding photography": "सिनेमैटिक वेडिंग फोटोग्राफी",
   "Indian wedding food & catering feast": "भारतीय शादी का भोजन और कैटरिंग",
+  "Beplanr made venue booking a breeze. Stunning decor, smooth process.":
+    "Beplanr के साथ वेन्यू बुक करना बेहद आसान रहा। शानदार सजावट और सहज प्रक्रिया।",
+  "The planners we booked were absolute magic. Worth every rupee.":
+    "जिन प्लानर्स को हमने बुक किया, वे कमाल के थे। हर रुपये के लायक।",
+  "From mandap to lighting — everything was just perfect.":
+    "मंडप से लेकर लाइटिंग तक — सब कुछ बिल्कुल बेहतरीन था।",
   "Mobile Number or Email": "मोबाइल नंबर या ईमेल",
   "9876543210  or  name@example.com": "9876543210 या name@example.com",
   "Enter the mobile number or email used during signup.": "साइन अप के समय उपयोग किया गया मोबाइल नंबर या ईमेल दर्ज करें।",
@@ -351,6 +357,8 @@ export const translations = {
     "विक्रेता पोर्टल, सेवाओं और बुकिंग तक पहुंचने के लिए विक्रेता अकाउंट से साइन इन करें।",
   "Sign In to Your Vendor Account →": "अपने विक्रेता अकाउंट में साइन इन करें →",
   "Register New Vendor Account": "नया विक्रेता अकाउंट पंजीकृत करें",
+  "1-Click Demo Vendor Login (Royal Heritage Palace)": "एक क्लिक में डेमो विक्रेता लॉगिन (रॉयल हेरिटेज पैलेस)",
+  "Logging in...": "लॉगिन हो रहा है...",
   "🚀 1-Click Demo Vendor Login (Royal Heritage Palace)": "🚀 एक क्लिक में डेमो विक्रेता लॉगिन (रॉयल हेरिटेज पैलेस)",
   "Quickly test the portal with pre-verified sample vendor credentials.":
     "पहले से सत्यापित नमूना विक्रेता क्रेडेंशियल से पोर्टल का परीक्षण करें।",

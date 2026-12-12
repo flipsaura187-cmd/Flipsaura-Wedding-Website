@@ -26,4 +26,13 @@ if (typeof document !== "undefined") {
   document.documentElement.lang = initialLanguage;
 }
 
+i18n.on("languageChanged", (language) => {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem("beplanr-language", language);
+  }
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = language;
+  }
+});
+
 export default i18n;

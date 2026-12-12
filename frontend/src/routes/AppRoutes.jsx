@@ -1,6 +1,7 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import { ListingProvider } from "@/context/ListingContext";
+import { useTranslation } from "react-i18next";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -69,6 +70,20 @@ import VendorVehicleBookings from "@/pages/vendor/vehicle-bookings";
 import VendorHomeSetupPage from "@/pages/vendor/home-setup";
 import VendorHomeSetupCategoryPage from "@/pages/vendor/home-setup-category";
 
+function NotFoundPage() {
+  const { t } = useTranslation();
+
+  return (
+    <div className="min-h-[55vh] flex flex-col items-center justify-center px-4 text-center">
+      <h1 className="text-4xl font-bold text-ink mb-3">404</h1>
+      <p className="text-muted mb-6">{t("common.pageNotFound")}</p>
+      <Link to="/" className="rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white hover:bg-brand-800">
+        {t("common.backToHome")}
+      </Link>
+    </div>
+  );
+}
+
 function AppShell() {
   const { pathname } = useLocation();
   const isStandaloneInvite = pathname.startsWith("/i/");
@@ -85,10 +100,13 @@ function AppShell() {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/blogs" element={<BlogsPage />} />
           <Route path="/blogs/:slug" element={<BlogDetail />} />
+          <Route path="/categories" element={<Navigate to="/" replace />} />
           <Route path="/invites" element={<InvitesPage />} />
           <Route path="/invites/templates/:slug" element={<InvitesPage />} />
           <Route path="/invites/builder" element={<InviteBuilderPage />} />
           <Route path="/invites/builder/:templateSlug" element={<InviteBuilderPage />} />
+          <Route path="/invite-builder" element={<InviteBuilderPage />} />
+          <Route path="/invite-builder/:templateSlug" element={<InviteBuilderPage />} />
           <Route path="/i/:slug" element={<PublicInvitationPage />} />
           <Route path="/categories/:slug" element={<CategoryPage />} />
             <Route path="/venues" element={<VenueListingView />} />
@@ -122,6 +140,7 @@ function AppShell() {
 
             {/* Admin routes */}
             <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="events" element={<AdminEvents />} />
               <Route path="events/new" element={<AdminEventForm />} />
@@ -158,6 +177,7 @@ function AppShell() {
             </Route>
             <Route path="/portal" element={<Navigate to="/vendor/dashboard" replace />} />
             <Route path="/vendor-portal" element={<Navigate to="/vendor/dashboard" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
       </main>
 

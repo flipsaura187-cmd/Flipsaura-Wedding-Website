@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
 import {
   CURATED_MUSIC_LABELS,
@@ -83,6 +84,7 @@ export default function OpeningGateOverlay({
   onOpenedChange,
   onPhaseChange,
 }) {
+  const { t } = useTranslation();
   const [reducedMotion, setReducedMotion] = useState(() => checkReducedMotion());
   const [phase, setPhase] = useState(() =>
     checkReducedMotion() ? "open" : "closed"
@@ -220,7 +222,11 @@ export default function OpeningGateOverlay({
       <button
         type="button"
         onClick={toggleMusic}
-        aria-label={isMuted ? "Play invitation music" : "Mute invitation music"}
+        aria-label={
+          isMuted
+            ? t("invites.preview.playMusic")
+            : t("invites.preview.muteMusic")
+        }
         style={{
           backgroundColor: "rgba(26, 12, 20, 0.90)",
           color: "#FAF1E2",
@@ -240,9 +246,15 @@ export default function OpeningGateOverlay({
               <span className="w-0.5 h-1.5 bg-[#E5C585] animate-invite-eq" style={{ animationDelay: "340ms" }} />
             </span>
           )}
-          <span className="sm:hidden">{isMuted ? "Sound Off" : "Playing"}</span>
+          <span className="sm:hidden">
+            {isMuted
+              ? t("invites.preview.soundOff")
+              : t("invites.preview.playing")}
+          </span>
           <span className="hidden sm:inline truncate">
-            {isMuted ? `Play ${trackLabel}` : trackLabel}
+            {isMuted
+              ? t("invites.preview.playTrack", { track: trackLabel })
+              : trackLabel}
           </span>
         </span>
       </button>
@@ -267,7 +279,10 @@ export default function OpeningGateOverlay({
           data-phase={phase}
           role="dialog"
           aria-modal="false"
-          aria-label={`Open wedding invitation for ${groomName} and ${brideName}`}
+          aria-label={t("invites.preview.openInvitation", {
+            groom: groomName,
+            bride: brideName,
+          })}
         >
           {/* Single non-overlapping top controls row for Music + Skip Intro */}
           <div className="absolute inset-x-3 top-3 z-50 flex items-center justify-between gap-2 pointer-events-none">
@@ -278,7 +293,7 @@ export default function OpeningGateOverlay({
               className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-espresso shadow-md border border-black/15 hover:bg-white transition-colors shrink-0"
             >
               <X className="w-3 h-3" aria-hidden="true" />
-              <span>Skip Intro</span>
+              <span>{t("invites.preview.skipIntro")}</span>
             </button>
           </div>
 

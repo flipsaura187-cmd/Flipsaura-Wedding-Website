@@ -289,25 +289,31 @@ export function validateBuilderStep(stepIndex, draft) {
   const errors = [];
 
   if (stepIndex === 0) {
-    if (!String(c.brideName || "").trim()) errors.push("Please enter the bride's name.");
-    if (!String(c.groomName || "").trim()) errors.push("Please enter the groom's name.");
+    if (!String(c.brideName || "").trim()) {
+      errors.push("invites.builder.validation.brideNameRequired");
+    }
+    if (!String(c.groomName || "").trim()) {
+      errors.push("invites.builder.validation.groomNameRequired");
+    }
   }
   if (stepIndex === 1) {
-    if (!String(c.weddingDate || "").trim()) errors.push("Please select a wedding date.");
+    if (!String(c.weddingDate || "").trim()) {
+      errors.push("invites.builder.validation.weddingDateRequired");
+    }
   }
   if (stepIndex === 2) {
     if (!Array.isArray(c.events) || c.events.length === 0) {
-      errors.push("Add at least one wedding ceremony.");
+      errors.push("invites.builder.validation.ceremonyRequired");
     } else if (c.events.some((e) => !String(e.title || "").trim())) {
-      errors.push("Please enter a title for each ceremony card.");
+      errors.push("invites.builder.validation.eventTitleRequired");
     }
   }
   if (stepIndex === 3) {
     if (!String(c.primaryVenue?.venueName || "").trim()) {
-      errors.push("Please enter the main venue name.");
+      errors.push("invites.builder.validation.venueNameRequired");
     }
     if (!String(c.primaryVenue?.manualAddress || "").trim()) {
-      errors.push("Please enter the full manual venue address.");
+      errors.push("invites.builder.validation.venueAddressRequired");
     }
   }
 

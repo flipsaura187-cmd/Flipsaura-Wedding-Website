@@ -13,62 +13,62 @@ import { useTranslation } from "react-i18next";
 
 const DESIGN_COMPARISON_ROWS = [
   {
-    feature: "Visual Architecture",
-    basic: "Refined cotton letterpress sheet",
-    premium: "Editorial Vogue suite & textured backdrop",
-    luxury: "Architectural palace / celestial heritage folio",
+    feature: "visualArchitecture",
+    basic: "refinedCotton",
+    premium: "editorialSuite",
+    luxury: "palaceFolio",
   },
   {
-    feature: "Opening Experience",
-    basic: "Linen stationery unveil",
-    premium: "Textured envelope flap + wax seal",
-    luxury: "3D sculptural double doors + drifting petals",
+    feature: "openingExperience",
+    basic: "linenUnveil",
+    premium: "waxSealReveal",
+    luxury: "sculpturalDoors",
   },
   {
-    feature: "Ceremony Presentation",
-    basic: "Classical Roman-numeral ledger",
-    premium: "Vertical gold chapter rail",
-    luxury: "Royal Procession split-column chronicle",
+    feature: "ceremonyPresentation",
+    basic: "romanLedger",
+    premium: "chapterRail",
+    luxury: "royalChronicle",
   },
   {
-    feature: "Gallery Silhouette",
-    basic: "4 photos (clean grid)",
-    premium: "10 photos (editorial mosaic)",
-    luxury: "20 photos (arch salon silhouettes)",
+    feature: "gallerySilhouette",
+    basic: "cleanGrid",
+    premium: "editorialMosaic",
+    luxury: "archSilhouettes",
   },
   {
-    feature: "Countdown & Love Story",
+    feature: "countdownLoveStory",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Curated Music Controls",
+    feature: "musicControls",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Custom /i/couple URL",
+    feature: "customUrl",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Guest RSVP & Wishes Wall",
+    feature: "rsvpWishes",
     basic: false,
     premium: false,
     luxury: true,
   },
   {
-    feature: "Printable Keepsake QR",
+    feature: "printableQr",
     basic: false,
     premium: false,
     luxury: true,
   },
 ];
 
-function MatrixCellValue({ value, highlightLuxury = false }) {
+function MatrixCellValue({ value, highlightLuxury = false, t }) {
   if (typeof value === "boolean") {
     return value ? (
       <span
@@ -76,13 +76,13 @@ function MatrixCellValue({ value, highlightLuxury = false }) {
           highlightLuxury ? "bg-amber-300/25 text-amber-800" : "bg-emerald-50 text-emerald-700"
         }`}
       >
-        <Check className="w-3.5 h-3.5" aria-label="Included" />
+        <Check className="w-3.5 h-3.5" aria-label={t("invites.packages.included")} />
       </span>
     ) : (
-      <Minus className="w-4 h-4 mx-auto text-muted/45" aria-label="Not included" />
+      <Minus className="w-4 h-4 mx-auto text-muted/45" aria-label={t("invites.packages.notIncluded")} />
     );
   }
-  return <span className="text-xs font-medium">{value}</span>;
+  return <span className="text-xs font-medium">{t(`invites.packages.${value}`)}</span>;
 }
 
 /**
@@ -108,17 +108,16 @@ export default function PackageComparisonSection({
       <div className="mx-auto max-w-container px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto">
           <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-wine">
-            Transparent One-Time Publish Plans
+            {t("invites.packages.eyebrow")}
           </p>
           <h2
             id="packages-heading"
             className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold text-espresso"
           >
-            Three Distinct Wedding Suites. Design Free, Pay To Publish.
+            {t("invites.packages.title")}
           </h2>
           <p className="mt-2.5 text-sm text-muted">
-            Every tier carries a distinct layout architecture, animation reveal, and guest experience —
-            choose Essential Minimal (&#8377;299), Rich Editorial Story (&#8377;599), or Ultra-Premium Royal Heritage (&#8377;599).
+            {t("invites.packages.description")}
           </p>
         </div>
 
@@ -127,30 +126,30 @@ export default function PackageComparisonSection({
           <div className="rounded-2xl border border-amber-900/12 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-wine">
               <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Preview All 3 Tiers Live</span>
+              <span>{t("invites.packages.previewAllTiers")}</span>
             </div>
             <p className="mt-1.5 text-xs text-muted leading-relaxed">
-              Test Basic, Premium, and Luxury layouts inside any template preview on desktop and 390px mobile before spending a rupee.
+              {t("invites.packages.previewAllTiersDescription")}
             </p>
           </div>
 
           <div className="rounded-2xl border border-amber-900/12 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-wine">
               <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Watermark Removal</span>
+              <span>{t("invites.packages.watermarkRemoval")}</span>
             </div>
             <p className="mt-1.5 text-xs text-muted leading-relaxed">
-              Unpaid previews display a subtle <strong className="text-espresso">BEPLANR PREVIEW</strong> overlay. Publishing permanently unlocks your clean guest link.
+              {t("invites.packages.watermarkDescription")}
             </p>
           </div>
 
           <div className="rounded-2xl border border-amber-900/12 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-wine">
               <Crown className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Why Premium &amp; Luxury Both &#8377;599</span>
+              <span>{t("invites.packages.whyPremiumLuxury")}</span>
             </div>
             <p className="mt-1.5 text-xs text-muted leading-relaxed">
-              <strong>Premium</strong> focuses on wax-seal envelopes &amp; editorial storytelling; <strong>Luxury</strong> unlocks heritage 3D gates, RSVP, wishes &amp; QR passes.
+              {t("invites.packages.premiumLuxuryDescription")}
             </p>
           </div>
         </div>
@@ -164,7 +163,10 @@ export default function PackageComparisonSection({
             <div className="flex items-center gap-2">
               <Info className="w-4 h-4 shrink-0 text-amber-700" aria-hidden="true" />
               <span>
-                <strong>Offline Pricing Mirror:</strong> Live backend API (<code>/api/invitations/packages</code>) is unreachable. Displaying configured BEPLANR package limits.
+                <strong>{t("invites.packages.offlineLabel")}:</strong>{" "}
+                {t("invites.packages.offlineNotice", {
+                  endpoint: "/api/invitations/packages",
+                })}
               </span>
             </div>
             <button
@@ -173,7 +175,7 @@ export default function PackageComparisonSection({
               className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-amber-800/25 bg-white px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-100/60"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
-              <span>Retry Live API</span>
+              <span>{t("invites.packages.retryLiveApi")}</span>
             </button>
           </div>
         )}
@@ -193,7 +195,7 @@ export default function PackageComparisonSection({
               className="inline-flex items-center gap-1 rounded-lg bg-wine px-3 py-1.5 font-semibold text-ivory"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
-              Retry
+              {t("invites.packages.retry")}
             </button>
           </div>
         )}
@@ -220,10 +222,10 @@ export default function PackageComparisonSection({
               const isPremium = pkg.code === "premium";
 
               const tierVisualSubtitle = isLuxury
-                ? "Architectural Portal • 3D Royal Gates"
+                ? t("invites.packages.luxuryVisualSubtitle")
                 : isPremium
-                ? "Double-Bezel Editorial • Timeline Rail"
-                : "Minimal Hairline Stationery";
+                ? t("invites.packages.premiumVisualSubtitle")
+                : t("invites.packages.basicVisualSubtitle");
 
               return (
                 <article
@@ -296,7 +298,7 @@ export default function PackageComparisonSection({
                           isLuxury ? "text-amber-100/70" : "text-muted"
                         }`}
                       >
-                        one-time publish fee
+                        {t("invites.packages.oneTimePublishFee")}
                       </span>
                     </div>
 
@@ -318,10 +320,10 @@ export default function PackageComparisonSection({
                       }`}
                     >
                       {isLuxury
-                        ? "Best for: Full royal 3D gate reveal, Guest RSVP, Wishes & Keepsake QR."
+                        ? t("invites.packages.bestLuxury")
                         : isPremium
-                        ? "Best for: Editorial Love Story, Wax-Seal envelope reveal & Ambient Music."
-                        : "Best for: Clean, classic 2-function stationery with permanent share URL."}
+                        ? t("invites.packages.bestPremium")
+                        : t("invites.packages.bestBasic")}
                     </div>
 
                     <ul className="mt-5 space-y-2.5 text-xs sm:text-sm">
@@ -365,33 +367,35 @@ export default function PackageComparisonSection({
           <div className="mt-10 overflow-hidden rounded-2xl border border-amber-900/15 bg-white shadow-sm">
             <div className="border-b border-amber-900/10 bg-champagne/45 px-5 py-3.5">
               <h3 className="font-editorial text-xl font-semibold text-espresso">
-                Design &amp; Feature Comparison Matrix
+                {t("invites.packages.comparisonHeading")}
               </h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-left text-xs">
                 <thead>
                   <tr className="border-b border-amber-900/10 text-[11px] uppercase tracking-wider text-muted">
-                    <th className="px-5 py-3 font-semibold">Experience Layer</th>
-                    <th className="px-4 py-3 font-semibold text-center">Basic (&#8377;299)</th>
-                    <th className="px-4 py-3 font-semibold text-center text-wine">Premium (&#8377;599)</th>
+                    <th className="px-5 py-3 font-semibold">{t("invites.packages.experienceLayer")}</th>
+                    <th className="px-4 py-3 font-semibold text-center">{t("invites.packages.basic")}</th>
+                    <th className="px-4 py-3 font-semibold text-center text-wine">{t("invites.packages.premium")}</th>
                     <th className="px-4 py-3 font-semibold text-center bg-espresso/5 text-espresso">
-                      Luxury (&#8377;599)
+                      {t("invites.packages.luxury")}
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-amber-900/10">
                   {DESIGN_COMPARISON_ROWS.map((row) => (
                     <tr key={row.feature}>
-                      <td className="px-5 py-3 font-semibold text-espresso">{row.feature}</td>
+                      <td className="px-5 py-3 font-semibold text-espresso">
+                        {t(`invites.packages.${row.feature}`)}
+                      </td>
                       <td className="px-4 py-3 text-center text-muted">
-                        <MatrixCellValue value={row.basic} />
+                        <MatrixCellValue value={row.basic} t={t} />
                       </td>
                       <td className="px-4 py-3 text-center text-espresso">
-                        <MatrixCellValue value={row.premium} />
+                        <MatrixCellValue value={row.premium} t={t} />
                       </td>
                       <td className="px-4 py-3 text-center bg-espresso/[0.03] text-espresso font-medium">
-                        <MatrixCellValue value={row.luxury} highlightLuxury />
+                        <MatrixCellValue value={row.luxury} highlightLuxury t={t} />
                       </td>
                     </tr>
                   ))}

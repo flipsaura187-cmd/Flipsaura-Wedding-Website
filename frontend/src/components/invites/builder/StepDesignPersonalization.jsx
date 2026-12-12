@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -10,6 +10,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   uploadInvitationMediaFile,
   validateInvitationImageFile,
@@ -35,6 +36,7 @@ export default function StepDesignPersonalization({
   onRequestUpgrade,
   onRequireLogin,
 }) {
+  const { t } = useTranslation();
   const { content, designPreferences } = draft;
   const allowMusic = Boolean(pkgLimits?.allowMusic);
   const fileInputRef = useRef(null);
@@ -49,14 +51,18 @@ export default function StepDesignPersonalization({
 
     const precheck = validateInvitationImageFile(file);
     if (!precheck.valid) {
-      setUploadError(precheck.reason);
+      const validationKey = {
+        "Please choose an image file.": "invites.builder.chooseImageFile",
+        "Only JPEG, PNG, or WEBP images are permitted.":
+          "invites.builder.imageTypesAllowed",
+        "Image size must be 5 MB or smaller.": "invites.builder.imageSizeLimit",
+      }[precheck.reason];
+      setUploadError(validationKey ? t(validationKey) : precheck.reason);
       return;
     }
 
     if (!isAuthenticated) {
-      setUploadError(
-        "Sign in to upload cover photos securely to your invitation storage."
-      );
+      setUploadError(t("invites.builder.signInCoverUpload"));
       return;
     }
 
@@ -69,7 +75,7 @@ export default function StepDesignPersonalization({
     } catch (err) {
       setUploadError(
         err?.message ||
-          "Could not upload cover image. Secure backend upload storage may be offline."
+          t("invites.builder.coverUploadFailed")
       );
     } finally {
       setUploading(false);
@@ -80,17 +86,17 @@ export default function StepDesignPersonalization({
     <div className="space-y-6" data-testid="step-design-personalization">
       <div>
         <h2 className="font-editorial text-2xl font-semibold text-espresso">
-          Design &amp; Personalization
+          {t("invites.builder.designTitle")}
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-muted">
-          Switch templates anytime without losing your details, choose approved palette and font pairings, and craft your personal note.
+          {t("invites.builder.designDescription")}
         </p>
       </div>
 
       {/* Switch Template */}
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-2">
-          Selected Template Style
+          {t("invites.builder.selectedTemplate")}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {templates.map((tpl) => {
@@ -112,11 +118,13 @@ export default function StepDesignPersonalization({
                   </p>
                   <p className="mt-0.5 text-[11px] text-muted">
                     {tpl.category} &bull;{" "}
-                    {tpl.animationStyle === "gates"
-                      ? "3D Gates"
-                      : tpl.animationStyle === "envelope"
-                      ? "Envelope"
-                      : "Classic"}
+                    {t(
+                      tpl.animationStyle === "gates"
+                        ? "invites.builder.animationGates"
+                        : tpl.animationStyle === "envelope"
+                        ? "invites.builder.animationEnvelope"
+                        : "invites.builder.animationClassic"
+                    )}
                   </p>
                 </div>
                 {active && (
@@ -131,7 +139,7 @@ export default function StepDesignPersonalization({
       {/* Approved Accent Colors */}
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-2">
-          Approved Palette Accents
+          {t("invites.builder.approvedPalettes")}
         </label>
         <div className="grid grid-cols-2 gap-2.5">
           {APPROVED_PALETTE_ACCENTS.map((preset) => {
@@ -164,7 +172,11 @@ export default function StepDesignPersonalization({
                     style={{ backgroundColor: preset.accentGold }}
                   />
                 </span>
-                <span className="truncate">{preset.label}</span>
+                <span className="truncate">
+                  {t(`invites.builder.palettePresets.${preset.id}`, {
+                    defaultValue: preset.label,
+                  })}
+                </span>
               </button>
             );
           })}
@@ -174,7 +186,7 @@ export default function StepDesignPersonalization({
       {/* Approved Typography Pairings */}
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-2">
-          Typography Pairing
+          {t("invites.builder.typographyPairing")}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {APPROVED_FONT_PAIRINGS.map((font) => {
@@ -202,10 +214,10 @@ export default function StepDesignPersonalization({
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
-              Cover Portrait (Optional)
+              {t("invites.builder.coverPortraitOptional")}
             </p>
             <p className="text-[11px] text-muted">
-              JPEG, PNG, or WEBP up to 5 MB via verified Cloudinary upload. Leave blank to show curated BEPLANR vector art.
+              {t("invites.builder.coverUploadDescription")}
             </p>
           </div>
 
@@ -216,7 +228,7 @@ export default function StepDesignPersonalization({
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Remove</span>
+              <span>{t("invites.builder.remove")}</span>
             </button>
           )}
         </div>
@@ -242,7 +254,9 @@ export default function StepDesignPersonalization({
               <ImagePlus className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
             )}
             <span>
-              {uploading ? `Uploading (${uploadProgress}%)...` : "Upload Cover Image"}
+              {uploading
+                ? t("invites.builder.uploading", { progress: uploadProgress })
+                : t("invites.builder.uploadCoverImage")}
             </span>
           </button>
 
@@ -252,14 +266,14 @@ export default function StepDesignPersonalization({
               onClick={onRequireLogin}
               className="text-xs font-semibold text-wine hover:underline"
             >
-              Sign in to enable uploads &rarr;
+              {t("invites.builder.signInEnableUploads")}
             </button>
           )}
         </div>
 
         {apiOffline && (
           <p className="text-[11px] text-amber-800">
-            Note: Live upload signatures require the backend API &amp; Cloudinary configuration.
+            {t("invites.builder.uploadOfflineNote")}
           </p>
         )}
 
@@ -277,7 +291,7 @@ export default function StepDesignPersonalization({
           htmlFor="builder-personal-message"
           className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
         >
-          Personal Closing Message
+          {t("invites.builder.personalClosingMessage")}
         </label>
         <textarea
           id="builder-personal-message"
@@ -285,7 +299,7 @@ export default function StepDesignPersonalization({
           maxLength={1000}
           value={content.personalMessage || ""}
           onChange={(e) => onUpdateContent({ personalMessage: e.target.value })}
-          placeholder="Your warm blessings and presence mean more to us than any gift."
+          placeholder={t("invites.builder.personalClosingPlaceholder")}
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
       </div>
@@ -296,7 +310,7 @@ export default function StepDesignPersonalization({
           <div>
             <p className="text-xs font-semibold text-espresso flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-              <span>Opening Intro Cover</span>
+              <span>{t("invites.builder.openingIntroCover")}</span>
             </p>
             <button
               type="button"
@@ -304,12 +318,12 @@ export default function StepDesignPersonalization({
               className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-wine hover:underline"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
-              <span>Replay Live Intro</span>
+              <span>{t("invites.builder.replayLiveIntro")}</span>
             </button>
           </div>
           <input
             type="checkbox"
-            aria-label="Enable opening intro animation"
+            aria-label={t("invites.builder.enableOpeningAnimation")}
             checked={Boolean(content.openingAnimationEnabled ?? true)}
             onChange={(e) =>
               onUpdateContent({ openingAnimationEnabled: e.target.checked })
@@ -332,19 +346,19 @@ export default function StepDesignPersonalization({
               ) : (
                 <Lock className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
               )}
-              <span>Music Setting</span>
+              <span>{t("invites.builder.musicSetting")}</span>
             </p>
             <p className="mt-0.5 text-[11px] text-muted">
               {allowMusic
-                ? "Included in your plan"
-                : "Requires Premium or Luxury (₹599)"}
+                ? t("invites.builder.includedInPlan")
+                : t("invites.builder.musicUpgradeRequired")}
             </p>
           </div>
           {allowMusic ? (
             <div className="flex items-center gap-2">
               {Boolean(content.music?.enabled) && (
                 <select
-                  aria-label="Curated music track"
+                  aria-label={t("invites.builder.curatedMusicTrack")}
                   value={content.music?.trackKey || "shehnai-soft"}
                   onChange={(e) =>
                     onUpdateContent({
@@ -356,14 +370,14 @@ export default function StepDesignPersonalization({
                   }
                   className="rounded-lg border border-amber-900/20 bg-ivory px-2 py-1 text-[11px] font-medium text-espresso"
                 >
-                  <option value="shehnai-soft">Royal Shehnai</option>
-                  <option value="sitar-velvet">Evening Sitar</option>
-                  <option value="sufi-moonlight">Mehfil Chimes</option>
+                  <option value="shehnai-soft">{t("invites.builder.musicTracks.royalShehnai")}</option>
+                  <option value="sitar-velvet">{t("invites.builder.musicTracks.eveningSitar")}</option>
+                  <option value="sufi-moonlight">{t("invites.builder.musicTracks.mehfilChimes")}</option>
                 </select>
               )}
               <input
                 type="checkbox"
-                aria-label="Enable background music preference"
+                aria-label={t("invites.builder.enableBackgroundMusic")}
                 checked={Boolean(content.music?.enabled)}
                 onChange={(e) =>
                   onUpdateContent({
@@ -382,7 +396,7 @@ export default function StepDesignPersonalization({
               onClick={() => onRequestUpgrade?.("premium")}
               className="rounded-lg bg-wine px-2.5 py-1 text-[11px] font-semibold text-ivory"
             >
-              Upgrade
+              {t("invites.builder.upgrade")}
             </button>
           )}
         </div>

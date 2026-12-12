@@ -19,7 +19,6 @@ import {
 export default function StepFamilyAndGallery({
   content,
   pkgLimits,
-  packageName = "Basic",
   isAuthenticated = false,
   apiOffline = false,
   onUpdateContent,
@@ -28,7 +27,10 @@ export default function StepFamilyAndGallery({
 }) {
   const { t } = useTranslation();
   const family = content.familyDetails || {};
-  const loveStory = content.loveStory || { title: "Our Love Story", narrative: "" };
+  const loveStory = content.loveStory || {
+    title: t("invites.builder.loveStory"),
+    narrative: "",
+  };
   const gallery = Array.isArray(content.gallery) ? content.gallery : [];
 
   const allowLoveStory = Boolean(pkgLimits?.allowLoveStory);
@@ -52,14 +54,19 @@ export default function StepFamilyAndGallery({
     if (!canAddPhotos) {
       setUploadError(t("invites.builder.galleryLimitError", {
         maxPhotos,
-        packageName,
       }));
       return;
     }
 
     const precheck = validateInvitationImageFile(file);
     if (!precheck.valid) {
-      setUploadError(precheck.reason);
+      const validationKey = {
+        "Please choose an image file.": "invites.builder.chooseImageFile",
+        "Only JPEG, PNG, or WEBP images are permitted.":
+          "invites.builder.imageTypesAllowed",
+        "Image size must be 5 MB or smaller.": "invites.builder.imageSizeLimit",
+      }[precheck.reason];
+      setUploadError(validationKey ? t(validationKey) : precheck.reason);
       return;
     }
 
@@ -105,7 +112,7 @@ export default function StepFamilyAndGallery({
     <div className="space-y-6" data-testid="step-family-gallery">
       <div>
         <h2 className="font-editorial text-2xl font-semibold text-espresso">
-          Family &amp; Gallery
+          {t("invites.builder.familyGallery")}
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-muted">
           {t("invites.builder.familyGalleryIntro", {
@@ -122,31 +129,31 @@ export default function StepFamilyAndGallery({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-wine">
-            Groom&apos;s Family
+            {t("invites.builder.groomFamily")}
           </p>
           <div>
             <label className="block text-[11px] font-medium text-muted mb-1">
-              Parents / Hosts Names
+              {t("invites.builder.parentsHosts")}
             </label>
             <input
               type="text"
               maxLength={220}
               value={family.groomParents || ""}
               onChange={(e) => updateFamily({ groomParents: e.target.value })}
-              placeholder="Mrs. & Mr. Surname"
+              placeholder={t("invites.builder.parentsPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
           <div>
             <label className="block text-[11px] font-medium text-muted mb-1">
-              Family Greeting Note
+              {t("invites.builder.familyGreetingNote")}
             </label>
             <input
               type="text"
               maxLength={400}
               value={family.groomFamilyNote || ""}
               onChange={(e) => updateFamily({ groomFamilyNote: e.target.value })}
-              placeholder="Warmly inviting you"
+              placeholder={t("invites.builder.groomGreetingPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
@@ -154,31 +161,31 @@ export default function StepFamilyAndGallery({
 
         <div className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-wine">
-            Bride&apos;s Family
+            {t("invites.builder.brideFamily")}
           </p>
           <div>
             <label className="block text-[11px] font-medium text-muted mb-1">
-              Parents / Hosts Names
+              {t("invites.builder.parentsHosts")}
             </label>
             <input
               type="text"
               maxLength={220}
               value={family.brideParents || ""}
               onChange={(e) => updateFamily({ brideParents: e.target.value })}
-              placeholder="Mrs. & Mr. Surname"
+              placeholder={t("invites.builder.parentsPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
           <div>
             <label className="block text-[11px] font-medium text-muted mb-1">
-              Family Greeting Note
+              {t("invites.builder.familyGreetingNote")}
             </label>
             <input
               type="text"
               maxLength={400}
               value={family.brideFamilyNote || ""}
               onChange={(e) => updateFamily({ brideFamilyNote: e.target.value })}
-              placeholder="Cordially welcoming your blessings"
+              placeholder={t("invites.builder.brideGreetingPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
@@ -200,7 +207,7 @@ export default function StepFamilyAndGallery({
             ) : (
               <Lock className="w-4 h-4 text-amber-700" aria-hidden="true" />
             )}
-            <span>Our Love Story</span>
+            <span>{t("invites.builder.loveStory")}</span>
           </div>
 
           {!allowLoveStory && (
@@ -209,14 +216,16 @@ export default function StepFamilyAndGallery({
               onClick={() => onRequestUpgrade?.("premium")}
               className="rounded-lg bg-wine px-3 py-1 text-[11px] font-semibold text-ivory hover:opacity-95"
             >
-              Upgrade to Premium (&#8377;599)
+              {t("invites.builder.upgradeToPremium")}
             </button>
           )}
         </div>
 
         {!allowLoveStory ? (
           <p className="text-xs text-amber-950 leading-relaxed">
-            Our Love Story narrative section is disabled on the <strong>Basic (₹299)</strong> plan. Upgrade to <strong>Premium</strong> or <strong>Luxury (₹599)</strong> to include your couple story.
+            {t("invites.builder.loveStoryUnavailable", {
+              packageName: t("invites.builder.packageNames.basic"),
+            })}
           </p>
         ) : (
           <div className="space-y-3">
@@ -229,7 +238,7 @@ export default function StepFamilyAndGallery({
                   loveStory: { ...loveStory, title: e.target.value },
                 })
               }
-              placeholder="Our Love Story"
+              placeholder={t("invites.builder.loveStoryPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
             <textarea
@@ -241,7 +250,7 @@ export default function StepFamilyAndGallery({
                   loveStory: { ...loveStory, narrative: e.target.value },
                 })
               }
-              placeholder="Share how you met and your favorite milestone together..."
+              placeholder={t("invites.builder.loveStoryNarrativePlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
@@ -259,7 +268,7 @@ export default function StepFamilyAndGallery({
               })}
             </p>
             <p className="text-[11px] text-muted">
-              Only JPEG, PNG, or WEBP files up to 5 MB via signed Cloudinary upload.
+              {t("invites.builder.galleryUploadDescription")}
             </p>
           </div>
 
@@ -286,7 +295,7 @@ export default function StepFamilyAndGallery({
               {uploading
                 ? t("invites.builder.uploading", { progress: uploadProgress })
                 : canAddPhotos
-                ? "Add Gallery Photo"
+                ? t("invites.builder.addGalleryPhoto")
                 : t("invites.builder.limitReached", { max: maxPhotos })}
             </span>
           </button>
@@ -295,27 +304,29 @@ export default function StepFamilyAndGallery({
         {!canAddPhotos && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
             <span>
-              Upgrade to {maxPhotos <= 4 ? "Premium (10 photos) or Luxury (20 photos)" : "Luxury (20 photos)"} to upload more photos.
+              {maxPhotos <= 4
+                ? t("invites.builder.galleryLimitUpgradePremium")
+                : t("invites.builder.galleryLimitUpgradeLuxury")}
             </span>
             <button
               type="button"
               onClick={() => onRequestUpgrade?.(maxPhotos <= 4 ? "premium" : "luxury")}
               className="shrink-0 font-semibold text-wine hover:underline"
             >
-              Upgrade
+              {t("invites.builder.upgrade")}
             </button>
           </div>
         )}
 
         {!isAuthenticated && (
           <p className="text-xs text-muted">
-            Guest editing keeps your text saved locally.{" "}
+            {t("invites.builder.guestEditingLocal")}{" "}
             <button
               type="button"
               onClick={onRequireLogin}
               className="font-semibold text-wine hover:underline"
             >
-              Sign in to upload gallery photos
+              {t("invites.builder.signInGalleryPhotos")}
             </button>
             .
           </p>
@@ -323,7 +334,7 @@ export default function StepFamilyAndGallery({
 
         {apiOffline && (
           <p className="text-[11px] text-amber-800">
-            Note: Gallery uploads require live backend connectivity to issue Cloudinary upload signatures.
+            {t("invites.builder.galleryOfflineNote")}
           </p>
         )}
 
@@ -343,7 +354,9 @@ export default function StepFamilyAndGallery({
               >
                 <img
                   src={photo.url}
-                  alt={photo.caption || `Gallery photo ${idx + 1}`}
+                  alt={photo.caption || t("invites.builder.galleryPhotoAlt", {
+                    number: idx + 1,
+                  })}
                   className="h-14 w-14 rounded-lg object-cover shrink-0 border border-amber-900/10"
                 />
                 <input
@@ -351,7 +364,7 @@ export default function StepFamilyAndGallery({
                   maxLength={120}
                   value={photo.caption || ""}
                   onChange={(e) => updateCaption(idx, e.target.value)}
-                  placeholder="Optional caption"
+                  placeholder={t("invites.builder.optionalCaption")}
                   className="min-w-0 flex-1 rounded-lg border border-amber-900/15 bg-white px-2.5 py-1.5 text-xs text-espresso"
                 />
                 <button

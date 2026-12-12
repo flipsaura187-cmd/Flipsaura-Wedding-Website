@@ -490,7 +490,7 @@ export default function InviteBuilderPage() {
     }
     if (apiOffline || !draft?.draftId) {
       setCheckoutError(
-        "Live backend connectivity and an account-saved draft are required before Razorpay checkout."
+        "invites.builder.checkoutErrors.offline"
       );
       return;
     }
@@ -513,14 +513,14 @@ export default function InviteBuilderPage() {
       const keyId = String(orderData?.keyId || "").trim();
       if (!keyId || !orderData?.orderId) {
         setCheckoutStatus("idle");
-        setCheckoutError("Payment order initialization returned incomplete details.");
+        setCheckoutError("invites.builder.checkoutErrors.incompleteOrder");
         return;
       }
 
       if (!keyId.startsWith("rzp_test_")) {
         setCheckoutStatus("idle");
         setCheckoutError(
-          "Safety guard: Live checkout blocked unless backend uses a Razorpay test-mode key (rzp_test_...)."
+          "invites.builder.checkoutErrors.liveCheckoutBlocked"
         );
         return;
       }
@@ -529,7 +529,7 @@ export default function InviteBuilderPage() {
       if (!sdkLoaded || typeof window.Razorpay !== "function") {
         setCheckoutStatus("idle");
         setCheckoutError(
-          "Failed to load Razorpay Checkout SDK. Please verify network connectivity and retry."
+          "invites.builder.checkoutErrors.sdkLoadFailed"
         );
         return;
       }
@@ -574,13 +574,14 @@ export default function InviteBuilderPage() {
             } else {
               setCheckoutStatus("idle");
               setCheckoutError(
-                "Payment verified, but publishing did not finish yet. Open My Invitations in your Account to complete publishing."
+                "invites.builder.checkoutErrors.publishPending"
               );
             }
           } catch (verifyErr) {
             setCheckoutStatus("idle");
             setCheckoutError(
-              verifyErr?.message || "Payment verification failed on server. Please retry or contact support."
+              verifyErr?.message ||
+                "invites.builder.checkoutErrors.verificationFailed"
             );
           }
         },
@@ -591,7 +592,7 @@ export default function InviteBuilderPage() {
               razorpay_order_id: orderData.orderId,
               reason: "Checkout dismissed by user",
             }).catch(() => {});
-            setCheckoutError("Payment was cancelled. You can retry checkout anytime.");
+            setCheckoutError("invites.builder.checkoutErrors.cancelled");
           },
         },
       });
@@ -611,7 +612,7 @@ export default function InviteBuilderPage() {
       setCheckoutStatus("idle");
       setCheckoutError(
         err?.message ||
-          "Unable to start Razorpay checkout while payment service is unavailable or unconfigured."
+          "invites.builder.checkoutErrors.serviceUnavailable"
       );
     }
   };
@@ -820,7 +821,7 @@ export default function InviteBuilderPage() {
               >
                 {stepErrors.map((err, i) => (
                   <p key={i} className="font-medium">
-                    &bull; {err}
+                    &bull; {t(err)}
                   </p>
                 ))}
               </div>

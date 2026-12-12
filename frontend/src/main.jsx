@@ -6,6 +6,9 @@ import { store } from "./store/store";
 import "./globals.css";
 import "./i18n";
 import App from "./app";
+import { startDomTranslations } from "./i18n/domTranslate";
+
+startDomTranslations();
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

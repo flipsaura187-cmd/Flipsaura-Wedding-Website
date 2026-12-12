@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "@/compat/Link";
+import { useTranslation } from "react-i18next";
 
 import api from "@/api/axios";
 const CATEGORIES = [
@@ -17,6 +18,7 @@ const CATEGORIES = [
 ];
 
 export default function BlogsPage() {
+  const { t } = useTranslation();
   const [blogs, setBlogs] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -205,7 +207,7 @@ export default function BlogsPage() {
               ← Previous
             </button>
             <span className="text-xs font-semibold text-muted px-2">
-              Page {page} of {totalPages}
+              {t("blogList.pageCount", { page, total: totalPages })}
             </span>
             <button
               disabled={page === totalPages}

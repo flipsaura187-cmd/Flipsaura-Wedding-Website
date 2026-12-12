@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   Heart,
@@ -7,6 +7,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   uploadInvitationMediaFile,
   validateInvitationImageFile,
@@ -25,6 +26,7 @@ export default function StepFamilyAndGallery({
   onRequestUpgrade,
   onRequireLogin,
 }) {
+  const { t } = useTranslation();
   const family = content.familyDetails || {};
   const loveStory = content.loveStory || { title: "Our Love Story", narrative: "" };
   const gallery = Array.isArray(content.gallery) ? content.gallery : [];
@@ -48,9 +50,10 @@ export default function StepFamilyAndGallery({
     if (!file) return;
 
     if (!canAddPhotos) {
-      setUploadError(
-        `You have reached the ${maxPhotos}-photo gallery limit for ${packageName}.`
-      );
+      setUploadError(t("invites.builder.galleryLimitError", {
+        maxPhotos,
+        packageName,
+      }));
       return;
     }
 
@@ -61,7 +64,7 @@ export default function StepFamilyAndGallery({
     }
 
     if (!isAuthenticated) {
-      setUploadError("Sign in to upload couple photos securely to Cloudinary.");
+      setUploadError(t("invites.builder.signInGalleryUpload"));
       return;
     }
 
@@ -77,7 +80,7 @@ export default function StepFamilyAndGallery({
       onUpdateContent({ gallery: next });
     } catch (err) {
       setUploadError(
-        err?.message || "Gallery upload failed. Verify backend upload configuration."
+        err?.message || t("invites.builder.galleryUploadFailed")
       );
     } finally {
       setUploading(false);
@@ -105,7 +108,13 @@ export default function StepFamilyAndGallery({
           Family &amp; Gallery
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-muted">
-          Honor both families, share your love story ({allowLoveStory ? "enabled" : "upgrade feature"}), and add couple photos ({gallery.length}/{maxPhotos}).
+          {t("invites.builder.familyGalleryIntro", {
+            loveStory: allowLoveStory
+              ? t("invites.builder.enabled")
+              : t("invites.builder.upgradeFeature"),
+            photoCount: gallery.length,
+            maxPhotos,
+          })}
         </p>
       </div>
 
@@ -244,7 +253,10 @@ export default function StepFamilyAndGallery({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
-              Couple Photo Gallery ({gallery.length} / {maxPhotos})
+              {t("invites.builder.coupleGallery", {
+                count: gallery.length,
+                max: maxPhotos,
+              })}
             </p>
             <p className="text-[11px] text-muted">
               Only JPEG, PNG, or WEBP files up to 5 MB via signed Cloudinary upload.
@@ -272,10 +284,10 @@ export default function StepFamilyAndGallery({
             )}
             <span>
               {uploading
-                ? `Uploading (${uploadProgress}%)...`
+                ? t("invites.builder.uploading", { progress: uploadProgress })
                 : canAddPhotos
                 ? "Add Gallery Photo"
-                : `Limit Reached (${maxPhotos})`}
+                : t("invites.builder.limitReached", { max: maxPhotos })}
             </span>
           </button>
         </div>
@@ -345,7 +357,9 @@ export default function StepFamilyAndGallery({
                 <button
                   type="button"
                   onClick={() => removePhoto(idx)}
-                  aria-label={`Delete gallery photo ${idx + 1}`}
+                  aria-label={t("invites.builder.deleteGalleryPhoto", {
+                    number: idx + 1,
+                  })}
                   className="p-1.5 text-rose-700 hover:bg-rose-50 rounded-lg"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />

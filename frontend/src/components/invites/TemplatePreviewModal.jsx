@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -10,6 +10,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { getInvitationTemplateDetails } from "@/api/invitations";
 import InvitationRenderer from "./InvitationRenderer";
 import {
@@ -60,6 +61,7 @@ export default function TemplatePreviewModal({
   onClose,
   onCustomize,
 }) {
+  const { t } = useTranslation();
   const [viewportMode, setViewportMode] = useState(() =>
     typeof window !== "undefined" && window.innerWidth >= 1024
       ? "desktop"
@@ -92,7 +94,7 @@ export default function TemplatePreviewModal({
       .catch((err) => {
         if (!cancelled) {
           setFetchNotice(
-            err?.message || "Showing summary preview (live template API unavailable)."
+            err?.message || t("invites.preview.summaryUnavailable")
           );
         }
       })
@@ -103,7 +105,7 @@ export default function TemplatePreviewModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, template?.slug]);
+  }, [isOpen, template, t]);
 
   useEffect(() => {
     if (!isOpen || typeof window === "undefined") return undefined;
@@ -134,7 +136,9 @@ export default function TemplatePreviewModal({
       className="fixed inset-0 z-50 flex flex-col bg-espresso/80 backdrop-blur-md p-2 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label={`Live template preview: ${activeTemplate.name}`}
+      aria-label={t("invites.preview.dialogLabel", {
+        name: activeTemplate.name,
+      })}
       data-testid="template-preview-modal"
     >
       {/* Top Toolbar */}

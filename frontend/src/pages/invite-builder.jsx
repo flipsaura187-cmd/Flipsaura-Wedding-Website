@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -14,6 +14,7 @@ import {
 import Link from "@/compat/Link";
 import { useParams, useRouter, useSearchParams } from "@/compat/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useTranslation } from "react-i18next";
 import {
   createInvitationDraft,
   createInvitationPaymentOrder,
@@ -57,6 +58,7 @@ import {
 } from "@/components/invites/builder/builderSchema";
 
 export default function InviteBuilderPage() {
+  const { t } = useTranslation();
   const { templateSlug } = useParams();
   const [searchParams] = useSearchParams();
   const router = useRouter();
@@ -646,7 +648,13 @@ export default function InviteBuilderPage() {
                 {activeTemplate.name}
               </h1>
               <p className="text-[11px] text-muted truncate">
-                {activePackage.name} Plan (&#8377;{activePackage.priceInr}) &bull; Watermarked Draft
+                {t("invites.builder.packageStatus", {
+                  packageName: t(
+                    `invites.builder.packageNames.${activePackage.code}`,
+                    { defaultValue: activePackage.name }
+                  ),
+                  price: activePackage.priceInr,
+                })}
               </p>
             </div>
           </div>

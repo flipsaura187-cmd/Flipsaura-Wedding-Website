@@ -1,4 +1,9 @@
+import { translations } from "../domTranslate";
+
+const staticText = Object.fromEntries(Object.keys(translations).map((text) => [text, text]));
+
 export default {
+  staticText,
   common: {
     home: "Home",
     hotels: "Hotels",
@@ -73,6 +78,58 @@ export default {
     openingVendorPortal: "Opening Vendor Portal...",
     curatedServices: "Curated Services",
     shopByCategory: "Shop by category",
+  },
+  blogList: {
+    pageCount: "Page {{page}} of {{total}}",
+  },
+  invites: {
+    packageFunctionLimit: "Up to {{count}} functions",
+    filterTemplates: "Filter {{name}} Templates",
+    builder: {
+      packageNames: {
+        basic: "Basic",
+        premium: "Premium",
+        luxury: "Luxury",
+      },
+      packageStatus: "{{packageName}} Plan (₹{{price}}) • Watermarked Draft",
+      stepCount: "Step {{current}} of {{total}}",
+      editStep: "Edit Step {{step}}",
+      livePreview: "Live Preview",
+      previous: "Previous",
+      nextStep: "Next Step",
+      finalReviewStep: "Final Review Step",
+      ceremonyNumber: "Ceremony #{{number}}",
+      removeCeremony: "Remove ceremony {{number}}",
+      enabled: "enabled",
+      upgradeFeature: "upgrade feature",
+      familyGalleryIntro:
+        "Honor both families, share your love story ({{loveStory}}), and add couple photos ({{photoCount}}/{{maxPhotos}}).",
+      coupleGallery: "Couple Photo Gallery ({{count}} / {{max}})",
+      galleryLimitError:
+        "You have reached the {{maxPhotos}}-photo gallery limit for {{packageName}}.",
+      signInGalleryUpload:
+        "Sign in to upload couple photos securely to Cloudinary.",
+      galleryUploadFailed:
+        "Gallery upload failed. Verify backend upload configuration.",
+      uploading: "Uploading ({{progress}}%)...",
+      limitReached: "Limit Reached ({{max}})",
+      deleteGalleryPhoto: "Delete gallery photo {{number}}",
+      enterSlugFirst: "Enter a desired URL slug first.",
+      signInToCheckSlug:
+        "Sign in to reserve and check custom slug availability.",
+      slugAvailable: "beplanr.com/i/{{slug}} is available.",
+      slugTaken: "This URL is already taken.",
+      slugCheckUnavailable:
+        "Could not verify slug while backend API is unreachable.",
+      serverVerifiedPrice: "Server-verified price",
+      initializingCheckout: "Initializing Checkout...",
+      payAndPublish: "Pay ₹{{price}} & Publish",
+    },
+    preview: {
+      summaryUnavailable:
+        "Showing summary preview (live template API unavailable).",
+      dialogLabel: "Live template preview: {{name}}",
+    },
   },
   auth: {
     welcomeBack: "Welcome back",

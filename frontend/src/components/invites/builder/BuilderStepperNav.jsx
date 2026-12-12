@@ -1,5 +1,5 @@
-import React from "react";
 import { Check, ChevronLeft, ChevronRight, Eye, PenLine } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { EDITOR_STEPS } from "./builderSchema";
 
 /**
@@ -12,6 +12,8 @@ export default function BuilderStepperNav({
   mobileTab = "edit",
   onMobileTabChange,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-3">
       {/* Step Pills Row */}
@@ -66,7 +68,7 @@ export default function BuilderStepperNav({
           }`}
         >
           <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Edit Step {currentStep + 1}</span>
+          <span>{t("invites.builder.editStep", { step: currentStep + 1 })}</span>
         </button>
 
         <button
@@ -79,7 +81,7 @@ export default function BuilderStepperNav({
           }`}
         >
           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Live Preview</span>
+          <span>{t("invites.builder.livePreview")}</span>
         </button>
       </div>
     </div>
@@ -92,6 +94,7 @@ export function BuilderStepFooterControls({
   onPrev,
   onNext,
 }) {
+  const { t } = useTranslation();
   const isFirst = currentStep <= 0;
   const isLast = currentStep >= totalSteps - 1;
 
@@ -104,11 +107,14 @@ export function BuilderStepFooterControls({
         className="inline-flex items-center gap-1.5 rounded-xl border border-amber-900/20 bg-white px-4 py-2.5 text-xs font-semibold text-espresso hover:bg-champagne/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-        <span>Previous</span>
+        <span>{t("invites.builder.previous")}</span>
       </button>
 
       <span className="text-xs font-medium text-muted">
-        Step {currentStep + 1} of {totalSteps}
+        {t("invites.builder.stepCount", {
+          current: currentStep + 1,
+          total: totalSteps,
+        })}
       </span>
 
       {!isLast ? (
@@ -117,12 +123,12 @@ export function BuilderStepFooterControls({
           onClick={onNext}
           className="inline-flex items-center gap-1.5 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 transition-opacity"
         >
-          <span>Next Step</span>
+          <span>{t("invites.builder.nextStep")}</span>
           <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
       ) : (
         <span className="text-xs font-semibold text-wine">
-          Final Review Step
+          {t("invites.builder.finalReviewStep")}
         </span>
       )}
     </div>

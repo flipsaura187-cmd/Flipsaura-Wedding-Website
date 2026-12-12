@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { checkInvitationSlugAvailability } from "@/api/invitations";
 import { isPackageAllowedForTemplate } from "./builderSchema";
 
@@ -35,6 +36,7 @@ export default function StepPreviewAndPackage({
   checkoutError = "",
   onRequireLogin,
 }) {
+  const { t } = useTranslation();
   const limits = activePackage?.limits || {};
   const allowCustomSlug = Boolean(limits.allowCustomSlug);
   const allowRsvp = Boolean(limits.allowRsvp);
@@ -46,13 +48,16 @@ export default function StepPreviewAndPackage({
   const handleCheckSlug = async () => {
     const raw = String(draft.desiredSlug || "").trim();
     if (!raw) {
-      setSlugCheckResult({ ok: false, message: "Enter a desired URL slug first." });
+      setSlugCheckResult({
+        ok: false,
+        message: t("invites.builder.enterSlugFirst"),
+      });
       return;
     }
     if (!isAuthenticated) {
       setSlugCheckResult({
         ok: false,
-        message: "Sign in to reserve and check custom slug availability.",
+        message: t("invites.builder.signInToCheckSlug"),
       });
       return;
     }
@@ -63,14 +68,14 @@ export default function StepPreviewAndPackage({
       setSlugCheckResult({
         ok: Boolean(data?.available),
         message: data?.available
-          ? `beplanr.com/i/${data.slug} is available.`
-          : data?.reason || "This URL is already taken.",
+          ? t("invites.builder.slugAvailable", { slug: data.slug })
+          : data?.reason || t("invites.builder.slugTaken"),
       });
     } catch (err) {
       setSlugCheckResult({
         ok: false,
         message:
-          err?.message || "Could not verify slug while backend API is unreachable.",
+          err?.message || t("invites.builder.slugCheckUnavailable"),
       });
     } finally {
       setCheckingSlug(false);
@@ -377,7 +382,7 @@ export default function StepPreviewAndPackage({
               <span>Click &ldquo;Save Draft to Account&rdquo; above before starting Razorpay checkout.</span>
             ) : (
               <span>
-                Server-verified price: <strong className="text-espresso">&#8377;{activePackage?.priceInr || 299}</strong> ({activePackage?.name})
+                {t("invites.builder.serverVerifiedPrice")}: <strong className="text-espresso">&#8377;{activePackage?.priceInr || 299}</strong> ({activePackage?.name})
               </span>
             )}
           </div>
@@ -391,8 +396,10 @@ export default function StepPreviewAndPackage({
             <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
             <span>
               {checkoutStatus === "loading"
-                ? "Initializing Checkout..."
-                : `Pay ₹${activePackage?.priceInr || 299} & Publish`}
+                ? t("invites.builder.initializingCheckout")
+                : t("invites.builder.payAndPublish", {
+                    price: activePackage?.priceInr || 299,
+                  })}
             </span>
           </button>
         </div>

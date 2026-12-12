@@ -1,4 +1,3 @@
-import React from "react";
 import {
   AlertCircle,
   Check,
@@ -10,6 +9,7 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const DESIGN_COMPARISON_ROWS = [
   {
@@ -97,6 +97,8 @@ export default function PackageComparisonSection({
   onRetry,
   onSelectPackage,
 }) {
+  const { t } = useTranslation();
+
   return (
     <section
       id="invitation-packages"
@@ -259,7 +261,9 @@ export default function PackageComparisonSection({
                           isLuxury ? "text-amber-100/75" : "text-muted"
                         }`}
                       >
-                        Up to {pkg.limits?.maxEvents ?? 2} functions
+                        {t("invites.packageFunctionLimit", {
+                          count: pkg.limits?.maxEvents ?? 2,
+                        })}
                       </span>
                     </div>
 
@@ -348,7 +352,7 @@ export default function PackageComparisonSection({
                         : "border border-amber-900/20 bg-champagne/60 text-espresso hover:bg-champagne"
                     }`}
                   >
-                    Filter {pkg.name} Templates
+                    {t("invites.filterTemplates", { name: pkg.name })}
                   </button>
                 </article>
               );

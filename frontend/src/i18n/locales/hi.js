@@ -1,4 +1,7 @@
+import { translations } from "../domTranslate";
+
 export default {
+  staticText: translations,
   common: {
     home: "होम",
     hotels: "होटल",
@@ -73,6 +76,59 @@ export default {
     openingVendorPortal: "विक्रेता पोर्टल खुल रहा है...",
     curatedServices: "चुनिंदा सेवाएं",
     shopByCategory: "श्रेणी के अनुसार देखें",
+  },
+  blogList: {
+    pageCount: "पृष्ठ {{page}} / {{total}}",
+  },
+  invites: {
+    packageFunctionLimit: "अधिकतम {{count}} समारोह",
+    filterTemplates: "{{name}} टेम्पलेट फ़िल्टर करें",
+    builder: {
+      packageNames: {
+        basic: "बेसिक",
+        premium: "प्रीमियम",
+        luxury: "लक्ज़री",
+      },
+      packageStatus:
+        "{{packageName}} प्लान (₹{{price}}) • वॉटरमार्क वाला ड्राफ्ट",
+      stepCount: "चरण {{current}} / {{total}}",
+      editStep: "चरण {{step}} संपादित करें",
+      livePreview: "लाइव पूर्वावलोकन",
+      previous: "पिछला",
+      nextStep: "अगला चरण",
+      finalReviewStep: "अंतिम समीक्षा चरण",
+      ceremonyNumber: "समारोह #{{number}}",
+      removeCeremony: "समारोह {{number}} हटाएं",
+      enabled: "सक्रिय",
+      upgradeFeature: "अपग्रेड सुविधा",
+      familyGalleryIntro:
+        "दोनों परिवारों को सम्मान दें, अपनी प्रेम कहानी साझा करें ({{loveStory}}) और जोड़े की तस्वीरें जोड़ें ({{photoCount}}/{{maxPhotos}})।",
+      coupleGallery: "जोड़े की फोटो गैलरी ({{count}} / {{max}})",
+      galleryLimitError:
+        "{{packageName}} प्लान की {{maxPhotos}} फोटो गैलरी सीमा पूरी हो गई है।",
+      signInGalleryUpload:
+        "जोड़े की तस्वीरें Cloudinary पर सुरक्षित रूप से अपलोड करने के लिए साइन इन करें।",
+      galleryUploadFailed:
+        "गैलरी अपलोड नहीं हो सकी। बैकएंड अपलोड कॉन्फ़िगरेशन जांचें।",
+      uploading: "अपलोड हो रहा है ({{progress}}%)...",
+      limitReached: "सीमा पूरी ({{max}})",
+      deleteGalleryPhoto: "गैलरी की तस्वीर {{number}} हटाएं",
+      enterSlugFirst: "पहले इच्छित URL स्लग दर्ज करें।",
+      signInToCheckSlug:
+        "कस्टम स्लग सुरक्षित करने और उपलब्धता जांचने के लिए साइन इन करें।",
+      slugAvailable: "beplanr.com/i/{{slug}} उपलब्ध है।",
+      slugTaken: "यह URL पहले से उपयोग में है।",
+      slugCheckUnavailable:
+        "बैकएंड API उपलब्ध नहीं होने के कारण स्लग की जांच नहीं हो सकी।",
+      serverVerifiedPrice: "सर्वर द्वारा सत्यापित कीमत",
+      initializingCheckout: "चेकआउट शुरू हो रहा है...",
+      payAndPublish: "₹{{price}} भुगतान करें और प्रकाशित करें",
+    },
+    preview: {
+      summaryUnavailable:
+        "सारांश पूर्वावलोकन दिखाया जा रहा है (लाइव टेम्पलेट API उपलब्ध नहीं है)।",
+      dialogLabel: "लाइव टेम्पलेट पूर्वावलोकन: {{name}}",
+    },
   },
   auth: {
     welcomeBack: "वापसी पर स्वागत है",

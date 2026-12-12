@@ -1,5 +1,5 @@
-import React from "react";
 import { Lock, Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { EVENT_TYPE_OPTIONS } from "./builderSchema";
 
 /**
@@ -12,6 +12,7 @@ export default function StepEventsSchedule({
   onUpdateContent,
   onRequestUpgrade,
 }) {
+  const { t } = useTranslation();
   const events = Array.isArray(content.events) ? content.events : [];
   const maxEvents = Number(pkgLimits?.maxEvents ?? 2);
   const canAddMore = events.length < maxEvents;
@@ -109,13 +110,15 @@ export default function StepEventsSchedule({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-wine">
-                Ceremony #{idx + 1}
+                {t("invites.builder.ceremonyNumber", { number: idx + 1 })}
               </span>
               {events.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeEvent(idx)}
-                  aria-label={`Remove ceremony ${idx + 1}`}
+                  aria-label={t("invites.builder.removeCeremony", {
+                    number: idx + 1,
+                  })}
                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

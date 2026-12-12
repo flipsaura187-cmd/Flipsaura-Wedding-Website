@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
@@ -34,6 +35,7 @@ const initialParticipant = (isLeader = false) => ({
 export default function EventRegisterPage() {
   const { slug } = useParams();
   const router = useRouter();
+  const { t } = useTranslation();
 
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -321,7 +323,7 @@ export default function EventRegisterPage() {
         <div className="text-5xl mb-4">🔒</div>
         <h2 className="text-2xl font-serif font-bold text-ink mb-3">Registration Closed</h2>
         <p className="text-muted mb-6 leading-relaxed">
-          Registrations for <strong>{event.title}</strong> are currently closed.
+          {t("eventRegistration.registrationsClosed", { eventTitle: event.title })}
         </p>
         <Link
           href={`/events/${event.slug}`}
@@ -352,7 +354,7 @@ export default function EventRegisterPage() {
             ← Back to {event.title}
           </Link>
           <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl text-ink font-bold mt-2.5 mb-1.5">
-            Register for {event.title}
+            {t("eventRegistration.registerTitle", { eventTitle: event.title })}
           </h1>
           <p className="text-sm text-muted">
             Organized by: <strong className="text-ink">{event.organizer}</strong> • Venue: <strong className="text-ink">{event.city || event.venue}</strong>

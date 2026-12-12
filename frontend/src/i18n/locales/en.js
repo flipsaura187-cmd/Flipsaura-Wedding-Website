@@ -107,6 +107,11 @@ export default {
   blogList: {
     pageCount: "Page {{page}} of {{total}}",
   },
+  eventRegistration: {
+    registerTitle: "Register for {{eventTitle}}",
+    registrationsClosed: "Registrations for {{eventTitle}} are currently closed.",
+    thankYou: "Thank you for registering for {{eventTitle}}.",
+  },
   invites: {
     packageFunctionLimit: "Up to {{count}} functions",
     filterTemplates: "Filter {{name}} Templates",

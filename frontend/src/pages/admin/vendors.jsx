@@ -621,7 +621,7 @@ export default function AdminVendors() {
                           <span>📋</span> Document Verification Overview
                         </p>
                         <p className="text-[12px] text-emerald-800">
-                          Inspect the uploaded documents below. You do <b>not</b> need to verify documents one by one — click <b>"Approve Vendor & Unlock Dashboard"</b> to approve all documents and grant dashboard access at once.
+                          Inspect the uploaded documents below. You do not need to verify each document individually; approve the vendor to clear all documents and grant dashboard access.
                         </p>
                       </div>
                       {!vendorDetail.vendor.vendorProfile?.approved && (
@@ -772,7 +772,7 @@ export default function AdminVendors() {
 
                     <div className="flex justify-between items-center flex-wrap gap-2 pt-2 border-t border-brand-100">
                       <p className="text-xs text-muted">
-                        Bank details are verified automatically when you click <b>"Approve Vendor & Unlock Dashboard"</b>.
+                        Bank details are verified automatically after the vendor is approved.
                       </p>
                       <div className="flex gap-2">
                         {vendorDetail.vendor.vendorProfile?.bankDetails?.status !== "rejected" && (

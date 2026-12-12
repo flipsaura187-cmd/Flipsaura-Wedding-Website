@@ -95,7 +95,10 @@ export default function AdminHotelDetailsModal({
                 }}
               />
               <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-xs text-white text-[11px] px-2.5 py-1 rounded-lg">
-                Photo {activeImgIndex + 1} of {images.length}
+                <span>Photo </span>
+                {activeImgIndex + 1}
+                <span> of </span>
+                {images.length}
               </div>
             </div>
 

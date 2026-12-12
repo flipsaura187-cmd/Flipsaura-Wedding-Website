@@ -11,6 +11,7 @@ export default function VehiclesPage() {
 
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [total, setTotal] = useState(0);
 
   // Filters
@@ -24,6 +25,7 @@ export default function VehiclesPage() {
   const loadVehicles = async () => {
     try {
       setLoading(true);
+      setLoadError(false);
       const params = new URLSearchParams();
       if (serviceType) params.append("serviceType", serviceType);
       if (vehicleType) params.append("vehicleType", vehicleType);
@@ -36,8 +38,12 @@ export default function VehiclesPage() {
       if (res.data?.ok) {
         setVehicles(res.data.data.vehicles || []);
         setTotal(res.data.data.total || 0);
+      } else {
+        setLoadError(true);
+        console.error("Failed to load vehicles:", res.data?.message || "Unexpected API response");
       }
     } catch (err) {
+      setLoadError(true);
       console.error("Failed to load vehicles:", err);
     } finally {
       setLoading(false);
@@ -334,6 +340,24 @@ export default function VehiclesPage() {
           <div style={{ padding: "80px 20px", textAlign: "center", color: "#888" }}>
             <div style={{ fontSize: 28, marginBottom: 12 }}>🚗</div>
             Loading available vehicles...
+          </div>
+        ) : loadError ? (
+          <div
+            role="alert"
+            style={{
+              padding: "60px 20px",
+              textAlign: "center",
+              background: "#fff",
+              borderRadius: 16,
+              border: "1px solid #fecaca",
+            }}
+          >
+            <div style={{ fontSize: 36, marginBottom: 12 }}>⚠️</div>
+            <h3 style={{ margin: "0 0 8px", color: "#374151" }}>Vehicle listings could not be loaded.</h3>
+            <p style={{ color: "#6b7280", margin: "0 0 20px" }}>Please try again in a moment.</p>
+            <button type="button" onClick={loadVehicles} className="btn btn-primary">
+              Retry
+            </button>
           </div>
         ) : vehicles.length === 0 ? (
           <div

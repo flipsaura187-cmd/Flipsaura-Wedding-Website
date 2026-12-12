@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 
 export default function EventSuccessPage() {
   const sp = useSearchParams();
+  const { t } = useTranslation();
   const regId = sp.get("id");
 
   const [details, setDetails] = useState(null);
@@ -90,7 +92,7 @@ export default function EventSuccessPage() {
               Registration Confirmed!
             </h1>
             <p className="text-emerald-100 text-sm sm:text-base">
-              Thank you for registering for <strong>{eventTitle}</strong>.
+              {t("eventRegistration.thankYou", { eventTitle })}
             </p>
           </div>
 

@@ -154,9 +154,9 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
         {/* Tab switcher */}
         <div className="flex border-b border-brand-100 bg-sand-50/70 px-6 gap-2">
           {[
-            { id: "categories", label: `Main Categories (${categories.length})`, icon: "🎪" },
-            { id: "subcategories", label: `Subcategories (${subcategories.length})`, icon: "🏷️" },
-            { id: "facilities", label: `Facilities & Equipment (${facilities.length})`, icon: "🛋️" },
+            { id: "categories", label: <>Main Categories <span>({categories.length})</span></>, icon: "🎪" },
+            { id: "subcategories", label: <>Subcategories <span>({subcategories.length})</span></>, icon: "🏷️" },
+            { id: "facilities", label: <>Facilities & Equipment <span>({facilities.length})</span></>, icon: "🛋️" },
           ].map((tab) => (
             <button
               key={tab.id}

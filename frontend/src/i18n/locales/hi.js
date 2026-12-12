@@ -105,6 +105,11 @@ export default {
   blogList: {
     pageCount: "पृष्ठ {{page}} / {{total}}",
   },
+  eventRegistration: {
+    registerTitle: "{{eventTitle}} के लिए पंजीकरण करें",
+    registrationsClosed: "{{eventTitle}} के लिए पंजीकरण फिलहाल बंद है।",
+    thankYou: "{{eventTitle}} के लिए पंजीकरण करने हेतु धन्यवाद।",
+  },
   invites: {
     packageFunctionLimit: "अधिकतम {{count}} समारोह",
     filterTemplates: "{{name}} टेम्पलेट फ़िल्टर करें",

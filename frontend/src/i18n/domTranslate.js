@@ -2649,6 +2649,8 @@ export const translations = {
   "Non-Veg Price per Plate (₹ / plate)": "मांसाहारी प्लेट की कीमत (₹ / प्लेट)",
   "Spaces Available (Space Types)": "उपलब्ध स्थान (जगह का प्रकार)",
   Photo: "फ़ोटो",
+  "May 2026": "मई 2026",
+  "North India": "उत्तर भारत",
 };
 
 const ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"];

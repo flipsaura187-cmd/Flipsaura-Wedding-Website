@@ -4,6 +4,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   APPROVED_FONT_PAIRINGS,
   APPROVED_PALETTE_ACCENTS,
@@ -27,6 +28,7 @@ export default function StepDesignPersonalization({
   onRequestUpgrade,
   onRequireLogin,
 }) {
+  const { t } = useTranslation("invites");
   const { content, designPreferences } = draft;
   const allowMusic = Boolean(pkgLimits?.allowMusic);
   const allowPhotoCrop = Boolean(pkgLimits?.allowPhotoCrop);
@@ -49,21 +51,28 @@ export default function StepDesignPersonalization({
     });
   };
 
+  const styleLabelKey = (style) =>
+    style === "gates"
+      ? "builder.stepDesign.styleGates"
+      : style === "envelope"
+      ? "builder.stepDesign.styleEnvelope"
+      : "builder.stepDesign.styleClassic";
+
   return (
     <div className="space-y-6" data-testid="step-design-personalization">
       <div>
         <h2 className="font-editorial text-2xl font-semibold text-espresso">
-          Design &amp; Personalization
+          {t("builder.stepDesign.title")}
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-muted">
-          Switch templates anytime without losing your details, choose approved palette and font pairings, and craft your personal note.
+          {t("builder.stepDesign.subtitle")}
         </p>
       </div>
 
       {/* Switch Template */}
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-2">
-          Selected Template Style
+          {t("builder.stepDesign.selectedTemplate")}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {templates.map((tpl) => {
@@ -85,11 +94,7 @@ export default function StepDesignPersonalization({
                   </p>
                   <p className="mt-0.5 text-[11px] text-muted">
                     {tpl.category} &bull;{" "}
-                    {tpl.animationStyle === "gates"
-                      ? "3D Gates"
-                      : tpl.animationStyle === "envelope"
-                      ? "Envelope"
-                      : "Classic"}
+                    {t(styleLabelKey(tpl.animationStyle))}
                   </p>
                 </div>
                 {active && (
@@ -104,7 +109,7 @@ export default function StepDesignPersonalization({
       {/* Approved Accent Colors */}
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-2">
-          Approved Palette Accents
+          {t("builder.stepDesign.paletteAccents")}
         </label>
         <div className="grid grid-cols-2 gap-2.5">
           {APPROVED_PALETTE_ACCENTS.map((preset) => {
@@ -147,7 +152,7 @@ export default function StepDesignPersonalization({
       {/* Approved Typography Pairings */}
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-2">
-          Typography Pairing
+          {t("builder.stepDesign.typographyPairing")}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {APPROVED_FONT_PAIRINGS.map((font) => {
@@ -172,8 +177,8 @@ export default function StepDesignPersonalization({
 
       {/* Secure Cover Image Upload & Interactive Crop */}
       <PhotoSlotUploader
-        label="Cover Portrait (Optional)"
-        description="JPEG, PNG, or WEBP up to 5 MB via verified Cloudinary upload. Leave blank to show curated BEPLANR vector art."
+        label={t("builder.stepDesign.coverPhotoLabel")}
+        description={t("builder.stepDesign.coverPhotoDesc")}
         value={coverSlotValue}
         onChange={handleCoverSlotChange}
         aspectClass="aspect-[4/3]"
@@ -192,7 +197,7 @@ export default function StepDesignPersonalization({
           htmlFor="builder-personal-message"
           className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
         >
-          Personal Closing Message
+          {t("builder.stepDesign.personalMessageLabel")}
         </label>
         <textarea
           id="builder-personal-message"
@@ -200,9 +205,66 @@ export default function StepDesignPersonalization({
           maxLength={1000}
           value={content.personalMessage || ""}
           onChange={(e) => onUpdateContent({ personalMessage: e.target.value })}
-          placeholder="Your warm blessings and presence mean more to us than any gift."
+          placeholder={t("builder.stepDesign.personalMessagePlaceholder")}
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
+      </div>
+
+      {/* Dress Code Summary, Special Hospitality Notes & Closing Thank-You Note */}
+      <div className="space-y-4 rounded-2xl border border-amber-900/15 bg-white p-4">
+        <div>
+          <label
+            htmlFor="builder-dress-code-note"
+            className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
+          >
+            {t("builder.stepDesign.dressCodeNoteLabel")}
+          </label>
+          <input
+            id="builder-dress-code-note"
+            type="text"
+            maxLength={240}
+            value={content.dressCodeNote || ""}
+            onChange={(e) => onUpdateContent({ dressCodeNote: e.target.value })}
+            placeholder={t("builder.stepDesign.dressCodeNotePlaceholder")}
+            className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="builder-special-notes"
+            className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
+          >
+            {t("builder.stepDesign.specialNotesLabel")}
+          </label>
+          <textarea
+            id="builder-special-notes"
+            rows={2}
+            maxLength={500}
+            value={content.specialNotes || ""}
+            onChange={(e) => onUpdateContent({ specialNotes: e.target.value })}
+            placeholder={t("builder.stepDesign.specialNotesPlaceholder")}
+            className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="builder-thank-you-note"
+            className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
+          >
+            {t("builder.stepDesign.thankYouNoteLabel")}
+          </label>
+          <textarea
+            id="builder-thank-you-note"
+            rows={2}
+            maxLength={320}
+            value={content.thankYouNote || ""}
+            onChange={(e) => onUpdateContent({ thankYouNote: e.target.value })}
+            placeholder={t("builder.stepDesign.thankYouNotePlaceholder")}
+            className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+          />
+        </div>
       </div>
 
       {/* Opening Animation Preference */}
@@ -210,7 +272,7 @@ export default function StepDesignPersonalization({
         <div>
           <p className="text-xs font-semibold text-espresso flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-            <span>Opening Intro Cover</span>
+            <span>{t("builder.stepDesign.openingIntroTitle")}</span>
           </p>
           <button
             type="button"
@@ -218,12 +280,12 @@ export default function StepDesignPersonalization({
             className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-wine hover:underline"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
-            <span>Replay Live Intro</span>
+            <span>{t("builder.stepDesign.replayLiveIntro")}</span>
           </button>
         </div>
         <input
           type="checkbox"
-          aria-label="Enable opening intro animation"
+          aria-label={t("builder.stepDesign.enableOpeningAria")}
           checked={Boolean(content.openingAnimationEnabled ?? true)}
           onChange={(e) =>
             onUpdateContent({ openingAnimationEnabled: e.target.checked })

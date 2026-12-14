@@ -22,7 +22,7 @@ const InvitationTemplateSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      enum: ["Royal", "Vedic", "Floral", "Minimal", "Nikah", "Reception"],
+      enum: ["Royal", "Vedic", "Floral", "Minimal", "Nikah", "Reception", "Luxury"],
       index: true,
     },
     description: { type: String, trim: true, default: "" },

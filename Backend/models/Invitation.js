@@ -105,6 +105,8 @@ const InvitationSchema = new mongoose.Schema(
     content: {
       brideName: { type: String, trim: true, maxlength: 80, default: "" },
       groomName: { type: String, trim: true, maxlength: 80, default: "" },
+      brideBio: { type: String, trim: true, maxlength: 320, default: "" },
+      groomBio: { type: String, trim: true, maxlength: 320, default: "" },
       monogramInitials: { type: String, trim: true, maxlength: 12, default: "" },
       headerBlessing: { type: String, trim: true, maxlength: 180, default: "" },
       weddingDate: { type: String, trim: true, maxlength: 40, default: "" },
@@ -138,12 +140,16 @@ const InvitationSchema = new mongoose.Schema(
         venueName: { type: String, trim: true, maxlength: 160, default: "" },
         manualAddress: { type: String, trim: true, maxlength: 400, default: "" },
         landmark: { type: String, trim: true, maxlength: 140, default: "" },
+        mapUrl: { type: String, trim: true, maxlength: 600, default: "" },
       },
       gallery: {
         type: [InvitationGalleryItemSchema],
         default: [],
       },
       personalMessage: { type: String, trim: true, maxlength: 1000, default: "" },
+      dressCodeNote: { type: String, trim: true, maxlength: 240, default: "" },
+      specialNotes: { type: String, trim: true, maxlength: 500, default: "" },
+      thankYouNote: { type: String, trim: true, maxlength: 320, default: "" },
       music: {
         enabled: { type: Boolean, default: false },
         trackKey: { type: String, trim: true, maxlength: 60, default: "shehnai-soft" },

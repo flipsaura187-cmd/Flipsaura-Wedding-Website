@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Check,
@@ -40,6 +41,7 @@ function normalizeBaseUrl(slug) {
  * Customer Account Dashboard tab ("My Invitations") wired to live Phase 3 endpoints.
  */
 export default function MyInvitationsSection({ onCountChange }) {
+  const { t } = useTranslation("invites");
   const [invitations, setInvitations] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [packages, setPackages] = useState([]);
@@ -70,7 +72,7 @@ export default function MyInvitationsSection({ onCountChange }) {
       onCountChange?.(invs.length);
     } catch (err) {
       setErrorMsg(
-        err?.message || "Could not load your invitations from the server."
+        err?.message || t("myInvitations.errLoad")
       );
     } finally {
       setLoading(false);
@@ -114,11 +116,11 @@ export default function MyInvitationsSection({ onCountChange }) {
       const next = invitations.filter((item) => item.id !== inv.id);
       setInvitations(next);
       onCountChange?.(next.length);
-      setActionBanner({ type: "success", text: "Draft deleted." });
+      setActionBanner({ type: "success", text: t("myInvitations.draftDeleted") });
     } catch (err) {
       setActionBanner({
         type: "error",
-        text: err?.message || "Failed to delete draft.",
+        text: err?.message || t("myInvitations.errDeleteDraft"),
       });
     }
   };
@@ -168,12 +170,12 @@ export default function MyInvitationsSection({ onCountChange }) {
       setEditingInvite(null);
       setActionBanner({
         type: "success",
-        text: "Published invitation updated successfully.",
+        text: t("myInvitations.updatedSuccess"),
       });
     } catch (err) {
       setActionBanner({
         type: "error",
-        text: err?.message || "Failed to save minor post-publish edit.",
+        text: err?.message || t("myInvitations.errMinorEdit"),
       });
     } finally {
       setSavingEdit(false);
@@ -193,12 +195,12 @@ export default function MyInvitationsSection({ onCountChange }) {
       );
       setActionBanner({
         type: "success",
-        text: "Template switched within your current package tier.",
+        text: t("myInvitations.switchedSuccess"),
       });
     } catch (err) {
       setActionBanner({
         type: "error",
-        text: err?.message || "Could not switch template.",
+        text: err?.message || t("myInvitations.errSwitchTemplate"),
       });
     }
   };
@@ -214,7 +216,7 @@ export default function MyInvitationsSection({ onCountChange }) {
       if (!keyId || !orderData?.orderId) {
         setActionBanner({
           type: "error",
-          text: "Upgrade payment order initialization returned incomplete details.",
+          text: t("myInvitations.errUpgradeIncomplete"),
         });
         return;
       }
@@ -232,7 +234,7 @@ export default function MyInvitationsSection({ onCountChange }) {
       if (!sdkReady || typeof window.Razorpay !== "function") {
         setActionBanner({
           type: "error",
-          text: "Could not load Razorpay Checkout SDK.",
+          text: t("myInvitations.errSdkLoad"),
         });
         return;
       }
@@ -254,12 +256,14 @@ export default function MyInvitationsSection({ onCountChange }) {
             await loadAll();
             setActionBanner({
               type: "success",
-              text: `Invitation upgraded cleanly to ${targetPackageCode.toUpperCase()}.`,
+              text: t("myInvitations.upgradeSuccess", {
+                tier: targetPackageCode.toUpperCase(),
+              }),
             });
           } catch (verifyErr) {
             setActionBanner({
               type: "error",
-              text: verifyErr?.message || "Upgrade payment verification failed.",
+              text: verifyErr?.message || t("myInvitations.errUpgradeVerify"),
             });
           }
         },
@@ -278,7 +282,7 @@ export default function MyInvitationsSection({ onCountChange }) {
         type: "error",
         text:
           err?.message ||
-          "Upgrade unavailable until Razorpay checkout is configured.",
+          t("myInvitations.errUpgradeUnavailable"),
       });
     }
   };
@@ -286,7 +290,7 @@ export default function MyInvitationsSection({ onCountChange }) {
   if (loading) {
     return (
       <div className="py-12 text-center text-brand-600 font-semibold animate-pulse">
-        Loading your digital invitations...
+        {t("myInvitations.loading")}
       </div>
     );
   }
@@ -304,7 +308,7 @@ export default function MyInvitationsSection({ onCountChange }) {
           className="inline-flex items-center gap-1.5 rounded-xl bg-wine px-4 py-2 text-xs font-semibold text-ivory"
         >
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Retry</span>
+          <span>{t("myInvitations.retry")}</span>
         </button>
       </div>
     );
@@ -325,7 +329,7 @@ export default function MyInvitationsSection({ onCountChange }) {
           <button
             type="button"
             onClick={() => setActionBanner({ type: "", text: "" })}
-            aria-label="Dismiss notice"
+            aria-label={t("myInvitations.dismissNoticeAria")}
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -336,16 +340,16 @@ export default function MyInvitationsSection({ onCountChange }) {
         <div className="p-10 text-center bg-brand-50/50 rounded-2xl border border-brand-100 text-muted">
           <Sparkles className="mx-auto w-7 h-7 text-wine mb-2" aria-hidden="true" />
           <p className="font-serif text-lg font-semibold text-ink">
-            No digital wedding invitations yet
+            {t("myInvitations.emptyTitle")}
           </p>
           <p className="mt-1 text-xs sm:text-sm">
-            Create and customize an animated wedding invitation card in minutes.
+            {t("myInvitations.emptySubtitle")}
           </p>
           <Link
             href="/invites"
             className="mt-4 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-wine hover:opacity-95 text-ivory text-xs font-bold transition shadow-sm"
           >
-            <span>Explore Digital Invitations &rarr;</span>
+            <span>{t("myInvitations.emptyCta")}</span>
           </Link>
         </div>
       ) : (
@@ -386,18 +390,21 @@ export default function MyInvitationsSection({ onCountChange }) {
                             : "bg-amber-50 text-amber-800 border-amber-200"
                         }`}
                       >
-                        {inv.status}
+                        {t(`myInvitations.status.${inv.status}`, { defaultValue: inv.status })}
                       </span>
                       <span className="rounded-full bg-champagne px-2.5 py-0.5 text-[11px] font-semibold uppercase text-espresso">
-                        {paidTier}
+                        {t(`previewModal.tierNames.${paidTier}`, { defaultValue: paidTier })}
                       </span>
                     </div>
                     <p className="text-xs text-muted">
-                      Template: <strong className="text-ink">{inv.templateSlug}</strong>
+                      {t("myInvitations.templateLabel")}{" "}
+                      <strong className="text-ink">{inv.templateSlug}</strong>
                       {inv.content?.weddingDate && (
-                        <> &bull; Date: {inv.content.weddingDate}</>
+                        <> &bull; {t("myInvitations.dateLabel")} {inv.content.weddingDate}</>
                       )}
-                      {isPublished && <> &bull; Views: {inv.viewCount || 0}</>}
+                      {isPublished && (
+                        <> &bull; {t("myInvitations.viewsLabel")} {inv.viewCount || 0}</>
+                      )}
                     </p>
                     {isPublished && inv.slug && (
                       <p className="text-xs text-wine font-medium break-all">
@@ -417,7 +424,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                           className="inline-flex items-center gap-1.5 rounded-xl bg-wine px-4 py-2 text-xs font-semibold text-ivory hover:opacity-95"
                         >
                           <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Resume Editing</span>
+                          <span>{t("myInvitations.resumeEditing")}</span>
                         </Link>
                         {paidTier === "luxury" && (
                           <button
@@ -426,7 +433,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                             className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60"
                           >
                             <HeartHandshake className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                            <span>RSVPs &amp; Wishes</span>
+                            <span>{t("myInvitations.rsvpsWishes")}</span>
                           </button>
                         )}
                         <button
@@ -435,7 +442,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                           className="inline-flex items-center gap-1 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Delete</span>
+                          <span>{t("myInvitations.delete")}</span>
                         </button>
                       </>
                     ) : (
@@ -445,7 +452,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                           className="inline-flex items-center gap-1.5 rounded-xl bg-wine px-3.5 py-2 text-xs font-semibold text-ivory hover:opacity-95"
                         >
                           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Open Live Invite</span>
+                          <span>{t("myInvitations.openLiveInvite")}</span>
                         </Link>
 
                         <button
@@ -456,12 +463,12 @@ export default function MyInvitationsSection({ onCountChange }) {
                           {copiedId === inv.id ? (
                             <>
                               <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                              <span>Copied</span>
+                              <span>{t("myInvitations.copied")}</span>
                             </>
                           ) : (
                             <>
                               <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Copy Link</span>
+                              <span>{t("myInvitations.copyLink")}</span>
                             </>
                           )}
                         </button>
@@ -473,7 +480,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                           className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                         >
                           <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>WhatsApp</span>
+                          <span>{t("myInvitations.whatsapp")}</span>
                         </a>
 
                         {allowQr && (
@@ -483,7 +490,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                             className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60"
                           >
                             <QrCode className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                            <span>QR</span>
+                            <span>{t("myInvitations.qr")}</span>
                           </button>
                         )}
 
@@ -494,7 +501,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                             className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60"
                           >
                             <HeartHandshake className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                            <span>RSVPs &amp; Wishes</span>
+                            <span>{t("myInvitations.rsvpsWishes")}</span>
                           </button>
                         )}
 
@@ -504,7 +511,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                           className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60"
                         >
                           <Edit3 className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                          <span>Edit Text</span>
+                          <span>{t("myInvitations.editText")}</span>
                         </button>
                       </>
                     )}
@@ -520,7 +527,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                           htmlFor={`switch-${inv.id}`}
                           className="text-muted font-medium"
                         >
-                          Free Same-Tier Template Switch:
+                          {t("myInvitations.sameTierSwitch")}
                         </label>
                         <select
                           id={`switch-${inv.id}`}
@@ -530,9 +537,9 @@ export default function MyInvitationsSection({ onCountChange }) {
                           }
                           className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs text-ink"
                         >
-                          {sameTierTemplates.map((t) => (
-                            <option key={t.slug} value={t.slug}>
-                              {t.name}
+                          {sameTierTemplates.map((tpl) => (
+                            <option key={tpl.slug} value={tpl.slug}>
+                              {tpl.name}
                             </option>
                           ))}
                         </select>
@@ -547,7 +554,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                           className="inline-flex items-center gap-1 rounded-lg bg-ivory border border-amber-300 px-3 py-1 text-xs font-semibold text-espresso hover:bg-champagne/70"
                         >
                           <Sparkles className="w-3 h-3 text-wine" aria-hidden="true" />
-                          <span>Upgrade to Premium (+&#8377;300)</span>
+                          <span>{t("myInvitations.upgradeToPremium")}</span>
                         </button>
                         <button
                           type="button"
@@ -555,13 +562,17 @@ export default function MyInvitationsSection({ onCountChange }) {
                           className="inline-flex items-center gap-1 rounded-lg bg-amber-100 border border-amber-300 px-3 py-1 text-xs font-semibold text-amber-950 hover:bg-amber-200/80"
                         >
                           <Sparkles className="w-3 h-3" aria-hidden="true" />
-                          <span>Upgrade to Luxury (+&#8377;300)</span>
+                          <span>{t("myInvitations.upgradeToLuxury")}</span>
                         </button>
                       </div>
                     ) : (
                       <span className="text-[11px] text-muted">
-                        URL <span className="font-mono">/i/{inv.slug}</span> is permanently locked on your{" "}
-                        <strong className="uppercase">{paidTier}</strong> plan.
+                        {t("myInvitations.urlLockedNotice", {
+                          slug: inv.slug,
+                          tier: t(`previewModal.tierNames.${paidTier}`, {
+                            defaultValue: paidTier,
+                          }),
+                        })}
                       </span>
                     )}
                   </div>
@@ -583,13 +594,13 @@ export default function MyInvitationsSection({ onCountChange }) {
             <button
               type="button"
               onClick={() => setShareModalInvite(null)}
-              aria-label="Close share dialog"
+              aria-label={t("myInvitations.closeShareAria")}
               className="absolute top-3.5 right-3.5 p-1.5 rounded-lg text-muted hover:bg-champagne"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
             <h3 className="font-editorial text-2xl font-semibold text-espresso mb-3">
-              Share &amp; QR Export
+              {t("myInvitations.shareModalTitle")}
             </h3>
             <InvitationShareCard
               publicUrl={shareMeta?.publicUrl}
@@ -617,24 +628,24 @@ export default function MyInvitationsSection({ onCountChange }) {
           >
             <div className="flex items-center justify-between">
               <h3 className="font-editorial text-2xl font-semibold text-espresso">
-                Edit Published Details
+                {t("myInvitations.editModalTitle")}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingInvite(null)}
-                aria-label="Close edit modal"
+                aria-label={t("myInvitations.closeEditAria")}
                 className="p-1 rounded-lg text-muted hover:bg-champagne"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
             <p className="text-xs text-muted">
-              Update couple names, dates, manual venue address, and message freely. Published URL slugs and paid tier remain locked.
+              {t("myInvitations.editModalHint")}
             </p>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Groom Name</label>
+                <label className="block text-xs font-semibold mb-1">{t("myInvitations.groomName")}</label>
                 <input
                   type="text"
                   value={editForm.groomName}
@@ -643,7 +654,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Bride Name</label>
+                <label className="block text-xs font-semibold mb-1">{t("myInvitations.brideName")}</label>
                 <input
                   type="text"
                   value={editForm.brideName}
@@ -655,7 +666,7 @@ export default function MyInvitationsSection({ onCountChange }) {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Wedding Date</label>
+                <label className="block text-xs font-semibold mb-1">{t("myInvitations.weddingDate")}</label>
                 <input
                   type="date"
                   value={editForm.weddingDate}
@@ -664,7 +675,7 @@ export default function MyInvitationsSection({ onCountChange }) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Start Time</label>
+                <label className="block text-xs font-semibold mb-1">{t("myInvitations.startTime")}</label>
                 <input
                   type="text"
                   value={editForm.weddingTime}
@@ -675,7 +686,7 @@ export default function MyInvitationsSection({ onCountChange }) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Venue Name</label>
+              <label className="block text-xs font-semibold mb-1">{t("myInvitations.venueName")}</label>
               <input
                 type="text"
                 value={editForm.venueName}
@@ -685,7 +696,7 @@ export default function MyInvitationsSection({ onCountChange }) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Manual Venue Address</label>
+              <label className="block text-xs font-semibold mb-1">{t("myInvitations.manualAddress")}</label>
               <textarea
                 rows={2}
                 value={editForm.manualAddress}
@@ -695,7 +706,7 @@ export default function MyInvitationsSection({ onCountChange }) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Personal Message</label>
+              <label className="block text-xs font-semibold mb-1">{t("myInvitations.personalMessage")}</label>
               <textarea
                 rows={2}
                 value={editForm.personalMessage}
@@ -710,14 +721,14 @@ export default function MyInvitationsSection({ onCountChange }) {
                 onClick={() => setEditingInvite(null)}
                 className="rounded-xl border border-amber-900/20 bg-white px-4 py-2 text-xs font-semibold"
               >
-                Cancel
+                {t("myInvitations.cancel")}
               </button>
               <button
                 type="submit"
                 disabled={savingEdit}
                 className="rounded-xl bg-wine px-5 py-2 text-xs font-semibold text-ivory disabled:opacity-60"
               >
-                {savingEdit ? "Saving..." : "Save Changes"}
+                {savingEdit ? t("myInvitations.saving") : t("myInvitations.saveChanges")}
               </button>
             </div>
           </form>

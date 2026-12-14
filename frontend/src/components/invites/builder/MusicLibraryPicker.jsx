@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Check,
@@ -27,6 +28,7 @@ export default function MusicLibraryPicker({
   onChange,
   onRequestUpgrade,
 }) {
+  const { t } = useTranslation("invites");
   const enabled = Boolean(allowMusic && value?.enabled);
   const selectedTrack = getMusicTrackByKey(value?.trackKey);
 
@@ -101,8 +103,7 @@ export default function MusicLibraryPicker({
     } else {
       setAuditionTrackKey(null);
       setAudioError(
-        res?.error ||
-          "Unable to play preview audio in this browser. Please click Play again."
+        res?.error || t("builder.music.audioPreviewError")
       );
     }
   };
@@ -117,10 +118,10 @@ export default function MusicLibraryPicker({
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-espresso flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
-              <span>Curated Wedding Music Library (6 Tunes)</span>
+              <span>{t("builder.music.title")}</span>
             </p>
             <p className="mt-0.5 text-[11px] text-amber-950/80">
-              Add ceremonial background music with in-builder audition &amp; guest sound dock. Available in Premium (₹499) and Luxury (₹699).
+              {t("builder.music.lockedDesc")}
             </p>
           </div>
           <button
@@ -129,7 +130,7 @@ export default function MusicLibraryPicker({
             data-testid="music-unlock-premium-btn"
             className="shrink-0 rounded-xl bg-wine px-3.5 py-2 text-xs font-semibold text-ivory hover:opacity-95"
           >
-            Unlock Premium (₹499)
+            {t("builder.music.unlockPremium")}
           </button>
         </div>
 
@@ -164,20 +165,20 @@ export default function MusicLibraryPicker({
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-espresso flex items-center gap-1.5">
             <Music className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-            <span>Curated Wedding Music Library (6 Tunes)</span>
+            <span>{t("builder.music.title")}</span>
           </p>
           <p className="mt-0.5 text-[11px] text-muted">
-            Audition any original ceremonial track below and pick the soundtrack for your invitation.
+            {t("builder.music.unlockedDesc")}
           </p>
         </div>
 
         <label className="inline-flex items-center gap-2 rounded-xl border border-amber-900/15 bg-ivory/70 px-3 py-1.5 cursor-pointer select-none">
           <span className="text-xs font-semibold text-espresso">
-            {enabled ? "Music Enabled" : "Music Off"}
+            {enabled ? t("builder.music.musicEnabled") : t("builder.music.musicOff")}
           </span>
           <input
             type="checkbox"
-            aria-label="Enable background music"
+            aria-label={t("builder.music.enableAria")}
             data-testid="music-enable-toggle"
             checked={enabled}
             onChange={(e) => handleToggleEnabled(e.target.checked)}
@@ -201,7 +202,7 @@ export default function MusicLibraryPicker({
           <div className="flex items-center gap-2 min-w-0">
             <Volume2 className="w-4 h-4 shrink-0 text-wine animate-pulse" aria-hidden="true" />
             <span className="truncate font-medium">
-              Auditioning:{" "}
+              {t("builder.music.auditioning")}{" "}
               <strong>{getMusicTrackByKey(auditionTrackKey).name}</strong>
             </span>
           </div>
@@ -210,7 +211,7 @@ export default function MusicLibraryPicker({
             onClick={stopAudition}
             className="shrink-0 rounded-lg border border-wine/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-wine hover:bg-rose-50"
           >
-            Stop
+            {t("builder.music.stop")}
           </button>
         </div>
       )}
@@ -257,7 +258,7 @@ export default function MusicLibraryPicker({
                 {isSelected && (
                   <span
                     className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-wine text-ivory"
-                    aria-label="Selected track"
+                    aria-label={t("builder.music.selectedTrackAria")}
                   >
                     <Check className="w-3 h-3" aria-hidden="true" />
                   </span>
@@ -273,8 +274,8 @@ export default function MusicLibraryPicker({
                   data-testid={`audition-track-${track.key}`}
                   aria-label={
                     isAuditioning
-                      ? `Pause ${track.name} preview`
-                      : `Play ${track.name} preview`
+                      ? t("builder.music.pauseAria", { name: track.name })
+                      : t("builder.music.playAria", { name: track.name })
                   }
                   onClick={(e) => handleAuditionToggle(track.key, e)}
                   className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
@@ -286,12 +287,12 @@ export default function MusicLibraryPicker({
                   {isAuditioning ? (
                     <>
                       <Pause className="w-3 h-3" aria-hidden="true" />
-                      <span>Pause</span>
+                      <span>{t("builder.music.pause")}</span>
                     </>
                   ) : (
                     <>
                       <Play className="w-3 h-3 text-wine" aria-hidden="true" />
-                      <span>Audition</span>
+                      <span>{t("builder.music.audition")}</span>
                     </>
                   )}
                 </button>
@@ -302,7 +303,7 @@ export default function MusicLibraryPicker({
       </div>
 
       <p className="text-[10px] text-muted">
-        Original BEPLANR ceremonial synthesis — royalty-free, zero external audio buffering, and guest-controlled for mobile autoplay compliance.
+        {t("builder.music.footerNote")}
       </p>
     </div>
   );

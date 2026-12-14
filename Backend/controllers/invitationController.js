@@ -99,6 +99,8 @@ const PublishedMinorContentSchema = z
   .object({
     brideName: z.string().max(100).optional(),
     groomName: z.string().max(100).optional(),
+    brideBio: z.string().max(320).optional(),
+    groomBio: z.string().max(320).optional(),
     monogramInitials: z.string().max(16).optional(),
     headerBlessing: z.string().max(200).optional(),
     coverHeadline: z.string().max(160).optional(),
@@ -109,10 +111,14 @@ const PublishedMinorContentSchema = z
         venueName: z.string().max(180).optional(),
         manualAddress: z.string().max(450).optional(),
         landmark: z.string().max(160).optional(),
+        mapUrl: z.string().max(600).optional(),
       })
       .strict()
       .optional(),
     personalMessage: z.string().max(1200).optional(),
+    dressCodeNote: z.string().max(240).optional(),
+    specialNotes: z.string().max(500).optional(),
+    thankYouNote: z.string().max(320).optional(),
   })
   .strict();
 

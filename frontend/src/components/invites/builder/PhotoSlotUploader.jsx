@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Crop,
@@ -35,6 +36,7 @@ export default function PhotoSlotUploader({
   onRequireLogin,
   testId = "photo-slot-uploader",
 }) {
+  const { t } = useTranslation("invites");
   const resolvedHint = hint || description;
   const fileInputRef = useRef(null);
   const frameRef = useRef(null);
@@ -72,7 +74,7 @@ export default function PhotoSlotUploader({
     }
 
     if (!isAuthenticated) {
-      setError("Sign in to upload photos securely to your invitation storage.");
+      setError(t("builder.photoSlot.errSignIn"));
       return;
     }
 
@@ -84,8 +86,7 @@ export default function PhotoSlotUploader({
       emit({ url: secureUrl, focalX: 50, focalY: 50, zoom: 1 });
     } catch (err) {
       setError(
-        err?.message ||
-          "Could not upload photo right now. Please try again shortly."
+        err?.message || t("builder.photoSlot.errUpload")
       );
     } finally {
       setUploading(false);
@@ -137,11 +138,11 @@ export default function PhotoSlotUploader({
             onClick={() => onRequestUpgrade?.("premium")}
             className="shrink-0 rounded-lg bg-wine px-2.5 py-1 text-[11px] font-semibold text-ivory hover:opacity-95"
           >
-            Unlock Premium (&#8377;499)
+            {t("builder.photoSlot.unlockPremium")}
           </button>
         </div>
         <p className="text-xs text-amber-950/90 leading-relaxed">
-          {resolvedHint || "Personal photo slots with crop & focal framing unlock in Premium (₹499) and Luxury (₹699)."}
+          {resolvedHint || t("builder.photoSlot.lockedDefaultHint")}
         </p>
       </div>
     );
@@ -168,7 +169,7 @@ export default function PhotoSlotUploader({
           accept="image/jpeg,image/png,image/webp"
           onChange={handleFileSelected}
           className="hidden"
-          aria-label={`Upload ${label}`}
+          aria-label={t("builder.photoSlot.uploadAria", { label })}
         />
 
         {url ? (
@@ -180,7 +181,7 @@ export default function PhotoSlotUploader({
               className="inline-flex items-center gap-1 rounded-lg border border-amber-900/20 bg-ivory px-2.5 py-1 text-[11px] font-semibold text-espresso hover:bg-champagne/60 disabled:opacity-50"
             >
               <RefreshCw className="w-3 h-3 text-wine" aria-hidden="true" />
-              <span>Replace</span>
+              <span>{t("builder.photoSlot.replace")}</span>
             </button>
             <button
               type="button"
@@ -190,10 +191,10 @@ export default function PhotoSlotUploader({
                 emit({ url: "", focalX: 50, focalY: 50, zoom: 1 });
               }}
               className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
-              aria-label={`Remove ${label}`}
+              aria-label={t("builder.photoSlot.removeAria", { label })}
             >
               <Trash2 className="w-3 h-3" aria-hidden="true" />
-              <span>Remove</span>
+              <span>{t("builder.photoSlot.remove")}</span>
             </button>
           </div>
         ) : null}
@@ -203,7 +204,7 @@ export default function PhotoSlotUploader({
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-amber-900/25 bg-ivory/60 px-4 py-5 text-center">
           <ImagePlus className="w-6 h-6 text-wine/80 mb-2" aria-hidden="true" />
           <p className="text-xs font-medium text-espresso">
-            JPG, PNG or WebP (max 5 MB)
+            {t("builder.photoSlot.formatHint")}
           </p>
           {isAuthenticated ? (
             <button
@@ -213,7 +214,11 @@ export default function PhotoSlotUploader({
               className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-wine px-3.5 py-2 text-xs font-semibold text-ivory hover:opacity-95 disabled:opacity-50"
             >
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{uploading ? `Uploading ${progress}%…` : `Upload ${label}`}</span>
+              <span>
+                {uploading
+                  ? t("builder.photoSlot.uploading", { progress })
+                  : t("builder.photoSlot.uploadLabel", { label })}
+              </span>
             </button>
           ) : (
             <button
@@ -222,7 +227,7 @@ export default function PhotoSlotUploader({
               className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-wine/30 bg-white px-3.5 py-2 text-xs font-semibold text-wine hover:bg-rose-50"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Sign in to upload</span>
+              <span>{t("builder.photoSlot.signInToUpload")}</span>
             </button>
           )}
         </div>
@@ -252,7 +257,7 @@ export default function PhotoSlotUploader({
             {allowCrop && (
               <div className="pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-espresso/75 px-2.5 py-1 text-[10px] font-medium text-ivory backdrop-blur-sm">
                 <Move className="w-3 h-3" aria-hidden="true" />
-                <span>Drag to reposition</span>
+                <span>{t("builder.photoSlot.dragToReposition")}</span>
               </div>
             )}
           </div>
@@ -266,7 +271,11 @@ export default function PhotoSlotUploader({
                   className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-wine hover:underline"
                 >
                   <Crop className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{showCropControls ? "Hide Crop & Zoom" : "Adjust Crop & Zoom"}</span>
+                  <span>
+                    {showCropControls
+                      ? t("builder.photoSlot.hideCropZoom")
+                      : t("builder.photoSlot.adjustCropZoom")}
+                  </span>
                 </button>
 
                 {(focalX !== 50 || focalY !== 50 || zoom !== 1) && (
@@ -276,7 +285,7 @@ export default function PhotoSlotUploader({
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-muted hover:text-espresso"
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                    <span>Reset</span>
+                    <span>{t("builder.photoSlot.reset")}</span>
                   </button>
                 )}
               </div>
@@ -285,7 +294,7 @@ export default function PhotoSlotUploader({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-xl border border-amber-900/10 bg-ivory/70 p-3">
                   <label className="block text-[11px] font-medium text-espresso">
                     <span className="flex justify-between mb-1">
-                      <span>Horizontal</span>
+                      <span>{t("builder.photoSlot.horizontal")}</span>
                       <span className="text-muted">{Math.round(focalX)}%</span>
                     </span>
                     <input
@@ -300,7 +309,7 @@ export default function PhotoSlotUploader({
                   </label>
                   <label className="block text-[11px] font-medium text-espresso">
                     <span className="flex justify-between mb-1">
-                      <span>Vertical</span>
+                      <span>{t("builder.photoSlot.vertical")}</span>
                       <span className="text-muted">{Math.round(focalY)}%</span>
                     </span>
                     <input
@@ -317,7 +326,7 @@ export default function PhotoSlotUploader({
                     <span className="flex items-center justify-between mb-1">
                       <span className="inline-flex items-center gap-1">
                         <ZoomIn className="w-3 h-3 text-wine" aria-hidden="true" />
-                        Zoom
+                        {t("builder.photoSlot.zoom")}
                       </span>
                       <span className="text-muted">{zoom.toFixed(2)}×</span>
                     </span>
@@ -337,13 +346,13 @@ export default function PhotoSlotUploader({
           )}
           {!allowCrop && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-1.5 text-[11px] text-amber-950">
-              <span>Interactive crop &amp; zoom framing unlocks in Premium (&#8377;499).</span>
+              <span>{t("builder.photoSlot.cropLockedHint")}</span>
               <button
                 type="button"
                 onClick={() => onRequestUpgrade?.("premium")}
                 className="shrink-0 font-semibold text-wine hover:underline"
               >
-                Upgrade
+                {t("builder.photoSlot.upgrade")}
               </button>
             </div>
           )}
@@ -352,7 +361,7 @@ export default function PhotoSlotUploader({
 
       {apiOffline && !url && (
         <p className="text-[11px] text-amber-800">
-          Note: Live uploads require backend connectivity &amp; Cloudinary configuration.
+          {t("builder.photoSlot.offlineNote")}
         </p>
       )}
 

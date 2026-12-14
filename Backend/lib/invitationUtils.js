@@ -105,6 +105,8 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
   return {
     brideName: decodePlainAmpersand(content.brideName || ""),
     groomName: decodePlainAmpersand(content.groomName || ""),
+    brideBio: decodePlainAmpersand(content.brideBio || ""),
+    groomBio: decodePlainAmpersand(content.groomBio || ""),
     monogramInitials: decodePlainAmpersand(content.monogramInitials || ""),
     headerBlessing: decodePlainAmpersand(content.headerBlessing || ""),
     weddingDate: decodePlainAmpersand(content.weddingDate || ""),
@@ -144,6 +146,7 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
       venueName: decodePlainAmpersand(venue.venueName || ""),
       manualAddress: decodePlainAmpersand(venue.manualAddress || ""),
       landmark: decodePlainAmpersand(venue.landmark || ""),
+      mapUrl: String(venue.mapUrl || "").trim(),
     },
     gallery: gallery.map((item) => ({
       ...item,
@@ -154,6 +157,9 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
       zoom: clampNumber(item?.zoom, 1, 2.5, 1),
     })),
     personalMessage: decodePlainAmpersand(content.personalMessage || ""),
+    dressCodeNote: decodePlainAmpersand(content.dressCodeNote || ""),
+    specialNotes: decodePlainAmpersand(content.specialNotes || ""),
+    thankYouNote: decodePlainAmpersand(content.thankYouNote || ""),
     music: content.music || { enabled: false, trackKey: "shehnai-soft" },
     rsvpEnabled: Boolean(content.rsvpEnabled),
     guestWishesEnabled: Boolean(content.guestWishesEnabled),
@@ -279,6 +285,38 @@ export function isSafeHttpsUrl(rawUrl) {
   }
 }
 
+export function isSafeGoogleMapsUrl(rawUrl) {
+  if (rawUrl === undefined || rawUrl === null || String(rawUrl).trim() === "") {
+    return true;
+  }
+  const str = String(rawUrl).trim();
+  if (str.length > 600) return false;
+  const lower = str.toLowerCase();
+  if (
+    lower.startsWith("data:") ||
+    lower.startsWith("javascript:") ||
+    lower.startsWith("vbscript:") ||
+    lower.startsWith("file:")
+  ) {
+    return false;
+  }
+  try {
+    const parsed = new URL(str);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "maps.google.com" ||
+      host === "www.google.com" ||
+      host === "google.com" ||
+      host === "maps.app.goo.gl" ||
+      host === "goo.gl"
+    );
+  } catch {
+    return false;
+  }
+}
+
 const RawEventSchema = z
   .object({
     id: z.string().max(64).optional(),
@@ -325,6 +363,8 @@ export const InvitationContentInputSchema = z
   .object({
     brideName: z.string().max(100).optional(),
     groomName: z.string().max(100).optional(),
+    brideBio: z.string().max(320).optional(),
+    groomBio: z.string().max(320).optional(),
     monogramInitials: z.string().max(16).optional(),
     headerBlessing: z.string().max(200).optional(),
     weddingDate: z.string().max(40).optional(),
@@ -358,11 +398,15 @@ export const InvitationContentInputSchema = z
         venueName: z.string().max(180).optional(),
         manualAddress: z.string().max(450).optional(),
         landmark: z.string().max(160).optional(),
+        mapUrl: z.string().max(600).optional(),
       })
       .strict()
       .optional(),
     gallery: z.array(RawGallerySchema).max(20).optional(),
     personalMessage: z.string().max(1200).optional(),
+    dressCodeNote: z.string().max(240).optional(),
+    specialNotes: z.string().max(500).optional(),
+    thankYouNote: z.string().max(320).optional(),
     music: z
       .object({
         enabled: z.boolean().optional(),
@@ -386,6 +430,18 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
   }
 
   const input = parsed.data;
+
+  const venueMapUrl =
+    input.primaryVenue?.mapUrl !== undefined
+      ? String(input.primaryVenue.mapUrl || "").trim()
+      : existingContent?.primaryVenue?.mapUrl || "";
+
+  if (!isSafeGoogleMapsUrl(venueMapUrl)) {
+    return {
+      ok: false,
+      error: "primaryVenue.mapUrl must be a valid HTTPS Google Maps link",
+    };
+  }
 
   const coverImageUrl =
     input.coverImageUrl !== undefined
@@ -481,6 +537,14 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
       input.groomName !== undefined
         ? sanitizePlainText(input.groomName, 80)
         : existingContent?.groomName || "",
+    brideBio:
+      input.brideBio !== undefined
+        ? sanitizePlainText(input.brideBio, 320)
+        : existingContent?.brideBio || "",
+    groomBio:
+      input.groomBio !== undefined
+        ? sanitizePlainText(input.groomBio, 320)
+        : existingContent?.groomBio || "",
     monogramInitials:
       input.monogramInitials !== undefined
         ? sanitizePlainText(input.monogramInitials, 12)
@@ -552,12 +616,25 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
         input.primaryVenue?.landmark !== undefined
           ? sanitizePlainText(input.primaryVenue.landmark, 140)
           : existingContent?.primaryVenue?.landmark || "",
+      mapUrl: venueMapUrl,
     },
     gallery: sanitizedGallery,
     personalMessage:
       input.personalMessage !== undefined
         ? sanitizePlainText(input.personalMessage, 1000)
         : existingContent?.personalMessage || "",
+    dressCodeNote:
+      input.dressCodeNote !== undefined
+        ? sanitizePlainText(input.dressCodeNote, 240)
+        : existingContent?.dressCodeNote || "",
+    specialNotes:
+      input.specialNotes !== undefined
+        ? sanitizePlainText(input.specialNotes, 500)
+        : existingContent?.specialNotes || "",
+    thankYouNote:
+      input.thankYouNote !== undefined
+        ? sanitizePlainText(input.thankYouNote, 320)
+        : existingContent?.thankYouNote || "",
     music: {
       enabled:
         input.music?.enabled !== undefined

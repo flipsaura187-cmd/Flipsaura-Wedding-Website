@@ -173,6 +173,27 @@ export const TEMPLATE_VISUAL_PROFILES = {
     unlockCtaLabel: "Enter Starlit Mehfil",
     sampleNames: { groom: "Ayaan", bride: "Zoya", monogram: "Z & A" },
   },
+  "plum-velvet-envelope": {
+    slug: "royal-plum-velvet-envelope",
+    badge: "Imperial Plum Suite",
+    collectionName: "Royal Plum Velvet",
+    artworkImage: "",
+    layoutMode: "plum-velvet-suite",
+    motifKind: "plum-botanical",
+    portraitShape: "royal-bezel",
+    patternKind: "plum-damask",
+    isDark: true,
+    surfaceBg: "#250816",
+    headerOverlay:
+      "radial-gradient(ellipse at 50% 18%, rgba(126, 24, 62, 0.56) 0%, rgba(56, 11, 31, 0.88) 54%, #250816 100%)",
+    cardBg: "rgba(255, 241, 228, 0.05)",
+    secondaryBg: "#390D21",
+    taglinePrefix: "Grand Velvet Burgundy Couture",
+    gateSubtitle: "Deep Plum Silk, Pressed Botanicals & Gilded Seal",
+    displayFontClass: "font-editorial",
+    unlockCtaLabel: "Break Velvet Seal",
+    sampleNames: { groom: "Nayan", bride: "Arushi", monogram: "N & A" },
+  },
 };
 
 export function resolveTierVisualSystem(packageTier = "basic") {
@@ -201,6 +222,8 @@ export function getPortraitFrameClass(portraitShape = "soft-oval") {
       return "rounded-t-[48%] rounded-b-sm";
     case "pointed-ogee":
       return "rounded-t-[50%] rounded-b-lg";
+    case "royal-bezel":
+      return "rounded-t-[110px] rounded-b-xl";
     default:
       return "rounded-lg";
   }

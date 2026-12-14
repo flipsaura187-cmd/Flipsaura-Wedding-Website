@@ -1,5 +1,6 @@
 import React from "react";
 import { Lock, Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { EVENT_TYPE_OPTIONS } from "./builderSchema";
 
 /**
@@ -12,6 +13,7 @@ export default function StepEventsSchedule({
   onUpdateContent,
   onRequestUpgrade,
 }) {
+  const { t } = useTranslation("invites");
   const events = Array.isArray(content.events) ? content.events : [];
   const maxEvents = Number(pkgLimits?.maxEvents ?? 2);
   const canAddMore = events.length < maxEvents;
@@ -58,11 +60,14 @@ export default function StepEventsSchedule({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="font-editorial text-2xl font-semibold text-espresso">
-            Events &amp; Ceremonies
+            {t("builder.stepEvents.title")}
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-muted">
-            Add Haldi, Mehendi, Sangeet, Wedding, and Reception cards ({events.length}/{maxEvents} used in{" "}
-            <strong className="text-espresso">{packageName}</strong>).
+            {t("builder.stepEvents.subtitle", {
+              used: events.length,
+              max: maxEvents,
+              packageName,
+            })}
           </p>
         </div>
 
@@ -77,7 +82,7 @@ export default function StepEventsSchedule({
           }`}
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Add Ceremony</span>
+          <span>{t("builder.stepEvents.addCeremony")}</span>
         </button>
       </div>
 
@@ -86,8 +91,12 @@ export default function StepEventsSchedule({
           <div className="flex items-start gap-2">
             <Lock className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
             <span>
-              You reached the <strong>{maxEvents} ceremony limit</strong> on {packageName}. Upgrade to{" "}
-              {maxEvents <= 2 ? "Premium (up to 5 events) or Luxury (up to 25 events)" : "Luxury (up to 25 events)"} to add more.
+              {t(
+                maxEvents <= 2
+                  ? "builder.stepEvents.limitReachedBasic"
+                  : "builder.stepEvents.limitReachedPremium",
+                { max: maxEvents, packageName }
+              )}
             </span>
           </div>
           <button
@@ -95,7 +104,7 @@ export default function StepEventsSchedule({
             onClick={() => onRequestUpgrade?.(maxEvents <= 2 ? "premium" : "luxury")}
             className="shrink-0 self-start sm:self-center rounded-lg bg-wine px-3 py-1.5 font-semibold text-ivory"
           >
-            Upgrade Plan
+            {t("builder.stepEvents.upgradePlan")}
           </button>
         </div>
       )}
@@ -109,17 +118,17 @@ export default function StepEventsSchedule({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-wine">
-                Ceremony #{idx + 1}
+                {t("builder.stepEvents.ceremonyNum", { num: idx + 1 })}
               </span>
               {events.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeEvent(idx)}
-                  aria-label={`Remove ceremony ${idx + 1}`}
+                  aria-label={t("builder.stepEvents.removeAria", { num: idx + 1 })}
                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Remove</span>
+                  <span>{t("builder.stepEvents.remove")}</span>
                 </button>
               )}
             </div>
@@ -127,16 +136,18 @@ export default function StepEventsSchedule({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  Ceremony Type
+                  {t("builder.stepEvents.ceremonyType")}
                 </label>
                 <select
                   value={eventItem.type || "Wedding"}
                   onChange={(e) => updateEventField(idx, { type: e.target.value })}
                   className="w-full rounded-xl border border-amber-900/20 bg-ivory/40 px-3 py-2 text-sm text-espresso"
                 >
-                  {EVENT_TYPE_OPTIONS.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
+                  {EVENT_TYPE_OPTIONS.map((typeOption) => (
+                    <option key={typeOption} value={typeOption}>
+                      {t(`builder.stepEvents.eventTypes.${typeOption}`, {
+                        defaultValue: typeOption,
+                      })}
                     </option>
                   ))}
                 </select>
@@ -144,42 +155,42 @@ export default function StepEventsSchedule({
 
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  Event Title *
+                  {t("builder.stepEvents.eventTitle")}
                 </label>
                 <input
                   type="text"
                   maxLength={100}
                   value={eventItem.title || ""}
                   onChange={(e) => updateEventField(idx, { title: e.target.value })}
-                  placeholder="e.g. Royal Sangeet Night"
+                  placeholder={t("builder.stepEvents.eventTitlePlaceholder")}
                   className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
                 />
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  Event Date
+                  {t("builder.stepEvents.eventDate")}
                 </label>
                 <input
                   type="text"
                   maxLength={40}
                   value={eventItem.date || ""}
                   onChange={(e) => updateEventField(idx, { date: e.target.value })}
-                  placeholder="e.g. 2026-12-14"
+                  placeholder={t("builder.stepEvents.eventDatePlaceholder")}
                   className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
                 />
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  Event Time
+                  {t("builder.stepEvents.eventTime")}
                 </label>
                 <input
                   type="text"
                   maxLength={40}
                   value={eventItem.time || ""}
                   onChange={(e) => updateEventField(idx, { time: e.target.value })}
-                  placeholder="e.g. 6:30 PM"
+                  placeholder={t("builder.stepEvents.eventTimePlaceholder")}
                   className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
                 />
               </div>
@@ -188,28 +199,28 @@ export default function StepEventsSchedule({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  Venue Name
+                  {t("builder.stepEvents.venueName")}
                 </label>
                 <input
                   type="text"
                   maxLength={160}
                   value={eventItem.venueName || ""}
                   onChange={(e) => updateEventField(idx, { venueName: e.target.value })}
-                  placeholder="Same or specific venue"
+                  placeholder={t("builder.stepEvents.venueNamePlaceholder")}
                   className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
                 />
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  Dress Code / Description
+                  {t("builder.stepEvents.dressCode")}
                 </label>
                 <input
                   type="text"
                   maxLength={100}
                   value={eventItem.dressCode || ""}
                   onChange={(e) => updateEventField(idx, { dressCode: e.target.value })}
-                  placeholder="e.g. Pastel Florals / Festive"
+                  placeholder={t("builder.stepEvents.dressCodePlaceholder")}
                   className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
                 />
               </div>

@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Check,
@@ -37,7 +38,7 @@ import {
 export default function InvitationShareCard({
   publicUrl,
   slug,
-  coupleTitle = "Wedding Invitation",
+  coupleTitle,
   shareText = "",
   isPublished = true,
   allowDownload = false,
@@ -48,6 +49,8 @@ export default function InvitationShareCard({
   packageTier = "basic",
   compact = false,
 }) {
+  const { t } = useTranslation("invites");
+  const resolvedCoupleTitle = coupleTitle || t("shareCard.defaultCoupleTitle");
   const [copied, setCopied] = useState(false);
   const [exportState, setExportState] = useState({
     busy: null, // "png" | "pdf" | "share" | null
@@ -75,23 +78,23 @@ export default function InvitationShareCard({
   const resolvedShareText = useMemo(() => {
     if (shareText && String(shareText).trim()) return String(shareText).trim();
     return buildWhatsAppShareMessage({
-      coupleTitle,
+      coupleTitle: resolvedCoupleTitle,
       weddingDate: invitationContent?.weddingDate || "",
       venueName: invitationContent?.primaryVenue?.venueName || "",
       publicUrl: resolvedAbsoluteUrl,
     });
-  }, [shareText, coupleTitle, invitationContent, resolvedAbsoluteUrl]);
+  }, [shareText, resolvedCoupleTitle, invitationContent, resolvedAbsoluteUrl]);
 
   const whatsappUrl = useMemo(() => {
     if (!canSharePublicly) return "";
     return buildWhatsAppShareUrl({
-      coupleTitle,
+      coupleTitle: resolvedCoupleTitle,
       weddingDate: invitationContent?.weddingDate || "",
       venueName: invitationContent?.primaryVenue?.venueName || "",
       publicUrl: resolvedAbsoluteUrl,
       customMessage: shareText || "",
     });
-  }, [canSharePublicly, coupleTitle, invitationContent, resolvedAbsoluteUrl, shareText]);
+  }, [canSharePublicly, resolvedCoupleTitle, invitationContent, resolvedAbsoluteUrl, shareText]);
 
   const qr = useMemo(() => {
     if (!allowQrExport || !canSharePublicly) return null;
@@ -124,12 +127,12 @@ export default function InvitationShareCard({
         packageTier,
         watermark: !isPublished,
         slug,
-        coupleTitle,
+        coupleTitle: resolvedCoupleTitle,
         autoDownload: true,
       });
       setExportState({
         busy: null,
-        success: `Downloaded high-resolution PNG (${res.width}×${res.height}px).`,
+        success: t("shareCard.pngSuccess", { width: res.width, height: res.height }),
         warning: res.warnings?.[0] || "",
         error: "",
       });
@@ -138,7 +141,7 @@ export default function InvitationShareCard({
         busy: null,
         success: "",
         warning: "",
-        error: err?.message || "Could not generate PNG keepsake. Please try again.",
+        error: err?.message || t("shareCard.pngError"),
       });
     }
   };
@@ -154,14 +157,15 @@ export default function InvitationShareCard({
         packageTier,
         watermark: !isPublished,
         slug,
-        coupleTitle,
+        coupleTitle: resolvedCoupleTitle,
         autoDownload: true,
       });
       setExportState({
         busy: null,
-        success: `Downloaded printable A4 PDF (${res.pageCount} ${
-          res.pageCount === 1 ? "page" : "pages"
-        }).`,
+        success:
+          res.pageCount === 1
+            ? t("shareCard.pdfSuccessSingle", { count: res.pageCount })
+            : t("shareCard.pdfSuccessMulti", { count: res.pageCount }),
         warning: res.warnings?.[0] || "",
         error: "",
       });
@@ -170,7 +174,7 @@ export default function InvitationShareCard({
         busy: null,
         success: "",
         warning: "",
-        error: err?.message || "Could not generate printable PDF. Please try again.",
+        error: err?.message || t("shareCard.pdfError"),
       });
     }
   };
@@ -193,7 +197,7 @@ export default function InvitationShareCard({
             packageTier,
             watermark: !isPublished,
             slug,
-            coupleTitle,
+            coupleTitle: resolvedCoupleTitle,
             autoDownload: false,
           });
           pngFile = generated.file || null;
@@ -203,7 +207,7 @@ export default function InvitationShareCard({
       }
 
       const result = await shareInvitationNative({
-        title: `${coupleTitle} — Wedding Invitation`,
+        title: t("shareCard.shareNativeTitle", { coupleTitle: resolvedCoupleTitle }),
         text: resolvedShareText,
         publicUrl: resolvedAbsoluteUrl,
         pngFile,
@@ -212,14 +216,14 @@ export default function InvitationShareCard({
       if (result.mode === "native-file") {
         setExportState({
           busy: null,
-          success: "Shared invitation link and high-res keepsake image.",
+          success: t("shareCard.shareSuccessFile"),
           warning: "",
           error: "",
         });
       } else if (result.mode === "native-link") {
         setExportState({
           busy: null,
-          success: "Shared public invitation link.",
+          success: t("shareCard.shareSuccessLink"),
           warning: "",
           error: "",
         });
@@ -228,7 +232,7 @@ export default function InvitationShareCard({
         setTimeout(() => setCopied(false), 2200);
         setExportState({
           busy: null,
-          success: "Native share unavailable on this browser — public link copied to clipboard.",
+          success: t("shareCard.shareSuccessClipboard"),
           warning: "",
           error: "",
         });
@@ -239,7 +243,7 @@ export default function InvitationShareCard({
           busy: null,
           success: "",
           warning: "",
-          error: "Sharing is not supported on this device. Use Copy Link or WhatsApp instead.",
+          error: t("shareCard.shareUnsupported"),
         });
       }
     } catch (err) {
@@ -247,7 +251,7 @@ export default function InvitationShareCard({
         busy: null,
         success: "",
         warning: "",
-        error: err?.message || "Unable to share right now. Please use Copy Link or WhatsApp.",
+        error: err?.message || t("shareCard.shareError"),
       });
     }
   };
@@ -276,16 +280,16 @@ export default function InvitationShareCard({
       <div className="border-b border-[#C89D54]/30 pb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-royal text-[10px] font-semibold uppercase tracking-[0.28em] text-wine">
-            Digital Invitation Keepsake
+            {t("shareCard.eyebrow")}
           </p>
           <p className="mt-1 font-editorial text-lg font-semibold text-espresso">
-            {coupleTitle}
+            {resolvedCoupleTitle}
           </p>
           {canSharePublicly ? (
             <p className="mt-0.5 text-xs text-muted break-all">{resolvedAbsoluteUrl}</p>
           ) : (
             <p className="mt-0.5 text-xs text-amber-900">
-              Publish your invitation to generate a shareable public link.
+              {t("shareCard.publishToGenerate")}
             </p>
           )}
         </div>
@@ -296,7 +300,7 @@ export default function InvitationShareCard({
             className="inline-flex items-center gap-1.5 rounded-full border border-[#C89D54]/55 bg-white px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-espresso hover:bg-champagne/60"
           >
             <ExternalLink className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-            <span>Open Live Invite</span>
+            <span>{t("shareCard.openLiveInvite")}</span>
           </Link>
         )}
       </div>
@@ -313,12 +317,12 @@ export default function InvitationShareCard({
             {copied ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                <span>Link Copied</span>
+                <span>{t("shareCard.linkCopied")}</span>
               </>
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                <span>Copy Link</span>
+                <span>{t("shareCard.copyLink")}</span>
               </>
             )}
           </button>
@@ -332,7 +336,7 @@ export default function InvitationShareCard({
               className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white shadow-sm hover:bg-emerald-800 transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Share on WhatsApp</span>
+              <span>{t("shareCard.shareWhatsApp")}</span>
             </a>
           )}
 
@@ -349,7 +353,7 @@ export default function InvitationShareCard({
               <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
             )}
             <span>
-              {exportState.busy === "share" ? "Preparing Share..." : "Share"}
+              {exportState.busy === "share" ? t("shareCard.preparingShare") : t("shareCard.share")}
             </span>
           </button>
         </div>
@@ -359,10 +363,10 @@ export default function InvitationShareCard({
       <div className="pt-4 border-t border-[#C89D54]/30 space-y-3">
         <div>
           <p className="font-royal text-[11px] font-semibold uppercase tracking-[0.22em] text-espresso">
-            High-Resolution Keepsake Downloads
+            {t("shareCard.downloadsHeading")}
           </p>
           <p className="mt-0.5 text-xs text-muted">
-            Save your complete invitation design as a crisp 2&times; retina PNG or a multi-page printable A4 PDF.
+            {t("shareCard.downloadsSubtitle")}
           </p>
         </div>
 
@@ -381,7 +385,7 @@ export default function InvitationShareCard({
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
               )}
               <span>
-                {exportState.busy === "png" ? "Rendering PNG..." : "Download PNG"}
+                {exportState.busy === "png" ? t("shareCard.renderingPng") : t("shareCard.downloadPng")}
               </span>
             </button>
 
@@ -398,7 +402,7 @@ export default function InvitationShareCard({
                 <FileText className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
               )}
               <span>
-                {exportState.busy === "pdf" ? "Generating PDF..." : "Download Printable PDF"}
+                {exportState.busy === "pdf" ? t("shareCard.generatingPdf") : t("shareCard.downloadPdf")}
               </span>
             </button>
           </div>
@@ -410,8 +414,8 @@ export default function InvitationShareCard({
             <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" aria-hidden="true" />
             <span>
               {!isPublished
-                ? "Publish your invitation to unlock clean, unwatermarked PNG & PDF keepsake downloads."
-                : "High-resolution PNG & printable PDF keepsake downloads unlock with the Premium (₹499) and Luxury (₹699) editions."}
+                ? t("shareCard.downloadLockedUnpublished")
+                : t("shareCard.downloadLockedPlan")}
             </span>
           </div>
         )}
@@ -458,7 +462,7 @@ export default function InvitationShareCard({
                 viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`}
                 className="h-28 w-28"
                 role="img"
-                aria-label={`QR code for ${resolvedAbsoluteUrl}`}
+                aria-label={t("shareCard.qrAria", { url: resolvedAbsoluteUrl })}
               >
                 <rect
                   x="-2"
@@ -483,16 +487,16 @@ export default function InvitationShareCard({
                 )}
               </svg>
               <span className="mt-1.5 font-royal text-[8px] font-semibold uppercase tracking-[0.26em] text-wine">
-                Scan For Suite
+                {t("shareCard.scanForSuite")}
               </span>
             </div>
 
             <div className="space-y-2">
               <p className="font-royal text-[11px] font-semibold uppercase tracking-[0.22em] text-espresso">
-                Printable Reception QR Pass
+                {t("shareCard.qrHeading")}
               </p>
               <p className="text-xs text-muted leading-relaxed">
-                Vector SVG artwork sized for welcome easels, physical mithai hampers, and table tent cards.
+                {t("shareCard.qrDescription")}
               </p>
               <button
                 type="button"
@@ -500,7 +504,7 @@ export default function InvitationShareCard({
                 className="inline-flex items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ivory hover:opacity-95"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Download QR Artwork</span>
+                <span>{t("shareCard.downloadQr")}</span>
               </button>
             </div>
           </div>
@@ -508,7 +512,7 @@ export default function InvitationShareCard({
           <div className="flex items-center gap-2 text-xs text-muted">
             <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" aria-hidden="true" />
             <span>
-              Printable keepsake QR artwork unlocks with the <strong>Luxury (₹699)</strong> edition.
+              {t("shareCard.qrLockedPrefix")} <strong>{t("shareCard.qrLockedTier")}</strong> {t("shareCard.qrLockedSuffix")}
             </span>
           </div>
         )}

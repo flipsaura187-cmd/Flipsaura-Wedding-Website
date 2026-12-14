@@ -1,79 +1,81 @@
-import { Suspense, lazy } from "react";
+import { Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import { ListingProvider } from "@/context/ListingContext";
 import { routeLoaders } from "@/routes/routeLoaders";
+import { lazyWithRetry } from "@/utils/chunkRecovery";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HomePage from "@/pages/home";
 import CustomerSessionSync from "@/components/customer/CustomerSessionSync";
 
-// Public pages (lazy-loaded)
-const AboutPage = lazy(routeLoaders.about);
-const AccountPage = lazy(routeLoaders.account);
-const CartPage = lazy(routeLoaders.cart);
-const BookingSuccessPage = lazy(routeLoaders.bookingSuccess);
-const BlogsPage = lazy(routeLoaders.blogs);
-const BlogDetail = lazy(routeLoaders.blogDetail);
-const CategoryPage = lazy(routeLoaders.category);
-const CheckoutPage = lazy(routeLoaders.checkout);
-const ContactPage = lazy(routeLoaders.contact);
-const ForgotPasswordPage = lazy(routeLoaders.forgotPassword);
-const LoginPage = lazy(routeLoaders.login);
-const RegisterPage = lazy(routeLoaders.register);
-const VerifyOtpPage = lazy(routeLoaders.verifyOtp);
-const ResetPasswordPage = lazy(routeLoaders.resetPassword);
-const ProductPage = lazy(routeLoaders.product);
-const VenueDetailPage = lazy(routeLoaders.venueDetail);
-const VenueListingView = lazy(routeLoaders.venueListing);
-const PrivacyPolicy = lazy(routeLoaders.privacyPolicy);
-const RefundPolicy = lazy(routeLoaders.refundPolicy);
-const ShippingPolicy = lazy(routeLoaders.shippingPolicy);
-const Terms = lazy(routeLoaders.terms);
-const VehiclesPage = lazy(routeLoaders.vehicles);
-const VehicleDetailPage = lazy(routeLoaders.vehicleDetail);
-const EventsPage = lazy(routeLoaders.events);
-const EventDetailPage = lazy(routeLoaders.eventDetail);
-const EventRegisterPage = lazy(routeLoaders.eventRegister);
-const EventSuccessPage = lazy(routeLoaders.eventSuccess);
-const EventFailedPage = lazy(routeLoaders.eventFailed);
-const InvitesPage = lazy(routeLoaders.invites);
-const InviteBuilderPage = lazy(routeLoaders.inviteBuilder);
-const PublicInvitationPage = lazy(routeLoaders.publicInvitation);
+// Public pages (lazy-loaded with stale-chunk recovery)
+const AboutPage = lazyWithRetry(routeLoaders.about);
+const AccountPage = lazyWithRetry(routeLoaders.account);
+const CartPage = lazyWithRetry(routeLoaders.cart);
+const BookingSuccessPage = lazyWithRetry(routeLoaders.bookingSuccess);
+const BlogsPage = lazyWithRetry(routeLoaders.blogs);
+const BlogDetail = lazyWithRetry(routeLoaders.blogDetail);
+const CategoryPage = lazyWithRetry(routeLoaders.category);
+const CheckoutPage = lazyWithRetry(routeLoaders.checkout);
+const ContactPage = lazyWithRetry(routeLoaders.contact);
+const ForgotPasswordPage = lazyWithRetry(routeLoaders.forgotPassword);
+const LoginPage = lazyWithRetry(routeLoaders.login);
+const RegisterPage = lazyWithRetry(routeLoaders.register);
+const VerifyOtpPage = lazyWithRetry(routeLoaders.verifyOtp);
+const ResetPasswordPage = lazyWithRetry(routeLoaders.resetPassword);
+const ProductPage = lazyWithRetry(routeLoaders.product);
+const VenueDetailPage = lazyWithRetry(routeLoaders.venueDetail);
+const VenueListingView = lazyWithRetry(routeLoaders.venueListing);
+const PrivacyPolicy = lazyWithRetry(routeLoaders.privacyPolicy);
+const RefundPolicy = lazyWithRetry(routeLoaders.refundPolicy);
+const ShippingPolicy = lazyWithRetry(routeLoaders.shippingPolicy);
+const Terms = lazyWithRetry(routeLoaders.terms);
+const VehiclesPage = lazyWithRetry(routeLoaders.vehicles);
+const VehicleDetailPage = lazyWithRetry(routeLoaders.vehicleDetail);
+const EventsPage = lazyWithRetry(routeLoaders.events);
+const EventDetailPage = lazyWithRetry(routeLoaders.eventDetail);
+const EventRegisterPage = lazyWithRetry(routeLoaders.eventRegister);
+const EventSuccessPage = lazyWithRetry(routeLoaders.eventSuccess);
+const EventFailedPage = lazyWithRetry(routeLoaders.eventFailed);
+const InvitesPage = lazyWithRetry(routeLoaders.invites);
+const InviteBuilderPage = lazyWithRetry(routeLoaders.inviteBuilder);
+const PublicInvitationPage = lazyWithRetry(routeLoaders.publicInvitation);
 
-// Admin pages (lazy-loaded)
-const AdminLayout = lazy(routeLoaders.adminLayout);
-const AdminDashboard = lazy(routeLoaders.adminDashboard);
-const AdminEvents = lazy(routeLoaders.adminEvents);
-const AdminEventForm = lazy(routeLoaders.adminEventForm);
-const AdminEventRegistrations = lazy(routeLoaders.adminEventRegistrations);
-const AdminVendors = lazy(routeLoaders.adminVendors);
-const AdminHotels = lazy(routeLoaders.adminHotels);
-const AdminVenues = lazy(routeLoaders.adminVenues);
-const AdminPhotography = lazy(routeLoaders.adminPhotography);
-const AdminMehandi = lazy(routeLoaders.adminMehandi);
-const AdminMakeup = lazy(routeLoaders.adminMakeup);
-const AdminCategories = lazy(routeLoaders.adminCategories);
-const AdminItems = lazy(routeLoaders.adminItems);
-const AdminBookings = lazy(routeLoaders.adminBookings);
-const AdminBlogs = lazy(routeLoaders.adminBlogs);
-const AdminBlogCreate = lazy(routeLoaders.adminBlogCreate);
-const AdminUsers = lazy(routeLoaders.adminUsers);
-const AdminVehicles = lazy(routeLoaders.adminVehicles);
-const AdminVehicleBookings = lazy(routeLoaders.adminVehicleBookings);
+// Admin pages (lazy-loaded with stale-chunk recovery)
+const AdminLayout = lazyWithRetry(routeLoaders.adminLayout);
+const AdminDashboard = lazyWithRetry(routeLoaders.adminDashboard);
+const AdminEvents = lazyWithRetry(routeLoaders.adminEvents);
+const AdminEventForm = lazyWithRetry(routeLoaders.adminEventForm);
+const AdminEventRegistrations = lazyWithRetry(routeLoaders.adminEventRegistrations);
+const AdminVendors = lazyWithRetry(routeLoaders.adminVendors);
+const AdminHotels = lazyWithRetry(routeLoaders.adminHotels);
+const AdminVenues = lazyWithRetry(routeLoaders.adminVenues);
+const AdminPhotography = lazyWithRetry(routeLoaders.adminPhotography);
+const AdminMehandi = lazyWithRetry(routeLoaders.adminMehandi);
+const AdminMakeup = lazyWithRetry(routeLoaders.adminMakeup);
+const AdminCategories = lazyWithRetry(routeLoaders.adminCategories);
+const AdminItems = lazyWithRetry(routeLoaders.adminItems);
+const AdminBookings = lazyWithRetry(routeLoaders.adminBookings);
+const AdminBlogs = lazyWithRetry(routeLoaders.adminBlogs);
+const AdminBlogCreate = lazyWithRetry(routeLoaders.adminBlogCreate);
+const AdminUsers = lazyWithRetry(routeLoaders.adminUsers);
+const AdminVehicles = lazyWithRetry(routeLoaders.adminVehicles);
+const AdminVehicleBookings = lazyWithRetry(routeLoaders.adminVehicleBookings);
 
-// Vendor pages (lazy-loaded)
-const VendorLayout = lazy(routeLoaders.vendorLayout);
-const VendorDashboard = lazy(routeLoaders.vendorDashboard);
-const VendorOnboardingPage = lazy(routeLoaders.vendorOnboarding);
-const VendorItems = lazy(routeLoaders.vendorItems);
-const VendorRooms = lazy(routeLoaders.vendorRooms);
-const VendorBookings = lazy(routeLoaders.vendorBookings);
-const VendorVehicles = lazy(routeLoaders.vendorVehicles);
-const VendorVehicleBookings = lazy(routeLoaders.vendorVehicleBookings);
-const VendorHomeSetupPage = lazy(routeLoaders.vendorHomeSetup);
-const VendorHomeSetupCategoryPage = lazy(routeLoaders.vendorHomeSetupCategory);
+// Vendor pages (lazy-loaded with stale-chunk recovery)
+const VendorLayout = lazyWithRetry(routeLoaders.vendorLayout);
+const VendorDashboard = lazyWithRetry(routeLoaders.vendorDashboard);
+const VendorOnboardingPage = lazyWithRetry(routeLoaders.vendorOnboarding);
+const VendorItems = lazyWithRetry(routeLoaders.vendorItems);
+const VendorRooms = lazyWithRetry(routeLoaders.vendorRooms);
+const VendorBookings = lazyWithRetry(routeLoaders.vendorBookings);
+const VendorVehicles = lazyWithRetry(routeLoaders.vendorVehicles);
+const VendorVehicleBookings = lazyWithRetry(routeLoaders.vendorVehicleBookings);
+const VendorHomeSetupPage = lazyWithRetry(routeLoaders.vendorHomeSetup);
+const VendorHomeSetupCategoryPage = lazyWithRetry(routeLoaders.vendorHomeSetupCategory);
 
 function RouteFallback() {
   return (
@@ -97,8 +99,9 @@ function AppShell() {
       {!isStandaloneInvite && <Navbar />}
 
       <main>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
+        <ErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
             {/* Public routes */}
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
@@ -181,8 +184,10 @@ function AppShell() {
             </Route>
             <Route path="/portal" element={<Navigate to="/vendor/dashboard" replace />} />
             <Route path="/vendor-portal" element={<Navigate to="/vendor/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       </main>
 
       {!isStandaloneInvite && <Footer />}

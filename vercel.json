@@ -1,4 +1,33 @@
 {
+  "headers": [
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/i/:slug",
@@ -12,7 +41,7 @@
       "destination": "https://flipsaura-wedding-website.onrender.com/api/invitations/og/:slug"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|images/|favicon|site\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ]

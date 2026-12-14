@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, Eye, PenLine } from "lucide-react";
 import { EDITOR_STEPS } from "./builderSchema";
 
@@ -12,11 +13,13 @@ export default function BuilderStepperNav({
   mobileTab = "edit",
   onMobileTabChange,
 }) {
+  const { t } = useTranslation("invites");
+
   return (
     <div className="space-y-3">
       {/* Step Pills Row */}
       <nav
-        aria-label="Invitation builder steps"
+        aria-label={t("builder.stepper.navAria")}
         className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
       >
         {EDITOR_STEPS.map((step, index) => {
@@ -48,7 +51,7 @@ export default function BuilderStepperNav({
               >
                 {isDone ? <Check className="w-2.5 h-2.5" aria-hidden="true" /> : step.number}
               </span>
-              <span>{step.shortTitle}</span>
+              <span>{t(`builder.stepper.steps.${step.id}`, { defaultValue: step.shortTitle })}</span>
             </button>
           );
         })}
@@ -67,7 +70,7 @@ export default function BuilderStepperNav({
           }`}
         >
           <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Edit Step {currentStep + 1}</span>
+          <span>{t("builder.stepper.editStep", { num: currentStep + 1 })}</span>
         </button>
 
         <button
@@ -81,7 +84,7 @@ export default function BuilderStepperNav({
           }`}
         >
           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Live Preview</span>
+          <span>{t("builder.stepper.livePreview")}</span>
         </button>
       </div>
     </div>
@@ -94,6 +97,7 @@ export function BuilderStepFooterControls({
   onPrev,
   onNext,
 }) {
+  const { t } = useTranslation("invites");
   const isFirst = currentStep <= 0;
   const isLast = currentStep >= totalSteps - 1;
 
@@ -106,11 +110,11 @@ export function BuilderStepFooterControls({
         className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 sm:px-4 py-2.5 text-xs font-semibold text-espresso hover:bg-champagne/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/50"
       >
         <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-        <span>Previous</span>
+        <span>{t("builder.stepper.previous")}</span>
       </button>
 
       <span className="text-[11px] sm:text-xs font-medium text-muted whitespace-nowrap">
-        Step {currentStep + 1} of {totalSteps}
+        {t("builder.stepper.stepOf", { current: currentStep + 1, total: totalSteps })}
       </span>
 
       {!isLast ? (
@@ -119,12 +123,12 @@ export function BuilderStepFooterControls({
           onClick={onNext}
           className="inline-flex items-center gap-1 rounded-xl bg-wine px-4 sm:px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/60"
         >
-          <span>Next Step</span>
+          <span>{t("builder.stepper.nextStep")}</span>
           <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
       ) : (
         <span className="text-xs font-semibold text-wine whitespace-nowrap">
-          Final Review
+          {t("builder.stepper.finalReview")}
         </span>
       )}
     </div>

@@ -140,6 +140,8 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
     content: {
       brideName: bride,
       groomName: groom,
+      brideBio: sample.brideBio || "",
+      groomBio: sample.groomBio || "",
       monogramInitials: sample.monogramInitials || buildCoupleMonogram(groom, bride),
       headerBlessing: sample.headerBlessing || "Together with our families",
       weddingDate: sample.weddingDate || "2026-12-14",
@@ -192,11 +194,15 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
         venueName: defaultVenueName,
         manualAddress: defaultAddress,
         landmark: sample?.primaryVenue?.landmark || "",
+        mapUrl: sample?.primaryVenue?.mapUrl || "",
       },
       gallery: Array.isArray(sample?.gallery) ? sample.gallery : [],
       personalMessage:
         sample?.personalMessage ||
         "Your gracious presence and blessings mean everything to us as we begin our new chapter.",
+      dressCodeNote: sample?.dressCodeNote || "",
+      specialNotes: sample?.specialNotes || "",
+      thankYouNote: sample?.thankYouNote || "",
       music: {
         enabled: false,
         trackKey: "shehnai-soft",
@@ -257,6 +263,8 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
   const strictContent = {
     brideName: String(content.brideName || "").slice(0, 100),
     groomName: String(content.groomName || "").slice(0, 100),
+    ...(String(content.brideBio || "").trim() ? { brideBio: String(content.brideBio).slice(0, 320) } : {}),
+    ...(String(content.groomBio || "").trim() ? { groomBio: String(content.groomBio).slice(0, 320) } : {}),
     monogramInitials: String(content.monogramInitials || "").slice(0, 16),
     headerBlessing: String(content.headerBlessing || "").slice(0, 200),
     weddingDate: String(content.weddingDate || "").slice(0, 40),
@@ -291,9 +299,21 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
       venueName: String(content.primaryVenue?.venueName || "").slice(0, 180),
       manualAddress: String(content.primaryVenue?.manualAddress || "").slice(0, 450),
       landmark: String(content.primaryVenue?.landmark || "").slice(0, 160),
+      ...(String(content.primaryVenue?.mapUrl || "").trim()
+        ? { mapUrl: String(content.primaryVenue.mapUrl).trim().slice(0, 600) }
+        : {}),
     },
     gallery: safeGallery,
     personalMessage: String(content.personalMessage || "").slice(0, 1200),
+    ...(String(content.dressCodeNote || "").trim()
+      ? { dressCodeNote: String(content.dressCodeNote).slice(0, 240) }
+      : {}),
+    ...(String(content.specialNotes || "").trim()
+      ? { specialNotes: String(content.specialNotes).slice(0, 500) }
+      : {}),
+    ...(String(content.thankYouNote || "").trim()
+      ? { thankYouNote: String(content.thankYouNote).slice(0, 320) }
+      : {}),
     music: {
       enabled: Boolean(pkgLimits.allowMusic && content.music?.enabled),
       trackKey: String(content.music?.trackKey || "shehnai-soft").slice(0, 60),

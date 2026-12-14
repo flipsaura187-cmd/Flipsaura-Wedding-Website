@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertCircle, ArrowLeft, RotateCcw, Sparkles } from "lucide-react";
 import Link from "@/compat/Link";
 import { useParams } from "@/compat/navigation";
@@ -12,6 +13,7 @@ import {
 import { OFFLINE_PREVIEW_PACKAGES } from "@/api/invitationFallbackCatalog";
 import InvitationRenderer from "@/components/invites/InvitationRenderer";
 import InvitationShareCard from "@/components/invites/InvitationShareCard";
+import LanguageSelector from "@/components/LanguageSelector";
 import { resolvePackageConfig } from "@/components/invites/builder/builderSchema";
 
 function setDocumentMetaTag(property, contentValue) {
@@ -31,6 +33,7 @@ function setDocumentMetaTag(property, contentValue) {
  * when backend confirms status === "PUBLISHED".
  */
 export default function PublicInvitationPage() {
+  const { t } = useTranslation("invites");
   const { slug } = useParams();
 
   const [invitation, setInvitation] = useState(null);
@@ -60,7 +63,7 @@ export default function PublicInvitationPage() {
       .catch((err) => {
         if (!cancelled) {
           setErrorMsg(
-            err?.message || "This wedding invitation was not found or has not been published yet."
+            err?.message || t("publicPage.notFoundFallback")
           );
         }
       })
@@ -71,7 +74,7 @@ export default function PublicInvitationPage() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, t]);
 
   useEffect(() => {
     if (!invitation || typeof document === "undefined") return undefined;
@@ -150,7 +153,7 @@ export default function PublicInvitationPage() {
       <div className="min-h-screen bg-ivory flex flex-col items-center justify-center px-4 text-center">
         <div className="h-12 w-12 rounded-full border-2 border-wine border-t-transparent animate-spin" />
         <p className="mt-4 font-editorial text-2xl text-espresso">
-          Unveiling Your Invitation...
+          {t("publicPage.loading")}
         </p>
       </div>
     );
@@ -164,10 +167,10 @@ export default function PublicInvitationPage() {
             <AlertCircle className="w-6 h-6" aria-hidden="true" />
           </div>
           <h1 className="font-editorial text-3xl font-semibold text-espresso">
-            Invitation Unavailable
+            {t("publicPage.unavailableTitle")}
           </h1>
           <p className="text-sm text-muted leading-relaxed">
-            {errorMsg || "This digital invitation does not exist or has not been published yet."}
+            {errorMsg || t("publicPage.unavailableFallback")}
           </p>
           <div className="pt-2">
             <Link
@@ -175,7 +178,7 @@ export default function PublicInvitationPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-ivory hover:opacity-95"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Explore BEPLANR Invitations</span>
+              <span>{t("publicPage.exploreCta")}</span>
             </Link>
           </div>
         </div>
@@ -183,25 +186,26 @@ export default function PublicInvitationPage() {
     );
   }
 
-  const coupleTitle = `${invitation.content?.groomName || "Groom"} & ${
-    invitation.content?.brideName || "Bride"
+  const coupleTitle = `${invitation.content?.groomName || t("publicPage.fallbackGroom")} & ${
+    invitation.content?.brideName || t("publicPage.fallbackBride")
   }`;
 
   return (
     <div className="min-h-screen bg-[#EFE7DB] py-4 sm:py-8 px-3 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-5">
-        {Boolean(invitation.content?.openingAnimationEnabled ?? true) && (
-          <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <LanguageSelector variant="navbar" />
+          {Boolean(invitation.content?.openingAnimationEnabled ?? true) && (
             <button
               type="button"
               onClick={() => setReplayKey((k) => k + 1)}
               className="inline-flex items-center gap-1.5 rounded-full border border-amber-900/15 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-espresso shadow-sm backdrop-blur-sm hover:bg-champagne/70 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-              <span>Replay Opening</span>
+              <span>{t("publicPage.replayOpening")}</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
           {/* Centered Invitation Folio (preserves crisp invitation proportions on desktop without distortion) */}
@@ -262,7 +266,7 @@ export default function PublicInvitationPage() {
                 className="inline-flex items-center gap-1.5 font-medium hover:text-wine transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
-                <span>Crafted with BEPLANR Digital Atelier</span>
+                <span>{t("publicPage.craftedWith")}</span>
               </Link>
             </footer>
           </aside>

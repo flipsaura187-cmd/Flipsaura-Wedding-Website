@@ -2,7 +2,7 @@ import React from "react";
 
 /**
  * Pure SVG architectural ornaments, texture overlays, and dividers bespoke to each
- * of the 6 Indian wedding invitation layouts and 3 tier detail densities.
+ * Indian wedding invitation layout and 3 tier detail densities.
  */
 
 export function InvitationTextureLayer({ patternKind = "linen-weave", accentGold = "#C89D54", isDark = false }) {
@@ -33,6 +33,22 @@ export function InvitationTextureLayer({ patternKind = "linen-weave", accentGold
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#pat-girih)" />
+      </svg>
+    );
+  }
+
+  if (patternKind === "plum-damask") {
+    return (
+      <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09]" aria-hidden="true">
+        <defs>
+          <pattern id="pat-plum-damask" width="64" height="64" patternUnits="userSpaceOnUse">
+            <path d="M32 6 C38 18 46 26 58 32 C46 38 38 46 32 58 C26 46 18 38 6 32 C18 26 26 18 32 6 Z" fill="none" stroke={stroke} strokeWidth="0.7" />
+            <circle cx="32" cy="32" r="3" fill={stroke} opacity="0.45" />
+            <circle cx="8" cy="8" r="1" fill={stroke} opacity="0.6" />
+            <circle cx="56" cy="56" r="1" fill={stroke} opacity="0.6" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#pat-plum-damask)" />
       </svg>
     );
   }
@@ -112,6 +128,20 @@ export function TemplateCornerOrnament({ motifKind = "floral-vine", position = "
         </>
       )}
 
+      {motifKind === "plum-botanical" && (
+        <>
+          <path d="M5 72 C8 38 22 14 72 6" fill="none" stroke={accentGold} strokeWidth="1.25" opacity="0.88" />
+          <path d="M10 56 C16 32 30 18 54 12" fill="none" stroke="#B65B7A" strokeWidth="0.95" opacity="0.7" />
+          <ellipse cx="26" cy="24" rx="8.5" ry="3.4" transform="rotate(-38 26 24)" fill={accentGold} opacity="0.65" />
+          <ellipse cx="44" cy="14" rx="7.5" ry="3" transform="rotate(-16 44 14)" fill="#C97391" opacity="0.58" />
+          <ellipse cx="14" cy="44" rx="7.5" ry="3" transform="rotate(-68 14 44)" fill={accentGold} opacity="0.55" />
+          <circle cx="15" cy="15" r="6" fill="#8C1D46" stroke={accentGold} strokeWidth="0.9" opacity="0.92" />
+          <circle cx="15" cy="15" r="2.2" fill="#FBE9C6" />
+          <circle cx="58" cy="9" r="1.8" fill={accentGold} opacity="0.85" />
+          <circle cx="9" cy="60" r="1.8" fill={accentGold} opacity="0.85" />
+        </>
+      )}
+
       {(motifKind === "floral-vine" || motifKind === "pressed-botanical") && (
         <>
           <path d="M6 60 C8 32 24 14 58 8" fill="none" stroke={primaryWine} strokeWidth="1.2" opacity="0.65" />
@@ -158,6 +188,14 @@ export function SectionCrownDivider({ motifKind = "floral-vine", tier = "basic",
             <polygon points="32,4 38,12 32,20 26,12" fill="none" stroke={accentGold} strokeWidth="1.4" />
             <circle cx="32" cy="12" r="2.2" fill={primaryWine} />
           </>
+        ) : motifKind === "plum-botanical" ? (
+          <>
+            <path d="M8 14 C16 7 24 7 32 12 C40 7 48 7 56 14" fill="none" stroke={accentGold} strokeWidth="1.25" />
+            <ellipse cx="21" cy="10" rx="4.2" ry="1.8" transform="rotate(-18 21 10)" fill={accentGold} opacity="0.78" />
+            <ellipse cx="43" cy="10" rx="4.2" ry="1.8" transform="rotate(18 43 10)" fill={accentGold} opacity="0.78" />
+            <circle cx="32" cy="12" r="4.2" fill="#8C1D46" stroke={accentGold} strokeWidth="1" />
+            <circle cx="32" cy="12" r="1.5" fill="#FBE9C6" />
+          </>
         ) : (
           <>
             <path d="M12 14 C20 8 28 8 32 12 C36 8 44 8 52 14" fill="none" stroke={accentGold} strokeWidth="1.4" />
@@ -169,5 +207,25 @@ export function SectionCrownDivider({ motifKind = "floral-vine", tier = "basic",
       </svg>
       <span className="h-px flex-1 opacity-60" style={{ backgroundColor: accentGold }} />
     </div>
+  );
+}
+
+export function BotanicalWreathSpray({ accentGold = "#DEC089", className = "" }) {
+  return (
+    <svg
+      viewBox="0 0 180 68"
+      className={`pointer-events-none mx-auto h-12 w-36 sm:h-14 sm:w-44 ${className}`}
+      aria-hidden="true"
+    >
+      <path d="M18 46 C44 26 70 22 90 34 C110 22 136 26 162 46" fill="none" stroke={accentGold} strokeWidth="1.15" opacity="0.8" />
+      <ellipse cx="48" cy="30" rx="8" ry="3.2" transform="rotate(-24 48 30)" fill={accentGold} opacity="0.58" />
+      <ellipse cx="66" cy="26" rx="7" ry="2.8" transform="rotate(-10 66 26)" fill="#B65B7A" opacity="0.68" />
+      <ellipse cx="132" cy="30" rx="8" ry="3.2" transform="rotate(24 132 30)" fill={accentGold} opacity="0.58" />
+      <ellipse cx="114" cy="26" rx="7" ry="2.8" transform="rotate(10 114 26)" fill="#B65B7A" opacity="0.68" />
+      <circle cx="90" cy="34" r="7.5" fill="#7D183D" stroke={accentGold} strokeWidth="1.2" />
+      <circle cx="90" cy="34" r="3" fill="#FBE9C6" />
+      <circle cx="28" cy="40" r="2.2" fill={accentGold} opacity="0.85" />
+      <circle cx="152" cy="40" r="2.2" fill={accentGold} opacity="0.85" />
+    </svg>
   );
 }

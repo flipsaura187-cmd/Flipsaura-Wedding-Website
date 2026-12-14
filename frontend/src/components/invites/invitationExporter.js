@@ -344,10 +344,14 @@ export async function renderInvitationToCanvas({
   const isPremiumOrHigher = tier === "premium" || tier === "luxury";
   const layoutKey = template?.layoutKey || "floral-ivory-classic";
   const profile = resolveTemplateProfile(layoutKey);
-  const isDark = Boolean(profile.isDark || layoutKey === "starlight-velvet-mehfil");
+  const isDark = Boolean(
+    profile.isDark ||
+      layoutKey === "starlight-velvet-mehfil" ||
+      layoutKey === "plum-velvet-envelope"
+  );
 
   const bgColor = isDark
-    ? "#120D1A"
+    ? profile.surfaceBg || "#120D1A"
     : template?.designConfig?.palette?.ivoryBg || profile.surfaceBg || "#FBF8F2";
   const cardBg = isDark
     ? "rgba(255, 255, 255, 0.05)"
@@ -454,9 +458,13 @@ export async function renderInvitationToCanvas({
   }
 
   const personalMsg = String(content?.personalMessage || "").trim();
+  const dressAndNotesText = [content?.dressCodeNote, content?.specialNotes, content?.thankYouNote]
+    .filter(Boolean)
+    .join("  •  ");
+  const closingCombined = [personalMsg, dressAndNotesText].filter(Boolean).join("\n\n");
   mctx.font = `italic 24px ${serifStack}`;
-  const personalLines = personalMsg
-    ? wrapTextLines(mctx, personalMsg, INNER_W - 120)
+  const personalLines = closingCombined
+    ? wrapTextLines(mctx, closingCombined, INNER_W - 120)
     : [];
   if (personalLines.length > 0) {
     totalH += 100 + personalLines.length * 36 + 40;

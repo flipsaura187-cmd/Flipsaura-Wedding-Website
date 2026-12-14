@@ -1,5 +1,6 @@
 import React from "react";
 import { MapPin } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import PhotoSlotUploader from "./PhotoSlotUploader";
 
 /**
@@ -15,6 +16,7 @@ export default function StepVenueDetails({
   onRequestUpgrade,
   onRequireLogin,
 }) {
+  const { t } = useTranslation("invites");
   const venue = draft.content.primaryVenue || {};
   const allowVenuePhoto = Boolean(pkgLimits?.allowVenuePhoto);
   const allowCrop = Boolean(pkgLimits?.allowPhotoCrop);
@@ -32,10 +34,10 @@ export default function StepVenueDetails({
     <div className="space-y-5" data-testid="step-venue-details">
       <div>
         <h2 className="font-editorial text-2xl font-semibold text-espresso">
-          Venue Details
+          {t("builder.stepVenue.title")}
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-muted">
-          Enter clear manual venue directions that guests can read and copy with one tap inside your invitation.
+          {t("builder.stepVenue.subtitle")}
         </p>
       </div>
 
@@ -44,7 +46,7 @@ export default function StepVenueDetails({
           htmlFor="builder-venue-name"
           className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
         >
-          Venue Name *
+          {t("builder.stepVenue.venueNameLabel")}
         </label>
         <input
           id="builder-venue-name"
@@ -52,7 +54,7 @@ export default function StepVenueDetails({
           maxLength={160}
           value={venue.venueName || ""}
           onChange={(e) => updateVenue({ venueName: e.target.value })}
-          placeholder="e.g. The Heritage Courtyard"
+          placeholder={t("builder.stepVenue.venueNamePlaceholder")}
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
       </div>
@@ -62,7 +64,7 @@ export default function StepVenueDetails({
           htmlFor="builder-venue-address"
           className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
         >
-          Full Manual Address *
+          {t("builder.stepVenue.addressLabel")}
         </label>
         <textarea
           id="builder-venue-address"
@@ -70,7 +72,7 @@ export default function StepVenueDetails({
           maxLength={400}
           value={venue.manualAddress || ""}
           onChange={(e) => updateVenue({ manualAddress: e.target.value })}
-          placeholder="Street, locality, city, state, PIN code"
+          placeholder={t("builder.stepVenue.addressPlaceholder")}
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
       </div>
@@ -80,7 +82,7 @@ export default function StepVenueDetails({
           htmlFor="builder-venue-landmark"
           className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
         >
-          Helpful Landmark (Optional)
+          {t("builder.stepVenue.landmarkLabel")}
         </label>
         <input
           id="builder-venue-landmark"
@@ -88,9 +90,30 @@ export default function StepVenueDetails({
           maxLength={140}
           value={venue.landmark || ""}
           onChange={(e) => updateVenue({ landmark: e.target.value })}
-          placeholder="e.g. Opposite Central Gate, West Lawn Entrance"
+          placeholder={t("builder.stepVenue.landmarkPlaceholder")}
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
+      </div>
+
+      <div>
+        <label
+          htmlFor="builder-venue-map-url"
+          className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
+        >
+          {t("builder.stepVenue.mapUrlLabel")}
+        </label>
+        <input
+          id="builder-venue-map-url"
+          type="url"
+          maxLength={600}
+          value={venue.mapUrl || ""}
+          onChange={(e) => updateVenue({ mapUrl: e.target.value })}
+          placeholder={t("builder.stepVenue.mapUrlPlaceholder")}
+          className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+        />
+        <p className="mt-1 text-[11px] text-muted">
+          {t("builder.stepVenue.mapUrlHint")}
+        </p>
       </div>
 
       <div>
@@ -98,7 +121,7 @@ export default function StepVenueDetails({
           htmlFor="builder-venue-instructions"
           className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
         >
-          Arrival / Parking Instructions (Optional)
+          {t("builder.stepVenue.instructionsLabel")}
         </label>
         <textarea
           id="builder-venue-instructions"
@@ -106,14 +129,14 @@ export default function StepVenueDetails({
           maxLength={240}
           value={draft.venueInstructions || ""}
           onChange={(e) => onUpdateDraftMeta({ venueInstructions: e.target.value })}
-          placeholder="e.g. Valet parking available at Gate 2 from 6:30 PM"
+          placeholder={t("builder.stepVenue.instructionsPlaceholder")}
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
       </div>
 
       <PhotoSlotUploader
-        label="Wedding Venue Photograph"
-        hint="Showcase your mandap, banquet, or heritage courtyard (landscape 16:9 recommended)"
+        label={t("builder.stepVenue.venuePhotoLabel")}
+        hint={t("builder.stepVenue.venuePhotoHint")}
         value={draft.content.venuePhoto}
         aspectClass="aspect-[16/9]"
         locked={!allowVenuePhoto}
@@ -128,7 +151,9 @@ export default function StepVenueDetails({
       <div className="flex items-start gap-2.5 rounded-xl border border-amber-900/10 bg-champagne/50 px-3.5 py-3 text-xs text-espresso/85">
         <MapPin className="w-4 h-4 shrink-0 text-wine mt-0.5" aria-hidden="true" />
         <span>
-          Guests get a dedicated one-tap <strong>Copy Venue Address</strong> button directly inside your card without external map popups.
+          {t("builder.stepVenue.copyTipPrefix")}{" "}
+          <strong>{t("builder.stepVenue.copyTipHighlight")}</strong>{" "}
+          {t("builder.stepVenue.copyTipSuffix")}
         </span>
       </div>
     </div>

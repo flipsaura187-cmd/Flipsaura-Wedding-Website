@@ -47,6 +47,7 @@ export default function TemplateArtwork({
     !imageError && (customNonPlaceholder ? safeUploadedPreview : profile.artworkImage);
 
   const isDark = profile.isDark;
+  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
   const isPalace = layoutKey === "royal-palace-gates";
   const isEditorial = layoutKey === "editorial-monogram";
   const displayFont = profile.displayFontClass || "font-editorial";
@@ -54,8 +55,33 @@ export default function TemplateArtwork({
   return (
     <div
       className={`relative flex flex-col items-center justify-center overflow-hidden ${className}`}
-      style={{ backgroundColor: profile.surfaceBg }}
+      style={{
+        backgroundColor: profile.surfaceBg,
+        backgroundImage: isPlumVelvet
+          ? "radial-gradient(ellipse at 50% 25%, rgba(145,28,72,0.58) 0%, rgba(72,13,38,0.88) 52%, #210613 100%)"
+          : undefined,
+      }}
     >
+      {/* Delicate plum floral filigree SVG frame when rendering Royal Plum Velvet */}
+      {isPlumVelvet && !activeBgSrc && (
+        <svg
+          viewBox="0 0 320 420"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+          aria-hidden="true"
+        >
+          <rect x="14" y="14" width="292" height="392" rx="18" fill="none" stroke="#DEC089" strokeWidth="1" strokeOpacity="0.6" />
+          <rect x="22" y="22" width="276" height="376" rx="14" fill="none" stroke="#DEC089" strokeWidth="0.6" strokeOpacity="0.38" strokeDasharray="4 4" />
+          <path d="M22 86 C32 42 54 26 98 22" fill="none" stroke="#DEC089" strokeWidth="1.4" />
+          <circle cx="34" cy="34" r="9" fill="#8C1D46" stroke="#DEC089" strokeWidth="1" />
+          <circle cx="34" cy="34" r="3" fill="#FBE9C6" />
+          <ellipse cx="56" cy="30" rx="10" ry="4" transform="rotate(-18 56 30)" fill="#DEC089" opacity="0.6" />
+          <ellipse cx="32" cy="58" rx="9" ry="3.8" transform="rotate(-70 32 58)" fill="#C97391" opacity="0.65" />
+          <path d="M298 334 C288 378 266 394 222 398" fill="none" stroke="#DEC089" strokeWidth="1.4" />
+          <circle cx="286" cy="386" r="9" fill="#8C1D46" stroke="#DEC089" strokeWidth="1" />
+          <circle cx="286" cy="386" r="3" fill="#FBE9C6" />
+        </svg>
+      )}
+
       {/* Bespoke illustrated / textured luxury collection backdrop */}
       {activeBgSrc && (
         <img

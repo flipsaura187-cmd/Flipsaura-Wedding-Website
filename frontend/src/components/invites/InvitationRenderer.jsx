@@ -1,11 +1,24 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Expand,
+  ExternalLink,
+  MapPin,
+  RotateCcw,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
 import OpeningGateOverlay from "./OpeningGateOverlay";
 import WatermarkOverlay from "./WatermarkOverlay";
 import LuxuryGuestInteractions from "./LuxuryGuestInteractions";
 import { cldUrl } from "@/lib/cloudinary";
 import {
+  BotanicalWreathSpray,
   InvitationTextureLayer,
   SectionCrownDivider,
   TemplateCornerOrnament,
@@ -116,6 +129,589 @@ function checkInitialReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function resolveSafeMapUrl(venue = {}) {
+  const raw = String(venue?.mapUrl || "").trim();
+  if (raw) {
+    try {
+      const parsed = new URL(raw);
+      const host = parsed.hostname.toLowerCase();
+      if (
+        parsed.protocol === "https:" &&
+        (host === "maps.google.com" ||
+          host === "www.google.com" ||
+          host === "google.com" ||
+          host === "maps.app.goo.gl" ||
+          host === "goo.gl")
+      ) {
+        return parsed.href;
+      }
+    } catch {
+      // Fallback to search query URL below
+    }
+  }
+  const q = [venue?.venueName, venue?.manualAddress].filter(Boolean).join(", ");
+  return q
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+    : "";
+}
+
+/**
+ * Royal Arch Portrait Bezel shared by Bride & Groom showcases on Royal Plum Velvet.
+ * Renders the uploaded portrait prominently (or demo portrait in template showcase mode),
+ * and falls back to an equally sized initial crest arch only when no photo is available.
+ */
+function RoyalPlumPortraitCard({
+  roleLabel,
+  personName,
+  bio,
+  photoSlot,
+  accentGold,
+  bodyHeadingStyle,
+  isImageBroken,
+  onImageError,
+}) {
+  const hasUsablePhoto = Boolean(photoSlot?.url) && !isImageBroken;
+  const initialLetter = String(personName || roleLabel || "W").trim().charAt(0).toUpperCase();
+
+  return (
+    <figure className="text-center flex flex-col items-center">
+      <div
+        className="relative w-full max-w-[260px] sm:max-w-[272px] rounded-t-[140px] rounded-b-[20px] p-2 sm:p-2.5 border shadow-[0_22px_52px_rgba(10,2,7,0.58)]"
+        style={{
+          borderColor: `${accentGold}75`,
+          background:
+            "linear-gradient(160deg, rgba(84,18,46,0.45) 0%, rgba(37,8,22,0.92) 55%, rgba(25,5,15,0.98) 100%)",
+        }}
+      >
+        <div
+          className="relative aspect-[3/4] w-full overflow-hidden rounded-t-[130px] rounded-b-[14px] border"
+          style={{ borderColor: `${accentGold}55` }}
+        >
+          {hasUsablePhoto ? (
+            <>
+              <img
+                src={cldUrl(photoSlot.url, "f_auto,q_auto,w_800")}
+                alt={`${personName || roleLabel} portrait`}
+                loading="lazy"
+                decoding="async"
+                onError={() => onImageError?.(photoSlot.url)}
+                className="h-full w-full object-cover transition-transform duration-700"
+                style={{
+                  objectPosition: `${photoSlot.focalX}% ${photoSlot.focalY}%`,
+                  transform: photoSlot.zoom > 1 ? `scale(${photoSlot.zoom})` : undefined,
+                  transformOrigin: `${photoSlot.focalX}% ${photoSlot.focalY}%`,
+                }}
+              />
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(37,8,22,0) 62%, rgba(37,8,22,0.72) 100%)",
+                }}
+                aria-hidden="true"
+              />
+            </>
+          ) : (
+            <div
+              className="relative flex h-full w-full flex-col items-center justify-center p-6"
+              style={{
+                background:
+                  "radial-gradient(circle at 50% 34%, rgba(139,30,63,0.52) 0%, rgba(45,10,27,0.94) 64%, rgba(26,5,16,0.98) 100%)",
+              }}
+            >
+              <div
+                className="pointer-events-none absolute inset-3 rounded-t-[118px] rounded-b-[10px] border border-dashed"
+                style={{ borderColor: `${accentGold}45` }}
+                aria-hidden="true"
+              />
+              <div
+                className="flex h-20 w-20 items-center justify-center rounded-full border shadow-lg"
+                style={{
+                  borderColor: `${accentGold}88`,
+                  background:
+                    "radial-gradient(circle at 35% 30%, rgba(107,18,53,0.92), rgba(37,8,22,0.98))",
+                }}
+              >
+                <span className="font-editorial text-4xl font-semibold text-[#DEC089]">
+                  {initialLetter}
+                </span>
+              </div>
+              <p
+                className="mt-4 font-royal text-[9px] uppercase tracking-[0.26em] opacity-75"
+                style={{ color: accentGold }}
+              >
+                {roleLabel}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <figcaption className="mt-4 space-y-1.5">
+        <p
+          className="font-royal text-[10px] font-semibold uppercase tracking-[0.26em]"
+          style={{ color: accentGold }}
+        >
+          {roleLabel}
+        </p>
+        <p
+          className="font-editorial text-2xl sm:text-[26px] font-semibold leading-tight"
+          style={bodyHeadingStyle}
+        >
+          {personName}
+        </p>
+        <div
+          className="mx-auto my-1 h-px w-10"
+          style={{ backgroundColor: `${accentGold}55` }}
+          aria-hidden="true"
+        />
+        {bio && (
+          <p className="mx-auto max-w-[270px] text-xs sm:text-[13px] leading-relaxed opacity-85">
+            {bio}
+          </p>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
+const PLUM_GALLERY_CATEGORY_LABELS = {
+  couple: "Couple",
+  bride: "The Bride",
+  groom: "The Groom",
+  venue: "Venue",
+  family: "Family",
+  ceremony: "Ceremony",
+  other: "Moment",
+};
+
+function formatGalleryCategoryLabel(category) {
+  const key = String(category || "").trim().toLowerCase();
+  return PLUM_GALLERY_CATEGORY_LABELS[key] || "Moment";
+}
+
+/**
+ * Spotlight Carousel + Synced Clickable Thumbnail Strip + Editorial Lightbox
+ * dedicated exclusively to Royal Plum Velvet, replacing duplicate grids.
+ */
+function PlumGalleryShowcase({
+  photos = [],
+  activeIndex = 0,
+  onSelectIndex,
+  accentGold = "#DEC089",
+}) {
+  const [failedUrls, setFailedUrls] = useState({});
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const safeIdx = photos.length > 0 ? activeIndex % photos.length : 0;
+  const activeItem = photos[safeIdx] || photos[0];
+
+  const markBroken = (badUrl) => {
+    if (!badUrl) return;
+    setFailedUrls((prev) => (prev[badUrl] ? prev : { ...prev, [badUrl]: true }));
+  };
+
+  useEffect(() => {
+    if (!lightboxOpen || typeof window === "undefined") return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation?.();
+        setLightboxOpen(false);
+      } else if (event.key === "ArrowLeft" && photos.length > 1) {
+        event.preventDefault();
+        event.stopPropagation();
+        onSelectIndex((safeIdx - 1 + photos.length) % photos.length);
+      } else if (event.key === "ArrowRight" && photos.length > 1) {
+        event.preventDefault();
+        event.stopPropagation();
+        onSelectIndex((safeIdx + 1) % photos.length);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [lightboxOpen, photos.length, safeIdx, onSelectIndex]);
+
+  if (!photos.length || !activeItem) return null;
+
+  const counterText = `${String(safeIdx + 1).padStart(2, "0")} / ${String(
+    photos.length
+  ).padStart(2, "0")}`;
+
+  return (
+    <div className="mx-auto max-w-xl" data-testid="plum-gallery-carousel">
+      {/* Main Arch Spotlight Stage */}
+      <div
+        className="relative aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden rounded-t-[100px] sm:rounded-t-[120px] rounded-b-2xl border shadow-[0_22px_52px_rgba(8,2,6,0.62)] bg-[#1A050F]"
+        style={{ borderColor: `${accentGold}78` }}
+      >
+        {photos.map((item, idx) => {
+          const isActive = idx === safeIdx;
+          const cleanUrl = sanitizeAssetUrl(item.url);
+          const isBroken = Boolean(failedUrls[cleanUrl]);
+          const fx = Math.min(100, Math.max(0, Number(item.focalX ?? 50)));
+          const fy = Math.min(100, Math.max(0, Number(item.focalY ?? 50)));
+          const zm = Math.min(2.5, Math.max(1, Number(item.zoom ?? 1)));
+          const catLabel = formatGalleryCategoryLabel(item.category);
+
+          return (
+            <div
+              key={`spotlight-${cleanUrl}-${idx}`}
+              className={`absolute inset-0 transition-all duration-700 ease-out ${
+                isActive
+                  ? "opacity-100 scale-100"
+                  : "opacity-0 scale-[1.03] pointer-events-none"
+              }`}
+            >
+              {!isBroken && cleanUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label={`Open full-screen preview of ${
+                    item.caption || `${catLabel} photo ${idx + 1}`
+                  }`}
+                  className="block h-full w-full cursor-zoom-in focus:outline-none"
+                >
+                  <img
+                    src={cldUrl(cleanUrl, "f_auto,q_auto,w_1200")}
+                    alt={item.caption || `${catLabel} highlight ${idx + 1}`}
+                    loading={idx === 0 ? "eager" : "lazy"}
+                    decoding="async"
+                    onError={() => markBroken(cleanUrl)}
+                    className="h-full w-full object-cover"
+                    style={{
+                      objectPosition: `${fx}% ${fy}%`,
+                      transform: zm > 1 ? `scale(${zm})` : undefined,
+                      transformOrigin: `${fx}% ${fy}%`,
+                    }}
+                  />
+                </button>
+              ) : (
+                <div
+                  className="flex h-full w-full flex-col items-center justify-center p-6 text-center"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 50% 40%, rgba(122,22,46,0.48), rgba(26,5,15,0.96))",
+                  }}
+                >
+                  <span
+                    className="font-royal text-[10px] uppercase tracking-[0.26em]"
+                    style={{ color: accentGold }}
+                  >
+                    {catLabel}
+                  </span>
+                  <p className="mt-2 font-editorial text-lg text-[#FAF1E4]/85">
+                    {item.caption || `Highlight ${idx + 1}`}
+                  </p>
+                </div>
+              )}
+
+            </div>
+          );
+        })}
+
+        {/* Shared Top Scrim & Single Active Caption Plate (prevents overlapping captions mid-fade) */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-20"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(22,4,13,0.72) 0%, rgba(22,4,13,0) 100%)",
+          }}
+          aria-hidden="true"
+        />
+
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-3.5 pt-10 text-center text-[#FAF1E4]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(22,4,13,0) 0%, rgba(22,4,13,0.88) 100%)",
+          }}
+        >
+          <p
+            key={`caption-${safeIdx}`}
+            data-testid="plum-gallery-caption"
+            className="font-editorial text-sm sm:text-base tracking-wide drop-shadow-sm"
+          >
+            {activeItem.caption ||
+              `${formatGalleryCategoryLabel(activeItem.category)} Highlight`}
+          </p>
+        </div>
+
+        {/* Inner Double Gold Frame */}
+        <div
+          className="pointer-events-none absolute inset-2.5 rounded-t-[90px] sm:rounded-t-[110px] rounded-b-xl border"
+          style={{ borderColor: `${accentGold}36` }}
+          aria-hidden="true"
+        />
+
+        {/* Top Chrome: Category Pill, Slide Counter & Lightbox Trigger */}
+        <div className="pointer-events-none absolute inset-x-7 top-4 sm:inset-x-12 sm:top-5 flex items-center justify-between gap-2">
+          <span
+            data-testid="plum-gallery-category"
+            className="rounded-full border px-3 py-1 font-royal text-[9px] font-semibold uppercase tracking-[0.22em] backdrop-blur-sm"
+            style={{
+              borderColor: `${accentGold}66`,
+              backgroundColor: "rgba(28, 6, 17, 0.78)",
+              color: "#F6DCAA",
+            }}
+          >
+            {formatGalleryCategoryLabel(activeItem.category)}
+          </span>
+
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            <span
+              data-testid="plum-gallery-counter"
+              className="rounded-full border px-2.5 py-1 font-royal text-[9.5px] font-semibold tabular-nums tracking-[0.18em] backdrop-blur-sm"
+              style={{
+                borderColor: `${accentGold}55`,
+                backgroundColor: "rgba(28, 6, 17, 0.78)",
+                color: accentGold,
+              }}
+            >
+              {counterText}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              data-testid="plum-gallery-expand-btn"
+              aria-label="View gallery photo full-screen"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DEC089]/65 bg-[#1C0611]/85 text-[#FAF1E4] shadow transition-colors hover:bg-[#4B122B]"
+            >
+              <Expand className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Prev / Next Navigation Buttons */}
+        {photos.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                onSelectIndex((safeIdx - 1 + photos.length) % photos.length)
+              }
+              aria-label="Previous gallery photo"
+              className="absolute left-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-[#DEC089]/70 bg-[#250816]/85 text-[#FAF1E4] shadow-lg transition-colors hover:bg-[#5B1330]"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectIndex((safeIdx + 1) % photos.length)}
+              aria-label="Next gallery photo"
+              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-[#DEC089]/70 bg-[#250816]/85 text-[#FAF1E4] shadow-lg transition-colors hover:bg-[#5B1330]"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Synced Clickable Thumbnail Strip */}
+      {photos.length > 1 && (
+        <div
+          className="mt-4 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto px-1 py-1.5"
+          data-testid="plum-gallery-thumbnails"
+          role="tablist"
+          aria-label="Gallery slide thumbnails"
+        >
+          {photos.map((item, idx) => {
+            const isActive = idx === safeIdx;
+            const cleanUrl = sanitizeAssetUrl(item.url);
+            const isBroken = Boolean(failedUrls[cleanUrl]);
+            const fx = Math.min(100, Math.max(0, Number(item.focalX ?? 50)));
+            const fy = Math.min(100, Math.max(0, Number(item.focalY ?? 50)));
+            const zm = Math.min(2.5, Math.max(1, Number(item.zoom ?? 1)));
+
+            return (
+              <button
+                key={`thumb-${cleanUrl}-${idx}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={`Select photo ${idx + 1}: ${
+                  item.caption || formatGalleryCategoryLabel(item.category)
+                }`}
+                data-testid={`plum-gallery-thumb-${idx}`}
+                onClick={() => onSelectIndex(idx)}
+                className={`relative shrink-0 h-14 w-14 sm:h-[60px] sm:w-[60px] overflow-hidden rounded-t-2xl rounded-b-lg border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#DEC089] ${
+                  isActive
+                    ? "border-2 border-[#DEC089] ring-2 ring-[#DEC089]/35 opacity-100 scale-[1.04] shadow-md"
+                    : "border-[#DEC089]/35 opacity-60 hover:opacity-95"
+                }`}
+              >
+                {!isBroken && cleanUrl ? (
+                  <img
+                    src={cldUrl(cleanUrl, "f_auto,q_auto,w_240")}
+                    alt={item.caption || `Thumbnail ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => markBroken(cleanUrl)}
+                    className="h-full w-full object-cover"
+                    style={{
+                      objectPosition: `${fx}% ${fy}%`,
+                      transform: zm > 1 ? `scale(${zm})` : undefined,
+                      transformOrigin: `${fx}% ${fy}%`,
+                    }}
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[#320A1D] font-royal text-[10px] text-[#DEC089]">
+                    {String(idx + 1).padStart(2, "0")}
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Editorial Full-Screen Lightbox rendered via portal above modals/scroll containers */}
+      {lightboxOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex flex-col justify-between bg-[#14030B]/95 backdrop-blur-md p-3 sm:p-6 text-[#FAF1E4]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Wedding Gallery Full-Screen Lightbox"
+            data-testid="plum-gallery-lightbox"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLightboxOpen(false);
+            }}
+          >
+            {/* Lightbox Top Bar */}
+            <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="rounded-full border px-3 py-1 font-royal text-[10px] font-semibold uppercase tracking-[0.22em]"
+                  style={{
+                    borderColor: `${accentGold}66`,
+                    backgroundColor: "rgba(42, 9, 24, 0.85)",
+                    color: "#F6DCAA",
+                  }}
+                >
+                  {formatGalleryCategoryLabel(activeItem.category)}
+                </span>
+                <span
+                  className="font-royal text-xs font-semibold tabular-nums tracking-[0.2em]"
+                  style={{ color: accentGold }}
+                >
+                  {counterText}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                data-testid="plum-lightbox-close-btn"
+                aria-label="Close full-screen gallery"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DEC089]/65 bg-[#2A0918] px-3.5 py-1.5 font-royal text-[10px] font-semibold uppercase tracking-[0.18em] text-[#FAF1E4] hover:bg-[#4B122B]"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+                <span>Close</span>
+              </button>
+            </div>
+
+            {/* Lightbox Stage */}
+            <div className="relative mx-auto my-3 flex flex-1 w-full max-w-5xl items-center justify-center min-h-0">
+              {photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelectIndex((safeIdx - 1 + photos.length) % photos.length)
+                  }
+                  aria-label="Previous lightbox photo"
+                  className="absolute left-1 sm:left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#DEC089]/70 bg-[#250816]/90 text-[#FAF1E4] shadow-xl hover:bg-[#5B1330]"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+              )}
+
+              {!failedUrls[sanitizeAssetUrl(activeItem.url)] &&
+              sanitizeAssetUrl(activeItem.url) ? (
+                <img
+                  src={cldUrl(sanitizeAssetUrl(activeItem.url), "f_auto,q_auto,w_1400")}
+                  alt={
+                    activeItem.caption ||
+                    `${formatGalleryCategoryLabel(activeItem.category)} photo ${
+                      safeIdx + 1
+                    }`
+                  }
+                  onError={() => markBroken(sanitizeAssetUrl(activeItem.url))}
+                  className="max-h-[65vh] sm:max-h-[72vh] w-auto max-w-full rounded-xl border object-contain shadow-2xl"
+                  style={{ borderColor: `${accentGold}55` }}
+                />
+              ) : (
+                <div className="flex h-64 w-full max-w-md flex-col items-center justify-center rounded-2xl border border-[#DEC089]/45 bg-[#250816] p-6 text-center">
+                  <p className="font-royal text-xs uppercase tracking-[0.22em] text-[#DEC089]">
+                    {formatGalleryCategoryLabel(activeItem.category)}
+                  </p>
+                  <p className="mt-2 font-editorial text-lg text-[#FAF1E4]">
+                    {activeItem.caption || `Moment ${safeIdx + 1}`}
+                  </p>
+                </div>
+              )}
+
+              {photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => onSelectIndex((safeIdx + 1) % photos.length)}
+                  aria-label="Next lightbox photo"
+                  className="absolute right-1 sm:right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#DEC089]/70 bg-[#250816]/90 text-[#FAF1E4] shadow-xl hover:bg-[#5B1330]"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+
+            {/* Lightbox Caption + Mini Strip */}
+            <div className="mx-auto w-full max-w-4xl text-center space-y-2.5">
+              {activeItem.caption && (
+                <p className="font-editorial text-base sm:text-lg text-[#FAF1E4]">
+                  {activeItem.caption}
+                </p>
+              )}
+              {photos.length > 1 && (
+                <div className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto py-1">
+                  {photos.map((item, idx) => {
+                    const cleanUrl = sanitizeAssetUrl(item.url);
+                    const activeThumb = idx === safeIdx;
+                    return (
+                      <button
+                        key={`lb-thumb-${cleanUrl}-${idx}`}
+                        type="button"
+                        onClick={() => onSelectIndex(idx)}
+                        aria-label={`Jump to lightbox photo ${idx + 1}`}
+                        className={`shrink-0 h-12 w-12 overflow-hidden rounded-lg border transition-all ${
+                          activeThumb
+                            ? "border-2 border-[#DEC089] opacity-100 scale-105"
+                            : "border-[#DEC089]/30 opacity-55 hover:opacity-90"
+                        }`}
+                      >
+                        {!failedUrls[cleanUrl] && cleanUrl ? (
+                          <img
+                            src={cldUrl(cleanUrl, "f_auto,q_auto,w_200")}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-[#320A1D] text-[10px]">
+                            {idx + 1}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}
+
 /**
  * Art-Directed Luxury Digital Wedding Invitation Renderer.
  * Differentiates Basic (letterpress sheet), Premium (Vogue editorial spread), and Luxury (royal heritage folio)
@@ -161,7 +757,17 @@ export default function InvitationRenderer({
   const profile = resolveTemplateProfile(layoutKey);
   const animationStyle = template?.animationStyle || "classic";
   const isStarlightTheme = profile.isDark;
+  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
   const isPalaceHeroDark = layoutKey === "royal-palace-gates";
+  const rendererRef = useRef(null);
+  const [localReplayNonce, setLocalReplayNonce] = useState(0);
+  const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
+  const [failedPortraitUrls, setFailedPortraitUrls] = useState({});
+
+  const markPortraitUrlBroken = (badUrl) => {
+    if (!badUrl) return;
+    setFailedPortraitUrls((prev) => (prev[badUrl] ? prev : { ...prev, [badUrl]: true }));
+  };
 
   const [isOpened, setIsOpened] = useState(
     () => !interactiveOpening || checkInitialReducedMotion()
@@ -178,7 +784,7 @@ export default function InvitationRenderer({
       setIsOpened(false);
       setGatePhase("closed");
     }
-  }, [interactiveOpening, replayKey, template?.slug]);
+  }, [interactiveOpening, replayKey, localReplayNonce, template?.slug]);
 
   const merged = useMemo(() => {
     const sample = template?.sampleContent || {};
@@ -195,6 +801,8 @@ export default function InvitationRenderer({
         "Venue address shared personally by the host",
       landmark:
         source?.primaryVenue?.landmark || sample?.primaryVenue?.landmark || "",
+      mapUrl:
+        source?.primaryVenue?.mapUrl || sample?.primaryVenue?.mapUrl || "",
     };
 
     const maxDemoEvents = resolvedTierCode === "basic" ? 2 : 4;
@@ -231,9 +839,17 @@ export default function InvitationRenderer({
     return {
       brideName: resolvedBrideName,
       groomName: resolvedGroomName,
+      brideBio:
+        source?.brideBio ||
+        (demoShowcase || !content ? sample?.brideBio : "") ||
+        "",
+      groomBio:
+        source?.groomBio ||
+        (demoShowcase || !content ? sample?.groomBio : "") ||
+        "",
       monogramInitials:
         explicitMonogram ||
-        (!content && sampleMonogram) ||
+        ((demoShowcase || !content) && sampleMonogram) ||
         buildCoupleMonogram(resolvedGroomName, resolvedBrideName),
       headerBlessing:
         source?.headerBlessing ||
@@ -245,8 +861,24 @@ export default function InvitationRenderer({
         source?.coverImageUrl || sample?.coverImageUrl || ""
       ),
       coverPhotoCrop: normalizeCrop(source?.coverPhotoCrop || sample?.coverPhotoCrop),
-      bridePhoto: normalizePhotoSlot(source?.bridePhoto || sample?.bridePhoto),
-      groomPhoto: normalizePhotoSlot(source?.groomPhoto || sample?.groomPhoto),
+      bridePhoto: normalizePhotoSlot(
+        source?.bridePhoto?.url
+          ? source.bridePhoto
+          : sample?.bridePhoto?.url
+          ? sample.bridePhoto
+          : demoShowcase && isPlumVelvet
+          ? { url: "/images/invites/royal-plum-bride-demo.jpg", focalX: 50, focalY: 20, zoom: 1 }
+          : null
+      ),
+      groomPhoto: normalizePhotoSlot(
+        source?.groomPhoto?.url
+          ? source.groomPhoto
+          : sample?.groomPhoto?.url
+          ? sample.groomPhoto
+          : demoShowcase && isPlumVelvet
+          ? { url: "/images/invites/royal-plum-groom-demo.jpg", focalX: 50, focalY: 20, zoom: 1 }
+          : null
+      ),
       venuePhoto: normalizePhotoSlot(source?.venuePhoto || sample?.venuePhoto),
       coverHeadline:
         source?.coverHeadline ||
@@ -286,6 +918,18 @@ export default function InvitationRenderer({
         (demoShowcase
           ? "Your blessings and warm presence mean more to us than any gift. Join us as we begin our forever."
           : ""),
+      dressCodeNote:
+        source?.dressCodeNote ||
+        (!content ? sample?.dressCodeNote : "") ||
+        "",
+      specialNotes:
+        source?.specialNotes ||
+        (!content ? sample?.specialNotes : "") ||
+        "",
+      thankYouNote:
+        source?.thankYouNote ||
+        (!content ? sample?.thankYouNote : "") ||
+        "",
       musicTrackKey: source?.music?.trackKey || "shehnai-soft",
     };
   }, [template, content, demoShowcase, resolvedTierCode]);
@@ -361,20 +1005,57 @@ export default function InvitationRenderer({
     uploadedGalleryPhotos.length > 0
       ? uploadedGalleryPhotos
       : demoShowcase && resolvedTierCode !== "basic"
-      ? [
-          {
-            url: profile.artworkImage,
-            caption: `${profile.collectionName} Atelier Foil`,
-          },
-          {
-            url: "/images/hero/slide-1.jpg",
-            caption: "Mandap & Venue Decor",
-          },
-          {
-            url: "/images/hero/slide-3.jpg",
-            caption: "Evening Celebration Lights",
-          },
-        ]
+      ? isPlumVelvet
+        ? [
+            {
+              url: "/images/categories/photography.jpg",
+              category: "couple",
+              caption: "Nayan & Arushi — Courtyard Dance & Celebrations",
+            },
+            {
+              url: "/images/hero/slide-1.jpg",
+              category: "ceremony",
+              caption: "Sacred Jaimala & Phere Blessings",
+            },
+            {
+              url: "/images/categories/venues.jpg",
+              category: "venue",
+              caption: "Candlelit Floral Courtyard & Aisle",
+            },
+            {
+              url: "/images/invites/royal-plum-bride-demo.jpg",
+              category: "bride",
+              caption: "Arushi's Bridal Couture Portrait",
+              focalX: 50,
+              focalY: 20,
+            },
+            {
+              url: "/images/invites/royal-plum-groom-demo.jpg",
+              category: "groom",
+              caption: "Nayan's Heritage Sherwani Portrait",
+              focalX: 50,
+              focalY: 20,
+            },
+            {
+              url: "/images/categories/mehndi.jpg",
+              category: "ceremony",
+              caption: "Arushi's Bridal Mehndi & Chooda",
+            },
+          ]
+        : [
+            {
+              url: profile.artworkImage || "/images/invites/ivory-zari-art.jpg",
+              caption: `${profile.collectionName} Atelier Foil`,
+            },
+            {
+              url: "/images/hero/slide-1.jpg",
+              caption: "Mandap & Venue Decor",
+            },
+            {
+              url: "/images/hero/slide-3.jpg",
+              caption: "Evening Celebration Lights",
+            },
+          ]
       : [];
 
   const stageClosedClass = !isOpened
@@ -393,12 +1074,16 @@ export default function InvitationRenderer({
 
   const outerRadiusClass = isEditorialLookbook ? "rounded-none" : "rounded-lg sm:rounded-xl";
   const showEditorialFrame = resolvedTierCode !== "basic";
+  const safeMapUrl = resolveSafeMapUrl(merged.primaryVenue);
+  const safeGalleryIndex =
+    validGalleryPhotos.length > 0 ? activeGalleryIdx % validGalleryPhotos.length : 0;
 
   return (
     <div
+      ref={rendererRef}
       className={`relative w-full overflow-hidden border shadow-2xl transition-[height] duration-300 ${outerRadiusClass} ${stageClosedClass}`}
       style={{
-        backgroundColor: isStarlightTheme ? "#120D1A" : profile.surfaceBg,
+        backgroundColor: profile.surfaceBg,
         color: isStarlightTheme ? "#FAF4EB" : palette.inkText,
         borderColor:
           resolvedTierCode === "luxury"
@@ -431,7 +1116,7 @@ export default function InvitationRenderer({
           monogramInitials={merged.monogramInitials}
           headerBlessing={merged.headerBlessing}
           weddingDate={formatReadableDate(merged.weddingDate)}
-          replayKey={replayKey}
+          replayKey={replayKey + localReplayNonce}
           audioUrl={audioUrl}
           musicTrackKey={merged.musicTrackKey}
           allowMusic={Boolean(allowMusic && resolvedTierCode !== "basic")}
@@ -469,11 +1154,13 @@ export default function InvitationRenderer({
           {/* Full-Bleed Atmospheric Artwork Backdrop for Premium & Luxury */}
           {tierSystem.showFullBleedHeroArt && (
             <>
-              <img
-                src={profile.artworkImage}
-                alt=""
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-              />
+              {profile.artworkImage && (
+                <img
+                  src={profile.artworkImage}
+                  alt=""
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                />
+              )}
               <div
                 className="pointer-events-none absolute inset-0"
                 style={{ background: profile.headerOverlay }}
@@ -532,6 +1219,11 @@ export default function InvitationRenderer({
             </p>
 
             {/* Bespoke Monogram Seal */}
+            {isPlumVelvet && (
+              <div className="mt-3 -mb-2">
+                <BotanicalWreathSpray accentGold={accentGold} />
+              </div>
+            )}
             <div
               className={`mt-5 flex items-center justify-center border font-royal font-semibold tracking-[0.12em] ${
                 isFolioLeft && resolvedTierCode === "premium" ? "" : "mx-auto"
@@ -560,7 +1252,7 @@ export default function InvitationRenderer({
             </div>
 
             <h1
-              className={`mt-6 ${headingFontClass} font-semibold tracking-tight leading-[1.2] sm:leading-[1.12] flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:gap-x-3 sm:gap-y-2 break-words ${
+              className={`mt-6 ${headingFontClass} font-semibold tracking-tight leading-[1.2] sm:leading-[1.12] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 break-words ${
                 heroSummaryMode
                   ? "text-2xl sm:text-4xl"
                   : compact
@@ -575,7 +1267,7 @@ export default function InvitationRenderer({
             >
               <span>{merged.groomName}</span>
               <span
-                className="font-script text-[1.18em] leading-none font-normal px-0.5"
+                className="font-script text-[1.18em] leading-none font-normal inline-block pl-1 pr-2.5 sm:pl-1.5 sm:pr-3"
                 style={{
                   color:
                     isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)
@@ -752,113 +1444,231 @@ export default function InvitationRenderer({
               </section>
             )}
 
-            {/* 3B. BRIDE & GROOM PORTRAIT SHOWCASE (Premium & Luxury when uploaded) */}
-            {resolvedTierCode !== "basic" &&
-              (merged.bridePhoto.url || merged.groomPhoto.url) && (
+            {/* 3A. WEDDING ANNOUNCEMENT & INVITATION MESSAGE (Royal Plum Velvet Signature) */}
+            {isPlumVelvet && merged.personalMessage && (
               <section
-                className="px-6 py-8 sm:px-10"
+                className="px-6 py-10 sm:px-12 text-center"
+                data-testid="plum-announcement-section"
+                style={{
+                  borderColor: `${accentGold}24`,
+                  background:
+                    "radial-gradient(ellipse at 50% 50%, rgba(107,18,53,0.22) 0%, rgba(37,8,22,0) 75%)",
+                }}
+              >
+                <div className="mx-auto max-w-xl">
+                  <p
+                    className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
+                    style={{ color: accentGold }}
+                  >
+                    Formal Wedding Invitation
+                  </p>
+                  <SectionCrownDivider
+                    motifKind={profile.motifKind}
+                    tier={resolvedTierCode}
+                    accentGold={accentGold}
+                    primaryWine={palette.primaryWine}
+                  />
+                  <p className="mt-4 font-editorial italic text-xl sm:text-2xl leading-relaxed text-[#FAF1E4]/95">
+                    &ldquo;{merged.personalMessage}&rdquo;
+                  </p>
+                </div>
+              </section>
+            )}
+
+            {/* 3B. BRIDE & GROOM PORTRAIT SHOWCASE (Royal Plum Velvet Royal Arch Showcase OR Premium/Luxury portraits) */}
+            {resolvedTierCode !== "basic" &&
+              (isPlumVelvet ||
+                merged.bridePhoto.url ||
+                merged.groomPhoto.url) && (
+              <section
+                className="px-6 py-10 sm:px-10"
                 data-testid="renderer-couple-portraits"
                 style={{ borderColor: `${accentGold}24` }}
               >
-                <div className="mx-auto max-w-xl">
-                  <div className="text-center mb-6">
-                    <p
-                      className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
-                      style={{ color: accentGold }}
-                    >
-                      The Bride &amp; Groom
-                    </p>
-                  </div>
-                  <div
-                    className={`grid gap-6 ${
-                      merged.bridePhoto.url && merged.groomPhoto.url
-                        ? "grid-cols-1 sm:grid-cols-2"
-                        : "grid-cols-1 max-w-xs mx-auto"
-                    }`}
-                  >
-                    {merged.bridePhoto.url && (
-                      <figure className="text-center space-y-2.5">
-                        <div
-                          className={`mx-auto max-w-[230px] aspect-[3/4] overflow-hidden shadow-md border ${getPortraitFrameClass(
-                            profile.portraitShape
-                          )}`}
-                          style={{ borderColor: `${accentGold}66` }}
-                        >
-                          <img
-                            src={cldUrl(merged.bridePhoto.url, "f_auto,q_auto,w_600")}
-                            alt={`${merged.brideName} portrait`}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover"
-                            style={{
-                              objectPosition: `${merged.bridePhoto.focalX}% ${merged.bridePhoto.focalY}%`,
-                              transform:
-                                merged.bridePhoto.zoom > 1
-                                  ? `scale(${merged.bridePhoto.zoom})`
-                                  : undefined,
-                              transformOrigin: `${merged.bridePhoto.focalX}% ${merged.bridePhoto.focalY}%`,
-                            }}
-                          />
-                        </div>
-                        <figcaption className="space-y-0.5">
-                          <p
-                            className="font-royal text-[10px] uppercase tracking-[0.22em]"
-                            style={{ color: accentGold }}
-                          >
-                            The Bride
-                          </p>
-                          <p
-                            className="font-editorial text-xl font-semibold"
-                            style={bodyHeadingStyle}
-                          >
-                            {merged.brideName}
-                          </p>
-                        </figcaption>
-                      </figure>
-                    )}
+                {isPlumVelvet ? (
+                  <div className="mx-auto max-w-2xl">
+                    <div className="text-center mb-8">
+                      <p
+                        className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
+                        style={{ color: accentGold }}
+                      >
+                        The Bride &amp; Groom
+                      </p>
+                      <h2
+                        className="mt-1.5 font-editorial text-2xl sm:text-3xl font-semibold"
+                        style={bodyHeadingStyle}
+                      >
+                        Hearts United in Celebration
+                      </h2>
+                    </div>
 
-                    {merged.groomPhoto.url && (
-                      <figure className="text-center space-y-2.5">
+                    <div
+                      className={`grid items-start gap-8 ${
+                        compact
+                          ? "grid-cols-1"
+                          : "grid-cols-1 md:grid-cols-[1fr_auto_1fr] md:gap-5"
+                      }`}
+                    >
+                      <RoyalPlumPortraitCard
+                        roleLabel="The Bride"
+                        personName={merged.brideName}
+                        bio={merged.brideBio}
+                        photoSlot={merged.bridePhoto}
+                        accentGold={accentGold}
+                        bodyHeadingStyle={bodyHeadingStyle}
+                        isImageBroken={Boolean(failedPortraitUrls[merged.bridePhoto.url])}
+                        onImageError={markPortraitUrlBroken}
+                      />
+
+                      <div
+                        className={`${
+                          compact ? "hidden" : "hidden md:flex"
+                        } flex-col items-center justify-center self-center py-6`}
+                        aria-hidden="true"
+                      >
                         <div
-                          className={`mx-auto max-w-[230px] aspect-[3/4] overflow-hidden shadow-md border ${getPortraitFrameClass(
-                            profile.portraitShape
-                          )}`}
-                          style={{ borderColor: `${accentGold}66` }}
+                          className="h-10 w-px"
+                          style={{ backgroundColor: `${accentGold}45` }}
+                        />
+                        <div
+                          className="my-3 flex h-11 w-11 items-center justify-center rounded-full border font-script text-2xl"
+                          style={{
+                            borderColor: `${accentGold}75`,
+                            color: accentGold,
+                            backgroundColor: "rgba(37,8,22,0.86)",
+                          }}
                         >
-                          <img
-                            src={cldUrl(merged.groomPhoto.url, "f_auto,q_auto,w_600")}
-                            alt={`${merged.groomName} portrait`}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover"
-                            style={{
-                              objectPosition: `${merged.groomPhoto.focalX}% ${merged.groomPhoto.focalY}%`,
-                              transform:
-                                merged.groomPhoto.zoom > 1
-                                  ? `scale(${merged.groomPhoto.zoom})`
-                                  : undefined,
-                              transformOrigin: `${merged.groomPhoto.focalX}% ${merged.groomPhoto.focalY}%`,
-                            }}
-                          />
+                          &amp;
                         </div>
-                        <figcaption className="space-y-0.5">
-                          <p
-                            className="font-royal text-[10px] uppercase tracking-[0.22em]"
-                            style={{ color: accentGold }}
-                          >
-                            The Groom
-                          </p>
-                          <p
-                            className="font-editorial text-xl font-semibold"
-                            style={bodyHeadingStyle}
-                          >
-                            {merged.groomName}
-                          </p>
-                        </figcaption>
-                      </figure>
-                    )}
+                        <div
+                          className="h-10 w-px"
+                          style={{ backgroundColor: `${accentGold}45` }}
+                        />
+                      </div>
+
+                      <RoyalPlumPortraitCard
+                        roleLabel="The Groom"
+                        personName={merged.groomName}
+                        bio={merged.groomBio}
+                        photoSlot={merged.groomPhoto}
+                        accentGold={accentGold}
+                        bodyHeadingStyle={bodyHeadingStyle}
+                        isImageBroken={Boolean(failedPortraitUrls[merged.groomPhoto.url])}
+                        onImageError={markPortraitUrlBroken}
+                      />
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="mx-auto max-w-xl">
+                    <div className="text-center mb-6">
+                      <p
+                        className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
+                        style={{ color: accentGold }}
+                      >
+                        The Bride &amp; Groom
+                      </p>
+                    </div>
+                    <div
+                      className={`grid gap-6 ${
+                        merged.bridePhoto.url && merged.groomPhoto.url
+                          ? "grid-cols-1 sm:grid-cols-2"
+                          : "grid-cols-1 max-w-xs mx-auto"
+                      }`}
+                    >
+                      {merged.bridePhoto.url && (
+                        <figure className="text-center space-y-2.5">
+                          <div
+                            className={`mx-auto max-w-[230px] aspect-[3/4] overflow-hidden shadow-md border ${getPortraitFrameClass(
+                              profile.portraitShape
+                            )}`}
+                            style={{ borderColor: `${accentGold}66` }}
+                          >
+                            <img
+                              src={cldUrl(merged.bridePhoto.url, "f_auto,q_auto,w_600")}
+                              alt={`${merged.brideName} portrait`}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover"
+                              style={{
+                                objectPosition: `${merged.bridePhoto.focalX}% ${merged.bridePhoto.focalY}%`,
+                                transform:
+                                  merged.bridePhoto.zoom > 1
+                                    ? `scale(${merged.bridePhoto.zoom})`
+                                    : undefined,
+                                transformOrigin: `${merged.bridePhoto.focalX}% ${merged.bridePhoto.focalY}%`,
+                              }}
+                            />
+                          </div>
+                          <figcaption className="space-y-1">
+                            <p
+                              className="font-royal text-[10px] uppercase tracking-[0.22em]"
+                              style={{ color: accentGold }}
+                            >
+                              The Bride
+                            </p>
+                            <p
+                              className="font-editorial text-xl font-semibold"
+                              style={bodyHeadingStyle}
+                            >
+                              {merged.brideName}
+                            </p>
+                            {merged.brideBio && (
+                              <p className="mx-auto max-w-[250px] text-xs leading-relaxed opacity-80">
+                                {merged.brideBio}
+                              </p>
+                            )}
+                          </figcaption>
+                        </figure>
+                      )}
+
+                      {merged.groomPhoto.url && (
+                        <figure className="text-center space-y-2.5">
+                          <div
+                            className={`mx-auto max-w-[230px] aspect-[3/4] overflow-hidden shadow-md border ${getPortraitFrameClass(
+                              profile.portraitShape
+                            )}`}
+                            style={{ borderColor: `${accentGold}66` }}
+                          >
+                            <img
+                              src={cldUrl(merged.groomPhoto.url, "f_auto,q_auto,w_600")}
+                              alt={`${merged.groomName} portrait`}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover"
+                              style={{
+                                objectPosition: `${merged.groomPhoto.focalX}% ${merged.groomPhoto.focalY}%`,
+                                transform:
+                                  merged.groomPhoto.zoom > 1
+                                    ? `scale(${merged.groomPhoto.zoom})`
+                                    : undefined,
+                                transformOrigin: `${merged.groomPhoto.focalX}% ${merged.groomPhoto.focalY}%`,
+                              }}
+                            />
+                          </div>
+                          <figcaption className="space-y-1">
+                            <p
+                              className="font-royal text-[10px] uppercase tracking-[0.22em]"
+                              style={{ color: accentGold }}
+                            >
+                              The Groom
+                            </p>
+                            <p
+                              className="font-editorial text-xl font-semibold"
+                              style={bodyHeadingStyle}
+                            >
+                              {merged.groomName}
+                            </p>
+                            {merged.groomBio && (
+                              <p className="mx-auto max-w-[250px] text-xs leading-relaxed opacity-80">
+                                {merged.groomBio}
+                              </p>
+                            )}
+                          </figcaption>
+                        </figure>
+                      )}
+                    </div>
+                  </div>
+                )}
               </section>
             )}
 
@@ -1001,6 +1811,19 @@ export default function InvitationRenderer({
                       ? "Sacred Moments & Processions"
                       : "Wedding Celebrations"}
                   </h2>
+                  {isPlumVelvet && (
+                    <p className="mt-2 mx-auto max-w-md text-xs sm:text-sm opacity-80">
+                      {merged.events.length}{" "}
+                      {merged.events.length === 1 ? "Celebration Chapter" : "Curated Celebrations"}{" "}
+                      &bull; {formatReadableDate(merged.weddingDate)}
+                      {merged.primaryVenue?.venueName && (
+                        <>
+                          {" "}
+                          &bull; {merged.primaryVenue.venueName}
+                        </>
+                      )}
+                    </p>
+                  )}
                   <SectionCrownDivider
                     motifKind={profile.motifKind}
                     tier={resolvedTierCode}
@@ -1190,27 +2013,50 @@ export default function InvitationRenderer({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleCopyAddress}
-                  className="mt-5 inline-flex items-center gap-1.5 rounded-full border px-5 py-2 font-royal text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors hover:opacity-85"
-                  style={{
-                    borderColor: accentGold,
-                    color: isStarlightTheme ? "#F6DCAA" : palette.primaryWine,
-                  }}
-                >
-                  {copiedAddress ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                      <span>Address Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Copy Venue Address</span>
-                    </>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCopyAddress}
+                    className="inline-flex items-center gap-1.5 rounded-full border px-5 py-2 font-royal text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors hover:opacity-85"
+                    style={{
+                      borderColor: accentGold,
+                      color: isStarlightTheme ? "#F6DCAA" : palette.primaryWine,
+                    }}
+                  >
+                    {copiedAddress ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+                        <span>Address Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Copy Venue Address</span>
+                      </>
+                    )}
+                  </button>
+
+                  {safeMapUrl && (isPlumVelvet || Boolean(merged.primaryVenue.mapUrl)) && (
+                    <a
+                      href={safeMapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="venue-google-maps-link"
+                      className="inline-flex items-center gap-1.5 rounded-full border px-5 py-2 font-royal text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors hover:opacity-90"
+                      style={{
+                        borderColor: accentGold,
+                        backgroundColor: isStarlightTheme
+                          ? "rgba(222, 192, 137, 0.14)"
+                          : `${palette.primaryWine}12`,
+                        color: isStarlightTheme ? "#FAF1E4" : palette.primaryWine,
+                      }}
+                    >
+                      <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Open Google Maps</span>
+                      <ExternalLink className="w-3 h-3 opacity-80" aria-hidden="true" />
+                    </a>
                   )}
-                </button>
+                </div>
               </div>
             </section>
 
@@ -1235,63 +2081,127 @@ export default function InvitationRenderer({
                     Couple Gallery
                   </h2>
                 </div>
-                <div
-                  className={`grid gap-3.5 max-w-2xl mx-auto ${
-                    tierSystem.galleryLayout === "minimal-strip"
-                      ? "grid-cols-2"
-                      : "grid-cols-2 sm:grid-cols-3"
-                  }`}
-                >
-                  {validGalleryPhotos.map((item, index) => {
-                    const isFeaturedEditorial =
-                      tierSystem.galleryLayout === "editorial-mosaic" && index === 0;
-                    const isArchSalon = tierSystem.galleryLayout === "arch-salon";
+                {isPlumVelvet ? (
+                  <PlumGalleryShowcase
+                    photos={validGalleryPhotos}
+                    activeIndex={safeGalleryIndex}
+                    onSelectIndex={setActiveGalleryIdx}
+                    accentGold={accentGold}
+                  />
+                ) : (
+                  <div
+                    className={`grid gap-3.5 max-w-2xl mx-auto ${
+                      tierSystem.galleryLayout === "minimal-strip"
+                        ? "grid-cols-2"
+                        : "grid-cols-2 sm:grid-cols-3"
+                    }`}
+                  >
+                    {validGalleryPhotos.map((item, index) => {
+                      const isFeaturedEditorial =
+                        tierSystem.galleryLayout === "editorial-mosaic" && index === 0;
+                      const isArchSalon = tierSystem.galleryLayout === "arch-salon";
 
-                    const fx = Math.min(100, Math.max(0, Number(item.focalX ?? 50)));
-                    const fy = Math.min(100, Math.max(0, Number(item.focalY ?? 50)));
-                    const zm = Math.min(2.5, Math.max(1, Number(item.zoom ?? 1)));
+                      const fx = Math.min(100, Math.max(0, Number(item.focalX ?? 50)));
+                      const fy = Math.min(100, Math.max(0, Number(item.focalY ?? 50)));
+                      const zm = Math.min(2.5, Math.max(1, Number(item.zoom ?? 1)));
 
-                    return (
-                      <figure
-                        key={`${item.url}-${index}`}
-                        className={`overflow-hidden border flex flex-col ${
-                          isFeaturedEditorial
-                            ? "col-span-2 aspect-[16/9]"
-                            : isArchSalon
-                            ? getPortraitFrameClass(profile.portraitShape)
-                            : "rounded-sm"
-                        }`}
-                        style={{ borderColor: `${accentGold}55` }}
-                      >
-                        <div
-                          className={`overflow-hidden w-full ${
-                            isFeaturedEditorial ? "h-full" : "h-36 sm:h-44"
+                      return (
+                        <figure
+                          key={`${item.url}-${index}`}
+                          className={`overflow-hidden border flex flex-col ${
+                            isFeaturedEditorial
+                              ? "col-span-2 aspect-[16/9]"
+                              : isArchSalon
+                              ? getPortraitFrameClass(profile.portraitShape)
+                              : "rounded-sm"
                           }`}
+                          style={{ borderColor: `${accentGold}55` }}
                         >
-                          <img
-                            src={cldUrl(sanitizeAssetUrl(item.url), "f_auto,q_auto,w_600")}
-                            alt={item.caption || `Couple memory ${index + 1}`}
-                            className="h-full w-full object-cover"
-                            style={{
-                              objectPosition: `${fx}% ${fy}%`,
-                              transform: zm > 1 ? `scale(${zm})` : undefined,
-                              transformOrigin: `${fx}% ${fy}%`,
-                            }}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        </div>
-                        {item.caption && !isFeaturedEditorial && (
-                          <figcaption className="px-2 py-1 text-[10px] text-center opacity-80 truncate">
-                            {item.caption}
-                          </figcaption>
-                        )}
-                      </figure>
-                    );
-                  })}
-                </div>
+                          <div
+                            className={`overflow-hidden w-full ${
+                              isFeaturedEditorial ? "h-full" : "h-36 sm:h-44"
+                            }`}
+                          >
+                            <img
+                              src={cldUrl(sanitizeAssetUrl(item.url), "f_auto,q_auto,w_600")}
+                              alt={item.caption || `Couple memory ${index + 1}`}
+                              className="h-full w-full object-cover"
+                              style={{
+                                objectPosition: `${fx}% ${fy}%`,
+                                transform: zm > 1 ? `scale(${zm})` : undefined,
+                                transformOrigin: `${fx}% ${fy}%`,
+                              }}
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </div>
+                          {item.caption && !isFeaturedEditorial && (
+                            <figcaption className="px-2 py-1 text-[10px] text-center opacity-80 truncate">
+                              {item.caption}
+                            </figcaption>
+                          )}
+                        </figure>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             )}
+
+            {/* 8B. DRESS CODE & SPECIAL NOTES (Royal Plum Velvet & Custom Attire Notes) */}
+            {(isPlumVelvet || merged.dressCodeNote || merged.specialNotes) &&
+              (merged.dressCodeNote ||
+                merged.specialNotes ||
+                merged.events.some((e) => e.dressCode)) && (
+                <section
+                  className="px-6 py-10 sm:px-12"
+                  data-testid="dress-code-notes-section"
+                  style={{ borderColor: `${accentGold}24` }}
+                >
+                  <div
+                    className="mx-auto max-w-xl rounded-2xl border p-6 sm:p-7 text-center"
+                    style={{
+                      borderColor: `${accentGold}55`,
+                      backgroundColor: isStarlightTheme
+                        ? "rgba(75, 18, 43, 0.34)"
+                        : `${palette.champagneBg}75`,
+                    }}
+                  >
+                    <p
+                      className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em] inline-flex items-center gap-1.5"
+                      style={{ color: accentGold }}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Attire &amp; Special Notes</span>
+                    </p>
+                    <h3
+                      className="mt-1.5 font-editorial text-2xl sm:text-3xl font-semibold"
+                      style={bodyHeadingStyle}
+                    >
+                      Dress Code &amp; Hospitality
+                    </h3>
+                    {merged.dressCodeNote && (
+                      <p className="mt-3 text-sm font-medium leading-relaxed opacity-95">
+                        {merged.dressCodeNote}
+                      </p>
+                    )}
+                    {merged.specialNotes && (
+                      <p className="mt-2.5 text-xs sm:text-sm leading-relaxed opacity-80">
+                        {merged.specialNotes}
+                      </p>
+                    )}
+                    {!merged.dressCodeNote &&
+                      merged.events.some((e) => e.dressCode) && (
+                        <p className="mt-3 text-xs sm:text-sm leading-relaxed opacity-85">
+                          {merged.events
+                            .filter((e) => e.dressCode)
+                            .map((e) => `${e.type}: ${e.dressCode}`)
+                            .join("  •  ")}
+                        </p>
+                      )}
+                  </div>
+                </section>
+              )}
 
             {/* 9. LUXURY RSVP & WISHES SALON */}
             <LuxuryGuestInteractions
@@ -1307,27 +2217,82 @@ export default function InvitationRenderer({
               onSubmitWish={onSubmitWish}
             />
 
-            {/* 10. CLOSING BLESSING FOOTER */}
-            {merged.personalMessage && (
+            {/* 10. FINAL THANK-YOU SCREEN & CLOSING BLESSING FOOTER */}
+            {(merged.personalMessage || merged.thankYouNote || isPlumVelvet) && (
               <footer
-                className="px-6 py-12 sm:px-12 text-center"
+                className={`px-6 sm:px-12 text-center ${
+                  isPlumVelvet && watermark ? "pt-12 pb-20 sm:pb-24" : "py-12"
+                }`}
+                data-testid="invitation-thank-you-footer"
                 style={{ borderColor: `${accentGold}24` }}
               >
-                <SectionCrownDivider
-                  motifKind={profile.motifKind}
-                  tier={resolvedTierCode}
-                  accentGold={accentGold}
-                  primaryWine={palette.primaryWine}
-                />
+                {isPlumVelvet ? (
+                  <BotanicalWreathSpray accentGold={accentGold} />
+                ) : (
+                  <SectionCrownDivider
+                    motifKind={profile.motifKind}
+                    tier={resolvedTierCode}
+                    accentGold={accentGold}
+                    primaryWine={palette.primaryWine}
+                  />
+                )}
+                {isPlumVelvet && (
+                  <p
+                    className="mt-2 font-royal text-[10px] font-semibold uppercase tracking-[0.34em]"
+                    style={{ color: accentGold }}
+                  >
+                    With Endless Gratitude
+                  </p>
+                )}
                 <p className="mt-4 mx-auto max-w-lg font-editorial italic text-xl sm:text-2xl leading-relaxed opacity-90">
-                  &ldquo;{merged.personalMessage}&rdquo;
+                  &ldquo;
+                  {isPlumVelvet
+                    ? merged.thankYouNote ||
+                      merged.personalMessage ||
+                      "Thank you for blessing our celebration with your love and presence."
+                    : merged.thankYouNote || merged.personalMessage}
+                  &rdquo;
                 </p>
                 <p
-                  className="mt-4 font-script text-2xl sm:text-3xl"
+                  className={`mt-4 font-script text-2xl sm:text-3xl ${
+                    isPlumVelvet
+                      ? "flex flex-wrap items-center justify-center gap-x-2"
+                      : ""
+                  }`}
                   style={{ color: accentGold }}
                 >
-                  {merged.groomName} &amp; {merged.brideName}
+                  {isPlumVelvet ? (
+                    <>
+                      <span>{merged.groomName}</span>
+                      <span className="inline-block pl-0.5 pr-1.5">&amp;</span>
+                      <span>{merged.brideName}</span>
+                    </>
+                  ) : (
+                    <>
+                      {merged.groomName} &amp; {merged.brideName}
+                    </>
+                  )}
                 </p>
+                {isPlumVelvet && interactiveOpening && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocalReplayNonce((n) => n + 1);
+                      rendererRef.current?.scrollIntoView?.({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                    }}
+                    className="mt-6 inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-royal text-[10px] font-semibold uppercase tracking-[0.22em] transition-colors hover:opacity-85"
+                    style={{
+                      borderColor: `${accentGold}66`,
+                      color: accentGold,
+                    }}
+                  >
+                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                    <span>Replay Envelope</span>
+                  </button>
+                )}
               </footer>
             )}
           </div>

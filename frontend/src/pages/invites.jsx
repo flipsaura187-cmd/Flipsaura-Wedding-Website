@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
   CheckCircle2,
@@ -28,35 +29,32 @@ import TemplatePreviewModal from "@/components/invites/TemplatePreviewModal";
 const HOW_IT_WORKS_STEPS = [
   {
     step: "01",
-    title: "Select Your Template",
-    description:
-      "Browse classic silk cards, waxed-seal envelopes, and 3D royal arch gates crafted for Indian weddings.",
+    titleKey: "landing.steps.selectTitle",
+    descriptionKey: "landing.steps.selectDesc",
     icon: Palette,
   },
   {
     step: "02",
-    title: "Personalize Every Detail",
-    description:
-      "Add couple names, monograms, family blessings, multi-day ceremonies, and clear manual venue instructions.",
+    titleKey: "landing.steps.personalizeTitle",
+    descriptionKey: "landing.steps.personalizeDesc",
     icon: Sparkles,
   },
   {
     step: "03",
-    title: "Preview Freely",
-    description:
-      "Test desktop and 390px mobile views and replay the opening reveal with your watermarked preview.",
+    titleKey: "landing.steps.previewTitle",
+    descriptionKey: "landing.steps.previewDesc",
     icon: Share2,
   },
   {
     step: "04",
-    title: "Pay Only To Publish",
-    description:
-      "Upgrade seamlessly from ₹299 to remove the watermark and publish your wedding invitation link.",
+    titleKey: "landing.steps.publishTitle",
+    descriptionKey: "landing.steps.publishDesc",
     icon: ShieldCheck,
   },
 ];
 
 export default function InvitesPage() {
+  const { t } = useTranslation("invites");
   const { slug: routeSlug } = useParams();
   const router = useRouter();
 
@@ -95,14 +93,14 @@ export default function InvitesPage() {
       setTemplates(list);
     } catch (err) {
       setTemplatesError(
-        err?.message || "Could not fetch invitation templates from server."
+        err?.message || t("landing.errLoadTemplates")
       );
       setTemplatesOfflineMode(true);
       setTemplates(OFFLINE_PREVIEW_TEMPLATES);
     } finally {
       setTemplatesLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const loadPackages = useCallback(async () => {
     setPackagesLoading(true);
@@ -113,14 +111,14 @@ export default function InvitesPage() {
       setPackages(list);
     } catch (err) {
       setPackagesError(
-        err?.message || "Could not load digital invitation packages."
+        err?.message || t("landing.errLoadPackages")
       );
       setPackagesOfflineMode(true);
       setPackages(OFFLINE_PREVIEW_PACKAGES);
     } finally {
       setPackagesLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadTemplates();
@@ -200,17 +198,15 @@ export default function InvitesPage() {
             <div className="lg:col-span-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-amber-800/20 bg-white/80 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-wine shadow-sm">
                 <Sparkles className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
-                <span>BEPLANR Digital Atelier</span>
+                <span>{t("landing.badge")}</span>
               </div>
 
               <h1 className="mt-5 font-editorial text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-espresso">
-                Digital Wedding Invitations, Unveiled With Grace.
+                {t("landing.heroTitle")}
               </h1>
 
               <p className="mt-4 text-base sm:text-lg text-muted leading-relaxed max-w-xl">
-                Choose an heirloom-inspired invitation template, preview waxed-seal
-                envelope or 3D royal gate openings, and customize every ceremony
-                detail before you publish.
+                {t("landing.heroSubtitle")}
               </p>
 
               {/* Hero CTAs */}
@@ -220,7 +216,7 @@ export default function InvitesPage() {
                   onClick={() => scrollToSection("template-gallery")}
                   className="inline-flex items-center gap-2 rounded-xl bg-wine px-6 py-3.5 text-sm font-semibold text-ivory shadow-md hover:opacity-95 transition-opacity"
                 >
-                  <span>Explore Invitations</span>
+                  <span>{t("landing.exploreCta")}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
 
@@ -229,7 +225,7 @@ export default function InvitesPage() {
                   onClick={() => scrollToSection("invitation-packages")}
                   className="inline-flex items-center gap-2 rounded-xl border border-amber-900/20 bg-white px-5 py-3.5 text-sm font-semibold text-espresso hover:bg-champagne/60 transition-colors"
                 >
-                  <span>View Plans (From &#8377;299)</span>
+                  <span>{t("landing.viewPlansCta")}</span>
                 </button>
               </div>
 
@@ -237,18 +233,18 @@ export default function InvitesPage() {
               <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs text-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-wine" aria-hidden="true" />
-                  Free live customization preview
+                  {t("landing.trustFreePreview")}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-wine" aria-hidden="true" />
-                  Clear manual ceremony &amp; venue cards
+                  {t("landing.trustManualVenue")}
                 </span>
                 <Link
                   href="/categories/invites-gifts"
                   className="inline-flex items-center gap-1.5 font-semibold text-wine hover:underline"
                 >
                   <Gift className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Shop physical cards &amp; gifts</span>
+                  <span>{t("landing.trustPhysicalCards")}</span>
                 </Link>
               </div>
             </div>
@@ -258,7 +254,7 @@ export default function InvitesPage() {
               <div className="mx-auto max-w-md rounded-3xl border border-amber-900/15 bg-white/90 p-3.5 sm:p-4 shadow-xl backdrop-blur-sm">
                 {/* Interactive Opening Style Switcher Header */}
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Switch opening style">
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("landing.switchOpeningAria")}>
                     {heroShowcases.map((tpl, idx) => {
                       const active = idx === featuredIndex % heroShowcases.length;
                       return (
@@ -276,10 +272,10 @@ export default function InvitesPage() {
                           }`}
                         >
                           {tpl.animationStyle === "gates"
-                            ? "3D Gates"
+                            ? t("landing.styleGates")
                             : tpl.animationStyle === "envelope"
-                            ? "Envelope"
-                            : "Classic"}
+                            ? t("landing.styleEnvelope")
+                            : t("landing.styleClassic")}
                         </button>
                       );
                     })}
@@ -291,7 +287,7 @@ export default function InvitesPage() {
                     className="inline-flex items-center gap-1 rounded-full border border-amber-900/15 bg-ivory px-2.5 py-1 text-[11px] font-semibold text-espresso hover:bg-champagne/70"
                   >
                     <RotateCcw className="w-3 h-3 text-wine" aria-hidden="true" />
-                    <span>Replay</span>
+                    <span>{t("landing.replay")}</span>
                   </button>
                 </div>
 
@@ -318,7 +314,7 @@ export default function InvitesPage() {
                     onClick={() => handleOpenPreview(activeHeroTemplate)}
                     className="font-semibold text-wine hover:underline shrink-0"
                   >
-                    Expand Fullscreen Preview &rarr;
+                    {t("landing.expandFullscreen")}
                   </button>
                 </div>
               </div>
@@ -345,10 +341,10 @@ export default function InvitesPage() {
         <div className="mx-auto max-w-container px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto">
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-wine">
-              Effortless Self-Service Flow
+              {t("landing.howItWorksEyebrow")}
             </p>
             <h2 className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold text-espresso">
-              How BEPLANR Invitations Work
+              {t("landing.howItWorksTitle")}
             </h2>
           </div>
 
@@ -369,10 +365,10 @@ export default function InvitesPage() {
                     </div>
                   </div>
                   <h3 className="mt-4 font-serif text-lg font-bold text-espresso">
-                    {item.title}
+                    {t(item.titleKey)}
                   </h3>
                   <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">
-                    {item.description}
+                    {t(item.descriptionKey)}
                   </p>
                 </div>
               );
@@ -397,14 +393,13 @@ export default function InvitesPage() {
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 rounded-2xl border border-amber-900/15 bg-white p-6 sm:p-8 shadow-sm">
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-wine">
-                Printed Cards &amp; Mithai Hampers
+                {t("landing.bridgeEyebrow")}
               </span>
               <h2 className="mt-1 font-editorial text-2xl sm:text-3xl font-semibold text-espresso">
-                Need Physical Invitations or Return Gifts Too?
+                {t("landing.bridgeTitle")}
               </h2>
               <p className="mt-1.5 text-sm text-muted max-w-2xl">
-                Our curated vendor marketplace for boxed invitations, calligraphy stationery,
-                and wedding return hampers remains ready for traditional gifting.
+                {t("landing.bridgeSubtitle")}
               </p>
             </div>
             <Link
@@ -412,7 +407,7 @@ export default function InvitesPage() {
               className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-wine/30 bg-ivory px-5 py-3 text-xs font-semibold uppercase tracking-wider text-wine hover:bg-champagne/60 transition-colors"
             >
               <Gift className="w-4 h-4" aria-hidden="true" />
-              <span>Browse Invites &amp; Gifts</span>
+              <span>{t("landing.bridgeCta")}</span>
             </Link>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Check,
@@ -13,80 +14,80 @@ import {
 
 const DESIGN_COMPARISON_ROWS = [
   {
-    feature: "Visual Architecture",
-    basic: "Refined cotton letterpress sheet",
-    premium: "Editorial Vogue suite & textured backdrop",
-    luxury: "Architectural palace / celestial heritage folio",
+    featureKey: "packages.matrix.visualArchitecture",
+    basicKey: "packages.matrix.visualBasic",
+    premiumKey: "packages.matrix.visualPremium",
+    luxuryKey: "packages.matrix.visualLuxury",
   },
   {
-    feature: "Opening Experience",
-    basic: "Linen stationery unveil",
-    premium: "Textured envelope flap + wax seal",
-    luxury: "3D sculptural double doors + drifting petals",
+    featureKey: "packages.matrix.openingExperience",
+    basicKey: "packages.matrix.openingBasic",
+    premiumKey: "packages.matrix.openingPremium",
+    luxuryKey: "packages.matrix.openingLuxury",
   },
   {
-    feature: "Ceremony Presentation",
-    basic: "Classical Roman-numeral ledger",
-    premium: "Vertical gold chapter rail",
-    luxury: "Royal Procession split-column chronicle",
+    featureKey: "packages.matrix.ceremonyPresentation",
+    basicKey: "packages.matrix.ceremonyBasic",
+    premiumKey: "packages.matrix.ceremonyPremium",
+    luxuryKey: "packages.matrix.ceremonyLuxury",
   },
   {
-    feature: "Gallery Silhouette",
-    basic: "4 photos (clean grid)",
-    premium: "10 photos (editorial mosaic)",
-    luxury: "20 photos (arch salon silhouettes)",
+    featureKey: "packages.matrix.gallerySilhouette",
+    basicKey: "packages.matrix.galleryBasic",
+    premiumKey: "packages.matrix.galleryPremium",
+    luxuryKey: "packages.matrix.galleryLuxury",
   },
   {
-    feature: "Bride, Groom & Venue Portraits",
+    featureKey: "packages.matrix.portraits",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Photo Cropping & Focal Framing",
+    featureKey: "packages.matrix.cropping",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Countdown & Love Story",
+    featureKey: "packages.matrix.countdownLoveStory",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Curated Music Library & Toggle",
+    featureKey: "packages.matrix.musicLibrary",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "High-Res Keepsake Download",
+    featureKey: "packages.matrix.keepsakeDownload",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Custom /i/couple URL",
+    featureKey: "packages.matrix.customUrl",
     basic: false,
     premium: true,
     luxury: true,
   },
   {
-    feature: "Guest RSVP & Wishes Wall",
+    featureKey: "packages.matrix.rsvpWishes",
     basic: false,
     premium: false,
     luxury: true,
   },
   {
-    feature: "Printable Keepsake QR",
+    featureKey: "packages.matrix.printableQr",
     basic: false,
     premium: false,
     luxury: true,
   },
 ];
 
-function MatrixCellValue({ value, highlightLuxury = false }) {
+function MatrixCellValue({ value, highlightLuxury = false, includedAria, notIncludedAria }) {
   if (typeof value === "boolean") {
     return value ? (
       <span
@@ -94,10 +95,10 @@ function MatrixCellValue({ value, highlightLuxury = false }) {
           highlightLuxury ? "bg-amber-300/25 text-amber-800" : "bg-emerald-50 text-emerald-700"
         }`}
       >
-        <Check className="w-3.5 h-3.5" aria-label="Included" />
+        <Check className="w-3.5 h-3.5" aria-label={includedAria} />
       </span>
     ) : (
-      <Minus className="w-4 h-4 mx-auto text-muted/45" aria-label="Not included" />
+      <Minus className="w-4 h-4 mx-auto text-muted/45" aria-label={notIncludedAria} />
     );
   }
   return <span className="text-xs font-medium">{value}</span>;
@@ -115,6 +116,8 @@ export default function PackageComparisonSection({
   onRetry,
   onSelectPackage,
 }) {
+  const { t } = useTranslation("invites");
+
   return (
     <section
       id="invitation-packages"
@@ -124,17 +127,16 @@ export default function PackageComparisonSection({
       <div className="mx-auto max-w-container px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto">
           <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-wine">
-            Transparent One-Time Publish Plans
+            {t("packages.eyebrow")}
           </p>
           <h2
             id="packages-heading"
             className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold text-espresso"
           >
-            Three Distinct Wedding Suites. Design Free, Pay To Publish.
+            {t("packages.title")}
           </h2>
           <p className="mt-2.5 text-sm text-muted">
-            Every tier carries a distinct layout architecture, animation reveal, and guest experience —
-            choose Essential Minimal (&#8377;299), Rich Editorial Story (&#8377;499), or Ultra-Premium Royal Heritage (&#8377;699).
+            {t("packages.subtitle")}
           </p>
         </div>
 
@@ -143,30 +145,32 @@ export default function PackageComparisonSection({
           <div className="rounded-2xl border border-amber-900/12 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-wine">
               <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Preview All 3 Tiers Live</span>
+              <span>{t("packages.clarityPreviewTitle")}</span>
             </div>
             <p className="mt-1.5 text-xs text-muted leading-relaxed">
-              Test Basic, Premium, and Luxury layouts inside any template preview on desktop and 390px mobile before spending a rupee.
+              {t("packages.clarityPreviewDesc")}
             </p>
           </div>
 
           <div className="rounded-2xl border border-amber-900/12 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-wine">
               <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Watermark Removal</span>
+              <span>{t("packages.clarityWatermarkTitle")}</span>
             </div>
             <p className="mt-1.5 text-xs text-muted leading-relaxed">
-              Unpaid previews display a subtle <strong className="text-espresso">BEPLANR PREVIEW</strong> overlay. Publishing permanently unlocks your clean guest link.
+              {t("packages.clarityWatermarkDescPrefix")}{" "}
+              <strong className="text-espresso">{t("packages.clarityWatermarkTag")}</strong>{" "}
+              {t("packages.clarityWatermarkDescSuffix")}
             </p>
           </div>
 
           <div className="rounded-2xl border border-amber-900/12 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-wine">
               <Crown className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Progressive Value Across All 3 Tiers</span>
+              <span>{t("packages.clarityValueTitle")}</span>
             </div>
             <p className="mt-1.5 text-xs text-muted leading-relaxed">
-              <strong>Premium (&#8377;499)</strong> adds custom portraits, venue photos, music &amp; download; <strong>Luxury (&#8377;699)</strong> unlocks 3D royal gates, RSVP, guest wishes, 20 photos &amp; QR passes.
+              {t("packages.clarityValueDesc")}
             </p>
           </div>
         </div>
@@ -180,7 +184,7 @@ export default function PackageComparisonSection({
             <div className="flex items-center gap-2">
               <Info className="w-4 h-4 shrink-0 text-amber-700" aria-hidden="true" />
               <span>
-                <strong>Offline Pricing Mirror:</strong> Live backend API (<code>/api/invitations/packages</code>) is unreachable. Displaying configured BEPLANR package limits.
+                <strong>{t("packages.offlinePrefix")}</strong> {t("packages.offlineDesc")}
               </span>
             </div>
             <button
@@ -189,7 +193,7 @@ export default function PackageComparisonSection({
               className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-amber-800/25 bg-white px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-100/60"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
-              <span>Retry Live API</span>
+              <span>{t("packages.retryLiveApi")}</span>
             </button>
           </div>
         )}
@@ -209,7 +213,7 @@ export default function PackageComparisonSection({
               className="inline-flex items-center gap-1 rounded-lg bg-wine px-3 py-1.5 font-semibold text-ivory"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
-              Retry
+              {t("packages.retry")}
             </button>
           </div>
         )}
@@ -236,10 +240,10 @@ export default function PackageComparisonSection({
               const isPremium = pkg.code === "premium";
 
               const tierVisualSubtitle = isLuxury
-                ? "Architectural Portal • 3D Royal Gates"
+                ? t("packages.tierSubtitle.luxury")
                 : isPremium
-                ? "Double-Bezel Editorial • Timeline Rail"
-                : "Minimal Hairline Stationery";
+                ? t("packages.tierSubtitle.premium")
+                : t("packages.tierSubtitle.basic");
 
               return (
                 <article
@@ -277,7 +281,7 @@ export default function PackageComparisonSection({
                           isLuxury ? "text-amber-100/75" : "text-muted"
                         }`}
                       >
-                        Up to {pkg.limits?.maxEvents ?? 2} functions
+                        {t("packages.upToFunctions", { count: pkg.limits?.maxEvents ?? 2 })}
                       </span>
                     </div>
 
@@ -310,7 +314,7 @@ export default function PackageComparisonSection({
                           isLuxury ? "text-amber-100/70" : "text-muted"
                         }`}
                       >
-                        one-time publish fee
+                        {t("packages.oneTimeFee")}
                       </span>
                     </div>
 
@@ -332,10 +336,10 @@ export default function PackageComparisonSection({
                       }`}
                     >
                       {isLuxury
-                        ? "Best for: Full royal 3D gate reveal, Guest RSVP, Wishes & Keepsake QR."
+                        ? t("packages.bestFor.luxury")
                         : isPremium
-                        ? "Best for: Editorial Love Story, Wax-Seal envelope reveal & Ambient Music."
-                        : "Best for: Clean, classic 2-function stationery with permanent share URL."}
+                        ? t("packages.bestFor.premium")
+                        : t("packages.bestFor.basic")}
                     </div>
 
                     <ul className="mt-5 space-y-2.5 text-xs sm:text-sm">
@@ -366,7 +370,7 @@ export default function PackageComparisonSection({
                         : "border border-amber-900/20 bg-champagne/60 text-espresso hover:bg-champagne"
                     }`}
                   >
-                    Filter {pkg.name} Templates
+                    {t("packages.filterTemplates", { name: pkg.name })}
                   </button>
                 </article>
               );
@@ -379,33 +383,46 @@ export default function PackageComparisonSection({
           <div className="mt-10 overflow-hidden rounded-2xl border border-amber-900/15 bg-white shadow-sm">
             <div className="border-b border-amber-900/10 bg-champagne/45 px-5 py-3.5">
               <h3 className="font-editorial text-xl font-semibold text-espresso">
-                Design &amp; Feature Comparison Matrix
+                {t("packages.matrixTitle")}
               </h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-left text-xs">
                 <thead>
                   <tr className="border-b border-amber-900/10 text-[11px] uppercase tracking-wider text-muted">
-                    <th className="px-5 py-3 font-semibold">Experience Layer</th>
-                    <th className="px-4 py-3 font-semibold text-center">Basic (&#8377;299)</th>
-                    <th className="px-4 py-3 font-semibold text-center text-wine">Premium (&#8377;499)</th>
+                    <th className="px-5 py-3 font-semibold">{t("packages.matrixColLayer")}</th>
+                    <th className="px-4 py-3 font-semibold text-center">{t("packages.matrixColBasic")}</th>
+                    <th className="px-4 py-3 font-semibold text-center text-wine">{t("packages.matrixColPremium")}</th>
                     <th className="px-4 py-3 font-semibold text-center bg-espresso/5 text-espresso">
-                      Luxury (&#8377;699)
+                      {t("packages.matrixColLuxury")}
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-amber-900/10">
                   {DESIGN_COMPARISON_ROWS.map((row) => (
-                    <tr key={row.feature}>
-                      <td className="px-5 py-3 font-semibold text-espresso">{row.feature}</td>
+                    <tr key={row.featureKey}>
+                      <td className="px-5 py-3 font-semibold text-espresso">{t(row.featureKey)}</td>
                       <td className="px-4 py-3 text-center text-muted">
-                        <MatrixCellValue value={row.basic} />
+                        <MatrixCellValue
+                          value={row.basicKey ? t(row.basicKey) : row.basic}
+                          includedAria={t("packages.includedAria")}
+                          notIncludedAria={t("packages.notIncludedAria")}
+                        />
                       </td>
                       <td className="px-4 py-3 text-center text-espresso">
-                        <MatrixCellValue value={row.premium} />
+                        <MatrixCellValue
+                          value={row.premiumKey ? t(row.premiumKey) : row.premium}
+                          includedAria={t("packages.includedAria")}
+                          notIncludedAria={t("packages.notIncludedAria")}
+                        />
                       </td>
                       <td className="px-4 py-3 text-center bg-espresso/[0.03] text-espresso font-medium">
-                        <MatrixCellValue value={row.luxury} highlightLuxury />
+                        <MatrixCellValue
+                          value={row.luxuryKey ? t(row.luxuryKey) : row.luxury}
+                          highlightLuxury
+                          includedAria={t("packages.includedAria")}
+                          notIncludedAria={t("packages.notIncludedAria")}
+                        />
                       </td>
                     </tr>
                   ))}

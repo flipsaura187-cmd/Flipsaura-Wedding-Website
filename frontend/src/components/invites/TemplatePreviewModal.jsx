@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Check,
@@ -17,39 +18,6 @@ import {
   resolveTierVisualSystem,
 } from "./invitationThemes";
 
-const ANIMATION_LABELS = {
-  classic: "Classic Silk Reveal",
-  envelope: "Wax-Seal Envelope",
-  gates: "3D Royal Arch Gates",
-};
-
-const PACKAGE_DISPLAY = {
-  basic: "Basic • ₹299",
-  premium: "Premium • ₹499",
-  luxury: "Luxury • ₹699",
-};
-
-const TIER_HIGHLIGHTS = {
-  basic: [
-    "Restrained cotton letterpress stationery",
-    "Linen reveal with Roman-numeral schedule",
-    "Up to 2 wedding functions & 4 gallery photos",
-    "Manual venue directions & permanent guest URL",
-  ],
-  premium: [
-    "Full-bleed luxury artwork & double-bezel layout",
-    "Wax-seal envelope reveal & curated music dock",
-    "Editorial Love Story drop-cap + vertical chapter rail",
-    "Up to 5 ceremonies, 10 mosaic photos & custom /i/slug",
-  ],
-  luxury: [
-    "3D royal double-gates reveal with drifting petals",
-    "Imperial split-column procession chronicle (up to 25 events)",
-    "Live Guest RSVP folio & hand-signed Wishes wall",
-    "Up to 20 arch-framed photos & printable QR pass",
-  ],
-};
-
 /**
  * Interactive preview studio for testing desktop & 390px mobile invitation views,
  * comparing supported package tiers live (Basic / Premium / Luxury), and replaying intros.
@@ -60,6 +28,7 @@ export default function TemplatePreviewModal({
   onClose,
   onCustomize,
 }) {
+  const { t } = useTranslation("invites");
   const [viewportMode, setViewportMode] = useState(() =>
     typeof window !== "undefined" && window.innerWidth >= 1024
       ? "desktop"
@@ -92,7 +61,7 @@ export default function TemplatePreviewModal({
       .catch((err) => {
         if (!cancelled) {
           setFetchNotice(
-            err?.message || "Showing summary preview (live template API unavailable)."
+            err?.message || t("previewModal.fallbackFetchNotice")
           );
         }
       })
@@ -103,7 +72,7 @@ export default function TemplatePreviewModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, template?.slug]);
+  }, [isOpen, template?.slug, t]);
 
   useEffect(() => {
     if (!isOpen || typeof window === "undefined") return undefined;
@@ -134,7 +103,7 @@ export default function TemplatePreviewModal({
       className="fixed inset-0 z-50 flex flex-col bg-espresso/80 backdrop-blur-md p-2 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label={`Live template preview: ${activeTemplate.name}`}
+      aria-label={t("previewModal.dialogAria", { name: activeTemplate.name })}
       data-testid="template-preview-modal"
     >
       {/* Top Toolbar */}
@@ -148,12 +117,14 @@ export default function TemplatePreviewModal({
               {activeTemplate.category}
             </span>
             <span className="rounded-full bg-espresso/10 px-2.5 py-0.5 text-[11px] font-medium text-espresso">
-              {ANIMATION_LABELS[activeTemplate.animationStyle] || "Classic Reveal"}
+              {t(`previewModal.animationLabels.${activeTemplate.animationStyle}`, {
+                defaultValue: t("previewModal.animationLabels.default"),
+              })}
             </span>
           </div>
           <p className="mt-0.5 text-xs text-muted flex items-center gap-1.5">
             <Lock className="w-3 h-3 text-wine" aria-hidden="true" />
-            <span>Watermarked Preview • Compare tier styling before customizing</span>
+            <span>{t("previewModal.watermarkedNote")}</span>
           </p>
         </div>
 
@@ -164,7 +135,7 @@ export default function TemplatePreviewModal({
             <div
               className="inline-flex rounded-xl border border-amber-900/15 bg-champagne/60 p-0.5"
               role="group"
-              aria-label="Compare package tier layout"
+              aria-label={t("previewModal.compareTierAria")}
             >
               {supportedPackages.map((tierCode) => {
                 const active = effectiveTier === tierCode;
@@ -183,7 +154,7 @@ export default function TemplatePreviewModal({
                         : "text-espresso/75 hover:text-espresso"
                     }`}
                   >
-                    {tierCode}
+                    {t(`previewModal.tierNames.${tierCode}`, { defaultValue: tierCode })}
                   </button>
                 );
               })}
@@ -194,7 +165,7 @@ export default function TemplatePreviewModal({
           <div
             className="inline-flex rounded-xl border border-amber-900/15 bg-champagne/60 p-0.5"
             role="group"
-            aria-label="Preview viewport size"
+            aria-label={t("previewModal.viewportAria")}
           >
             <button
               type="button"
@@ -207,7 +178,7 @@ export default function TemplatePreviewModal({
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Mobile 390px</span>
+              <span>{t("previewModal.mobile390")}</span>
             </button>
             <button
               type="button"
@@ -220,7 +191,7 @@ export default function TemplatePreviewModal({
               }`}
             >
               <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Desktop</span>
+              <span>{t("previewModal.desktop")}</span>
             </button>
           </div>
 
@@ -230,7 +201,7 @@ export default function TemplatePreviewModal({
             className="inline-flex items-center gap-1.5 rounded-xl border border-amber-900/15 bg-white px-3 py-1.5 text-xs font-semibold text-espresso hover:bg-champagne/60 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-            <span>Replay Intro</span>
+            <span>{t("previewModal.replayIntro")}</span>
           </button>
 
           <button
@@ -241,13 +212,13 @@ export default function TemplatePreviewModal({
             className="inline-flex items-center gap-1.5 rounded-xl bg-wine px-4 py-1.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 transition-opacity"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-            <span>Customize Template</span>
+            <span>{t("previewModal.customizeTemplate")}</span>
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close template preview"
+            aria-label={t("previewModal.closeAria")}
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-amber-900/15 bg-white text-espresso hover:bg-champagne/70 transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -266,14 +237,17 @@ export default function TemplatePreviewModal({
 
         {loadingDetails && (
           <div className="mb-3 text-center text-xs text-muted">
-            Loading live template details...
+            {t("previewModal.loadingDetails")}
           </div>
         )}
 
         {(() => {
           const collectionProfile = resolveTemplateProfile(activeTemplate.layoutKey);
           const tierSystem = resolveTierVisualSystem(effectiveTier);
-          const tierPoints = TIER_HIGHLIGHTS[effectiveTier] || TIER_HIGHLIGHTS.basic;
+          const rawTierPoints = t(`previewModal.tierHighlights.${effectiveTier}`, {
+            returnObjects: true,
+          });
+          const tierPoints = Array.isArray(rawTierPoints) ? rawTierPoints : [];
 
           return (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -326,13 +300,17 @@ export default function TemplatePreviewModal({
                 <div className="border-t border-amber-900/10 pt-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-espresso">
-                      Previewing Tier
+                      {t("previewModal.previewingTier")}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-champagne px-2.5 py-0.5 text-[11px] font-semibold text-wine">
                       {effectiveTier === "luxury" && (
                         <Crown className="w-3 h-3" aria-hidden="true" />
                       )}
-                      <span>{PACKAGE_DISPLAY[effectiveTier] || effectiveTier}</span>
+                      <span>
+                        {t(`previewModal.packageDisplay.${effectiveTier}`, {
+                          defaultValue: effectiveTier,
+                        })}
+                      </span>
                     </span>
                   </div>
                   <p className="text-xs font-medium text-espresso/85">
@@ -357,10 +335,16 @@ export default function TemplatePreviewModal({
                     className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-wine px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-ivory shadow-sm hover:opacity-95"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-                    <span>Customize {PACKAGE_DISPLAY[effectiveTier]?.split(" • ")[0]} Edition</span>
+                    <span>
+                      {t("previewModal.customizeEdition", {
+                        tier: t(`previewModal.tierNames.${effectiveTier}`, {
+                          defaultValue: effectiveTier,
+                        }),
+                      })}
+                    </span>
                   </button>
                   <p className="text-[11px] text-center text-muted">
-                    Test opening reveal anytime with Replay Intro above.
+                    {t("previewModal.replayHint")}
                   </p>
                 </div>
               </aside>
@@ -372,18 +356,18 @@ export default function TemplatePreviewModal({
       {/* Bottom Package Entitlement Strip */}
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-b-2xl border border-amber-200/20 bg-ivory px-4 py-2.5 sm:px-6 text-xs text-espresso">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-muted">Available in plans:</span>
+          <span className="font-semibold text-muted">{t("previewModal.availableInPlans")}</span>
           {supportedPackages.map((code) => (
             <span
               key={code}
               className="rounded-full border border-amber-800/20 bg-champagne/70 px-2.5 py-0.5 text-[11px] font-semibold text-espresso"
             >
-              {PACKAGE_DISPLAY[code] || code}
+              {t(`previewModal.packageDisplay.${code}`, { defaultValue: code })}
             </span>
           ))}
         </div>
         <span className="text-[11px] text-muted">
-          Pay only when ready to unlock custom publishing &amp; remove watermark.
+          {t("previewModal.payOnlyNote")}
         </span>
       </div>
     </div>

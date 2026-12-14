@@ -66,6 +66,11 @@ import {
   updateAdminPhotography,
   deleteAdminPhotography,
 } from "../controllers/adminPhotographyController.js";
+import {
+  getAdminMakeups,
+  deleteAdminMakeup,
+  toggleAdminMakeupStatus,
+} from "../controllers/adminMakeupController.js";
 
 const router = express.Router();
 const adminOnly = [requireAuth, requireRole("admin")];
@@ -114,6 +119,11 @@ router.post("/mehandi", ...adminOnly, createAdminMehandi);
 router.put("/mehandi/:id", ...adminOnly, updateAdminMehandi);
 router.delete("/mehandi/:id", ...adminOnly, deleteAdminMehandi);
 router.patch("/mehandi/:id/toggle", ...adminOnly, toggleAdminMehandiStatus);
+
+// Makeup Artist Management Routes
+router.get("/makeup", ...adminOnly, getAdminMakeups);
+router.delete("/makeup/:id", ...adminOnly, deleteAdminMakeup);
+router.patch("/makeup/:id/toggle", ...adminOnly, toggleAdminMakeupStatus);
 
 // Home Setup & Event Services Routes
 router.get("/home-setup", ...adminOnly, getAdminHomeSetups);

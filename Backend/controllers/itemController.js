@@ -1001,7 +1001,7 @@ export async function createItem(req, res) {
 
   const item = await Item.create({
     ...itemData,
-    vendor: req.user.role === "vendor" ? req.user.id : req.body.vendor,
+    vendor: req.user.role === "vendor" ? req.user.id : (req.body.vendor || req.user.id),
   });
 
   if (Array.isArray(req.body.rooms) && req.body.rooms.length > 0) {

@@ -8,43 +8,22 @@ const AUTOPLAY_INTERVAL = 5000;
 const slidesData = [
     {
         id: 1,
-        title: "Find your perfect",
-        highlight: "wedding venue",
-        description: "Explore hand-picked venues that match your style, budget, and guest count. From heritage palaces to modern banquet halls.",
-        primaryCta: { text: "Explore Venue/Resorts", link: "/categories/venues" },
-        secondaryCta: { text: "View Packages", link: "/#categories" },
-        image: "/images/hero/slide-1.jpg",
-        webp: "/images/hero/slide-1.webp",
-        width: 1600,
-        height: 1063,
-        eyebrow: "Weddings, made effortless"
+        alt: "Beplanr is now Live in Bihar — Find and Book Trusted Wedding & Event Services across all Bihar Districts",
+        link: "/categories/venues",
+        image: "/images/hero/Beplanr%20Goes%20Live%20in%20Bihar.png",
     },
     {
         id: 2,
-        title: "Expert planners,",
-        highlight: "seamless execution",
-        description: "Award-winning wedding planners & designers who bring your vision to life. End-to-end coordination, decor, and more.",
-        primaryCta: { text: "Find a Planner", link: "/categories/planning-decor" },
-        secondaryCta: { text: "See Services", link: "/#categories" },
-        image: "/images/hero/slide-2.jpg",
-        webp: "/images/hero/slide-2.webp",
-        width: 1000,
-        height: 1500,
-        eyebrow: "Plan with perfection"
+        alt: "Shaadi Hai? Search Karo. Book Karo. — 20+ Wedding & Events Services Category on Beplanr",
+        link: "/#categories",
+        image: "/images/hero/BEPLANR_billboard_6x4ft_phone_purple.jpg.jpeg",
     },
     {
         id: 3,
-        title: "Stunning decor,",
-        highlight: "unforgettable moments",
-        description: "Magical home wedding setups, floral arrangements, and thematic decor that leave your guests in awe.",
-        primaryCta: { text: "Browse Decor", link: "/categories/home-setup-pandal-tent-dj" },
-        secondaryCta: { text: "Get Inspired", link: "/#categories" },
-        image: "/images/hero/slide-3.jpg",
-        webp: "/images/hero/slide-3.webp",
-        width: 1600,
-        height: 1067,
-        eyebrow: "Decor that dazzles"
-    }
+        alt: "Plan Your Dream Wedding in Bihar — Wedding Venues, Photography, Catering, Decor & More on Beplanr",
+        link: "/categories/planning-decor",
+        image: "/images/hero/Beplanr%20Bihar%20Wedding%20Celebration.png",
+    },
 ];
 
 const HeroSlideshow = () => {
@@ -126,7 +105,7 @@ const HeroSlideshow = () => {
 
     return (
         <section
-            className="relative w-full overflow-hidden bg-ink select-none min-h-[480px] sm:min-h-[540px] md:min-h-[600px] flex items-center"
+            className="relative w-full overflow-hidden bg-[#270545] select-none"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -137,64 +116,33 @@ const HeroSlideshow = () => {
                 style={{ transform: `translateX(-${currentIndex * 100}%)` }}
             >
                 {slidesData.map((slide) => (
-                    <div key={slide.id} className="min-w-full relative flex items-center py-20 sm:py-24 md:py-28 px-4 sm:px-6 lg:px-12">
-                        {/* Background image */}
-                        <div className="absolute inset-0 z-0">
-                            <picture className="block w-full h-full">
-                                <source srcSet={slide.webp} type="image/webp" />
-                                <Image
-                                    src={slide.image}
-                                    alt={slide.eyebrow}
-                                    fill
-                                    sizes="100vw"
-                                    style={{ objectFit: 'cover' }}
-                                    loading={slide.id === 1 ? "eager" : "lazy"}
-                                    decoding={slide.id === 1 ? "sync" : "async"}
-                                    fetchPriority={slide.id === 1 ? "high" : "low"}
-                                    quality={85}
-                                />
-                            </picture>
-                        </div>
-                        {/* Dark gradient overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/75 to-transparent z-10" />
-
-                        {/* Content */}
-                        <div className="relative z-20 max-w-7xl mx-auto w-full">
-                            <div className="max-w-2xl text-white space-y-4 sm:space-y-6">
-                                <span className="inline-block text-gold text-xs sm:text-sm font-semibold tracking-widest uppercase px-3.5 py-1 rounded-full bg-gold/15 border border-gold/30 backdrop-blur-sm">
-                                    {slide.eyebrow}
-                                </span>
-                                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-white leading-tight">
-                                    {slide.title} <span className="text-gold italic inline-block">{slide.highlight}</span>
-                                </h1>
-                                <p className="text-sm sm:text-base md:text-lg text-white/85 leading-relaxed font-sans max-w-xl">
-                                    {slide.description}
-                                </p>
-                                {/* CTA Buttons */}
-                                <div className="flex flex-wrap items-center gap-3 pt-2 sm:pt-4">
-                                    <Link
-                                        href={slide.primaryCta.link}
-                                        className="inline-flex items-center justify-center px-6 sm:px-8 py-3 rounded-full bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white font-medium text-sm sm:text-base shadow-lg shadow-brand-600/30 hover:shadow-brand-600/50 transition-all duration-200 transform hover:-translate-y-0.5"
-                                    >
-                                        {slide.primaryCta.text}
-                                    </Link>
-                                    <Link
-                                        href={slide.secondaryCta.link}
-                                        className="inline-flex items-center justify-center px-6 sm:px-8 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/30 backdrop-blur-sm font-medium text-sm sm:text-base transition-all duration-200"
-                                    >
-                                        {slide.secondaryCta.text}
-                                    </Link>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <Link
+                        key={slide.id}
+                        href={slide.link}
+                        aria-label={slide.alt}
+                        className="min-w-full block relative aspect-[16/10] sm:aspect-[2/1] bg-[#270545] overflow-hidden"
+                    >
+                        <Image
+                            src={slide.image}
+                            alt={slide.alt}
+                            fill
+                            sizes="100vw"
+                            style={{ objectFit: 'cover', objectPosition: 'center' }}
+                            loading={slide.id === 1 ? "eager" : "lazy"}
+                            decoding={slide.id === 1 ? "sync" : "async"}
+                            fetchPriority={slide.id === 1 ? "high" : "low"}
+                            quality={90}
+                        />
+                        {/* Subtle vignette & gradient overlay for depth and arrow/dot contrast */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-[#1b0330]/15 to-black/20 pointer-events-none z-10" />
+                    </Link>
                 ))}
             </div>
 
             {/* Navigation arrows */}
             <button
                 type="button"
-                className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/15 hover:bg-white/35 backdrop-blur-md border border-white/25 text-white text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95"
+                className="flex absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white text-xl sm:text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
                 onClick={goToPrev}
                 aria-label="Previous slide"
             >
@@ -202,7 +150,7 @@ const HeroSlideshow = () => {
             </button>
             <button
                 type="button"
-                className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/15 hover:bg-white/35 backdrop-blur-md border border-white/25 text-white text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95"
+                className="flex absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white text-xl sm:text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
                 onClick={goToNext}
                 aria-label="Next slide"
             >
@@ -210,13 +158,13 @@ const HeroSlideshow = () => {
             </button>
 
             {/* Dots indicator */}
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2">
+            <div className="absolute bottom-2.5 sm:bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-black/25 backdrop-blur-xs px-2.5 py-1 rounded-full">
                 {slidesData.map((_, idx) => (
                     <button
                         type="button"
                         key={idx}
-                        className={`h-2.5 rounded-full transition-all duration-300 ${
-                            idx === currentIndex ? 'w-8 bg-gold' : 'w-2.5 bg-white/40 hover:bg-white/70'
+                        className={`h-2 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
+                            idx === currentIndex ? 'w-7 sm:w-8 bg-gold' : 'w-2 sm:w-2.5 bg-white/50 hover:bg-white/80'
                         }`}
                         onClick={() => goToSlide(idx)}
                         aria-label={`Go to slide ${idx + 1}`}

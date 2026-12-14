@@ -53,6 +53,7 @@ const AdminHotels = lazy(routeLoaders.adminHotels);
 const AdminVenues = lazy(routeLoaders.adminVenues);
 const AdminPhotography = lazy(routeLoaders.adminPhotography);
 const AdminMehandi = lazy(routeLoaders.adminMehandi);
+const AdminMakeup = lazy(routeLoaders.adminMakeup);
 const AdminCategories = lazy(routeLoaders.adminCategories);
 const AdminItems = lazy(routeLoaders.adminItems);
 const AdminBookings = lazy(routeLoaders.adminBookings);
@@ -153,6 +154,7 @@ function AppShell() {
               <Route path="venues" element={<AdminVenues />} />
               <Route path="photography" element={<AdminPhotography />} />
               <Route path="mehandi" element={<AdminMehandi />} />
+              <Route path="makeup" element={<AdminMakeup />} />
               <Route path="categories" element={<AdminCategories />} />
               <Route path="items" element={<AdminItems />} />
               <Route path="bookings" element={<AdminBookings />} />

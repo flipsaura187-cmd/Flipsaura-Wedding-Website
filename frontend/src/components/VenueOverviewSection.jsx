@@ -16,7 +16,11 @@ export default function VenueOverviewSection({ item }) {
   const rental = item.rentalPrice || item.price || 0;
   const vegPlate = item.pricePerPlateVeg || 0;
   const nonVegPlate = item.pricePerPlateNonVeg || 0;
-  const features = Array.isArray(item.venueFeatures) ? item.venueFeatures : [];
+  const features = Array.isArray(item.venueFeatures) && item.venueFeatures.length > 0
+    ? item.venueFeatures
+    : Array.isArray(item.facilities)
+    ? item.facilities.map((f) => (typeof f === "string" ? f : f?.name)).filter(Boolean)
+    : [];
 
   return (
     <div className="space-y-6 pt-4">

@@ -103,11 +103,6 @@ export default function VenueDetailPage() {
     allSpaces,
     spacesWithCapacity,
   } = getVenueCapacityStats(venue);
-  const features = Array.isArray(venue?.venueFeatures)
-    ? venue.venueFeatures
-    : Array.isArray(venue?.facilities)
-    ? venue.facilities
-    : [];
 
   const WHATSAPP_ADMIN_PHONE =
     import.meta.env.VITE_WHATSAPP_ADMIN_PHONE || "916202442499";
@@ -390,34 +385,6 @@ export default function VenueDetailPage() {
               );
             })()}
 
-            {/* DETAILED FEATURES & RULES */}
-            <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-4">
-              <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                <span>✨</span> Venue Features, Policies & Amenities
-              </h3>
-              <p className="text-xs text-muted">
-                Everything available at this venue for your wedding, reception, and guest comfort.
-              </p>
-
-              {features.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  {features.map((feat) => (
-                    <div
-                      key={feat}
-                      className="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs sm:text-sm font-medium text-ink"
-                    >
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs shrink-0">
-                        ✓
-                      </span>
-                      <span>{feat}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted">Facilities provided upon request.</p>
-              )}
-            </div>
-
             {/* FOOD & CATERING MENU (VEG & NON-VEG) */}
             {(vegPlate > 0 ||
               nonVegPlate > 0 ||
@@ -547,59 +514,6 @@ export default function VenueDetailPage() {
               </div>
               );
             })()}
-
-            {/* SPACES & LAYOUT */}
-            {allSpaces.length > 0 && (
-              <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-4">
-                <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                  <span>🌆</span> Event Spaces & Guest Capacity ({allSpaces.length})
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                  {allSpaces.map((sp) => (
-                    <div
-                      key={sp.spaceId}
-                      className="p-4 rounded-2xl bg-gradient-to-br from-brand-50/50 to-white border border-brand-100 space-y-2"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 text-base font-bold text-ink">
-                          <span>{sp.icon}</span>
-                          <div>
-                            <span>{sp.areaName}</span>
-                            {sp.hasCustomAreaName && (
-                              <span className="block text-[11px] font-semibold text-brand-700">
-                                {sp.typeLabel}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {(sp.seating > 0 || sp.floating > 0) ? (
-                        <div className="flex flex-wrap gap-2 pt-0.5">
-                          {sp.seating > 0 && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs font-bold text-ink">
-                              🪑 {sp.seating} Seating
-                            </span>
-                          )}
-                          {sp.floating > 0 && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs font-bold text-brand-800">
-                              👥 {sp.floating} Floating
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="inline-block text-[11px] font-medium text-muted">
-                          Capacity flexible / on request
-                        </span>
-                      )}
-
-                      <p className="text-xs text-muted">{sp.desc}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {/* VENUE VIDEOS & WALKTHROUGHS */}
             <VideoShowcaseSection

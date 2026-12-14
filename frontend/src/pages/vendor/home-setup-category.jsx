@@ -4,6 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "@/api/axios";
 import HomeSetupServiceForm from "@/components/vendor/HomeSetupServiceForm";
 import { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
+import { useTranslation } from "react-i18next";
 
 function categoryToSlug(cat) {
   return cat.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -14,18 +15,20 @@ function slugToCategory(slug) {
 }
 
 function StatusBadge({ status }) {
+  const { t } = useTranslation("dashboard");
   const map = {
     published: "bg-emerald-50 text-emerald-700 border-emerald-200",
     draft: "bg-gray-100 text-gray-600 border-gray-200",
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${map[status] || map.draft}`}>
-      {status === "published" ? "Published" : "Draft"}
+      {status === "published" ? t("common.published") : t("common.draft")}
     </span>
   );
 }
 
 export default function VendorHomeSetupCategoryPage() {
+  const { t } = useTranslation("dashboard");
   const { category: categorySlug } = useParams();
   const navigate = useNavigate();
 
@@ -71,13 +74,13 @@ export default function VendorHomeSetupCategoryPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Are you sure you want to delete this service?")) return;
+    if (!confirm(t("vendor.homeSetupCategory.deleteConfirm"))) return;
     setDeletingId(id);
     try {
       await api.delete(`/api/vendor/home-setup-v2/services/${id}`);
       fetchServices();
     } catch (err) {
-      alert(err.response?.data?.error || "Failed to delete service.");
+      alert(err.response?.data?.error || t("vendor.homeSetupCategory.deleteFailed"));
     } finally {
       setDeletingId(null);
     }
@@ -110,7 +113,7 @@ export default function VendorHomeSetupCategoryPage() {
           onClick={() => navigate("/vendor/home-setup")}
           className="hover:text-amber-700 font-medium transition-colors cursor-pointer"
         >
-          🎪 Home Setup
+          🎪 {t("vendor.homeSetupCategory.breadcrumbHomeSetup")}
         </button>
         <span>→</span>
         <span className="text-amber-800 font-semibold">
@@ -125,7 +128,10 @@ export default function VendorHomeSetupCategoryPage() {
             {categoryMeta?.icon || "📦"} {categoryName}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            {services.length} service{services.length !== 1 ? "s" : ""} · {services.filter(s => s.status === "published").length} published
+            {t("vendor.homeSetupCategory.servicesCountSummary", {
+              count: services.length,
+              published: services.filter(s => s.status === "published").length,
+            })}
           </p>
         </div>
         <button
@@ -133,7 +139,7 @@ export default function VendorHomeSetupCategoryPage() {
           onClick={() => navigate("/vendor/home-setup")}
           className="px-4 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-medium transition-colors cursor-pointer"
         >
-          ← Back to Categories
+          {t("vendor.homeSetupCategory.backToCategories")}
         </button>
       </div>
 
@@ -141,7 +147,7 @@ export default function VendorHomeSetupCategoryPage() {
       {loading && (
         <div className="py-16 text-center">
           <div className="inline-block w-7 h-7 border-4 border-amber-200 border-t-amber-500 rounded-full animate-spin mb-3" />
-          <p className="text-sm text-gray-500">Loading services...</p>
+          <p className="text-sm text-gray-500">{t("vendor.homeSetupCategory.loadingServices")}</p>
         </div>
       )}
 
@@ -157,7 +163,7 @@ export default function VendorHomeSetupCategoryPage() {
                   onClick={() => openAdd(categoryName)}
                   className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  + Add Service
+                  + {t("vendor.layout.addService")}
                 </button>
               </div>
               <ServiceList
@@ -178,9 +184,9 @@ export default function VendorHomeSetupCategoryPage() {
                   <div>
                     <h3 className="font-semibold text-amber-900 text-sm">{sub}</h3>
                     <p className="text-[11px] text-gray-500">
-                      {subServices.length} service{subServices.length !== 1 ? "s" : ""}
+                      {t("vendor.homeSetupCategory.subServicesCount", { count: subServices.length })}
                       {subServices.filter(s => s.status === "published").length > 0 &&
-                        ` · ${subServices.filter(s => s.status === "published").length} published`}
+                        ` · ${t("vendor.homeSetupCategory.publishedCount", { count: subServices.filter(s => s.status === "published").length })}`}
                     </p>
                   </div>
                   <button
@@ -188,7 +194,7 @@ export default function VendorHomeSetupCategoryPage() {
                     onClick={() => openAdd(sub)}
                     className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    + Add Service
+                    + {t("vendor.layout.addService")}
                   </button>
                 </div>
 
@@ -200,7 +206,7 @@ export default function VendorHomeSetupCategoryPage() {
                     deletingId={deletingId}
                   />
                 ) : (
-                  <p className="p-4 text-xs text-gray-400 italic">No services yet. Click "+ Add Service" to get started.</p>
+                  <p className="p-4 text-xs text-gray-400 italic">{t("vendor.homeSetupCategory.noServicesHint")}</p>
                 )}
               </div>
             );
@@ -212,6 +218,7 @@ export default function VendorHomeSetupCategoryPage() {
 }
 
 function ServiceList({ services, onEdit, onDelete, deletingId }) {
+  const { t } = useTranslation("dashboard");
   if (!services.length) return null;
   return (
     <div className="divide-y divide-amber-50">
@@ -236,13 +243,13 @@ function ServiceList({ services, onEdit, onDelete, deletingId }) {
               <StatusBadge status={svc.status} />
               {!svc.isAvailable && (
                 <span className="text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded-full">
-                  Unavailable
+                  {t("vendor.homeSetup.statUnavailable")}
                 </span>
               )}
             </div>
             <div className="text-xs text-gray-500 mt-0.5">
               {svc.pricingModel === "custom_quotation" ? (
-                <span className="text-amber-600 font-medium">Custom Quotation</span>
+                <span className="text-amber-600 font-medium">{t("vendor.homeSetupCategory.customQuotation")}</span>
               ) : (
                 <span>
                   ₹{(svc.startingPrice || 0).toLocaleString("en-IN")}
@@ -259,7 +266,7 @@ function ServiceList({ services, onEdit, onDelete, deletingId }) {
               onClick={() => onEdit(svc)}
               className="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-semibold transition-colors cursor-pointer"
             >
-              Edit
+              {t("common.edit")}
             </button>
             <button
               type="button"

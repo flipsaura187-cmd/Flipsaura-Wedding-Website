@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useDispatch } from "react-redux";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -285,7 +286,37 @@ export default function AdminVenueFormModal({
   isVendor = false,
   initialCategory = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
+
+  const catLabel = (id) => {
+    const map = {
+      "Banquet Halls": t("adminComponents.venueForm.cats.banquet"),
+      "Marriage Garden / Lawns": t("adminComponents.venueForm.cats.garden"),
+      "Wedding Resorts": t("adminComponents.venueForm.cats.resort"),
+      "Small Function / Party Halls": t("adminComponents.venueForm.cats.partyHall"),
+    };
+    return map[id] || id;
+  };
+  const catDesc = (id, fallback) => {
+    const map = {
+      "Banquet Halls": t("adminComponents.venueForm.catDescs.banquet"),
+      "Marriage Garden / Lawns": t("adminComponents.venueForm.catDescs.garden"),
+      "Wedding Resorts": t("adminComponents.venueForm.catDescs.resort"),
+      "Small Function / Party Halls": t("adminComponents.venueForm.catDescs.partyHall"),
+    };
+    return map[id] || fallback;
+  };
+  const spaceLabel = (id, fallback) => {
+    const map = {
+      Indoor: t("adminComponents.venueForm.spaces.indoor"),
+      Outdoor: t("adminComponents.venueForm.spaces.outdoor"),
+      Poolside: t("adminComponents.venueForm.spaces.poolside"),
+      Terrace: t("adminComponents.venueForm.spaces.terrace"),
+      Courtyard: t("adminComponents.venueForm.spaces.courtyard"),
+    };
+    return map[id] || fallback || id;
+  };
 
   // Common shared details across the venue property
   const [commonInfo, setCommonInfo] = useState({
@@ -714,24 +745,24 @@ export default function AdminVenueFormModal({
 
     const invalid = files.find((f) => !f.type.startsWith("image/"));
     if (invalid) {
-      setError("Please select valid image files (JPG, PNG, WebP).");
+      setError(t("adminComponents.homeSetupForm.errInvalidImageFiles"));
       return;
     }
 
     const oversize = files.find((f) => f.size > 10 * 1024 * 1024);
     if (oversize) {
-      setError("One or more images exceed the 10MB limit.");
+      setError(t("adminComponents.venueForm.errImageSize10mb"));
       return;
     }
 
     setUploadingImage(true);
-    setUploadProgress(`Uploading 1 of ${files.length}...`);
+    setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: 1, total: files.length }));
     setError("");
 
     try {
       const uploadedUrls = [];
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: i + 1, total: files.length }));
         const file = files[i];
         const url = await uploadFile(file, "flipsaura/venues");
         if (url) uploadedUrls.push(url);
@@ -743,7 +774,7 @@ export default function AdminVenueFormModal({
       }));
     } catch (err) {
       console.error("Multiple image upload error:", err);
-      setError(err.response?.data?.error || err.message || "Failed to upload one or more images");
+      setError(err.response?.data?.error || err.message || t("adminComponents.venueForm.errUploadMultiple"));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -761,7 +792,7 @@ export default function AdminVenueFormModal({
       .filter((u) => u.startsWith("http://") || u.startsWith("https://") || u.startsWith("/"));
 
     if (splitUrls.length === 0) {
-      setError("Please enter valid URL(s) starting with http://, https://, or /");
+      setError(t("adminComponents.venueForm.errInvalidUrls"));
       return;
     }
 
@@ -798,18 +829,18 @@ export default function AdminVenueFormModal({
       });
       return next;
     });
-    setSuccessMsg(`✓ Copied photos & amenities from ${activeCategoryTab} to all other venue categories!`);
+    setSuccessMsg(`✓ ${t("adminComponents.venueForm.copiedToAllSuccess", { category: catLabel(activeCategoryTab) })}`);
     setTimeout(() => setSuccessMsg(""), 3500);
   };
 
   // Save a specific category data to database
   const saveCategoryData = async (catId) => {
     if (!commonInfo.city?.trim()) {
-      throw new Error("City / District is required.");
+      throw new Error(t("adminComponents.shared.errCityRequired"));
     }
     const catData = categoryForms[catId];
     if (!catData?.title?.trim()) {
-      throw new Error(`Please enter a Listing / Venue Name for ${catId}.`);
+      throw new Error(t("adminComponents.venueForm.errVenueTitleRequired", { category: catLabel(catId) }));
     }
 
     const isSmallPartyHall = catId === "Small Function / Party Halls";
@@ -899,7 +930,7 @@ export default function AdminVenueFormModal({
     }
 
     if (!res.data?.ok) {
-      throw new Error(res.data?.error || `Failed to save ${catId}`);
+      throw new Error(res.data?.error || t("adminComponents.venueForm.errSaveCategory", { category: catLabel(catId) }));
     }
 
     const savedVenue = res.data.data?.venue;
@@ -928,11 +959,11 @@ export default function AdminVenueFormModal({
 
     try {
       await saveCategoryData(activeCategoryTab);
-      setSuccessMsg(`✓ "${activeCategoryTab}" successfully save ho gaya hai! Ab aap oopar doosra subcategory tab select karke use bhi bhar sakte hain.`);
+      setSuccessMsg(`✓ ${t("adminComponents.venueForm.savedCategoryHint", { category: catLabel(activeCategoryTab) })}`);
       setTimeout(() => setSuccessMsg(""), 6000);
     } catch (err) {
       console.error("Save category error:", err);
-      setError(err.response?.data?.error || err.message || `Failed to save ${activeCategoryTab}`);
+      setError(err.response?.data?.error || err.message || t("adminComponents.venueForm.errSaveCategory", { category: catLabel(activeCategoryTab) }));
     } finally {
       setSavingCategory(false);
     }
@@ -954,18 +985,16 @@ export default function AdminVenueFormModal({
       }
 
       if (savedCount === 0) {
-        throw new Error(
-          "Kripya kam se kam ek category ki details bhar kar 'Save Subcategory' karein."
-        );
+        throw new Error(t("adminComponents.venueForm.errAtLeastOneCategory"));
       }
 
-      setSuccessMsg(`🎉 All saved categories (${savedCount}) submitted successfully!`);
+      setSuccessMsg(`🎉 ${t("adminComponents.venueForm.fullSubmitSuccess", { count: savedCount })}`);
       setTimeout(() => {
         onClose();
       }, 800);
     } catch (err) {
       console.error("Full submit error:", err);
-      setError(err.response?.data?.error || err.message || "Failed to submit venues.");
+      setError(err.response?.data?.error || err.message || t("adminComponents.venueForm.errSubmitAll"));
     } finally {
       setFullSubmitting(false);
     }
@@ -996,12 +1025,12 @@ export default function AdminVenueFormModal({
                 style={{ color: "#ffffff" }}
               >
                 {isEdit
-                  ? `Edit ${activeCategoryTab}`
-                  : `Add ${activeCategoryTab}`}
+                  ? t("adminComponents.venueForm.editCategoryTitle", { category: catLabel(activeCategoryTab) })
+                  : t("adminComponents.venueForm.addCategoryTitle", { category: catLabel(activeCategoryTab) })}
               </h2>
             </div>
             <p className="hidden sm:block text-xs text-brand-100 mt-0.5 line-clamp-1">
-              Ek category bharein aur <strong>"Save Category"</strong> karein, phir doosra choose karke save karein. Aakhiri me <strong>"Full Submit"</strong> karein!
+              {t("adminComponents.venueForm.headerGuide")}
             </p>
           </div>
           <button
@@ -1040,23 +1069,23 @@ export default function AdminVenueFormModal({
           <div className="bg-brand-50/50 p-3 sm:p-5 rounded-2xl border border-brand-100/80">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
               <label className="text-[11px] sm:text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5">
-                <span className="sm:hidden">Step 1: Venue Subcategory</span>
-                <span className="hidden sm:inline">Step 1: Choose Venue Subcategory to Configure</span>
+                <span className="sm:hidden">{t("adminComponents.venueForm.step1Short")}</span>
+                <span className="hidden sm:inline">{t("adminComponents.venueForm.step1Full")}</span>
                 <span className="text-red-500">*</span>
               </label>
               <div className="flex items-center gap-2 flex-wrap">
                 {savedCategoryIds.length > 0 && (
                   <span className="text-[10px] sm:text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 sm:px-2.5 py-0.5 rounded-full border border-emerald-300 shadow-2xs">
-                    ✓ {savedCategoryIds.length} Saved
+                    ✓ {t("adminComponents.venueForm.savedCountBadge", { count: savedCategoryIds.length })}
                   </span>
                 )}
                 <span className="hidden sm:inline-block text-[11px] font-semibold text-brand-700 bg-brand-100/80 px-2.5 py-0.5 rounded-full border border-brand-200">
-                  Currently Editing: {activeCategoryTab}
+                  {t("adminComponents.venueForm.currentlyEditing", { category: catLabel(activeCategoryTab) })}
                 </span>
               </div>
             </div>
             <p className="hidden sm:block text-xs text-muted mb-3">
-              Jo jo category aapko add karni hai, uski details bharein aur neeche <strong>"Save Category"</strong> click karein. Phir doosra category choose karke save karein. Aakhiri me neeche <strong>"Full Submit & Finish"</strong> karein.
+              {t("adminComponents.venueForm.step1Guide")}
             </p>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
@@ -1092,31 +1121,31 @@ export default function AdminVenueFormModal({
                           }`}
                         >
                           {isCurrentActive && isSaved
-                            ? "✓ Saved"
+                            ? `✓ ${t("adminComponents.venueForm.statusSaved")}`
                             : isSaved
-                            ? "✓ Saved"
+                            ? `✓ ${t("adminComponents.venueForm.statusSaved")}`
                             : isCurrentActive
-                            ? "Editing"
-                            : "+ Select"}
+                            ? t("adminComponents.venueForm.statusEditing")
+                            : `+ ${t("adminComponents.venueForm.statusSelect")}`}
                         </div>
                       </div>
                       <div className={`font-bold text-xs sm:text-sm leading-snug ${isCurrentActive ? "text-white" : "text-ink"}`}>
-                        {cat.label}
+                        {catLabel(cat.id)}
                       </div>
                       <p className={`hidden sm:block text-[11px] mt-1 leading-snug ${isCurrentActive ? "text-brand-100" : "text-muted"}`}>
-                        {cat.desc}
+                        {catDesc(cat.id, cat.desc)}
                       </p>
                     </div>
 
                     <div className="hidden sm:block mt-2.5 text-[10px] font-bold">
                       {isSaved ? (
                         <span className={isCurrentActive ? "text-white" : "text-emerald-700 flex items-center gap-1"}>
-                          <span>✓</span> Saved & Ready (Click to edit)
+                          <span>✓</span> {t("adminComponents.venueForm.savedAndReady")}
                         </span>
                       ) : isCurrentActive ? (
-                        <span className="text-white">Editing Form Below ↓</span>
+                        <span className="text-white">{t("adminComponents.venueForm.editingBelow")}</span>
                       ) : (
-                        <span className="text-brand-600">Click to fill details →</span>
+                        <span className="text-brand-600">{t("adminComponents.venueForm.clickToFill")}</span>
                       )}
                     </div>
                   </button>
@@ -1128,13 +1157,13 @@ export default function AdminVenueFormModal({
           {/* STEP 2: Basic Property Location & Contact Information (Shared across property) */}
           <div className="space-y-3 sm:space-y-4">
             <h3 className="font-serif font-bold text-sm sm:text-base text-ink border-b border-brand-100 pb-1.5 sm:pb-2 flex items-center gap-2">
-              <span>📍</span> Property Location & Contact Details
+              <span>📍</span> {t("adminComponents.venueForm.step2Title")}
             </h3>
 
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               <div className="col-span-2 md:col-span-1">
                 <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
-                  City / District <span className="text-red-500">*</span>
+                  {t("adminComponents.shared.cityDistrict")} <span className="text-red-500">*</span>
                 </label>
                 <div className="flex gap-2">
                   <select
@@ -1151,14 +1180,14 @@ export default function AdminVenueFormModal({
                         {c}
                       </option>
                     ))}
-                    <option value="Other">Other (Type below)</option>
+                    <option value="Other">{t("adminComponents.venueForm.otherCityOption")}</option>
                   </select>
                   <input
                     type="text"
                     name="city"
                     value={commonInfo.city}
                     onChange={handleCommonChange}
-                    placeholder="Enter city"
+                    placeholder={t("adminComponents.venueForm.enterCityPlaceholder")}
                     required
                     className="w-1/2 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
                   />
@@ -1167,7 +1196,7 @@ export default function AdminVenueFormModal({
 
               <div>
                 <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
-                  Locality / Area
+                  {t("adminComponents.mehandiForm.localityLabel")}
                 </label>
                 <input
                   type="text"
@@ -1181,7 +1210,7 @@ export default function AdminVenueFormModal({
 
               <div>
                 <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
-                  Contact Phone / Mobile
+                  {t("adminComponents.venueForm.contactPhoneLabel")}
                 </label>
                 <input
                   type="tel"
@@ -1195,7 +1224,7 @@ export default function AdminVenueFormModal({
 
               <div className="col-span-2 md:col-span-1">
                 <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
-                  Full Address
+                  {t("adminComponents.venueForm.fullAddressLabel")}
                 </label>
                 <input
                   type="text"
@@ -1209,7 +1238,7 @@ export default function AdminVenueFormModal({
 
               <div className="col-span-2">
                 <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1">
-                  Owner / Manager Name & Email
+                  {t("adminComponents.venueForm.ownerEmailLabel")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -1217,7 +1246,7 @@ export default function AdminVenueFormModal({
                     name="ownerName"
                     value={commonInfo.ownerName}
                     onChange={handleCommonChange}
-                    placeholder="Owner / Manager"
+                    placeholder={t("adminComponents.venueForm.ownerPlaceholder")}
                     className="w-full px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
                   />
                   <input
@@ -1225,7 +1254,7 @@ export default function AdminVenueFormModal({
                     name="contactEmail"
                     value={commonInfo.contactEmail}
                     onChange={handleCommonChange}
-                    placeholder="Email address"
+                    placeholder={t("adminComponents.venueForm.emailPlaceholder")}
                     className="w-full px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
                   />
                 </div>
@@ -1247,11 +1276,11 @@ export default function AdminVenueFormModal({
                     : "🏛️"}
                 </span>
                 <h3 className="font-serif font-bold text-base text-ink">
-                  Specific Details for {activeCategoryTab}
+                  {t("adminComponents.venueForm.specificDetailsFor", { category: catLabel(activeCategoryTab) })}
                 </h3>
                 {isCurrentSaved && (
                   <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
-                    ✓ Saved
+                    ✓ {t("adminComponents.venueForm.statusSaved")}
                   </span>
                 )}
               </div>
@@ -1261,14 +1290,14 @@ export default function AdminVenueFormModal({
                 onClick={handleCopyPhotosAndFeaturesToAll}
                 className="text-[11px] font-semibold text-brand-700 hover:text-brand-900 bg-brand-100/60 hover:bg-brand-100 px-3 py-1 rounded-lg border border-brand-200 transition cursor-pointer self-start sm:self-auto"
               >
-                📋 Copy Photos & Amenities to Other Categories
+                📋 {t("adminComponents.venueForm.copyPhotosFeaturesBtn")}
               </button>
             </div>
 
             {/* Venue / Subcategory Name */}
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">
-                Listing / Venue Name <span className="text-red-500">*</span>
+                {t("adminComponents.venueForm.venueNameLabel")} <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -1295,20 +1324,20 @@ export default function AdminVenueFormModal({
                 updateActiveCategory((prev) => ({ ...prev, images: nextImages }))
               }
               uploadFolder="flipsaura/venues"
-              label={`Cover Page / Main Photo for ${activeCategoryTab}`}
-              subtitle={`Primary cover image displayed for ${activeCategoryTab}`}
+              label={t("adminComponents.venueForm.coverPhotoLabel", { category: catLabel(activeCategoryTab) })}
+              subtitle={t("adminComponents.venueForm.coverPhotoSubtitle", { category: catLabel(activeCategoryTab) })}
             />
 
             {/* Capacities & Rooms */}
             <div className="space-y-3 sm:space-y-4 bg-white p-3 sm:p-5 rounded-2xl border border-brand-100">
               <h4 className="font-serif font-bold text-xs sm:text-sm text-ink border-b border-brand-100 pb-1.5 sm:pb-2 flex items-center gap-2">
-                <span>👥</span> Guest Capacity & Rooms for {activeCategoryTab}
+                <span>👥</span> {t("adminComponents.venueForm.capacityHeading", { category: catLabel(activeCategoryTab) })}
               </h4>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
                 <div>
                   <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
-                    Guest Capacity
+                    {t("adminComponents.venueDetails.guestCapacity")}
                   </label>
                   <input
                     type="number"
@@ -1319,12 +1348,12 @@ export default function AdminVenueFormModal({
                     placeholder="e.g. 500"
                     className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                   />
-                  <span className="hidden sm:block text-[10px] text-muted">Max guests capacity</span>
+                  <span className="hidden sm:block text-[10px] text-muted">{t("adminComponents.venueForm.maxGuestsHint")}</span>
                 </div>
 
                 <div>
                   <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
-                    Seating Capacity
+                    {t("adminComponents.venueForm.seatingCapacityLabel")}
                   </label>
                   <input
                     type="number"
@@ -1335,12 +1364,12 @@ export default function AdminVenueFormModal({
                     placeholder="e.g. 300"
                     className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                   />
-                  <span className="hidden sm:block text-[10px] text-muted">Chairs / dining seating</span>
+                  <span className="hidden sm:block text-[10px] text-muted">{t("adminComponents.venueForm.seatingHint")}</span>
                 </div>
 
                 <div>
                   <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
-                    Floating Capacity
+                    {t("adminComponents.venueForm.floatingCapacityLabel")}
                   </label>
                   <input
                     type="number"
@@ -1351,15 +1380,15 @@ export default function AdminVenueFormModal({
                     placeholder="e.g. 700"
                     className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                   />
-                  <span className="hidden sm:block text-[10px] text-muted">Floating guests peak</span>
+                  <span className="hidden sm:block text-[10px] text-muted">{t("adminComponents.venueForm.floatingHint")}</span>
                 </div>
 
                 <div>
                   <label className="block text-[11px] sm:text-xs font-semibold text-ink mb-1 truncate">
                     {activeCategoryTab === "Wedding Resorts" ? (
-                      <span className="text-brand-700 font-bold">Stay Rooms *</span>
+                      <span className="text-brand-700 font-bold">{t("adminComponents.venueDetails.stayRooms")} *</span>
                     ) : (
-                      <span>Stay Rooms</span>
+                      <span>{t("adminComponents.venueDetails.stayRooms")}</span>
                     )}
                   </label>
                   <input
@@ -1373,8 +1402,8 @@ export default function AdminVenueFormModal({
                   />
                   <span className="hidden sm:block text-[10px] text-muted">
                     {activeCategoryTab === "Wedding Resorts"
-                      ? "Resort accommodation rooms for destination wedding"
-                      : "Bridal green room or guest stay rooms"}
+                      ? t("adminComponents.venueForm.resortRoomsHint")
+                      : t("adminComponents.venueForm.bridalRoomsHint")}
                   </span>
                 </div>
               </div>
@@ -1383,7 +1412,7 @@ export default function AdminVenueFormModal({
               {activeCategoryTab !== "Small Function / Party Halls" && (
               <div className="pt-2 space-y-3">
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
-                  Space Types Available in {activeCategoryTab}
+                  {t("adminComponents.venueForm.spaceTypesIn", { category: catLabel(activeCategoryTab) })}
                 </label>
                 <div className="flex flex-wrap gap-2.5">
                   {SPACE_OPTIONS.map((sp) => {
@@ -1400,7 +1429,7 @@ export default function AdminVenueFormModal({
                         }`}
                       >
                         <span>{sp.icon}</span>
-                        <span>{sp.label}</span>
+                        <span>{spaceLabel(sp.id, sp.label)}</span>
                         {active && <span>✓</span>}
                       </button>
                     );
@@ -1411,7 +1440,7 @@ export default function AdminVenueFormModal({
                 {activeForm.spaceTypes.length > 0 && (
                   <div className="space-y-3 pt-1">
                     <p className="text-[11px] text-muted font-medium">
-                      📐 Add area name & capacity for each selected space (shown on customer venue page):
+                      📐 {t("adminComponents.venueForm.spaceAreaIntro")}
                     </p>
                     {activeForm.spaceTypes.map((spId) => {
                       const spOpt = SPACE_OPTIONS.find((s) => s.id === spId);
@@ -1424,20 +1453,20 @@ export default function AdminVenueFormModal({
                           <div className="flex items-center justify-between sm:justify-start gap-2 shrink-0 w-full sm:w-44">
                             <div className="flex items-center gap-2">
                               <span className="text-lg">{spOpt?.icon || "🏛️"}</span>
-                              <span className="text-xs font-bold text-ink truncate">{spOpt?.label || spId}</span>
+                              <span className="text-xs font-bold text-ink truncate">{spaceLabel(spId, spOpt?.label)}</span>
                             </div>
                             <button
                               type="button"
                               onClick={() => removeSpace(spId)}
                               className="sm:hidden text-gray-400 hover:text-rose-600 p-1 text-xs"
-                              title="Remove space"
+                              title={t("adminComponents.venueForm.removeSpaceTitle")}
                             >
                               ✕
                             </button>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1 w-full">
                             <div>
-                              <label className="text-[10px] text-muted font-semibold block mb-1">Area / Hall Name</label>
+                              <label className="text-[10px] text-muted font-semibold block mb-1">{t("adminComponents.venueForm.areaHallNameLabel")}</label>
                               <input
                                 type="text"
                                 placeholder={
@@ -1447,7 +1476,7 @@ export default function AdminVenueFormModal({
                                     ? "e.g. Royal Wedding Lawn"
                                     : spId === "Poolside"
                                     ? "e.g. Poolside Lawn & Deck"
-                                    : "e.g. Space / Hall Name"
+                                    : t("adminComponents.venueForm.spaceHallPlaceholder")
                                 }
                                 value={area.name || ""}
                                 onChange={(e) => handleSpaceAreaChange(spId, "name", e.target.value)}
@@ -1455,7 +1484,7 @@ export default function AdminVenueFormModal({
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] text-muted font-semibold block mb-1">Seating Capacity</label>
+                              <label className="text-[10px] text-muted font-semibold block mb-1">{t("adminComponents.venueForm.seatingCapacityLabel")}</label>
                               <input
                                 type="number"
                                 min="0"
@@ -1466,7 +1495,7 @@ export default function AdminVenueFormModal({
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] text-muted font-semibold block mb-1">Floating Capacity</label>
+                              <label className="text-[10px] text-muted font-semibold block mb-1">{t("adminComponents.venueForm.floatingCapacityLabel")}</label>
                               <input
                                 type="number"
                                 min="0"
@@ -1481,7 +1510,7 @@ export default function AdminVenueFormModal({
                             type="button"
                             onClick={() => removeSpace(spId)}
                             className="hidden sm:flex text-gray-300 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer text-xs font-bold shrink-0"
-                            title="Remove this space"
+                            title={t("adminComponents.venueForm.removeSpaceTitle")}
                           >
                             ✕
                           </button>
@@ -1494,7 +1523,7 @@ export default function AdminVenueFormModal({
                 {/* Add Custom Space */}
                 <div className="bg-white p-3 rounded-2xl border border-dashed border-brand-300 flex flex-col sm:flex-row gap-2 items-center">
                   <span className="text-xs font-bold text-ink shrink-0">
-                    + Add Custom Hall / Space:
+                    + {t("adminComponents.venueForm.addCustomSpaceLabel")}
                   </span>
                   <input
                     type="text"
@@ -1506,7 +1535,7 @@ export default function AdminVenueFormModal({
                         addCustomSpace();
                       }
                     }}
-                    placeholder="e.g. VIP Dining Lounge, Diamond AC Hall, Poolside Cabana..."
+                    placeholder={t("adminComponents.venueForm.customSpacePlaceholder")}
                     className="flex-1 w-full px-3 py-1.5 rounded-xl border border-brand-200 text-xs bg-brand-50/20 focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                   <button
@@ -1514,7 +1543,7 @@ export default function AdminVenueFormModal({
                     onClick={addCustomSpace}
                     className="w-full sm:w-auto px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition cursor-pointer shrink-0 shadow-xs"
                   >
-                    + Add Space
+                    + {t("adminComponents.venueForm.addSpaceBtn")}
                   </button>
                 </div>
               </div>
@@ -1524,19 +1553,19 @@ export default function AdminVenueFormModal({
             {/* STEP 4: Pricing for active category */}
             <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-brand-100">
               <h4 className="font-serif font-bold text-sm text-ink border-b border-brand-100 pb-2 flex items-center gap-2">
-                <span>💰</span> Pricing: Rental Cost & Plate Price for {activeCategoryTab}
+                <span>💰</span> {t("adminComponents.venueForm.pricingHeading", { category: catLabel(activeCategoryTab) })}
               </h4>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
                 <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200">
                   <label className="block text-xs font-bold text-amber-950 mb-1">
                     {activeCategoryTab === "Marriage Garden / Lawns"
-                      ? "Lawn & Ground Rental (₹ / day)"
+                      ? t("adminComponents.venueForm.rentalLabels.garden")
                       : activeCategoryTab === "Wedding Resorts"
-                      ? "Full Resort Booking Tariff (₹ / day)"
+                      ? t("adminComponents.venueForm.rentalLabels.resort")
                       : activeCategoryTab === "Small Function / Party Halls"
-                      ? "Party Hall Rental (₹ / event or day)"
-                      : "Banquet Hall Rental (₹ / day)"}
+                      ? t("adminComponents.venueForm.rentalLabels.partyHall")
+                      : t("adminComponents.venueForm.rentalLabels.banquet")}
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-amber-700">₹</span>
@@ -1553,18 +1582,18 @@ export default function AdminVenueFormModal({
                   </div>
                   <span className="text-[10px] text-amber-800 mt-1 block">
                     {activeCategoryTab === "Marriage Garden / Lawns"
-                      ? "Full lawn & outdoor ground booking cost"
+                      ? t("adminComponents.venueForm.rentalHints.garden")
                       : activeCategoryTab === "Wedding Resorts"
-                      ? "Complete resort or lawn booking tariff"
+                      ? t("adminComponents.venueForm.rentalHints.resort")
                       : activeCategoryTab === "Small Function / Party Halls"
-                      ? "Party hall rental booking charge"
-                      : "AC hall rental booking charge"}
+                      ? t("adminComponents.venueForm.rentalHints.partyHall")
+                      : t("adminComponents.venueForm.rentalHints.banquet")}
                   </span>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200">
                   <label className="block text-xs font-bold text-emerald-950 mb-1">
-                    Veg Price per Plate (₹ / plate)
+                    {t("adminComponents.venueForm.vegPricePlateLabel")}
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-emerald-700">₹</span>
@@ -1579,12 +1608,12 @@ export default function AdminVenueFormModal({
                       className="w-full pl-7 pr-3 py-2 rounded-xl border border-emerald-300 bg-white text-ink font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
-                  <span className="text-[10px] text-emerald-800 mt-1 block">Veg catering food budget</span>
+                  <span className="text-[10px] text-emerald-800 mt-1 block">{t("adminComponents.venueForm.vegBudgetHint")}</span>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-200">
                   <label className="block text-xs font-bold text-rose-950 mb-1">
-                    Non-Veg Price per Plate (₹ / plate)
+                    {t("adminComponents.venueForm.nonVegPricePlateLabel")}
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-rose-700">₹</span>
@@ -1599,7 +1628,7 @@ export default function AdminVenueFormModal({
                       className="w-full pl-7 pr-3 py-2 rounded-xl border border-rose-300 bg-white text-ink font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
                     />
                   </div>
-                  <span className="text-[10px] text-rose-800 mt-1 block">Non-Veg catering food budget</span>
+                  <span className="text-[10px] text-rose-800 mt-1 block">{t("adminComponents.venueForm.nonVegBudgetHint")}</span>
                 </div>
               </div>
 
@@ -1608,10 +1637,10 @@ export default function AdminVenueFormModal({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <div>
                     <h5 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5 font-serif">
-                      <span>🍽️</span> Food & Catering Menu Inclusions
+                      <span>🍽️</span> {t("adminComponents.venueDetails.menuInclusionsHeading")}
                     </h5>
                     <p className="text-[11px] text-muted">
-                      Add items/dishes included in your per plate pricing (e.g. what food is served in ₹{activeForm.pricePerPlateVeg || "600"} Veg or ₹{activeForm.pricePerPlateNonVeg || "850"} Non-Veg).
+                      {t("adminComponents.venueForm.menuInclusionsDesc", { vegPrice: activeForm.pricePerPlateVeg || "600", nonVegPrice: activeForm.pricePerPlateNonVeg || "850" })}
                     </p>
                   </div>
                 </div>
@@ -1623,7 +1652,7 @@ export default function AdminVenueFormModal({
                       <div className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>
                         <span className="text-xs font-bold text-emerald-950">
-                          Veg Menu {activeForm.pricePerPlateVeg ? `(Items for ₹${activeForm.pricePerPlateVeg}/plate)` : ""}
+                          {t("adminComponents.venueDetails.vegMenuHeading")} {activeForm.pricePerPlateVeg ? t("adminComponents.venueForm.itemsForPlatePrice", { price: activeForm.pricePerPlateVeg }) : ""}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1633,11 +1662,11 @@ export default function AdminVenueFormModal({
                             onClick={() => updateActiveCategory((prev) => ({ ...prev, vegMenu: [] }))}
                             className="text-[10px] text-rose-600 hover:underline cursor-pointer"
                           >
-                            Clear all
+                            {t("adminComponents.shared.clearAll")}
                           </button>
                         )}
                         <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                          {(activeForm.vegMenu || []).length} items
+                          {t("adminComponents.venueDetails.itemsCount", { count: (activeForm.vegMenu || []).length })}
                         </span>
                       </div>
                     </div>
@@ -1654,7 +1683,7 @@ export default function AdminVenueFormModal({
                             handleAddVegItem();
                           }
                         }}
-                        placeholder="Add veg dish (e.g. Dal Makhani, Paneer Tikka...) - Press Enter or +Add"
+                        placeholder={t("adminComponents.venueForm.addVegDishPlaceholder")}
                         className="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs text-ink placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       />
                       <button
@@ -1662,7 +1691,7 @@ export default function AdminVenueFormModal({
                         onClick={handleAddVegItem}
                         className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shrink-0 cursor-pointer shadow-xs"
                       >
-                        + Add
+                        + {t("vendorComponents.shared.add")}
                       </button>
                     </div>
 
@@ -1679,7 +1708,7 @@ export default function AdminVenueFormModal({
                               type="button"
                               onClick={() => handleRemoveVegItem(idx)}
                               className="text-emerald-600 hover:text-rose-600 font-bold cursor-pointer text-xs ml-0.5"
-                              title="Remove item"
+                              title={t("adminComponents.venueForm.removeItemTitle")}
                             >
                               ✕
                             </button>
@@ -1688,21 +1717,21 @@ export default function AdminVenueFormModal({
                       </div>
                     ) : (
                       <p className="text-[11px] text-emerald-700/80 italic bg-white/60 px-3 py-2 rounded-xl border border-dashed border-emerald-200">
-                        No veg food items added yet. Type dish name above and click <b>+ Add</b>.
+                        {t("adminComponents.venueForm.noVegItemsAdded")}
                       </p>
                     )}
 
                     {/* Veg Notes / Summary */}
                     <div>
                       <label className="text-[10px] font-bold text-emerald-900 block mb-1">
-                        Veg Menu Summary / Notes (Optional)
+                        {t("adminComponents.venueForm.vegSummaryLabel")}
                       </label>
                       <input
                         type="text"
                         name="vegMenuDescription"
                         value={activeForm.vegMenuDescription || ""}
                         onChange={handleActiveFieldChange}
-                        placeholder="e.g. Welcome drink, 2 starters, 3 main course, breads, 2 desserts"
+                        placeholder={t("adminComponents.venueForm.vegSummaryPlaceholder")}
                         className="w-full px-3 py-1.5 rounded-xl border border-emerald-200 bg-white text-xs text-ink placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       />
                     </div>
@@ -1714,7 +1743,7 @@ export default function AdminVenueFormModal({
                       <div className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span>
                         <span className="text-xs font-bold text-rose-950">
-                          Non-Veg Menu {activeForm.pricePerPlateNonVeg ? `(Items for ₹${activeForm.pricePerPlateNonVeg}/plate)` : ""}
+                          {t("adminComponents.venueDetails.nonVegMenuHeading")} {activeForm.pricePerPlateNonVeg ? t("adminComponents.venueForm.itemsForPlatePrice", { price: activeForm.pricePerPlateNonVeg }) : ""}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1724,11 +1753,11 @@ export default function AdminVenueFormModal({
                             onClick={() => updateActiveCategory((prev) => ({ ...prev, nonVegMenu: [] }))}
                             className="text-[10px] text-rose-600 hover:underline cursor-pointer"
                           >
-                            Clear all
+                            {t("adminComponents.shared.clearAll")}
                           </button>
                         )}
                         <span className="text-[10px] font-semibold text-rose-800 bg-rose-100 px-2 py-0.5 rounded-full">
-                          {(activeForm.nonVegMenu || []).length} items
+                          {t("adminComponents.venueDetails.itemsCount", { count: (activeForm.nonVegMenu || []).length })}
                         </span>
                       </div>
                     </div>
@@ -1745,7 +1774,7 @@ export default function AdminVenueFormModal({
                             handleAddNonVegItem();
                           }
                         }}
-                        placeholder="Add non-veg dish (e.g. Chicken Starter, Mutton Curry...) - Press Enter or +Add"
+                        placeholder={t("adminComponents.venueForm.addNonVegDishPlaceholder")}
                         className="flex-1 px-3 py-2 rounded-xl border border-rose-300 bg-white text-xs text-ink placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-500"
                       />
                       <button
@@ -1753,7 +1782,7 @@ export default function AdminVenueFormModal({
                         onClick={handleAddNonVegItem}
                         className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition shrink-0 cursor-pointer shadow-xs"
                       >
-                        + Add
+                        + {t("vendorComponents.shared.add")}
                       </button>
                     </div>
 
@@ -1770,7 +1799,7 @@ export default function AdminVenueFormModal({
                               type="button"
                               onClick={() => handleRemoveNonVegItem(idx)}
                               className="text-rose-600 hover:text-rose-800 font-bold cursor-pointer text-xs ml-0.5"
-                              title="Remove item"
+                              title={t("adminComponents.venueForm.removeItemTitle")}
                             >
                               ✕
                             </button>
@@ -1779,21 +1808,21 @@ export default function AdminVenueFormModal({
                       </div>
                     ) : (
                       <p className="text-[11px] text-rose-700/80 italic bg-white/60 px-3 py-2 rounded-xl border border-dashed border-rose-200">
-                        No non-veg food items added yet. Type dish name above and click <b>+ Add</b>.
+                        {t("adminComponents.venueForm.noNonVegItemsAdded")}
                       </p>
                     )}
 
                     {/* Non-Veg Notes / Summary */}
                     <div>
                       <label className="text-[10px] font-bold text-rose-900 block mb-1">
-                        Non-Veg Menu Summary / Notes (Optional)
+                        {t("adminComponents.venueForm.nonVegSummaryLabel")}
                       </label>
                       <input
                         type="text"
                         name="nonVegMenuDescription"
                         value={activeForm.nonVegMenuDescription || ""}
                         onChange={handleActiveFieldChange}
-                        placeholder="e.g. 2 Non-veg starters, chicken curry, mutton rogan josh, desserts"
+                        placeholder={t("adminComponents.venueForm.nonVegSummaryPlaceholder")}
                         className="w-full px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-xs text-ink placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-500"
                       />
                     </div>
@@ -1806,10 +1835,10 @@ export default function AdminVenueFormModal({
             <div className="space-y-5 bg-white p-4 sm:p-6 rounded-2xl border border-brand-100 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-brand-100 gap-2">
                 <h4 className="font-serif font-bold text-sm sm:text-base text-ink flex items-center gap-2">
-                  <span>✨</span> Venue Features, Catering & Facilities
+                  <span>✨</span> {t("adminComponents.venueForm.step5Title")}
                 </h4>
                 <span className="text-xs font-semibold text-brand-700 bg-brand-50 px-3 py-1 rounded-full border border-brand-200 self-start sm:self-auto">
-                  {activeForm.venueFeatures.length} Selected
+                  {t("adminComponents.shared.selectedCount", { count: activeForm.venueFeatures.length })}
                 </span>
               </div>
 
@@ -1850,8 +1879,8 @@ export default function AdminVenueFormModal({
               {/* Custom Feature */}
               <div className="bg-brand-50/40 p-3.5 rounded-2xl border border-brand-100/80 space-y-2 pt-3">
                 <label className="text-xs font-bold text-brand-900 flex items-center justify-between">
-                  <span>+ Add Custom Facility / Policy</span>
-                  <span className="text-[10px] text-muted font-normal">Press Enter or click Add</span>
+                  <span>+ {t("adminComponents.venueForm.addCustomFacilityLabel")}</span>
+                  <span className="text-[10px] text-muted font-normal">{t("adminComponents.venueForm.pressEnterOrAdd")}</span>
                 </label>
                 <div className="flex gap-2 items-center">
                   <input
@@ -1864,7 +1893,7 @@ export default function AdminVenueFormModal({
                         addCustomFeature();
                       }
                     }}
-                    placeholder="e.g. Swimming Pool Deck, Late Night Music Permitted, Overnight Stay..."
+                    placeholder={t("adminComponents.venueForm.customFacilityPlaceholder")}
                     className="flex-1 px-3.5 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-2xs"
                   />
                   <button
@@ -1872,7 +1901,7 @@ export default function AdminVenueFormModal({
                     onClick={addCustomFeature}
                     className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition cursor-pointer shadow-xs shrink-0"
                   >
-                    + Add Custom
+                    + {t("adminComponents.shared.addCustom")}
                   </button>
                 </div>
 
@@ -2044,12 +2073,12 @@ export default function AdminVenueFormModal({
             {/* STEP 6: About & Description for active category */}
             <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-brand-100">
               <h4 className="font-serif font-bold text-sm text-ink border-b border-brand-100 pb-2 flex items-center gap-2">
-                <span>📝</span> Description & Highlights for {activeCategoryTab}
+                <span>📝</span> {t("adminComponents.venueForm.step6Title", { category: catLabel(activeCategoryTab) })}
               </h4>
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  About {activeCategoryTab}
+                  {t("adminComponents.venueForm.aboutCategoryLabel", { category: catLabel(activeCategoryTab) })}
                 </label>
                 <textarea
                   rows={2}
@@ -2058,12 +2087,12 @@ export default function AdminVenueFormModal({
                   onChange={handleActiveFieldChange}
                   placeholder={
                     activeCategoryTab === "Marriage Garden / Lawns"
-                      ? "e.g. Expansive open-air marriage lawn with lush green grass, royal mandap setup area, and ample space for 1000+ wedding guests..."
+                      ? t("adminComponents.venueForm.aboutPlaceholders.garden")
                       : activeCategoryTab === "Wedding Resorts"
-                      ? "e.g. Premier luxury destination resort featuring guest stay rooms, sprawling lawn, poolside cocktail deck, and banquet hall..."
+                      ? t("adminComponents.venueForm.aboutPlaceholders.resort")
                       : activeCategoryTab === "Small Function / Party Halls"
-                      ? "e.g. Cosy air-conditioned celebration hall ideal for Haldi, Mehndi, Roka, birthdays, and intimate family gatherings of 50-250 guests..."
-                      : "e.g. Grand air-conditioned banquet hall with royal crystal chandeliers, stage decor space, bridal suite, and deluxe buffet dining..."
+                      ? t("adminComponents.venueForm.aboutPlaceholders.partyHall")
+                      : t("adminComponents.venueForm.aboutPlaceholders.banquet")
                   }
                   className="w-full px-3.5 py-2 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                 />
@@ -2071,7 +2100,7 @@ export default function AdminVenueFormModal({
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Detailed Description & Wedding Policies
+                  {t("adminComponents.venueForm.detailedPoliciesLabel")}
                 </label>
                 <textarea
                   rows={3}
@@ -2080,12 +2109,12 @@ export default function AdminVenueFormModal({
                   onChange={handleActiveFieldChange}
                   placeholder={
                     activeCategoryTab === "Marriage Garden / Lawns"
-                      ? "Describe lawn grounds, waterproof tent/shamiana, power generator backup, hawan ritual space, catering area, and parking..."
+                      ? t("adminComponents.venueForm.descPlaceholders.garden")
                       : activeCategoryTab === "Wedding Resorts"
-                      ? "Describe guest room packages, poolside event space, baraat welcome, check-in policies, catering, and destination wedding arrangements..."
+                      ? t("adminComponents.venueForm.descPlaceholders.resort")
                       : activeCategoryTab === "Small Function / Party Halls"
-                      ? "Describe hall layout, sound/DJ space, balloon/theme decor options, catering setup, and half-day / full-day event timing..."
-                      : "Describe hall capacity, central AC, bridal dressing room, in-house/outside catering policy, DJ timings, and booking terms..."
+                      ? t("adminComponents.venueForm.descPlaceholders.partyHall")
+                      : t("adminComponents.venueForm.descPlaceholders.banquet")
                   }
                   className="w-full px-3.5 py-2 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
                 />
@@ -2095,15 +2124,15 @@ export default function AdminVenueFormModal({
             {/* STEP 7: Photos & Gallery for active category */}
             <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-brand-100">
               <h4 className="font-serif font-bold text-sm text-ink border-b border-brand-100 pb-2 flex items-center gap-2">
-                <span>📸</span> Photos & Gallery for {activeCategoryTab}
+                <span>📸</span> {t("adminComponents.venueForm.step7Title", { category: catLabel(activeCategoryTab) })}
               </h4>
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Upload Venue Photos (Cloudinary)
+                  {t("adminComponents.venueForm.uploadPhotosLabel")}
                 </label>
                 <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-brand-200 hover:border-brand-400 bg-brand-50/50 hover:bg-brand-50 text-brand-700 text-xs sm:text-sm font-bold cursor-pointer transition-colors">
-                  <span>{uploadingImage ? `⏳ ${uploadProgress || "Uploading..."}` : `📷 Upload Photos for ${activeCategoryTab}`}</span>
+                  <span>{uploadingImage ? `⏳ ${uploadProgress || t("vendorComponents.coverImageField.uploading")}` : `📷 ${t("adminComponents.venueForm.uploadPhotosFor", { category: catLabel(activeCategoryTab) })}`}</span>
                   <input
                     type="file"
                     multiple
@@ -2121,7 +2150,7 @@ export default function AdminVenueFormModal({
                   type="url"
                   value={directImageUrl}
                   onChange={(e) => setDirectImageUrl(e.target.value)}
-                  placeholder="Or paste direct image URL (https://...)"
+                  placeholder={t("adminComponents.shared.pasteDirectImageUrl")}
                   className="flex-1 px-3.5 py-2 rounded-xl border border-brand-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 <button
@@ -2129,7 +2158,7 @@ export default function AdminVenueFormModal({
                   onClick={addDirectImage}
                   className="px-4 py-2 rounded-xl bg-brand-100 hover:bg-brand-200 text-brand-800 font-bold text-xs cursor-pointer"
                 >
-                  + Add URL
+                  + {t("adminComponents.shared.addUrl")}
                 </button>
               </div>
 
@@ -2142,8 +2171,8 @@ export default function AdminVenueFormModal({
                   }
                   aspectClass="aspect-video"
                   gridClass="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 pt-2"
-                  altPrefix={activeCategoryTab || "Venue"}
-                  tipText={`Tip: Choose a Cover Photo specifically for ${activeCategoryTab}.`}
+                  altPrefix={catLabel(activeCategoryTab) || t("adminComponents.venueForm.defaultAltPrefix")}
+                  tipText={t("adminComponents.venueForm.coverTipText", { category: catLabel(activeCategoryTab) })}
                 />
               )}
             </div>
@@ -2151,7 +2180,7 @@ export default function AdminVenueFormModal({
             {/* STEP 8: Videos & Virtual Tour for active category */}
             <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-brand-100">
               <h4 className="font-serif font-bold text-sm text-ink border-b border-brand-100 pb-2 flex items-center gap-2">
-                <span>🎥</span> Videos &amp; Virtual Tour for {activeCategoryTab}
+                <span>🎥</span> {t("adminComponents.venueForm.videosVirtualTour", { category: catLabel(activeCategoryTab) })}
               </h4>
               <VideoLinksField
                 videos={activeForm.videos || []}
@@ -2160,11 +2189,11 @@ export default function AdminVenueFormModal({
                 }
                 uploadFolder="flipsaura/venue-videos"
                 accent="brand"
-                heading={`Venue Walkthrough & Event Videos (${(activeForm.videos || []).length})`}
-                subtitle="Upload venue tour clips or add YouTube, Vimeo, Reel, or Direct MP4 video links."
-                titlePlaceholder={`e.g. ${activeCategoryTab} Full Walkthrough`}
-                defaultVideoTitle={`${activeCategoryTab} Video`}
-                emptyText={`No videos added for ${activeCategoryTab} yet. Upload a clip or paste a URL above.`}
+                heading={t("adminComponents.venueForm.v2.videoHeading", { count: (activeForm.videos || []).length })}
+                subtitle={t("adminComponents.venueForm.v2.videoSubtitle")}
+                titlePlaceholder={t("adminComponents.venueForm.videoTitlePlaceholder", { category: catLabel(activeCategoryTab) })}
+                defaultVideoTitle={t("adminComponents.venueForm.fallbackVideoTitle")}
+                emptyText={t("adminComponents.venueForm.v2.videoEmptyText", { category: catLabel(activeCategoryTab) })}
               />
             </div>
           </div>
@@ -2179,7 +2208,7 @@ export default function AdminVenueFormModal({
                 onChange={handleCommonChange}
                 className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
               />
-              <span>Active (Visible on public listing)</span>
+              <span>{t("adminComponents.venueForm.activePublicLabel")}</span>
             </label>
 
             <label className="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
@@ -2190,7 +2219,7 @@ export default function AdminVenueFormModal({
                 onChange={handleCommonChange}
                 className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
               />
-              <span>Featured Venue (Badge on cards)</span>
+              <span>{t("adminComponents.venueForm.featuredBadgeLabel")}</span>
             </label>
           </div>
         </form>
@@ -2203,7 +2232,7 @@ export default function AdminVenueFormModal({
               onClick={handleFinish}
               className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto"
             >
-              {savedCategoryIds.length > 0 ? "Done / Close" : "Cancel"}
+              {savedCategoryIds.length > 0 ? t("adminComponents.venueForm.doneCloseBtn") : t("admin.common.cancel")}
             </button>
 
             <button
@@ -2217,13 +2246,13 @@ export default function AdminVenueFormModal({
               }`}
             >
               <span>💾</span>
-              <span className="truncate">{savingCategory ? "Saving..." : isCurrentSaved ? "Update ✓" : "Save Category"}</span>
+              <span className="truncate">{savingCategory ? t("admin.eventForm.saving") : isCurrentSaved ? `${t("adminComponents.venueForm.updateShort")} ✓` : t("adminComponents.venueForm.saveCategoryShort")}</span>
             </button>
 
             {savedCategoryIds.length > 0 && (
               <span className="col-span-2 sm:col-span-1 text-[11px] sm:text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 sm:py-1.5 rounded-xl border border-emerald-300 flex items-center justify-center gap-1 shadow-2xs">
                 <span>✓</span>
-                <span>{savedCategoryIds.length} Category Saved</span>
+                <span>{t("adminComponents.venueForm.categoriesSavedCount", { count: savedCategoryIds.length })}</span>
               </span>
             )}
           </div>
@@ -2243,15 +2272,15 @@ export default function AdminVenueFormModal({
               {savingCategory ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                  <span>Saving {activeCategoryTab}...</span>
+                  <span>{t("adminComponents.venueForm.savingCategory", { category: catLabel(activeCategoryTab) })}</span>
                 </>
               ) : (
                 <>
                   <span>💾</span>
                   <span>
                     {isCurrentSaved
-                      ? `✓ Update ${activeCategoryTab}`
-                      : `Save ${activeCategoryTab} Only`}
+                      ? `✓ ${t("adminComponents.venueForm.updateCategory", { category: catLabel(activeCategoryTab) })}`
+                      : t("adminComponents.venueForm.saveCategoryOnly", { category: catLabel(activeCategoryTab) })}
                   </span>
                 </>
               )}
@@ -2267,14 +2296,14 @@ export default function AdminVenueFormModal({
               {fullSubmitting ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                  <span>Submitting All...</span>
+                  <span>{t("adminComponents.venueForm.submittingAll")}</span>
                 </>
               ) : (
                 <>
                   <span>🚀</span>
                   <span>
-                    Full Submit & Close
-                    {savedCategoryIds.length > 0 ? ` (${savedCategoryIds.length} Saved)` : ""} ✓
+                    {t("adminComponents.venueForm.fullSubmitClose")}
+                    {savedCategoryIds.length > 0 ? ` (${t("adminComponents.venueForm.savedCountBadge", { count: savedCategoryIds.length })})` : ""} ✓
                   </span>
                 </>
               )}

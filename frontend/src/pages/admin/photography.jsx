@@ -1,11 +1,13 @@
 "use client";
 import React, { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import AdminPhotographyFormModal from "@/components/admin/AdminPhotographyFormModal";
 import AdminPhotographyDetailsModal from "@/components/admin/AdminPhotographyDetailsModal";
 
 export default function AdminPhotographyPage() {
+  const { t } = useTranslation("dashboard");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [cities, setCities] = useState([]);
@@ -38,7 +40,7 @@ export default function AdminPhotographyPage() {
       }
     } catch (err) {
       console.error("Failed to load photography items:", err);
-      setLoadError(err.response?.data?.error || err.message || "Failed to load photography listings");
+      setLoadError(err.response?.data?.error || err.message || t("admin.photography.errors.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -70,20 +72,20 @@ export default function AdminPhotographyPage() {
   }, [items, selectedCity, statusFilter, search]);
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`Are you sure you want to delete "${item.title}"?`)) return;
+    if (!window.confirm(t("admin.photography.confirmDelete", { title: item.title }))) return;
 
     try {
       const { data } = await api.delete(`/api/admin/photography/${item._id}`);
       if (data?.ok) {
-        setActionMsg(`"${item.title}" deleted successfully!`);
+        setActionMsg(t("admin.photography.deletedMsg", { title: item.title }));
         setTimeout(() => setActionMsg(""), 3500);
         loadData();
       } else {
-        alert(data?.error || "Failed to delete item");
+        alert(data?.error || t("admin.photography.errors.deleteFailed"));
       }
     } catch (err) {
       console.error("Delete error:", err);
-      alert(err.response?.data?.error || err.message || "Failed to delete item");
+      alert(err.response?.data?.error || err.message || t("admin.photography.errors.deleteFailed"));
     }
   };
 
@@ -97,11 +99,11 @@ export default function AdminPhotographyPage() {
               📷
             </span>
             <h1 className="font-serif font-bold text-2xl md:text-3xl text-ink">
-              Photography & Cinematography
+              {t("admin.photography.title")}
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted">
-            Manage wedding photographers, studios, portfolio galleries, sample albums, videos, and 4-tier package pricing.
+            {t("admin.photography.subtitle")}
           </p>
         </div>
 
@@ -112,7 +114,7 @@ export default function AdminPhotographyPage() {
           }}
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-brand-600/20 cursor-pointer transition-all self-start sm:self-auto shrink-0"
         >
-          <span>+ Add Photography</span>
+          <span>+ {t("admin.photography.addBtn")}</span>
         </button>
       </div>
 
@@ -133,24 +135,24 @@ export default function AdminPhotographyPage() {
       {/* Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 bg-white rounded-2xl border border-brand-100 shadow-xs">
-          <span className="text-[11px] font-bold text-muted uppercase block">Total Studios</span>
+          <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.photography.stats.total")}</span>
           <span className="text-2xl font-serif font-bold text-ink mt-0.5 block">{stats.total}</span>
-          <span className="text-[10px] text-muted">All registered studios</span>
+          <span className="text-[10px] text-muted">{t("admin.photography.stats.totalSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-emerald-100 bg-emerald-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase block">Active Listings</span>
+          <span className="text-[11px] font-bold text-emerald-700 uppercase block">{t("admin.photography.stats.active")}</span>
           <span className="text-2xl font-serif font-bold text-emerald-700 mt-0.5 block">{stats.active}</span>
-          <span className="text-[10px] text-emerald-600 font-medium">Visible to customers</span>
+          <span className="text-[10px] text-emerald-600 font-medium">{t("admin.photography.stats.activeSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-purple-100 bg-purple-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-purple-700 uppercase block">With Packages</span>
+          <span className="text-[11px] font-bold text-purple-700 uppercase block">{t("admin.photography.stats.withPackages")}</span>
           <span className="text-2xl font-serif font-bold text-purple-700 mt-0.5 block">{stats.withPackages}</span>
-          <span className="text-[10px] text-purple-600 font-medium">Basic / Std / Prem / Lux</span>
+          <span className="text-[10px] text-purple-600 font-medium">{t("admin.photography.stats.withPackagesSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-brand-100 shadow-xs">
-          <span className="text-[11px] font-bold text-muted uppercase block">Covered Cities</span>
+          <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.photography.stats.coveredCities")}</span>
           <span className="text-2xl font-serif font-bold text-brand-700 mt-0.5 block">{stats.citiesCount || cities.length}</span>
-          <span className="text-[10px] text-muted">Across Bihar & India</span>
+          <span className="text-[10px] text-muted">{t("admin.photography.stats.coveredCitiesSub")}</span>
         </div>
       </div>
 
@@ -160,7 +162,7 @@ export default function AdminPhotographyPage() {
           <span className="absolute left-3 top-2.5 text-muted text-sm">🔍</span>
           <input
             type="text"
-            placeholder="Search by Studio Name, City, Address, Phone..."
+            placeholder={t("admin.photography.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2 rounded-xl border border-brand-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
@@ -174,7 +176,7 @@ export default function AdminPhotographyPage() {
             onChange={(e) => setSelectedCity(e.target.value)}
             className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-medium text-ink bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="all">All Cities ({cities.length})</option>
+            <option value="all">{t("admin.common.allCities", { count: cities.length })}</option>
             {cities.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
@@ -186,9 +188,9 @@ export default function AdminPhotographyPage() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-medium text-ink bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="all">All Status</option>
-            <option value="active">Active Only</option>
-            <option value="inactive">Inactive Only</option>
+            <option value="all">{t("admin.common.allStatus")}</option>
+            <option value="active">{t("admin.common.activeOnly")}</option>
+            <option value="inactive">{t("admin.common.inactiveOnly")}</option>
           </select>
         </div>
       </div>
@@ -197,16 +199,16 @@ export default function AdminPhotographyPage() {
       {loading ? (
         <div className="py-20 text-center text-muted">
           <div className="w-8 h-8 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs sm:text-sm">Loading photography listings...</p>
+          <p className="text-xs sm:text-sm">{t("admin.photography.loading")}</p>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="py-16 bg-white rounded-2xl border border-dashed border-brand-200 text-center">
           <span className="text-4xl block mb-2">📸</span>
-          <h3 className="font-serif font-bold text-lg text-ink">No Photography Listings Found</h3>
+          <h3 className="font-serif font-bold text-lg text-ink">{t("admin.photography.emptyTitle")}</h3>
           <p className="text-xs text-muted max-w-sm mx-auto mt-1 mb-4">
             {search || selectedCity !== "all" || statusFilter !== "all"
-              ? "No studios match your filter criteria. Try resetting filters."
-              : "No photography listings have been added yet. Click '+ Add Photography' to create the first listing."}
+              ? t("admin.photography.emptyFiltered")
+              : t("admin.photography.emptyInitial")}
           </p>
           <button
             onClick={() => {
@@ -215,7 +217,7 @@ export default function AdminPhotographyPage() {
             }}
             className="px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold hover:bg-brand-700 cursor-pointer shadow-xs"
           >
-            + Add First Photography Listing
+            + {t("admin.photography.addFirst")}
           </button>
         </div>
       ) : (
@@ -252,16 +254,16 @@ export default function AdminPhotographyPage() {
                         : "bg-ink/70 text-white"
                     }`}
                   >
-                    {item.active ? "Active" : "Inactive"}
+                    {item.active ? t("admin.common.active") : t("admin.common.inactive")}
                   </span>
                   {item.featured && (
                     <span className="absolute top-2.5 left-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs uppercase">
-                      Featured
+                      {t("admin.common.featured")}
                     </span>
                   )}
                   {item.images?.length > 1 && (
                     <span className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-md">
-                      📸 {item.images.length} photos
+                      📸 {t("admin.photography.photosCount", { count: item.images.length })}
                     </span>
                   )}
                 </div>
@@ -297,24 +299,24 @@ export default function AdminPhotographyPage() {
                   {/* Package Pills */}
                   <div className="pt-2 border-t border-brand-50 space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted font-medium">Starting Tariff:</span>
+                      <span className="text-muted font-medium">{t("admin.common.startingTariff")}</span>
                       <span className="font-bold text-brand-700 text-sm">
-                        {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : "Price on Request"}
+                        {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : t("admin.common.priceOnRequest")}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1 flex-wrap">
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${hasBasic ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-gray-50 text-gray-400 border-gray-200 line-through"}`}>
-                        Basic
+                        {t("admin.photography.tiers.basic")}
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${hasStd ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-gray-50 text-gray-400 border-gray-200 line-through"}`}>
-                        Standard
+                        {t("admin.photography.tiers.standard")}
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${hasPrem ? "bg-purple-50 text-purple-700 border-purple-200" : "bg-gray-50 text-gray-400 border-gray-200 line-through"}`}>
-                        Premium
+                        {t("admin.photography.tiers.premium")}
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${hasLux ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-gray-50 text-gray-400 border-gray-200 line-through"}`}>
-                        Luxury
+                        {t("admin.photography.tiers.luxury")}
                       </span>
                     </div>
                   </div>
@@ -329,7 +331,7 @@ export default function AdminPhotographyPage() {
                       }}
                       className="text-xs font-semibold text-brand-600 hover:text-brand-700 hover:underline cursor-pointer"
                     >
-                      View Details
+                      {t("admin.common.viewDetails")}
                     </button>
 
                     <div className="flex items-center gap-1.5">
@@ -340,17 +342,17 @@ export default function AdminPhotographyPage() {
                           setFormModalOpen(true);
                         }}
                         className="p-1.5 rounded-lg border border-brand-200 text-ink/80 hover:text-brand-600 hover:bg-brand-50 transition-colors text-xs font-semibold cursor-pointer"
-                        title="Edit Listing"
+                        title={t("admin.photography.editTitle")}
                       >
-                        ✎ Edit
+                        ✎ {t("admin.common.edit")}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(item)}
                         className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors text-xs font-semibold cursor-pointer"
-                        title="Delete Listing"
+                        title={t("admin.photography.deleteTitle")}
                       >
-                        🗑️ Delete
+                        🗑️ {t("admin.common.delete")}
                       </button>
                     </div>
                   </div>

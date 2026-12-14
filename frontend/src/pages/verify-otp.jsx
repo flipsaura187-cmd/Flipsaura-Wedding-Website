@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 
 export default function VerifyOtpPage() {
+  const { t } = useTranslation("auth");
   const router = useRouter();
   const [sp] = useSearchParams();
   const { verifyOtp, resendOtp, user } = useAuth();
@@ -131,12 +133,12 @@ export default function VerifyOtpPage() {
   const submitOtp = async (codeToSubmit) => {
     const otp = typeof codeToSubmit === "string" ? codeToSubmit : otpDigits.join("");
     if (otp.length < 6) {
-      setError("Please enter the complete 6-digit OTP code.");
+      setError(t("verifyOtp.errors.incompleteOtp"));
       return;
     }
 
     if (!email) {
-      setError("Email reference missing. Please try signing in again.");
+      setError(t("verifyOtp.errors.missingEmail"));
       return;
     }
 
@@ -146,12 +148,12 @@ export default function VerifyOtpPage() {
 
     try {
       await verifyOtp(email, otp);
-      setSuccess("Mobile number verified successfully! Redirecting to login page...");
+      setSuccess(t("verifyOtp.verifiedSuccess"));
       setTimeout(() => {
         router.push(`/login?verified=true&email=${encodeURIComponent(email)}`);
       }, 1000);
     } catch (err) {
-      setError(err.message || "Invalid or expired OTP. Please try again.");
+      setError(err.message || t("verifyOtp.errors.invalidOtp"));
     } finally {
       setBusy(false);
     }
@@ -165,13 +167,13 @@ export default function VerifyOtpPage() {
 
     try {
       const res = await resendOtp(email);
-      setSuccess(res.message || "A new OTP has been sent to your mobile number.");
+      setSuccess(res.message || t("verifyOtp.resendSuccess"));
       setCountdown(45);
       setCanResend(false);
       setOtpDigits(["", "", "", "", "", ""]);
       inputRefs.current[0]?.focus();
     } catch (err) {
-      setError(err.message || "Failed to resend OTP. Please try again.");
+      setError(err.message || t("verifyOtp.errors.resendFailed"));
     } finally {
       setResending(false);
     }
@@ -188,15 +190,15 @@ export default function VerifyOtpPage() {
         </div>
 
         <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink mb-2">
-          Verify Mobile Number
+          {t("verifyOtp.title")}
         </h1>
         <p className="text-muted text-sm mb-1">
-          We have sent a 6-digit verification code to your mobile number via SMS / WhatsApp.
+          {t("verifyOtp.subtitle")}
         </p>
 
         {maskedPhone && (
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-50 border border-brand-200/80 rounded-full text-brand-900 text-xs font-semibold my-2">
-            <span>Mobile:</span>
+            <span>{t("verifyOtp.mobileLabel")}</span>
             <span className="font-mono">{maskedPhone}</span>
           </div>
         )}
@@ -204,13 +206,13 @@ export default function VerifyOtpPage() {
         {urlCode && (
           <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold my-2 flex items-center justify-center gap-1.5">
             <span>⚡</span>
-            <span>OTP Code: <strong className="font-mono text-sm tracking-wider">{urlCode}</strong> (Autofilled below)</span>
+            <span>{t("verifyOtp.otpCodeLabel")} <strong className="font-mono text-sm tracking-wider">{urlCode}</strong> {t("verifyOtp.autofilledBelow")}</span>
           </div>
         )}
 
         {fromLogin && (
           <div className="mt-2 mb-4 p-2.5 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl text-left">
-            ⚠️ <strong>Verification required:</strong> Please verify your phone number to sign in to your Beplanr account.
+            ⚠️ <strong>{t("verifyOtp.verificationRequired")}</strong> {t("verifyOtp.verificationRequiredDesc")}
           </div>
         )}
 
@@ -226,7 +228,7 @@ export default function VerifyOtpPage() {
               ✓
             </div>
             <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink">
-              Mobile Number Verified!
+              {t("verifyOtp.verifiedTitle")}
             </h2>
             <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm rounded-xl font-medium">
               {success}
@@ -236,7 +238,7 @@ export default function VerifyOtpPage() {
                 href={`/login?verified=true&email=${encodeURIComponent(email)}`}
                 className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-sm shadow-md transition-all inline-flex items-center justify-center gap-2"
               >
-                Sign In to Your Account Now →
+                {t("verifyOtp.signInNow")}
               </Link>
             </div>
           </div>
@@ -245,7 +247,7 @@ export default function VerifyOtpPage() {
             {/* 6-box OTP input */}
             <div className="my-6">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-3">
-                Enter 6-Digit Code
+                {t("verifyOtp.enterCodeLabel")}
               </label>
               <div className="flex justify-center gap-2 sm:gap-3" onPaste={handlePaste}>
                 {otpDigits.map((digit, idx) => (
@@ -277,12 +279,12 @@ export default function VerifyOtpPage() {
               disabled={busy || otpDigits.join("").length < 6}
               className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all cursor-pointer"
             >
-              {busy ? "Verifying OTP..." : "Verify & Continue to Login →"}
+              {busy ? t("verifyOtp.verifying") : t("verifyOtp.verifyButton")}
             </button>
 
             {/* Resend Section */}
             <div className="mt-6 pt-4 border-t border-brand-100 flex flex-col sm:flex-row items-center justify-between text-xs text-muted gap-2">
-              <span>Didn't receive the OTP?</span>
+              <span>{t("verifyOtp.didntReceive")}</span>
               {canResend ? (
                 <button
                   type="button"
@@ -290,17 +292,17 @@ export default function VerifyOtpPage() {
                   disabled={resending}
                   className="text-brand-700 font-bold hover:underline cursor-pointer disabled:opacity-50"
                 >
-                  {resending ? "Sending..." : "Resend OTP"}
+                  {resending ? t("verifyOtp.sending") : t("verifyOtp.resendOtp")}
                 </button>
               ) : (
                 <span className="font-mono text-gray-500">
-                  Resend in {countdown}s
+                  {t("verifyOtp.resendIn", { seconds: countdown })}
                 </span>
               )}
             </div>
 
             <p className="mt-4 text-[11px] text-muted">
-              Testing note: In case SMS carrier network is delayed, code <strong className="font-mono text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded border border-brand-200">123456</strong> can be used for instant verification.
+              {t("verifyOtp.testingNoteBefore")} <strong className="font-mono text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded border border-brand-200">123456</strong> {t("verifyOtp.testingNoteAfter")}
             </p>
           </>
         )}
@@ -308,11 +310,11 @@ export default function VerifyOtpPage() {
         {/* Alternative Links */}
         <div className="mt-6 text-center text-xs text-muted">
           <Link href="/login" className="text-brand-700 font-medium hover:underline">
-            ← Back to Login
+            {t("verifyOtp.backToLogin")}
           </Link>
           <span className="mx-2">•</span>
           <Link href="/register" className="text-brand-700 font-medium hover:underline">
-            Register with different details
+            {t("verifyOtp.registerDifferent")}
           </Link>
         </div>
       </div>

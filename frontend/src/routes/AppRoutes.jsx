@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AuthProvider } from "@/context/AuthContext";
 import { ListingProvider } from "@/context/ListingContext";
 import { routeLoaders } from "@/routes/routeLoaders";
@@ -78,11 +79,12 @@ const VendorHomeSetupPage = lazyWithRetry(routeLoaders.vendorHomeSetup);
 const VendorHomeSetupCategoryPage = lazyWithRetry(routeLoaders.vendorHomeSetupCategory);
 
 function RouteFallback() {
+  const { t } = useTranslation("common");
   return (
     <div
       className="min-h-[60vh] bg-white flex items-center justify-center"
       aria-busy="true"
-      aria-label="Loading page"
+      aria-label={t("actions.loadingPage")}
     >
       <div className="w-8 h-8 rounded-full border-2 border-brand-200 border-t-brand-600 animate-spin" />
     </div>

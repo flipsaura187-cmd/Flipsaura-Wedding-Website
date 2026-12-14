@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -82,6 +83,7 @@ export default function AdminMehandiFormModal({
   isVendor = false,
   initialLocation = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const [activeTab, setActiveTab] = useState("basic"); // basic | options | packages | photos | albums | videos | about
 
   const [form, setForm] = useState({
@@ -403,13 +405,13 @@ export default function AdminMehandiFormModal({
     if (!files.length) return;
 
     setUploadingImage(true);
-    setUploadProgress(`Uploading 1 of ${files.length}...`);
+    setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: 1, total: files.length }));
     setError("");
 
     try {
       const uploadedUrls = [];
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: i + 1, total: files.length }));
         const file = files[i];
         const url = await uploadFile(file, "flipsaura/mehandi");
         if (url) {
@@ -425,7 +427,7 @@ export default function AdminMehandiFormModal({
       }
     } catch (err) {
       console.error("Upload error:", err);
-      setError("Image upload failed. You can paste direct image URLs instead.");
+      setError(t("adminComponents.mehandiForm.errImageUploadFallback"));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -454,7 +456,7 @@ export default function AdminMehandiFormModal({
       }
     } catch (err) {
       console.error("Album cover upload error:", err);
-      setError("Failed to upload album cover image.");
+      setError(t("adminComponents.mehandiForm.errAlbumCoverUpload"));
     } finally {
       setUploadingAlbumCover(false);
       e.target.value = "";
@@ -482,7 +484,7 @@ export default function AdminMehandiFormModal({
       }
     } catch (err) {
       console.error("Album photos upload error:", err);
-      setError("Failed to upload album photos.");
+      setError(t("adminComponents.mehandiForm.errAlbumPhotosUpload"));
     } finally {
       setUploadingAlbumPhotos(false);
       e.target.value = "";
@@ -495,7 +497,7 @@ export default function AdminMehandiFormModal({
 
   const handleAddAlbum = () => {
     if (!newAlbum.title.trim()) {
-      setError("Please enter an Album Title");
+      setError(t("adminComponents.mehandiForm.errAlbumTitleRequired"));
       return;
     }
 
@@ -534,7 +536,7 @@ export default function AdminMehandiFormModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      setError("Mehandi Artist or Studio Name is required");
+      setError(t("adminComponents.mehandiForm.errNameRequired"));
       setActiveTab("basic");
       return;
     }
@@ -604,28 +606,28 @@ export default function AdminMehandiFormModal({
       }
 
       if (res.data?.ok) {
-        setSuccessMsg(initialData?._id ? "Mehandi listing updated successfully!" : "Mehandi listing created successfully!");
+        setSuccessMsg(initialData?._id ? t("adminComponents.mehandiForm.updatedSuccess") : t("adminComponents.mehandiForm.createdSuccess"));
         if (onSaved) onSaved(res.data.data.item);
         setTimeout(() => {
           onClose();
         }, 800);
       } else {
-        throw new Error(res.data?.error || "Failed to save Mehandi listing");
+        throw new Error(res.data?.error || t("adminComponents.mehandiForm.errSave"));
       }
     } catch (err) {
       console.error("Save Mehandi error:", err);
-      setError(err.response?.data?.error || err.message || "Failed to save Mehandi listing");
+      setError(err.response?.data?.error || err.message || t("adminComponents.mehandiForm.errSave"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const tabs = [
-    { id: "basic", label: "Basic & Contact", icon: "📋" },
-    { id: "options", label: `Designs & Options (${form.subcategories.length})`, icon: "🌿" },
-    { id: "packages", label: "Packages (4)", icon: "💰" },
-    { id: "media", label: `Photos, Albums & Videos (${form.photos.length + form.albums.length + form.videos.length})`, icon: "🎬" },
-    { id: "about", label: "About & Bio", icon: "📝" },
+    { id: "basic", label: t("adminComponents.mehandiForm.tabs.basic"), icon: "📋" },
+    { id: "options", label: t("adminComponents.mehandiForm.tabs.options", { count: form.subcategories.length }), icon: "🌿" },
+    { id: "packages", label: t("adminComponents.mehandiForm.tabs.packages"), icon: "💰" },
+    { id: "media", label: t("adminComponents.mehandiForm.v2.tabMedia", { count: form.photos.length + form.albums.length + form.videos.length }), icon: "🎬" },
+    { id: "about", label: t("adminComponents.mehandiForm.tabs.about"), icon: "📝" },
   ];
 
   return (
@@ -639,10 +641,10 @@ export default function AdminMehandiFormModal({
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="font-serif font-bold text-base sm:text-xl text-ink truncate">
-                {initialData?._id ? "Edit Mehndi Artist Listing" : "Add New Mehndi Artist"}
+                {initialData?._id ? t("adminComponents.mehandiForm.editTitle") : t("adminComponents.mehandiForm.createTitle")}
               </h2>
               <p className="text-[11px] sm:text-xs text-muted truncate">
-                Configure artist profile, designs catalogue, custom options & bridal packages
+                {t("adminComponents.mehandiForm.subtitle")}
               </p>
             </div>
           </div>
@@ -695,7 +697,7 @@ export default function AdminMehandiFormModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    Artist / Studio Name *
+                    {t("adminComponents.mehandiForm.artistNameLabel")} *
                   </label>
                   <input
                     type="text"
@@ -709,7 +711,7 @@ export default function AdminMehandiFormModal({
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    Lead Artist / Contact Person
+                    {t("adminComponents.mehandiForm.leadArtistLabel")}
                   </label>
                   <input
                     type="text"
@@ -724,7 +726,7 @@ export default function AdminMehandiFormModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    Contact Mobile Number *
+                    {t("adminComponents.mehandiForm.contactMobileLabel")} *
                   </label>
                   <input
                     type="text"
@@ -735,13 +737,13 @@ export default function AdminMehandiFormModal({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                   <p className="text-[11px] text-muted mt-1">
-                    Vendor can log in directly with this mobile number to manage their services.
+                    {t("adminComponents.mehandiForm.vendorLoginMobileHint")}
                   </p>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    Contact Email Address
+                    {t("adminComponents.mehandiForm.contactEmailLabel")}
                   </label>
                   <input
                     type="email"
@@ -755,7 +757,7 @@ export default function AdminMehandiFormModal({
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                  Complete Studio / Base Address
+                  {t("adminComponents.mehandiForm.studioAddressLabel")}
                 </label>
                 <input
                   type="text"
@@ -769,7 +771,7 @@ export default function AdminMehandiFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    Locality / Area
+                    {t("adminComponents.mehandiForm.localityLabel")}
                   </label>
                   <input
                     type="text"
@@ -781,7 +783,7 @@ export default function AdminMehandiFormModal({
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    City
+                    {t("admin.items.cols.city")}
                   </label>
                   <input
                     type="text"
@@ -793,7 +795,7 @@ export default function AdminMehandiFormModal({
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    State
+                    {t("adminComponents.shared.state")}
                   </label>
                   <input
                     type="text"
@@ -805,7 +807,7 @@ export default function AdminMehandiFormModal({
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    PIN Code
+                    {t("adminComponents.shared.pincode")}
                   </label>
                   <input
                     type="text"
@@ -820,7 +822,7 @@ export default function AdminMehandiFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    Starting Price (₹)
+                    {t("adminComponents.shared.startingPrice")} (₹)
                   </label>
                   <input
                     type="number"
@@ -831,7 +833,7 @@ export default function AdminMehandiFormModal({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                   <p className="text-[11px] text-muted mt-1">
-                    Auto-calculated from lowest package if left empty.
+                    {t("adminComponents.mehandiForm.autoCalcPriceHint")}
                   </p>
                 </div>
 
@@ -843,7 +845,7 @@ export default function AdminMehandiFormModal({
                       onChange={(e) => setForm({ ...form, active: e.target.checked })}
                       className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
                     />
-                    <span className="text-sm font-semibold text-ink">Active Listing</span>
+                    <span className="text-sm font-semibold text-ink">{t("adminComponents.shared.activeListing")}</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -852,7 +854,7 @@ export default function AdminMehandiFormModal({
                       onChange={(e) => setForm({ ...form, featured: e.target.checked })}
                       className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
                     />
-                    <span className="text-sm font-semibold text-ink">Featured</span>
+                    <span className="text-sm font-semibold text-ink">{t("admin.items.featuredTag")}</span>
                   </label>
                 </div>
               </div>
@@ -861,8 +863,8 @@ export default function AdminMehandiFormModal({
                 images={form.photos}
                 onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
                 uploadFolder="flipsaura/mehandi"
-                label="Cover Page / Main Photo"
-                subtitle="Shown as the main card photo on Mehndi listings"
+                label={t("adminComponents.mehandiForm.coverPhotoLabel")}
+                subtitle={t("adminComponents.mehandiForm.coverPhotoSubtitle")}
               />
             </div>
           )}
@@ -871,7 +873,7 @@ export default function AdminMehandiFormModal({
           {activeTab === "options" && (
             <div className="space-y-6">
               <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 text-xs">
-                <b>💡 Interactive Mehndi Options & Custom Additions:</b> Click on any design or service option to include it in this listing. You can also add your own custom categories and specific custom options below.
+                <b>💡 {t("adminComponents.mehandiForm.optionsIntroTitle")}</b> {t("adminComponents.mehandiForm.optionsIntroBody")}
               </div>
 
               {/* Standard Catalogue Sections */}
@@ -891,7 +893,7 @@ export default function AdminMehandiFormModal({
                         </div>
                       </div>
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        {selectedCount} selected
+                        {t("adminComponents.shared.selectedCount", { count: selectedCount })}
                       </span>
                     </div>
 
@@ -921,7 +923,7 @@ export default function AdminMehandiFormModal({
                     <div className="pt-2 flex items-center gap-2">
                       <input
                         type="text"
-                        placeholder={`+ Add custom option to ${cat.name}...`}
+                        placeholder={t("adminComponents.mehandiForm.addCustomOptionToPlaceholder", { category: cat.name })}
                         value={customOptionInputs[cat.name] || ""}
                         onChange={(e) =>
                           setCustomOptionInputs({ ...customOptionInputs, [cat.name]: e.target.value })
@@ -939,7 +941,7 @@ export default function AdminMehandiFormModal({
                         onClick={() => handleAddCustomOption(cat.name)}
                         className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                       >
-                        Add Option
+                        {t("adminComponents.mehandiForm.addOptionBtn")}
                       </button>
                     </div>
                   </div>
@@ -958,7 +960,7 @@ export default function AdminMehandiFormModal({
                           <span className="text-xl">🌟</span>
                           <div>
                             <h4 className="font-bold text-sm text-ink">{customCatName}</h4>
-                            <span className="text-[11px] text-emerald-800 font-semibold">Custom Category</span>
+                            <span className="text-[11px] text-emerald-800 font-semibold">{t("adminComponents.mehandiForm.customCategoryBadge")}</span>
                           </div>
                         </div>
                       </div>
@@ -987,7 +989,7 @@ export default function AdminMehandiFormModal({
                       <div className="pt-2 flex items-center gap-2">
                         <input
                           type="text"
-                          placeholder={`+ Add option to ${customCatName}...`}
+                          placeholder={t("adminComponents.mehandiForm.addOptionToPlaceholder", { category: customCatName })}
                           value={customOptionInputs[customCatName] || ""}
                           onChange={(e) =>
                             setCustomOptionInputs({ ...customOptionInputs, [customCatName]: e.target.value })
@@ -1005,7 +1007,7 @@ export default function AdminMehandiFormModal({
                           onClick={() => handleAddCustomOption(customCatName)}
                           className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                         >
-                          Add Option
+                          {t("adminComponents.mehandiForm.addOptionBtn")}
                         </button>
                       </div>
                     </div>
@@ -1016,7 +1018,7 @@ export default function AdminMehandiFormModal({
               <div className="p-4 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/20 flex flex-col sm:flex-row items-center gap-3">
                 <input
                   type="text"
-                  placeholder="+ Create completely new custom category (e.g. Glitter & Tattoos)..."
+                  placeholder={t("adminComponents.mehandiForm.newCustomCategoryPlaceholder")}
                   value={customCategoryName}
                   onChange={(e) => setCustomCategoryName(e.target.value)}
                   className="flex-1 w-full px-3.5 py-2 rounded-xl border border-line text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
@@ -1026,7 +1028,7 @@ export default function AdminMehandiFormModal({
                   onClick={handleAddNewCategory}
                   className="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs shadow-2xs whitespace-nowrap"
                 >
-                  + Add Custom Category
+                  + {t("adminComponents.mehandiForm.addCustomCategoryBtn")}
                 </button>
               </div>
             </div>
@@ -1036,7 +1038,7 @@ export default function AdminMehandiFormModal({
           {activeTab === "packages" && (
             <div className="space-y-6">
               <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 text-xs">
-                <b>💰 4-Tier Mehndi Pricing Packages:</b> Configure Basic, Standard, Premium, and Luxury packages. Use quick-click chips or add custom deliverables.
+                <b>💰 {t("adminComponents.mehandiForm.packagesIntroTitle")}</b> {t("adminComponents.mehandiForm.packagesIntroBody")}
               </div>
 
               {["basic", "standard", "premium", "luxury"].map((pkgKey) => {
@@ -1064,7 +1066,7 @@ export default function AdminMehandiFormModal({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-3">
                       <div className="flex items-center gap-2">
                         <span className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider border ${badgeColor}`}>
-                          {pkgKey}
+                          {t(`admin.photography.tiers.${pkgKey}`)}
                         </span>
                         <input
                           type="text"
@@ -1083,7 +1085,7 @@ export default function AdminMehandiFormModal({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted font-medium">Price (₹):</span>
+                        <span className="text-xs text-muted font-medium">{t("adminComponents.mehandiForm.priceLabel")}</span>
                         <input
                           type="number"
                           min="0"
@@ -1104,7 +1106,7 @@ export default function AdminMehandiFormModal({
 
                     <div>
                       <label className="block text-xs font-semibold text-muted mb-1">
-                        Package Description
+                        {t("adminComponents.mehandiForm.packageDescriptionLabel")}
                       </label>
                       <input
                         type="text"
@@ -1125,7 +1127,7 @@ export default function AdminMehandiFormModal({
                     {/* Quick-Click Deliverables Chips */}
                     <div>
                       <span className="text-[11px] font-bold text-muted uppercase tracking-wider block mb-1.5">
-                        ⚡ Quick Add Deliverable Option:
+                        ⚡ {t("adminComponents.mehandiForm.quickAddDeliverableLabel")}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {suggestedDeliverables.map((chip) => {
@@ -1152,7 +1154,7 @@ export default function AdminMehandiFormModal({
                     {/* Deliverables List */}
                     <div>
                       <label className="block text-xs font-semibold text-muted mb-1.5">
-                        Deliverables Included ({pkg.deliverables?.length || 0})
+                        {t("adminComponents.mehandiForm.deliverablesIncluded", { count: pkg.deliverables?.length || 0 })}
                       </label>
                       <div className="space-y-1.5 mb-2">
                         {(pkg.deliverables || []).map((d, dIdx) => (
@@ -1179,7 +1181,7 @@ export default function AdminMehandiFormModal({
                       <div className="flex items-center gap-2">
                         <input
                           type="text"
-                          placeholder="Type custom deliverable & press Enter..."
+                          placeholder={t("adminComponents.mehandiForm.customDeliverablePlaceholder")}
                           value={newDeliverable[pkgKey]}
                           onChange={(e) =>
                             setNewDeliverable({ ...newDeliverable, [pkgKey]: e.target.value })
@@ -1197,7 +1199,7 @@ export default function AdminMehandiFormModal({
                           onClick={() => handleAddDeliverable(pkgKey)}
                           className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                         >
-                          + Add
+                          + {t("vendorComponents.shared.add")}
                         </button>
                       </div>
                     </div>
@@ -1212,25 +1214,25 @@ export default function AdminMehandiFormModal({
             <div className="space-y-8">
               <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 text-xs">
                 <span>
-                  🎬 <b>Unified Mehndi Media:</b> Manage bridal mehndi photos, curated albums, and reels/videos together.
+                  🎬 <b>{t("adminComponents.mehandiForm.v2.unifiedMediaTitle")}</b> {t("adminComponents.mehandiForm.v2.unifiedMediaDesc")}
                 </span>
                 <div className="flex items-center gap-1.5 font-semibold">
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">📸 {form.photos.length} Photos</span>
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">📖 {form.albums.length} Albums</span>
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">🎥 {form.videos.length} Videos</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">📸 {t("adminComponents.mehandiForm.v2.photosCountBadge", { count: form.photos.length })}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">📖 {t("adminComponents.mehandiForm.v2.albumsCountBadge", { count: form.albums.length })}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200">🎥 {t("adminComponents.mehandiForm.v2.videosCountBadge", { count: form.videos.length })}</span>
                 </div>
               </div>
 
               {/* 1. PHOTOS SECTION */}
               <div className="space-y-5">
                 <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 text-xs">
-                  <b>📸 Showcase & Previous Work Photos ({form.photos.length}):</b> Upload high-resolution photos of bridal mehndi, hand & feet designs, and live events.
+                  <b>📸 {t("adminComponents.mehandiForm.photosIntroTitle")}</b> {t("adminComponents.mehandiForm.photosIntroBody")}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Upload from PC */}
                   <div className="p-4 rounded-xl border border-line bg-surface/40 space-y-2">
-                    <label className="block text-xs font-bold text-ink">Upload from Device</label>
+                    <label className="block text-xs font-bold text-ink">{t("adminComponents.hotelForm.uploadFromDevice")}</label>
                     <input
                       type="file"
                       multiple
@@ -1246,7 +1248,7 @@ export default function AdminMehandiFormModal({
 
                   {/* Paste direct URL */}
                   <div className="p-4 rounded-xl border border-line bg-surface/40 space-y-2">
-                    <label className="block text-xs font-bold text-ink">Add Image via Direct URL</label>
+                    <label className="block text-xs font-bold text-ink">{t("adminComponents.mehandiForm.addViaUrlLabel")}</label>
                     <div className="flex gap-2">
                       <input
                         type="url"
@@ -1260,7 +1262,7 @@ export default function AdminMehandiFormModal({
                         onClick={handleAddDirectPhoto}
                         className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                       >
-                        Add
+                        {t("vendorComponents.shared.add")}
                       </button>
                     </div>
                   </div>
@@ -1269,11 +1271,11 @@ export default function AdminMehandiFormModal({
                 {/* Photos Grid */}
                 <div className="space-y-2">
                   <span className="text-xs font-semibold text-muted">
-                    Gallery Photos ({form.photos.length})
+                    {t("adminComponents.mehandiForm.galleryPhotosCount", { count: form.photos.length })}
                   </span>
                   {form.photos.length === 0 ? (
                     <div className="py-6 text-center text-muted text-xs border border-dashed border-line rounded-xl">
-                      No photos added yet. Upload or paste URLs above.
+                      {t("adminComponents.mehandiForm.noPhotosAdded")}
                     </div>
                   ) : (
                     <CoverPhotoGrid
@@ -1281,7 +1283,7 @@ export default function AdminMehandiFormModal({
                       onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
                       aspectClass="aspect-square"
                       gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"
-                      altPrefix="Mehndi"
+                      altPrefix={t("adminComponents.mehandiForm.altPrefix")}
                     />
                   )}
                 </div>
@@ -1290,23 +1292,23 @@ export default function AdminMehandiFormModal({
               {/* 2. ALBUMS SECTION */}
               <div className="pt-6 border-t border-emerald-100 space-y-4">
                 <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 text-xs text-emerald-800">
-                  📖 <b>Previous Work Albums & Collections ({form.albums.length}):</b> Add bridal mehndi sets, collections, cover photos, and customer gallery links.
+                  📖 <b>{t("adminComponents.mehandiForm.albumsIntroTitle")}</b> {t("adminComponents.mehandiForm.albumsIntroBody")}
                 </div>
 
               {/* New Album Form */}
               <div className="p-4 bg-emerald-50/40 rounded-xl border border-emerald-100 space-y-3.5">
                 <h4 className="font-bold text-xs uppercase tracking-wider text-ink flex items-center justify-between">
-                  <span>+ Add New Mehndi Album</span>
+                  <span>+ {t("adminComponents.mehandiForm.addNewAlbumTitle")}</span>
                   {(uploadingAlbumCover || uploadingAlbumPhotos) && (
                     <span className="text-xs text-emerald-600 font-semibold animate-pulse">
-                      Uploading image(s)...
+                      {t("adminComponents.mehandiForm.uploadingImagesPulse")}
                     </span>
                   )}
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">Album Title *</label>
+                    <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.mehandiForm.albumTitleLabel")} *</label>
                     <input
                       type="text"
                       placeholder="e.g. Traditional Marwari Bridal Hands & Feet"
@@ -1316,7 +1318,7 @@ export default function AdminMehandiFormModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">Short Description</label>
+                    <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.mehandiForm.shortDescLabel")}</label>
                     <input
                       type="text"
                       placeholder="e.g. Royal Arabic floral pattern with dark stain"
@@ -1330,7 +1332,7 @@ export default function AdminMehandiFormModal({
                 {/* Album Cover Section */}
                 <div className="p-3 bg-white rounded-xl border border-emerald-200/70 space-y-2">
                   <label className="block text-xs font-bold text-ink">
-                    1. Album Cover Image
+                    {t("adminComponents.mehandiForm.albumCoverLabel")}
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                     <div>
@@ -1345,7 +1347,7 @@ export default function AdminMehandiFormModal({
                     <div>
                       <input
                         type="url"
-                        placeholder="Or paste direct cover image URL"
+                        placeholder={t("adminComponents.mehandiForm.pasteCoverUrlPlaceholder")}
                         value={newAlbum.coverImage}
                         onChange={(e) => setNewAlbum({ ...newAlbum, coverImage: e.target.value })}
                         className="w-full px-3 py-1.5 rounded-lg border border-line text-xs focus:ring-2 focus:ring-emerald-500 bg-white"
@@ -1357,17 +1359,17 @@ export default function AdminMehandiFormModal({
                     <div className="flex items-center gap-2 pt-1">
                       <img
                         src={newAlbum.coverImage}
-                        alt="Album Cover Preview"
+                        alt={t("adminComponents.mehandiForm.albumCoverPreviewAlt")}
                         className="w-14 h-14 object-cover rounded-lg border border-emerald-200"
                       />
                       <div className="text-xs">
-                        <span className="font-semibold text-emerald-700 block">✓ Cover Selected</span>
+                        <span className="font-semibold text-emerald-700 block">✓ {t("adminComponents.mehandiForm.coverSelected")}</span>
                         <button
                           type="button"
                           onClick={() => setNewAlbum({ ...newAlbum, coverImage: "" })}
                           className="text-rose-600 hover:underline font-medium text-[11px]"
                         >
-                          ✕ Remove Cover
+                          ✕ {t("adminComponents.mehandiForm.removeCover")}
                         </button>
                       </div>
                     </div>
@@ -1378,7 +1380,7 @@ export default function AdminMehandiFormModal({
                 <div className="p-3 bg-white rounded-xl border border-emerald-200/70 space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="block text-xs font-bold text-ink">
-                      2. Album Photos ({albumPhotosList.length})
+                      {t("adminComponents.mehandiForm.albumPhotosLabel", { count: albumPhotosList.length })}
                     </label>
                     {albumPhotosList.length > 0 && (
                       <button
@@ -1386,14 +1388,14 @@ export default function AdminMehandiFormModal({
                         onClick={() => setAlbumPhotosList([])}
                         className="text-[11px] text-rose-600 hover:underline font-semibold"
                       >
-                        Clear Uploaded ({albumPhotosList.length})
+                        {t("adminComponents.mehandiForm.clearUploadedCount", { count: albumPhotosList.length })}
                       </button>
                     )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-muted mb-1">Choose Files from Device</label>
+                      <label className="block text-[11px] text-muted mb-1">{t("adminComponents.mehandiForm.chooseFilesDevice")}</label>
                       <input
                         type="file"
                         multiple
@@ -1404,7 +1406,7 @@ export default function AdminMehandiFormModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-muted mb-1">Or Paste Direct URLs (comma separated)</label>
+                      <label className="block text-[11px] text-muted mb-1">{t("adminComponents.mehandiForm.orPasteCommaUrls")}</label>
                       <input
                         type="text"
                         placeholder="https://.../img1.jpg, https://.../img2.jpg"
@@ -1419,7 +1421,7 @@ export default function AdminMehandiFormModal({
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1 max-h-36 overflow-y-auto p-1 bg-emerald-50/50 rounded-lg border border-emerald-100">
                       {albumPhotosList.map((photoUrl, pIdx) => (
                         <div key={pIdx} className="relative aspect-square rounded-md overflow-hidden border border-emerald-200 group">
-                          <img src={photoUrl} alt={`Album photo ${pIdx + 1}`} className="w-full h-full object-cover" />
+                          <img src={photoUrl} alt={`${t("adminComponents.mehandiForm.albumPhotoAlt")} ${pIdx + 1}`} className="w-full h-full object-cover" />
                           <button
                             type="button"
                             onClick={() => handleRemoveAlbumDraftPhoto(pIdx)}
@@ -1435,10 +1437,10 @@ export default function AdminMehandiFormModal({
 
                 <div className="grid grid-cols-1 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">External Gallery Link (Optional)</label>
+                    <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.mehandiForm.externalGalleryLink")}</label>
                     <input
                       type="url"
-                      placeholder="e.g. Instagram Post or Drive Link"
+                      placeholder={t("adminComponents.mehandiForm.externalGalleryPlaceholder")}
                       value={newAlbum.link}
                       onChange={(e) => setNewAlbum({ ...newAlbum, link: e.target.value })}
                       className="w-full px-3 py-1.5 rounded-lg border border-line text-xs focus:ring-2 focus:ring-emerald-500 bg-white"
@@ -1452,7 +1454,7 @@ export default function AdminMehandiFormModal({
                     onClick={handleAddAlbum}
                     className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 cursor-pointer shadow-xs"
                   >
-                    + Add Album to Portfolio
+                    + {t("adminComponents.mehandiForm.addAlbumBtn")}
                   </button>
                 </div>
               </div>
@@ -1460,7 +1462,7 @@ export default function AdminMehandiFormModal({
               {/* Albums List */}
               {form.albums.length === 0 ? (
                 <div className="py-8 border border-dashed border-line rounded-xl text-center text-muted text-xs">
-                  No sample albums added yet. Use the form above to add an album.
+                  {t("adminComponents.mehandiForm.noAlbumsAdded")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1485,7 +1487,7 @@ export default function AdminMehandiFormModal({
                           <h4 className="font-bold text-xs sm:text-sm text-ink truncate">{alb.title}</h4>
                           {alb.description && <p className="text-[11px] text-muted truncate">{alb.description}</p>}
                           <span className="text-[10px] text-emerald-600 font-semibold block mt-1">
-                            {alb.images?.length || 0} Photos Included
+                            {t("adminComponents.mehandiForm.photosIncluded", { count: alb.images?.length || 0 })}
                           </span>
                           {Array.isArray(alb.images) && alb.images.length > 0 && (
                             <div className="flex items-center gap-1 mt-1.5 overflow-hidden">
@@ -1534,11 +1536,11 @@ export default function AdminMehandiFormModal({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                  About Artist & Bio *
+                  {t("adminComponents.mehandiForm.aboutBioLabel")} *
                 </label>
                 <textarea
                   rows={4}
-                  placeholder="Tell couples about the artist's experience, signature styles, organic henna ingredients, awards, and celebrity weddings..."
+                  placeholder={t("adminComponents.mehandiForm.aboutBioPlaceholder")}
                   value={form.about}
                   onChange={(e) => setForm({ ...form, about: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -1547,11 +1549,11 @@ export default function AdminMehandiFormModal({
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                  Booking & Cancellation Policy
+                  {t("adminComponents.mehandiForm.policyLabel")}
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="e.g. 30% advance for booking confirmation. Free rescheduling up to 7 days before event. Travel expenses included within 25 km."
+                  placeholder={t("adminComponents.mehandiForm.policyPlaceholder")}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -1567,7 +1569,7 @@ export default function AdminMehandiFormModal({
               onClick={onClose}
               className="w-full sm:w-auto px-4 py-2 rounded-xl border border-line text-ink hover:bg-surface text-xs font-semibold transition text-center cursor-pointer"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </button>
 
             <button
@@ -1575,7 +1577,7 @@ export default function AdminMehandiFormModal({
               disabled={submitting}
               className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer text-center"
             >
-              {submitting ? "Saving..." : initialData?._id ? "Update Mehandi Listing" : "Publish Mehandi Listing"}
+              {submitting ? t("admin.eventForm.saving") : initialData?._id ? t("adminComponents.mehandiForm.updateBtn") : t("adminComponents.mehandiForm.publishBtn")}
             </button>
           </div>
         </form>

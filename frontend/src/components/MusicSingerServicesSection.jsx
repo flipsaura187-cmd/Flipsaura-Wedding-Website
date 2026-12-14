@@ -1,5 +1,6 @@
 "use client";
 import React, { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Check, Clock, CalendarCheck, Music2, Sparkles, CreditCard, Users, Languages, PlayCircle } from "lucide-react";
 import { MUSIC_SINGER_GROUPS } from "@/components/admin/AdminMusicSingerFormModal";
 
@@ -8,6 +9,7 @@ export default function MusicSingerServicesSection({
   selectedPkgKey,
   onSelectPackage,
 }) {
+  const { t } = useTranslation("listings");
   const [internalSelectedPkg, setInternalSelectedPkg] = useState("standard");
   if (!item) return null;
 
@@ -55,21 +57,21 @@ export default function MusicSingerServicesSection({
     if (leftover.length > 0) {
       groups.push({
         key: "additional",
-        name: "Additional Services Provided",
+        name: t("musicServices.additionalGroupName"),
         icon: "✨",
-        description: "Specialized musical performances offered by this group.",
+        description: t("musicServices.additionalGroupDesc"),
         items: leftover,
       });
     }
 
     return groups;
-  }, [mainCats, subcats, customMap]);
+  }, [mainCats, subcats, customMap, t]);
 
   const packagesList = [
-    { key: "basic", label: "Solo / Acoustic", badge: "bg-sky-50 text-sky-700 border-sky-200", ring: "ring-2 ring-sky-500", data: pkg.basic },
-    { key: "standard", label: "Standard Band", badge: "bg-emerald-50 text-emerald-700 border-emerald-200", ring: "ring-2 ring-emerald-500", data: pkg.standard },
-    { key: "premium", label: "Grand Orchestra", badge: "bg-purple-50 text-purple-700 border-purple-200", ring: "ring-2 ring-purple-500", data: pkg.premium },
-    { key: "luxury", label: "Royal Gala", badge: "bg-amber-50 text-amber-800 border-amber-200", ring: "ring-2 ring-amber-500", data: pkg.luxury },
+    { key: "basic", label: t("musicServices.packages.basic"), badge: "bg-sky-50 text-sky-700 border-sky-200", ring: "ring-2 ring-sky-500", data: pkg.basic },
+    { key: "standard", label: t("musicServices.packages.standard"), badge: "bg-emerald-50 text-emerald-700 border-emerald-200", ring: "ring-2 ring-emerald-500", data: pkg.standard },
+    { key: "premium", label: t("musicServices.packages.premium"), badge: "bg-purple-50 text-purple-700 border-purple-200", ring: "ring-2 ring-purple-500", data: pkg.premium },
+    { key: "luxury", label: t("musicServices.packages.luxury"), badge: "bg-amber-50 text-amber-800 border-amber-200", ring: "ring-2 ring-amber-500", data: pkg.luxury },
   ].filter((p) => p.data && (Number(p.data.price) > 0 || p.data.deliverables?.length > 0));
 
   const handleSelectPackage = (p) => {
@@ -78,7 +80,7 @@ export default function MusicSingerServicesSection({
       onSelectPackage({
         key: p.key,
         label: p.label,
-        title: p.data?.title || `${p.label} Package`,
+        title: p.data?.title || t("musicServices.packageTitleFallback", { label: p.label }),
         price: Number(p.data?.price) || 0,
         description: p.data?.description || "",
         deliverables: p.data?.deliverables || [],
@@ -87,12 +89,12 @@ export default function MusicSingerServicesSection({
   };
 
   const quickHighlights = [
-    established && { icon: CalendarCheck, label: "Established", value: established },
-    experience && { icon: Sparkles, label: "Experience", value: experience },
-    teamSize && { icon: Users, label: "Troupe / Lineup", value: teamSize },
-    timings && { icon: Clock, label: "Show Timings", value: timings },
-    languages && { icon: Languages, label: "Repertoire / Languages", value: languages },
-    paymentModes && { icon: CreditCard, label: "Payment Modes", value: paymentModes },
+    established && { key: "established", icon: CalendarCheck, label: t("musicServices.highlights.established"), value: established },
+    experience && { key: "experience", icon: Sparkles, label: t("musicServices.highlights.experience"), value: experience },
+    teamSize && { key: "teamSize", icon: Users, label: t("musicServices.highlights.teamSize"), value: teamSize },
+    timings && { key: "timings", icon: Clock, label: t("musicServices.highlights.timings"), value: timings },
+    languages && { key: "languages", icon: Languages, label: t("musicServices.highlights.languages"), value: languages },
+    paymentModes && { key: "paymentModes", icon: CreditCard, label: t("musicServices.highlights.paymentModes"), value: paymentModes },
   ].filter(Boolean);
 
   return (
@@ -104,7 +106,7 @@ export default function MusicSingerServicesSection({
             const Icon = fact.icon;
             return (
               <div
-                key={fact.label}
+                key={fact.key}
                 className="p-3.5 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-1"
               >
                 <div className="text-[10px] font-bold uppercase tracking-wider text-purple-700 flex items-center gap-1.5">
@@ -130,15 +132,17 @@ export default function MusicSingerServicesSection({
               </span>
               <div>
                 <h3 className="font-serif text-lg sm:text-xl font-bold text-ink">
-                  Services &amp; Musical Shows Provided
+                  {t("musicServices.servicesHeading")}
                 </h3>
                 <p className="text-xs text-muted">
-                  Verified live entertainment, devotional programs, events covered &amp; stage setups
+                  {t("musicServices.servicesSubheading")}
                 </p>
               </div>
             </div>
             <span className="self-start sm:self-center text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
-              {subcats.length} {subcats.length === 1 ? "Service" : "Services"} Available
+              {subcats.length === 1
+                ? t("musicServices.availableSingle", { count: subcats.length })
+                : t("musicServices.availablePlural", { count: subcats.length })}
             </span>
           </div>
 
@@ -154,7 +158,9 @@ export default function MusicSingerServicesSection({
                     <h4 className="font-bold text-sm sm:text-base text-ink">{group.name}</h4>
                   </div>
                   <span className="text-[11px] font-semibold text-purple-800 bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-200">
-                    {group.items.length} {group.items.length === 1 ? "Service" : "Services"}
+                    {group.items.length === 1
+                      ? t("musicServices.serviceSingle", { count: group.items.length })
+                      : t("musicServices.servicePlural", { count: group.items.length })}
                   </span>
                 </div>
 
@@ -184,10 +190,10 @@ export default function MusicSingerServicesSection({
         <section className="space-y-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-purple-700 block">
-              🎵 Live Performance Tariffs
+              {t("musicServices.tariffsEyebrow")}
             </span>
             <h3 className="font-serif text-xl sm:text-2xl font-bold text-ink">
-              Select Your Event Package
+              {t("musicServices.selectPackageHeading")}
             </h3>
           </div>
 
@@ -209,14 +215,14 @@ export default function MusicSingerServicesSection({
                     </span>
                     {isSelected && (
                       <span className="text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full">
-                        ✓ Selected
+                        {t("musicServices.selectedBadge")}
                       </span>
                     )}
                   </div>
 
                   <div>
                     <div className="font-bold text-sm sm:text-base text-ink">
-                      {p.data?.title || `${p.label} Show`}
+                      {p.data?.title || t("musicServices.showTitleFallback", { label: p.label })}
                     </div>
                     {Number(p.data?.price) > 0 && (
                       <div className="text-2xl font-extrabold text-brand-700 mt-0.5">
@@ -251,7 +257,7 @@ export default function MusicSingerServicesSection({
         <section className="p-5 rounded-2xl border border-brand-100 bg-white space-y-3">
           <h3 className="font-serif text-lg font-bold text-ink flex items-center gap-2">
             <PlayCircle className="w-5 h-5 text-purple-600" />
-            Live Show Video Highlights
+            {t("musicServices.videosHeading")}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {item.videos.map((v, i) => (
@@ -262,8 +268,10 @@ export default function MusicSingerServicesSection({
                 rel="noreferrer"
                 className="flex items-center justify-between gap-2 p-3 rounded-xl bg-purple-50/50 border border-purple-100 hover:border-purple-300 text-xs font-bold text-purple-900 transition"
               >
-                <span className="truncate">▶ {v.title || `Performance Video ${i + 1}`}</span>
-                <span className="shrink-0 text-purple-600">Watch ↗</span>
+                <span className="truncate">
+                  ▶ {v.title || t("musicServices.performanceVideoFallback", { number: i + 1 })}
+                </span>
+                <span className="shrink-0 text-purple-600">{t("musicServices.watchCta")}</span>
               </a>
             ))}
           </div>

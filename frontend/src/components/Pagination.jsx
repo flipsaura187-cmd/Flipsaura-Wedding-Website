@@ -1,5 +1,8 @@
 "use client";
+import { useTranslation } from "react-i18next";
+
 export default function Pagination({ page, totalPages, onChange }) {
+  const { t } = useTranslation("common");
   if (totalPages <= 1) return null;
   const pages = [];
   for (let i = 1; i <= totalPages; i++) pages.push(i);
@@ -10,7 +13,7 @@ export default function Pagination({ page, totalPages, onChange }) {
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
         className="w-10 h-10 flex items-center justify-center rounded-xl border border-brand-200 bg-white text-ink font-semibold text-lg hover:bg-brand-50 hover:border-brand-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        aria-label="Previous page"
+        aria-label={t("pagination.previousPage")}
       >
         ‹
       </button>
@@ -33,11 +36,10 @@ export default function Pagination({ page, totalPages, onChange }) {
         disabled={page >= totalPages}
         onClick={() => onChange(page + 1)}
         className="w-10 h-10 flex items-center justify-center rounded-xl border border-brand-200 bg-white text-ink font-semibold text-lg hover:bg-brand-50 hover:border-brand-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        aria-label="Next page"
+        aria-label={t("pagination.nextPage")}
       >
         ›
       </button>
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 
 export const HOME_SETUP_CATEGORIES = [
@@ -49,7 +50,7 @@ export const HOME_SETUP_CATEGORIES = [
 
 const SERVICE_RADIUS_OPTIONS = ["5 km", "10 km", "20 km", "30 km", "50 km+", "Pan City"];
 
-function LocationCard({ loc, onRemove }) {
+function LocationCard({ loc, onRemove, removeTitle }) {
   return (
     <div className="flex items-start justify-between p-3 rounded-xl bg-amber-50 border border-amber-200 gap-2">
       <div className="text-sm text-amber-900">
@@ -62,7 +63,7 @@ function LocationCard({ loc, onRemove }) {
         type="button"
         onClick={onRemove}
         className="text-amber-600 hover:text-rose-600 font-bold text-base leading-none flex-shrink-0 cursor-pointer"
-        title="Remove location"
+        title={removeTitle}
       >
         ×
       </button>
@@ -71,6 +72,7 @@ function LocationCard({ loc, onRemove }) {
 }
 
 export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initialStep = 1, initialData = null }) {
+  const { t } = useTranslation("dashboard");
   const [step, setStep] = useState(initialStep);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -96,7 +98,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
 
   const addLocation = () => {
     if (!locForm.city.trim()) {
-      setError("City is required.");
+      setError(t("vendorComponents.hotelLocationModal.errors.cityRequired"));
       return;
     }
     setLocations((prev) => [...prev, { ...locForm, city: locForm.city.trim() }]);
@@ -125,7 +127,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
     setError("");
     if (step === 1) {
       if (locations.length === 0) {
-        setError("Add at least one service location before proceeding.");
+        setError(t("vendorComponents.homeSetupOnboarding.errors.locationRequired"));
         return;
       }
       setStep(2);
@@ -134,7 +136,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
 
   const handleSubmit = async () => {
     if (selectedCategories.length === 0 && customCategories.length === 0) {
-      setError("Select at least one service category.");
+      setError(t("vendorComponents.homeSetupOnboarding.errors.categoryRequired"));
       return;
     }
     setSaving(true);
@@ -147,7 +149,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
       await api[method](endpoint, { locations, selectedCategories, customCategories });
       onComplete();
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to save. Please try again.");
+      setError(err.response?.data?.error || t("vendorComponents.homeSetupOnboarding.errors.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -169,8 +171,8 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close dialog"
-              title="Close"
+              aria-label={t("admin.users.modal.closeBtn")}
+              title={t("admin.users.modal.closeBtn")}
               className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-amber-700 hover:text-amber-950 flex items-center justify-center text-lg font-semibold transition-colors cursor-pointer shadow-2xs border border-amber-200/70"
             >
               ×
@@ -180,10 +182,10 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
             <span className="text-3xl">🎪</span>
             <div>
               <h2 className="font-serif text-xl font-bold text-amber-900">
-                {initialData ? "Update Home Setup Profile" : "Home Setup — Vendor Setup"}
+                {initialData ? t("vendorComponents.homeSetupOnboarding.updateTitle") : t("vendorComponents.homeSetupOnboarding.setupTitle")}
               </h2>
               <p className="text-xs text-amber-700">
-                {initialData ? "Update your service locations and categories" : "Tell us where you operate and what you offer"}
+                {initialData ? t("vendorComponents.homeSetupOnboarding.updateSubtitle") : t("vendorComponents.homeSetupOnboarding.setupSubtitle")}
               </p>
             </div>
           </div>
@@ -207,7 +209,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
                     s === step ? "text-amber-700" : "text-gray-400"
                   }`}
                 >
-                  {s === 1 ? "Service Locations" : "Service Categories"}
+                  {s === 1 ? t("vendorComponents.homeSetupOnboarding.step1Label") : t("vendorComponents.homeSetupOnboarding.step2Label")}
                 </span>
                 {s < 2 && <span className="text-gray-300 mx-1">→</span>}
               </div>
@@ -221,60 +223,60 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
           {step === 1 && (
             <div className="space-y-5">
               <p className="text-sm text-gray-600">
-                Add the cities/areas where you provide home setup services. You can add multiple locations.
+                {t("vendorComponents.homeSetupOnboarding.step1Desc")}
               </p>
 
               {/* Location form */}
               <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/50 space-y-3">
-                <h4 className="text-sm font-semibold text-amber-900">Add Location</h4>
+                <h4 className="text-sm font-semibold text-amber-900">{t("vendorComponents.hotelLocationModal.addLocationTitle")}</h4>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">State</label>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">{t("vendorComponents.hotelLocationModal.stateLabel")}</label>
                     <input
                       type="text"
                       value={locForm.state}
                       onChange={(e) => setLocForm((f) => ({ ...f, state: e.target.value }))}
-                      placeholder="e.g. Bihar"
+                      placeholder={t("vendorComponents.hotelLocationModal.statePlaceholder")}
                       className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">
-                      City <span className="text-rose-500">*</span>
+                      {t("vendorComponents.hotelLocationModal.cityLabel")} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       value={locForm.city}
                       onChange={(e) => setLocForm((f) => ({ ...f, city: e.target.value }))}
-                      placeholder="e.g. Patna"
+                      placeholder={t("vendorComponents.homeSetupOnboarding.cityPlaceholder")}
                       className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                     />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Localities / Areas <span className="text-gray-400">(optional)</span>
+                    {t("vendorComponents.hotelLocationModal.localitiesLabel")} <span className="text-gray-400">({t("vendorComponents.shared.optional")})</span>
                   </label>
                   <input
                     type="text"
                     value={locForm.localities}
                     onChange={(e) => setLocForm((f) => ({ ...f, localities: e.target.value }))}
-                    placeholder="e.g. Boring Road, Kankarbagh, Danapur"
+                    placeholder={t("vendorComponents.homeSetupOnboarding.localitiesPlaceholder")}
                     className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Service Radius <span className="text-gray-400">(optional)</span>
+                    {t("vendorComponents.hotelLocationModal.radiusLabel")} <span className="text-gray-400">({t("vendorComponents.shared.optional")})</span>
                   </label>
                   <select
                     value={locForm.serviceRadius}
                     onChange={(e) => setLocForm((f) => ({ ...f, serviceRadius: e.target.value }))}
                     className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                   >
-                    <option value="">Select radius</option>
+                    <option value="">{t("vendorComponents.hotelLocationModal.selectRadius")}</option>
                     {SERVICE_RADIUS_OPTIONS.map((r) => (
-                      <option key={r} value={r}>{r}</option>
+                      <option key={r} value={r}>{r === "Pan City" ? t("vendorComponents.hotelLocationModal.panCity") : r}</option>
                     ))}
                   </select>
                 </div>
@@ -283,7 +285,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
                   onClick={addLocation}
                   className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors cursor-pointer"
                 >
-                  + Add Location
+                  + {t("vendorComponents.hotelLocationModal.addLocationTitle")}
                 </button>
               </div>
 
@@ -291,10 +293,10 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
               {locations.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Added Locations ({locations.length})
+                    {t("vendorComponents.homeSetupOnboarding.addedLocations", { count: locations.length })}
                   </h4>
                   {locations.map((loc, idx) => (
-                    <LocationCard key={idx} loc={loc} onRemove={() => removeLocation(idx)} />
+                    <LocationCard key={idx} loc={loc} onRemove={() => removeLocation(idx)} removeTitle={t("vendorComponents.hotelLocationModal.removeLocation")} />
                   ))}
                 </div>
               )}
@@ -305,7 +307,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
           {step === 2 && (
             <div className="space-y-5">
               <p className="text-sm text-gray-600">
-                Select the service categories you provide. You can select multiple.
+                {t("vendorComponents.homeSetupOnboarding.step2Desc")}
               </p>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -323,11 +325,11 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
                       }`}
                     >
                       <span className="text-2xl">{cat.icon}</span>
-                      <span className="text-xs font-semibold text-gray-800 leading-tight">{cat.label}</span>
-                      <span className="text-[10px] text-gray-500">{cat.subcategories.length} sub-types</span>
+                      <span className="text-xs font-semibold text-gray-800 leading-tight">{t(`vendorComponents.homeSetupOnboarding.categories.${cat.id}`, { defaultValue: cat.label })}</span>
+                      <span className="text-[10px] text-gray-500">{t("vendorComponents.homeSetupOnboarding.subTypesCount", { count: cat.subcategories.length })}</span>
                       {selected && (
                         <span className="text-[10px] font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
-                          ✓ Selected
+                          ✓ {t("vendorComponents.homeSetupOnboarding.selected")}
                         </span>
                       )}
                     </button>
@@ -337,20 +339,20 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
 
               {/* Custom Categories */}
               <div className="p-4 rounded-2xl border border-dashed border-amber-300 bg-amber-50/40 space-y-3">
-                <h4 className="text-sm font-semibold text-amber-900">Add Custom Category</h4>
+                <h4 className="text-sm font-semibold text-amber-900">{t("vendorComponents.homeSetupOnboarding.addCustomCategory")}</h4>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={customInput.name}
                     onChange={(e) => setCustomInput((c) => ({ ...c, name: e.target.value }))}
-                    placeholder="Category name"
+                    placeholder={t("vendorComponents.homeSetupOnboarding.categoryNamePlaceholder")}
                     className="flex-1 px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
                   <input
                     type="text"
                     value={customInput.description}
                     onChange={(e) => setCustomInput((c) => ({ ...c, description: e.target.value }))}
-                    placeholder="Description (optional)"
+                    placeholder={t("vendorComponents.homeSetupOnboarding.descOptionalPlaceholder")}
                     className="flex-1 px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
                   <button
@@ -358,7 +360,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
                     onClick={addCustomCategory}
                     className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    + Add
+                    + {t("vendorComponents.shared.add")}
                   </button>
                 </div>
                 {customCategories.length > 0 && (
@@ -399,7 +401,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
               onClick={() => { setStep(1); setError(""); }}
               className="px-4 py-2 rounded-xl border border-amber-200 text-amber-800 text-sm font-medium hover:bg-amber-50 transition-colors cursor-pointer"
             >
-              ← Back
+              ← {t("vendorComponents.shared.back")}
             </button>
           ) : (
             <div />
@@ -410,7 +412,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
               onClick={goNext}
               className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
-              Next: Select Categories →
+              {t("vendorComponents.homeSetupOnboarding.nextSelectCategories")} →
             </button>
           )}
           {step === 2 && (
@@ -420,7 +422,7 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
               disabled={saving}
               className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer"
             >
-              {saving ? "Saving..." : initialData ? "Update Profile" : "Complete Setup ✓"}
+              {saving ? t("admin.eventForm.saving") : initialData ? t("vendorComponents.homeSetupOnboarding.updateProfileBtn") : t("vendorComponents.homeSetupOnboarding.completeSetupBtn")}
             </button>
           )}
         </div>

@@ -1,13 +1,6 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Check, Clock, XCircle, AlertTriangle } from "lucide-react";
-
-const LIFECYCLE_STEPS = [
-  { key: "placed", label: "Booking Placed", statuses: ["pending", "paid"] },
-  { key: "confirmed", label: "Vendor Confirmed", statuses: ["confirmed"] },
-  { key: "scheduled", label: "Service Scheduled", statuses: ["scheduled"] },
-  { key: "in_progress", label: "In Progress", statuses: ["in_progress"] },
-  { key: "completed", label: "Completed", statuses: ["completed"] },
-];
 
 const STATUS_STAGE_INDEX = {
   pending: 0,
@@ -19,8 +12,18 @@ const STATUS_STAGE_INDEX = {
 };
 
 export default function ServiceTrackingTimeline({ booking, compact = false }) {
+  const { t, i18n } = useTranslation("marketplace");
   const status = String(booking?.status || "pending").toLowerCase();
   const history = Array.isArray(booking?.statusHistory) ? booking.statusHistory : [];
+  const dateLocale = i18n.language === "hi" ? "hi-IN" : "en-IN";
+
+  const lifecycleSteps = [
+    { key: "placed", label: t("customerPortal.tracking.steps.placed"), statuses: ["pending", "paid"] },
+    { key: "confirmed", label: t("customerPortal.tracking.steps.confirmed"), statuses: ["confirmed"] },
+    { key: "scheduled", label: t("customerPortal.tracking.steps.scheduled"), statuses: ["scheduled"] },
+    { key: "in_progress", label: t("customerPortal.tracking.steps.inProgress"), statuses: ["in_progress"] },
+    { key: "completed", label: t("customerPortal.tracking.steps.completed"), statuses: ["completed"] },
+  ];
 
   if (status === "cancelled" || status === "rejected" || status === "failed") {
     const isRejected = status === "rejected";
@@ -39,10 +42,10 @@ export default function ServiceTrackingTimeline({ booking, compact = false }) {
         <div className="text-xs space-y-0.5 min-w-0">
           <div className="font-bold">
             {isRejected
-              ? "Declined by Vendor"
+              ? t("customerPortal.tracking.declinedByVendor")
               : isFailed
-              ? "Payment Failed"
-              : "Booking Cancelled"}
+              ? t("customerPortal.tracking.paymentFailed")
+              : t("customerPortal.tracking.bookingCancelled")}
           </div>
           {(booking?.cancellation?.reason || booking?.payment?.failureReason) && (
             <p className="opacity-85 m-0">
@@ -59,13 +62,13 @@ export default function ServiceTrackingTimeline({ booking, compact = false }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-5 gap-1 sm:gap-2">
-        {LIFECYCLE_STEPS.map((step, idx) => {
+        {lifecycleSteps.map((step, idx) => {
           const isCompleted = idx < currentStage || (idx === 4 && status === "completed");
           const isCurrent = idx === currentStage && status !== "completed";
 
           return (
             <div key={step.key} className="relative flex flex-col items-center text-center">
-              {idx < LIFECYCLE_STEPS.length - 1 && (
+              {idx < lifecycleSteps.length - 1 && (
                 <div
                   className={`hidden sm:block absolute top-3.5 left-[55%] right-[-45%] h-0.5 ${
                     idx < currentStage ? "bg-emerald-500" : "bg-brand-100"
@@ -104,7 +107,7 @@ export default function ServiceTrackingTimeline({ booking, compact = false }) {
       {!compact && history.length > 0 && (
         <div className="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3 space-y-2">
           <div className="text-[10px] font-bold uppercase tracking-wider text-muted">
-            Timeline Activity Log
+            {t("customerPortal.tracking.activityLogTitle")}
           </div>
           <div className="space-y-1.5">
             {history.map((h, i) => (
@@ -114,7 +117,7 @@ export default function ServiceTrackingTimeline({ booking, compact = false }) {
                   {h.note && <span className="text-muted"> — {h.note}</span>}
                 </div>
                 <span className="text-[11px] text-muted shrink-0">
-                  {h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""}
+                  {h.timestamp ? new Date(h.timestamp).toLocaleDateString(dateLocale, { day: "numeric", month: "short" }) : ""}
                 </span>
               </div>
             ))}

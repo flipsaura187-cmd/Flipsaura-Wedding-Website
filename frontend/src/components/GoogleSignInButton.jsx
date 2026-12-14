@@ -1,11 +1,15 @@
 "use client";
+import { useTranslation } from "react-i18next";
 
 export default function GoogleSignInButton({
   onClick,
   busy = false,
   disabled = false,
-  label = "Continue with Google",
+  label,
 }) {
+  const { t } = useTranslation("common");
+  const resolvedLabel = label || t("actions.continueWithGoogle");
+
   return (
     <button
       type="button"
@@ -24,7 +28,7 @@ export default function GoogleSignInButton({
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
-          <span>Connecting to Google...</span>
+          <span>{t("actions.connectingGoogle", { defaultValue: "Connecting to Google..." })}</span>
         </>
       ) : (
         <>
@@ -46,7 +50,7 @@ export default function GoogleSignInButton({
               d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
             />
           </svg>
-          <span>{label}</span>
+          <span>{resolvedLabel}</span>
         </>
       )}
     </button>

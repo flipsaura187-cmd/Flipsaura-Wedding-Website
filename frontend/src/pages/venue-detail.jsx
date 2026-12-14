@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams, useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
@@ -14,6 +15,7 @@ import { cldUrl } from "@/lib/cloudinary";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
 
 export default function VenueDetailPage() {
+  const { t } = useTranslation("listings");
   const { id } = useParams();
   const router = useRouter();
   const dispatch = useDispatch();
@@ -69,11 +71,11 @@ export default function VenueDetailPage() {
             // Ignore similar error
           }
         } else if (active && !loadedVenue && !cachedVenue) {
-          setError("Venue not found.");
+          setError(t("venueDetail.notFoundTitle"));
         }
       } catch (err) {
         console.error("Failed to load venue:", err);
-        if (active) setError(err.response?.data?.error || "Failed to load venue details.");
+        if (active) setError(err.response?.data?.error || t("venueDetail.loadFailed"));
       } finally {
         if (active) setLoading(false);
       }
@@ -128,7 +130,7 @@ export default function VenueDetailPage() {
       <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-6">
         <div className="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
         <p className="font-serif text-lg text-ink font-semibold animate-pulse">
-          Loading Luxury Venue Details...
+          {t("venueDetail.loading")}
         </p>
       </div>
     );
@@ -138,15 +140,15 @@ export default function VenueDetailPage() {
     return (
       <div className="min-h-[70vh] bg-surface flex flex-col items-center justify-center p-6 text-center">
         <div className="text-5xl mb-4">🏛️</div>
-        <h2 className="font-serif text-2xl font-bold text-ink mb-2">Venue Not Found</h2>
+        <h2 className="font-serif text-2xl font-bold text-ink mb-2">{t("venueDetail.notFoundTitle")}</h2>
         <p className="text-muted text-sm max-w-md mb-6">
-          {error || "The venue you are looking for does not exist or may have been unlisted."}
+          {error || t("venueDetail.notFoundDesc")}
         </p>
         <Link
           href="/venues"
           className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition"
         >
-          ← Browse All Venues
+          ← {t("venueDetail.browseAllVenues")}
         </Link>
       </div>
     );
@@ -157,9 +159,9 @@ export default function VenueDetailPage() {
       {/* TOP BREADCRUMB */}
       <div className="bg-white border-b border-brand-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 text-xs text-muted truncate">
-          <Link href="/" className="hover:text-brand-600 transition">Home</Link>
+          <Link href="/" className="hover:text-brand-600 transition">{t("common.home")}</Link>
           <span>/</span>
-          <Link href="/venues" className="hover:text-brand-600 transition">Wedding Venues</Link>
+          <Link href="/venues" className="hover:text-brand-600 transition">{t("venueDetail.weddingVenues")}</Link>
           <span>/</span>
           <span className="text-brand-700 font-semibold truncate">{venue.title}</span>
         </div>
@@ -171,17 +173,17 @@ export default function VenueDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-bold uppercase tracking-wider">
-                🏛️ {venue.venueType || "Wedding Venue"}
+                🏛️ {venue.venueType || t("venueDetail.venueFallback")}
               </span>
 
               {venue.featured && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold uppercase tracking-wider">
-                  ★ Featured Property
+                  ★ {t("common.featuredProperty")}
                 </span>
               )}
 
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
-                ✓ Verified Partner
+                ✓ {t("common.verifiedPartner")}
               </span>
             </div>
 
@@ -192,7 +194,7 @@ export default function VenueDetailPage() {
             <p className="text-sm text-muted flex items-center gap-1.5 mt-1.5">
               <span>📍</span>
               <span>
-                {[venue.locality, venue.city, venue.state].filter(Boolean).join(", ") || "Bihar, India"}
+                {[venue.locality, venue.city, venue.state].filter(Boolean).join(", ") || t("venueDetail.extras.locationFallback")}
               </span>
               {venue.pincode && <span>- {venue.pincode}</span>}
             </p>
@@ -206,16 +208,16 @@ export default function VenueDetailPage() {
                 if (navigator.share) {
                   navigator.share({
                     title: venue.title,
-                    text: `Check out ${venue.title} on Beplanr!`,
+                    text: t("venueDetail.extras.shareText", { title: venue.title }),
                     url: window.location.href,
                   });
                 } else {
                   navigator.clipboard.writeText(window.location.href);
-                  alert("Link copied to clipboard!");
+                  alert(t("venueDetail.linkCopied"));
                 }
               }}
               className="p-2.5 rounded-2xl bg-white border border-brand-200 text-brand-700 hover:bg-brand-50 text-sm font-semibold transition cursor-pointer"
-              title="Share Venue"
+              title={t("venueDetail.shareVenue")}
             >
               📤
             </button>
@@ -240,7 +242,7 @@ export default function VenueDetailPage() {
               }}
             />
             <div className="absolute bottom-4 left-4 bg-ink/75 backdrop-blur-xs text-white text-xs px-3 py-1.5 rounded-xl font-medium shadow-md">
-              {venue.title} • Photo {activeImgIndex + 1} of {images.length}
+              {venue.title} • {t("common.photoOf", { current: activeImgIndex + 1, total: images.length })}
             </div>
           </div>
 
@@ -259,7 +261,7 @@ export default function VenueDetailPage() {
               >
                 <img
                   src={cldUrl(img, "f_auto,q_auto,w_240")}
-                  alt={`Thumbnail ${idx + 1}`}
+                  alt={t("venueDetail.extras.thumbnailAlt", { index: idx + 1 })}
                   width={240}
                   height={96}
                   loading="lazy"
@@ -286,7 +288,7 @@ export default function VenueDetailPage() {
             {(venue.description || venue.about) && (
               <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-3">
                 <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                  <span>🏛️</span> About {venue.title}
+                  <span>🏛️</span> {t("venueDetail.aboutVenue", { title: venue.title })}
                 </h3>
                 <p className="text-ink/80 text-sm sm:text-base leading-relaxed whitespace-pre-line">
                   {venue.description || venue.about}
@@ -324,16 +326,16 @@ export default function VenueDetailPage() {
                       <div className="flex items-center gap-2">
                         <span className="text-2xl">🎪</span>
                         <h3 className="font-serif text-xl sm:text-2xl font-bold text-ink">
-                          Included Event Services & Equipment Setups
+                          {t("venueDetail.catalogue.title")}
                         </h3>
                       </div>
                       <p className="text-xs sm:text-sm text-muted mt-1">
-                        Event setups & equipment services included at this venue.
+                        {t("venueDetail.extras.catalogueSubtitle")}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 self-start sm:self-auto">
                       <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold shrink-0">
-                        ✓ {totalConfiguredCount} Setups Configured
+                        ✓ {t("venueDetail.catalogue.setupsConfigured", { count: totalConfiguredCount })}
                       </span>
                     </div>
                   </div>
@@ -355,7 +357,7 @@ export default function VenueDetailPage() {
                                   {String.fromCharCode(65 + groupIdx)}. {group.name}
                                 </h4>
                                 <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
-                                  ✓ {selectedInGroup.length} Included
+                                  ✓ {t("venueDetail.catalogue.includedCount", { count: selectedInGroup.length })}
                                 </span>
                               </div>
                               <p className="text-[11px] sm:text-xs text-muted mt-0.5">
@@ -406,10 +408,10 @@ export default function VenueDetailPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-100 pb-3">
                   <div>
                     <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                      <span>🍽️</span> Food & Catering Menu (Per Plate Packages)
+                      <span>🍽️</span> {t("venueDetail.menu.title")}
                     </h3>
                     <p className="text-xs text-muted mt-0.5">
-                      Per-plate food tariffs & curated dishes served for wedding feasts, receptions & dinner buffets.
+                      {t("venueDetail.menu.subtitle")}
                     </p>
                   </div>
                 </div>
@@ -422,12 +424,12 @@ export default function VenueDetailPage() {
                       <div className="flex items-center gap-2">
                         <span className="w-3 h-3 rounded-full bg-emerald-600 inline-block ring-2 ring-emerald-200"></span>
                         <h4 className="font-serif font-bold text-base text-emerald-950">
-                          Pure Veg Menu
+                          {t("venueDetail.menu.pureVegMenu")}
                         </h4>
                       </div>
                       {vegPlate > 0 && (
                         <span className="text-xs font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-full border border-emerald-200">
-                          ₹{vegPlate.toLocaleString("en-IN")} / plate
+                          ₹{vegPlate.toLocaleString("en-IN")} {t("common.perPlate")}
                         </span>
                       )}
                     </div>
@@ -441,7 +443,7 @@ export default function VenueDetailPage() {
                     {Array.isArray(venue.vegMenu) && venue.vegMenu.length > 0 ? (
                       <div className="space-y-2">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900/80 block">
-                          Included Dishes ({venue.vegMenu.length}):
+                          {t("venueDetail.menu.includedDishes", { count: venue.vegMenu.length })}
                         </span>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {venue.vegMenu.map((item, idx) => (
@@ -458,7 +460,7 @@ export default function VenueDetailPage() {
                         </div>
                       </div>
                     ) : (
-                      <p className="text-xs text-muted italic">In-house chef prepares customized veg menu on request.</p>
+                      <p className="text-xs text-muted italic">{t("venueDetail.menu.vegFallback")}</p>
                     )}
                   </div>
                   )}
@@ -470,12 +472,12 @@ export default function VenueDetailPage() {
                       <div className="flex items-center gap-2">
                         <span className="w-3 h-3 rounded-full bg-rose-600 inline-block ring-2 ring-rose-200"></span>
                         <h4 className="font-serif font-bold text-base text-rose-950">
-                          Non-Veg Menu
+                          {t("venueDetail.menu.nonVegMenu")}
                         </h4>
                       </div>
                       {nonVegPlate > 0 && (
                         <span className="text-xs font-bold text-rose-800 bg-rose-100/80 px-2.5 py-1 rounded-full border border-rose-200">
-                          ₹{nonVegPlate.toLocaleString("en-IN")} / plate
+                          ₹{nonVegPlate.toLocaleString("en-IN")} {t("common.perPlate")}
                         </span>
                       )}
                     </div>
@@ -489,7 +491,7 @@ export default function VenueDetailPage() {
                     {Array.isArray(venue.nonVegMenu) && venue.nonVegMenu.length > 0 ? (
                       <div className="space-y-2">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-rose-900/80 block">
-                          Included Dishes ({venue.nonVegMenu.length}):
+                          {t("venueDetail.menu.includedDishes", { count: venue.nonVegMenu.length })}
                         </span>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {venue.nonVegMenu.map((item, idx) => (
@@ -506,7 +508,7 @@ export default function VenueDetailPage() {
                         </div>
                       </div>
                     ) : (
-                      <p className="text-xs text-muted italic">Non-veg catering and specialized dishes available upon request.</p>
+                      <p className="text-xs text-muted italic">{t("venueDetail.menu.nonVegFallback")}</p>
                     )}
                   </div>
                   )}
@@ -518,17 +520,17 @@ export default function VenueDetailPage() {
             {/* VENUE VIDEOS & WALKTHROUGHS */}
             <VideoShowcaseSection
               videos={venue.videos}
-              title="Venue Tour & Event Videos"
-              subtitle="Watch hall walkthroughs, lawn setups, and real celebration videos"
+              title={t("venueDetail.extras.videosTitle")}
+              subtitle={t("venueDetail.extras.videosSubtitle")}
             />
 
             {/* LOCATION DETAILS */}
             <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-3">
               <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                <span>📍</span> Location & Address
+                <span>📍</span> {t("venueDetail.location.title")}
               </h3>
               <p className="text-sm text-ink/90 font-medium">
-                {venue.address || "Main Road"}
+                {venue.address || t("venueDetail.location.mainRoadFallback")}
                 <br />
                 {venue.locality ? `${venue.locality}, ` : ""}
                 {venue.city || "Aurangabad"}, {venue.state || "Bihar"}
@@ -542,13 +544,13 @@ export default function VenueDetailPage() {
             <div className="bg-white p-6 rounded-3xl border border-brand-200 shadow-xl shadow-brand-500/5 space-y-5">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-muted block">
-                  Rental Tariff
+                  {t("venueDetail.sidebar.rentalTariff")}
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-3xl font-extrabold text-brand-700">
-                    ₹{rental > 0 ? rental.toLocaleString("en-IN") : "Price on Request"}
+                    {rental > 0 ? `₹${rental.toLocaleString("en-IN")}` : t("common.priceOnRequest")}
                   </span>
-                  {rental > 0 && <span className="text-xs text-muted">/ day</span>}
+                  {rental > 0 && <span className="text-xs text-muted">{t("common.perDay")}</span>}
                 </div>
               </div>
 
@@ -556,27 +558,27 @@ export default function VenueDetailPage() {
               {(effectiveGuestCap > 0 || seating > 0 || floating > 0 || rooms > 0 || allSpaces.length > 0) && (
                 <div className="p-3.5 rounded-2xl bg-brand-50/40 border border-brand-100 space-y-2 text-xs">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-brand-900 block">
-                    👥 Capacity & Space Breakdown
+                    👥 {t("venueDetail.extras.capacitySpaceTitle")}
                   </span>
                   <div className="flex flex-wrap gap-1.5 font-semibold">
                     {effectiveGuestCap > 0 && (
                       <span className="px-2 py-0.5 rounded-md bg-white border border-brand-200 text-ink">
-                        Max {effectiveGuestCap} Guests
+                        {t("venueDetail.extras.maxGuests", { count: effectiveGuestCap })}
                       </span>
                     )}
                     {seating > 0 && (
                       <span className="px-2 py-0.5 rounded-md bg-white border border-brand-200 text-ink">
-                        🪑 {seating} Seating
+                        🪑 {t("venueDetail.extras.seatingCap", { count: seating })}
                       </span>
                     )}
                     {floating > 0 && (
                       <span className="px-2 py-0.5 rounded-md bg-white border border-brand-200 text-brand-800">
-                        👥 {floating} Floating
+                        👥 {t("venueDetail.extras.floatingCap", { count: floating })}
                       </span>
                     )}
                     {rooms > 0 && (
                       <span className="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-900">
-                        🛏️ {rooms} Rooms
+                        🛏️ {t("venueDetail.extras.roomsCap", { count: rooms })}
                       </span>
                     )}
                   </div>
@@ -587,8 +589,8 @@ export default function VenueDetailPage() {
                           <span className="font-medium truncate">{det.areaName}</span>
                           <span className="font-bold text-brand-800 shrink-0">
                             {[
-                              det.seating > 0 ? `${det.seating} Seat` : "",
-                              det.floating > 0 ? `${det.floating} Float` : "",
+                              det.seating > 0 ? t("venueDetail.extras.seatShort", { count: det.seating }) : "",
+                              det.floating > 0 ? t("venueDetail.extras.floatShort", { count: det.floating }) : "",
                             ]
                               .filter(Boolean)
                               .join(" / ")}
@@ -606,7 +608,7 @@ export default function VenueDetailPage() {
                   <AddToCartButton
                     item={venue}
                     packageKey={rental > 0 ? "rental" : "veg_plate"}
-                    packageName={rental > 0 ? "Full Venue Rental" : "Veg Catering (Per Plate)"}
+                    packageName={rental > 0 ? t("venueDetail.extras.fullVenueRental") : t("venueDetail.extras.vegCateringPerPlate")}
                     price={rental > 0 ? rental : vegPlate}
                   />
                 )}
@@ -615,13 +617,13 @@ export default function VenueDetailPage() {
                   onClick={handleSendWhatsAppInquiry}
                   className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-700/20 hover:shadow-emerald-700/30 transition-all flex items-center justify-center gap-2 cursor-pointer transform active:scale-98"
                 >
-                  <span className="text-base">💬</span> Inquire on WhatsApp
+                  <span className="text-base">💬</span> {t("venueDetail.sidebar.inquireWhatsApp")}
                 </button>
               </div>
 
               {inquirySent && (
                 <p className="text-center text-xs font-semibold text-emerald-700 bg-emerald-50 py-2 rounded-xl border border-emerald-200">
-                  ✓ WhatsApp chat opened with Beplanr Concierge!
+                  ✓ {t("venueDetail.sidebar.whatsappOpened")}
                 </p>
               )}
 
@@ -630,24 +632,24 @@ export default function VenueDetailPage() {
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted block">
-                      Food & Catering Packages
+                      {t("venueDetail.sidebar.foodPackages")}
                     </span>
                     {((Array.isArray(venue.vegMenu) && venue.vegMenu.length > 0) ||
                       (Array.isArray(venue.nonVegMenu) && venue.nonVegMenu.length > 0)) && (
                       <a href="#catering-menu" className="text-[10px] font-bold text-brand-600 hover:underline">
-                        View Menu Items ↓
+                        {t("venueDetail.sidebar.viewMenuItems")}
                       </a>
                     )}
                   </div>
                   <div className="flex items-center justify-between font-bold gap-2 flex-wrap">
                     {vegPlate > 0 && (
                       <span className="text-emerald-800 flex items-center gap-1">
-                        <span>🥦 Veg:</span> ₹{vegPlate.toLocaleString("en-IN")}/plate
+                        <span>🥦 {t("venueDetail.sidebar.vegLabel")}</span> ₹{vegPlate.toLocaleString("en-IN")}{t("common.perPlate")}
                       </span>
                     )}
                     {nonVegPlate > 0 && (
                       <span className="text-rose-800 flex items-center gap-1">
-                        <span>🍗 Non-Veg:</span> ₹{nonVegPlate.toLocaleString("en-IN")}/plate
+                        <span>🍗 {t("venueDetail.sidebar.nonVegLabel")}</span> ₹{nonVegPlate.toLocaleString("en-IN")}{t("common.perPlate")}
                       </span>
                     )}
                   </div>
@@ -655,10 +657,10 @@ export default function VenueDetailPage() {
                     (Array.isArray(venue.nonVegMenu) && venue.nonVegMenu.length > 0)) && (
                     <div className="text-[10px] text-muted flex items-center gap-2 pt-1 border-t border-slate-200/60 font-medium">
                       {Array.isArray(venue.vegMenu) && venue.vegMenu.length > 0 && (
-                        <span>• {venue.vegMenu.length} Veg Dishes</span>
+                        <span>• {t("venueDetail.sidebar.vegDishesCount", { count: venue.vegMenu.length })}</span>
                       )}
                       {Array.isArray(venue.nonVegMenu) && venue.nonVegMenu.length > 0 && (
-                        <span>• {venue.nonVegMenu.length} Non-Veg Dishes</span>
+                        <span>• {t("venueDetail.sidebar.nonVegDishesCount", { count: venue.nonVegMenu.length })}</span>
                       )}
                     </div>
                   )}
@@ -668,34 +670,34 @@ export default function VenueDetailPage() {
               {/* OPTIONAL QUICK INQUIRY DETAILS */}
               <div className="pt-2 border-t border-brand-100">
                 <p className="text-[11px] font-semibold text-muted mb-2.5">
-                  Want to share specific event details? (Optional)
+                  {t("venueDetail.sidebar.optionalPrompt")}
                 </p>
                 <form onSubmit={handleSendWhatsAppInquiry} className="space-y-3">
                   <div>
-                    <label className="text-[11px] font-bold text-muted block mb-1">Your Full Name</label>
+                    <label className="text-[11px] font-bold text-muted block mb-1">{t("venueDetail.sidebar.fullName")}</label>
                     <input
                       type="text"
                       value={inquiryName}
                       onChange={(e) => setInquiryName(e.target.value)}
-                      placeholder="e.g. Rahul Sharma"
+                      placeholder={t("venueDetail.sidebar.fullNamePlaceholder")}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-muted block mb-1">WhatsApp Mobile Number</label>
+                    <label className="text-[11px] font-bold text-muted block mb-1">{t("venueDetail.sidebar.whatsappPhone")}</label>
                     <input
                       type="tel"
                       value={inquiryPhone}
                       onChange={(e) => setInquiryPhone(e.target.value)}
-                      placeholder="e.g. 9876543210"
+                      placeholder={t("venueDetail.sidebar.phonePlaceholder")}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] font-bold text-muted block mb-1">Event Date</label>
+                      <label className="text-[11px] font-bold text-muted block mb-1">{t("venueDetail.sidebar.eventDate")}</label>
                       <input
                         type="date"
                         value={inquiryDate}
@@ -704,12 +706,12 @@ export default function VenueDetailPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-muted block mb-1">Guests</label>
+                      <label className="text-[11px] font-bold text-muted block mb-1">{t("venueDetail.sidebar.guests")}</label>
                       <input
                         type="number"
                         value={inquiryGuests}
                         onChange={(e) => setInquiryGuests(e.target.value)}
-                        placeholder="e.g. 400"
+                        placeholder={t("venueDetail.sidebar.guestsPlaceholder")}
                         className="w-full px-3 py-2 rounded-xl border border-brand-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                       />
                     </div>
@@ -719,7 +721,7 @@ export default function VenueDetailPage() {
                     type="submit"
                     className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-ink/80 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>💬</span> Send Details on WhatsApp
+                    <span>💬</span> {t("venueDetail.sidebar.sendWhatsApp")}
                   </button>
                 </form>
               </div>
@@ -728,10 +730,10 @@ export default function VenueDetailPage() {
             {/* TRUST BADGE */}
             <div className="bg-brand-50/50 p-4 rounded-2xl border border-brand-100 text-xs text-ink/80 space-y-2">
               <div className="font-bold text-brand-900 flex items-center gap-1.5">
-                <span>🛡️</span> Beplanr Booking Guarantee
+                <span>🛡️</span> {t("venueDetail.sidebar.guaranteeTitle")}
               </div>
               <p className="text-[11px] text-muted leading-relaxed">
-                Direct vendor pricing with zero commission markup. 100% verified property photos & genuine customer ratings.
+                {t("venueDetail.sidebar.guaranteeDesc")}
               </p>
             </div>
           </div>
@@ -741,7 +743,7 @@ export default function VenueDetailPage() {
         {similarVenues.length > 0 && (
           <div className="mt-14 pt-10 border-t border-brand-100">
             <h3 className="font-serif text-2xl font-bold text-ink mb-6">
-              More Wedding Venues in {venue.city || "Bihar"}
+              {t("venueDetail.similar.title", { city: venue.city || "Bihar" })}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
@@ -764,14 +766,14 @@ export default function VenueDetailPage() {
                   </div>
                   <div className="p-4 space-y-1">
                     <p className="text-[10px] font-bold text-brand-600 uppercase tracking-wider">
-                      {sv.venueType || "Banquet Hall"}
+                      {sv.venueType || t("venueDetail.similar.banquetHallFallback")}
                     </p>
                     <h4 className="font-serif font-bold text-base text-ink line-clamp-1 group-hover:text-brand-600 transition-colors">
                       {sv.title}
                     </h4>
                     <p className="text-xs text-muted truncate">📍 {sv.locality || sv.city || "Bihar"}</p>
                     <p className="text-sm font-bold text-brand-700 pt-1">
-                      ₹{(sv.rentalPrice || sv.price || 0).toLocaleString("en-IN")} / day
+                      ₹{(sv.rentalPrice || sv.price || 0).toLocaleString("en-IN")} {t("common.perDay")}
                     </p>
                   </div>
                 </Link>

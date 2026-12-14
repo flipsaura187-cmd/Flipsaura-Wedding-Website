@@ -1,8 +1,10 @@
 "use client";
+import { useTranslation } from "react-i18next";
 import { useRouter } from "@/compat/navigation";
 import BlogForm from "@/components/admin/BlogForm";
 
 export default function AdminBlogCreate() {
+  const { t } = useTranslation("dashboard");
   const router = useRouter();
 
   const handleSuccess = () => {
@@ -21,7 +23,7 @@ export default function AdminBlogCreate() {
           onClick={handleCancel}
           className="text-sm font-semibold text-muted hover:text-ink inline-flex items-center gap-1 transition"
         >
-          ← Back to Articles
+          ← {t("admin.blogs.backToArticles")}
         </button>
       </div>
       <BlogForm onSuccess={handleSuccess} onCancel={handleCancel} />

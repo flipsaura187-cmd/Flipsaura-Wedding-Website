@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 // Curated suggestion pools for various wedding service categories
 const CATEGORY_SUGGESTION_POOLS = {
@@ -153,6 +154,7 @@ export default function CategoryFacilitiesManager({
   onCategoryChange,
   hideCategoryTabs = false,
 }) {
+  const { t } = useTranslation("dashboard");
   // Selected category objects
   const selectedCategories = useMemo(() => {
     return categories.filter((c) => selectedCategoryIds.includes(c._id));
@@ -333,9 +335,9 @@ export default function CategoryFacilitiesManager({
         <div className="flex items-start gap-3">
           <span className="text-xl">💡</span>
           <div>
-            <h4 className="font-semibold text-sm">Please select wedding categories first</h4>
+            <h4 className="font-semibold text-sm">{t("vendorComponents.facilitiesManager.selectFirstTitle")}</h4>
             <p className="text-xs text-amber-800/80 mt-1">
-              Select one or more categories above (such as Hotels, Venues, Cars, or Mehndi) to configure customized amenities and facilities for each category.
+              {t("vendorComponents.facilitiesManager.selectFirstDesc")}
             </p>
           </div>
         </div>
@@ -351,17 +353,17 @@ export default function CategoryFacilitiesManager({
           <div className="flex items-center gap-2">
             <span className="text-xl">✨</span>
             <h4 className="font-serif text-base md:text-lg font-bold text-wine">
-              Category Amenities & Facilities Manager
+              {t("vendorComponents.facilitiesManager.title")}
             </h4>
           </div>
           <p className="text-xs text-muted mt-1">
-            Customize amenities, features, and inclusions offered for each of your selected wedding service categories.
+            {t("vendorComponents.facilitiesManager.subtitle")}
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
-            {facilities.length} Total Facilities Added
+            {t("vendorComponents.facilitiesManager.totalBadge", { count: facilities.length })}
           </span>
         </div>
       </div>
@@ -370,7 +372,7 @@ export default function CategoryFacilitiesManager({
       {!hideCategoryTabs && (
         <div>
           <label className="block text-xs font-semibold text-ink uppercase tracking-wider mb-2.5">
-            Select Category to Manage Facilities:
+            {t("vendorComponents.facilitiesManager.selectCategoryLabel")}
           </label>
           <div className="flex flex-wrap gap-2">
             {selectedCategories.map((cat) => {
@@ -417,9 +419,9 @@ export default function CategoryFacilitiesManager({
           <div className="p-4 md:p-5 rounded-2xl bg-brand-50/50 border border-brand-100/80 space-y-3">
             <div className="flex items-center justify-between">
               <h5 className="text-xs font-bold text-wine uppercase tracking-wider flex items-center gap-1.5">
-                <span>⚡</span> Quick Suggested Amenities for {currentActiveCategory.name}
+                <span>⚡</span> {t("vendorComponents.facilitiesManager.quickSuggestions", { name: currentActiveCategory.name })}
               </h5>
-              <span className="text-[11px] text-muted">Click to quickly add or remove</span>
+              <span className="text-[11px] text-muted">{t("vendorComponents.facilitiesManager.clickToToggle")}</span>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -435,7 +437,7 @@ export default function CategoryFacilitiesManager({
                         ? "bg-emerald-600 text-white font-semibold shadow-xs hover:bg-rose-600"
                         : "bg-white text-ink/80 border border-brand-200/80 hover:border-brand-500 hover:text-brand-700 hover:bg-brand-50"
                     }`}
-                    title={added ? "Click to remove" : "Click to add"}
+                    title={added ? t("vendorComponents.facilitiesManager.clickToRemove") : t("vendorComponents.facilitiesManager.clickToAdd")}
                   >
                     <span>{added ? "✓" : "+"}</span>
                     <span>{sug.name}</span>
@@ -452,11 +454,11 @@ export default function CategoryFacilitiesManager({
                 <span>{editingIndex !== null ? "✏️" : "➕"}</span>
                 <span>
                   {editingIndex !== null
-                    ? `Edit Facility for ${currentActiveCategory.name}`
-                    : `Add Custom Facility for ${currentActiveCategory.name}`}
+                    ? t("vendorComponents.facilitiesManager.editFacilityFor", { name: currentActiveCategory.name })
+                    : t("vendorComponents.facilitiesManager.addFacilityFor", { name: currentActiveCategory.name })}
                 </span>
                 {editingIndex === null && (
-                  <span className="text-[11px] font-normal text-muted lowercase">(optional)</span>
+                  <span className="text-[11px] font-normal text-muted lowercase">({t("vendorComponents.shared.optional")})</span>
                 )}
               </h5>
               {editingIndex !== null && (
@@ -465,7 +467,7 @@ export default function CategoryFacilitiesManager({
                   onClick={handleCancelEdit}
                   className="text-xs text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
                 >
-                  Cancel Edit
+                  {t("vendorComponents.facilitiesManager.cancelEdit")}
                 </button>
               )}
             </div>
@@ -473,11 +475,11 @@ export default function CategoryFacilitiesManager({
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
               <div className="md:col-span-5">
                 <label className="block text-[11px] font-semibold text-ink/80 mb-1">
-                  Facility / Amenity Name <span className="text-muted font-normal lowercase">(optional)</span>
+                  {t("vendorComponents.facilitiesManager.facilityNameLabel")} <span className="text-muted font-normal lowercase">({t("vendorComponents.shared.optional")})</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Free Wi-Fi, Valet Parking, GPS Tracking, Bridal Suite"
+                  placeholder={t("vendorComponents.facilitiesManager.facilityNamePlaceholder")}
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl border border-line text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
@@ -486,7 +488,7 @@ export default function CategoryFacilitiesManager({
 
               <div className="md:col-span-4">
                 <label className="block text-[11px] font-semibold text-ink/80 mb-1">
-                  Categorized Group
+                  {t("vendorComponents.facilitiesManager.categorizedGroupLabel")}
                 </label>
                 <select
                   value={formGroup}
@@ -495,16 +497,16 @@ export default function CategoryFacilitiesManager({
                 >
                   {PRESET_GROUPS.map((g) => (
                     <option key={g} value={g}>
-                      {g}
+                      {t(`vendorComponents.facilitiesManager.groups.${g}`, { defaultValue: g })}
                     </option>
                   ))}
-                  <option value="custom">+ Custom Group...</option>
+                  <option value="custom">+ {t("vendorComponents.facilitiesManager.customGroupOption")}</option>
                 </select>
 
                 {formGroup === "custom" && (
                   <input
                     type="text"
-                    placeholder="Enter custom group name"
+                    placeholder={t("vendorComponents.facilitiesManager.customGroupPlaceholder")}
                     value={customGroup}
                     onChange={(e) => setCustomGroup(e.target.value)}
                     className="mt-2 w-full px-3.5 py-1.5 rounded-xl border border-line text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
@@ -520,7 +522,7 @@ export default function CategoryFacilitiesManager({
                     onChange={(e) => setFormHighlight(e.target.checked)}
                     className="rounded text-brand-600 focus:ring-brand-500 w-4 h-4 cursor-pointer"
                   />
-                  <span>⭐ Highlight Amenity</span>
+                  <span>⭐ {t("vendorComponents.facilitiesManager.highlightAmenity")}</span>
                 </label>
 
                 <button
@@ -529,7 +531,7 @@ export default function CategoryFacilitiesManager({
                   disabled={!formName.trim()}
                   className="w-full py-2 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs md:text-sm transition-colors shadow-2xs disabled:opacity-40 cursor-pointer"
                 >
-                  {editingIndex !== null ? "Update Facility" : "+ Add Facility"}
+                  {editingIndex !== null ? t("vendorComponents.facilitiesManager.updateFacility") : `+ ${t("vendorComponents.facilitiesManager.addFacility")}`}
                 </button>
               </div>
             </div>
@@ -539,11 +541,11 @@ export default function CategoryFacilitiesManager({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h5 className="text-xs font-bold text-ink uppercase tracking-wider">
-                Configured Facilities ({activeCategoryFacilities.length})
+                {t("vendorComponents.facilitiesManager.configuredCount", { count: activeCategoryFacilities.length })}
               </h5>
               {activeCategoryFacilities.length > 0 && (
                 <span className="text-xs text-muted">
-                  These amenities will be displayed on all {currentActiveCategory.name} listings.
+                  {t("vendorComponents.facilitiesManager.displayedOnAll", { name: currentActiveCategory.name })}
                 </span>
               )}
             </div>
@@ -551,9 +553,9 @@ export default function CategoryFacilitiesManager({
             {activeCategoryFacilities.length === 0 ? (
               <div className="p-8 text-center rounded-2xl border border-dashed border-line bg-surface/30 text-muted">
                 <span className="text-2xl block mb-1">📋</span>
-                <p className="text-sm font-medium">No facilities added yet for {currentActiveCategory.name}.</p>
+                <p className="text-sm font-medium">{t("vendorComponents.facilitiesManager.emptyTitle", { name: currentActiveCategory.name })}</p>
                 <p className="text-xs mt-1">
-                  Click any quick suggestion above or type a custom facility to add it.
+                  {t("vendorComponents.facilitiesManager.emptyDesc")}
                 </p>
               </div>
             ) : (
@@ -563,10 +565,10 @@ export default function CategoryFacilitiesManager({
                     <div className="flex items-center justify-between border-b border-line/60 pb-2">
                       <span className="text-xs font-bold text-wine uppercase tracking-wider flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-brand-500 inline-block" />
-                        {groupName}
+                        {t(`vendorComponents.facilitiesManager.groups.${groupName}`, { defaultValue: groupName })}
                       </span>
                       <span className="text-[11px] font-semibold text-muted">
-                        {items.length} {items.length === 1 ? "amenity" : "amenities"}
+                        {t("vendorComponents.facilitiesManager.amenitiesCount", { count: items.length })}
                       </span>
                     </div>
 
@@ -586,7 +588,7 @@ export default function CategoryFacilitiesManager({
                                   {item.highlight && (
                                     <span
                                       className="text-amber-500 text-xs shrink-0"
-                                      title="Highlighted amenity"
+                                      title={t("vendorComponents.facilitiesManager.highlightedAmenity")}
                                     >
                                       ★
                                     </span>
@@ -600,7 +602,7 @@ export default function CategoryFacilitiesManager({
                                 type="button"
                                 onClick={() => handleStartEdit(originalIndex)}
                                 className="p-1 rounded text-muted hover:text-brand-600 hover:bg-brand-50 text-xs font-semibold cursor-pointer"
-                                title="Edit facility"
+                                title={t("vendorComponents.facilitiesManager.editFacilityTitle")}
                               >
                                 ✏️
                               </button>
@@ -608,7 +610,7 @@ export default function CategoryFacilitiesManager({
                                 type="button"
                                 onClick={() => handleRemoveFacility(item)}
                                 className="p-1 rounded text-muted hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
-                                title="Remove facility"
+                                title={t("vendorComponents.facilitiesManager.removeFacilityTitle")}
                               >
                                 ✕
                               </button>

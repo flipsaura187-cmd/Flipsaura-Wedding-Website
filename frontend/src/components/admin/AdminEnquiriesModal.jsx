@@ -1,8 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 
 export default function AdminEnquiriesModal({ isOpen, onClose }) {
+  const { t, i18n } = useTranslation("dashboard");
+  const dateLocale = i18n.language?.startsWith("hi") ? "hi-IN" : "en-IN";
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -24,7 +27,7 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
       }
     } catch (err) {
       console.error("Load enquiries error:", err);
-      setError(err.response?.data?.error || "Failed to load booking enquiries");
+      setError(err.response?.data?.error || t("adminComponents.enquiries.loadError"));
     } finally {
       setLoading(false);
     }
@@ -43,11 +46,15 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
       setActionMsg("");
       const res = await api.put(`/api/admin/enquiries/${id}/status`, { status: newStatus });
       if (res.data?.ok) {
-        setActionMsg(`Enquiry status updated to ${newStatus}.`);
+        setActionMsg(
+          t("adminComponents.enquiries.statusUpdated", {
+            status: t(`adminComponents.enquiries.statuses.${newStatus}`, { defaultValue: newStatus }),
+          })
+        );
         loadEnquiries();
       }
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to update enquiry status");
+      setError(err.response?.data?.error || t("adminComponents.enquiries.updateError"));
     }
   };
 
@@ -59,14 +66,17 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">📋</span>
             <div>
-              <h2 className="font-serif text-lg sm:text-xl font-bold">Customer Booking Enquiries</h2>
+              <h2 className="font-serif text-lg sm:text-xl font-bold">
+                {t("adminComponents.enquiries.title")}
+              </h2>
               <p className="text-xs text-brand-100">
-                Review dates, guest counts, packages and update lead statuses
+                {t("adminComponents.enquiries.subtitle")}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
           >
             ✕
@@ -75,8 +85,10 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
 
         {/* Filter bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-sand-50/70 border-b border-brand-100">
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <span className="text-xs font-semibold text-ink-muted">Status:</span>
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <span className="text-xs font-semibold text-ink-muted">
+              {t("adminComponents.enquiries.statusLabel")}
+            </span>
             {["all", "pending", "contacted", "confirmed", "cancelled"].map((st) => (
               <button
                 key={st}
@@ -88,7 +100,7 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
                     : "bg-white text-ink-muted border border-brand-200 hover:border-brand-400"
                 }`}
               >
-                {st}
+                {t(`adminComponents.enquiries.statuses.${st}`)}
               </button>
             ))}
           </div>
@@ -96,7 +108,7 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <input
               type="text"
-              placeholder="Search by customer name, phone..."
+              placeholder={t("adminComponents.enquiries.searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && loadEnquiries()}
@@ -107,7 +119,7 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
               onClick={loadEnquiries}
               className="px-3 py-1.5 bg-brand-600 text-white rounded-xl text-xs font-bold"
             >
-              Search
+              {t("adminComponents.enquiries.searchBtn")}
             </button>
           </div>
         </div>
@@ -128,14 +140,18 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
           {loading ? (
             <div className="py-20 text-center">
               <div className="w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-2" />
-              <p className="text-xs text-brand-600 font-semibold">Loading enquiries...</p>
+              <p className="text-xs text-brand-600 font-semibold">
+                {t("adminComponents.enquiries.loading")}
+              </p>
             </div>
           ) : enquiries.length === 0 ? (
             <div className="py-20 text-center bg-sand-50 rounded-2xl border border-dashed border-brand-200">
               <span className="text-4xl block mb-2">📬</span>
-              <p className="text-sm font-semibold text-ink">No booking enquiries found</p>
+              <p className="text-sm font-semibold text-ink">
+                {t("adminComponents.enquiries.emptyTitle")}
+              </p>
               <p className="text-xs text-ink-muted mt-1">
-                When customers submit an enquiry on venue profile pages, they appear here.
+                {t("adminComponents.enquiries.emptySubtitle")}
               </p>
             </div>
           ) : (
@@ -160,23 +176,27 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
                     </div>
 
                     <div className="text-xs text-ink">
-                      <span className="font-semibold text-brand-800">Venue: </span>
-                      <span className="font-medium">{enq.item?.title || "Venue/Service"}</span>
+                      <span className="font-semibold text-brand-800">
+                        {t("adminComponents.enquiries.venuePrefix")}{" "}
+                      </span>
+                      <span className="font-medium">
+                        {enq.item?.title || t("adminComponents.enquiries.fallbackVenue")}
+                      </span>
                       {enq.item?.city && <span className="text-ink-muted"> ({enq.item.city})</span>}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
                       {enq.eventDate && (
                         <span className="font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100">
-                          📅 Event Date: {enq.eventDate}
+                          📅 {t("adminComponents.enquiries.eventDatePrefix")} {enq.eventDate}
                         </span>
                       )}
                       {enq.guestCount > 0 && (
-                        <span>👥 {enq.guestCount} Guests</span>
+                        <span>👥 {t("adminComponents.enquiries.guestsCount", { count: enq.guestCount })}</span>
                       )}
                       {enq.selectedPackage && (
                         <span className="bg-sand-100 text-ink px-2 py-0.5 rounded-md font-medium">
-                          🎁 Package: {enq.selectedPackage}
+                          🎁 {t("adminComponents.enquiries.packagePrefix")} {enq.selectedPackage}
                         </span>
                       )}
                     </div>
@@ -202,14 +222,14 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
                           : "border-amber-300 text-amber-800 bg-amber-50"
                       }`}
                     >
-                      <option value="pending">Pending</option>
-                      <option value="contacted">Contacted</option>
-                      <option value="confirmed">Confirmed (Blackouts Date)</option>
-                      <option value="cancelled">Cancelled</option>
+                      <option value="pending">{t("adminComponents.enquiries.statuses.pending")}</option>
+                      <option value="contacted">{t("adminComponents.enquiries.statuses.contacted")}</option>
+                      <option value="confirmed">{t("adminComponents.enquiries.statuses.confirmedOption")}</option>
+                      <option value="cancelled">{t("adminComponents.enquiries.statuses.cancelled")}</option>
                     </select>
 
                     <span className="text-[10px] text-ink-muted">
-                      {new Date(enq.createdAt).toLocaleDateString("en-IN", {
+                      {new Date(enq.createdAt).toLocaleDateString(dateLocale, {
                         day: "numeric",
                         month: "short",
                         year: "numeric",
@@ -229,11 +249,10 @@ export default function AdminEnquiriesModal({ isOpen, onClose }) {
             onClick={onClose}
             className="px-5 py-2 bg-brand-600 text-white font-semibold rounded-xl text-xs hover:bg-brand-700"
           >
-            Close
+            {t("admin.users.modal.closeBtn")}
           </button>
         </div>
       </div>
     </div>
   );
 }
-

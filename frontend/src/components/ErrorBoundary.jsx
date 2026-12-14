@@ -1,4 +1,5 @@
 import React from "react";
+import { withTranslation } from "react-i18next";
 import { RefreshCw, Home, AlertTriangle } from "lucide-react";
 import { isChunkLoadError, triggerChunkReload } from "@/utils/chunkRecovery";
 
@@ -6,7 +7,7 @@ import { isChunkLoadError, triggerChunkReload } from "@/utils/chunkRecovery";
  * Application and route-level ErrorBoundary so runtime or stale-bundle exceptions
  * recover cleanly or display a styled fallback instead of a blank white screen.
  */
-export default class ErrorBoundary extends React.Component {
+class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -46,6 +47,13 @@ export default class ErrorBoundary extends React.Component {
     this.setState({ hasError: false, error: null });
   };
 
+  translate = (key, defaultValue) => {
+    if (typeof this.props.t === "function") {
+      return this.props.t(key, { defaultValue });
+    }
+    return defaultValue;
+  };
+
   render() {
     if (!this.state.hasError) {
       return this.props.children;
@@ -61,13 +69,21 @@ export default class ErrorBoundary extends React.Component {
           </div>
 
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink mb-2">
-            {chunkFailure ? "New Update Available" : "Something went wrong"}
+            {chunkFailure
+              ? this.translate("errorBoundary.chunkTitle", "New Update Available")
+              : this.translate("errorBoundary.genericTitle", "Something went wrong")}
           </h2>
 
           <p className="text-sm text-muted leading-relaxed mb-6">
             {chunkFailure
-              ? "Beplanr was recently updated with improvements. Please reload this page to load the latest version."
-              : "This page ran into a temporary display error. Please reload or return to the home page."}
+              ? this.translate(
+                  "errorBoundary.chunkMessage",
+                  "Beplanr was recently updated with improvements. Please reload this page to load the latest version."
+                )
+              : this.translate(
+                  "errorBoundary.genericMessage",
+                  "This page ran into a temporary display error. Please reload or return to the home page."
+                )}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
@@ -77,7 +93,7 @@ export default class ErrorBoundary extends React.Component {
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
-              Reload Page
+              {this.translate("errorBoundary.reloadBtn", "Reload Page")}
             </button>
 
             <button
@@ -86,7 +102,7 @@ export default class ErrorBoundary extends React.Component {
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-ink text-sm font-semibold transition-colors cursor-pointer"
             >
               <Home className="w-4 h-4" />
-              Go to Home
+              {this.translate("errorBoundary.goHomeBtn", "Go to Home")}
             </button>
           </div>
         </div>
@@ -94,3 +110,5 @@ export default class ErrorBoundary extends React.Component {
     );
   }
 }
+
+export default withTranslation("common")(ErrorBoundary);

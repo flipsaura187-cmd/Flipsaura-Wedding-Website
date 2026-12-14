@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
@@ -32,6 +33,7 @@ const initialParticipant = (isLeader = false) => ({
 });
 
 export default function EventRegisterPage() {
+  const { t } = useTranslation("marketplace");
   const { slug } = useParams();
   const router = useRouter();
 
@@ -72,7 +74,7 @@ export default function EventRegisterPage() {
           }
         }
       } catch (err) {
-        if (isMounted) setErrorMessage("Failed to load event for registration.");
+        if (isMounted) setErrorMessage(t("eventRegister.errors.loadFailed"));
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -81,7 +83,7 @@ export default function EventRegisterPage() {
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, t]);
 
   // Validation functions
   const validateMobile = (val) => {
@@ -98,39 +100,39 @@ export default function EventRegisterPage() {
     const newErrors = {};
 
     if (participationType === "Individual") {
-      if (!individualData.fullName.trim()) newErrors.fullName = "Full name is required";
+      if (!individualData.fullName.trim()) newErrors.fullName = t("eventRegister.errors.fullNameRequired");
       if (!validateMobile(individualData.mobileNumber)) {
-        newErrors.mobileNumber = "Enter a valid 10-digit Indian mobile number (e.g. 9876543210)";
+        newErrors.mobileNumber = t("eventRegister.errors.invalidMobile");
       }
       if (!validateEmail(individualData.email)) {
-        newErrors.email = "Enter a valid email address";
+        newErrors.email = t("eventRegister.errors.invalidEmail");
       }
-      if (!individualData.college.trim()) newErrors.college = "College / School name is required";
-      if (!individualData.course.trim()) newErrors.course = "Course / Class is required";
-      if (!individualData.year.trim()) newErrors.year = "Year / Semester is required";
-      if (!individualData.city.trim()) newErrors.city = "City is required";
+      if (!individualData.college.trim()) newErrors.college = t("eventRegister.errors.collegeRequired");
+      if (!individualData.course.trim()) newErrors.course = t("eventRegister.errors.courseRequired");
+      if (!individualData.year.trim()) newErrors.year = t("eventRegister.errors.yearRequired");
+      if (!individualData.city.trim()) newErrors.city = t("eventRegister.errors.cityRequired");
     } else {
       // Team of 3
-      if (!teamName.trim()) newErrors.teamName = "Team name is required";
+      if (!teamName.trim()) newErrors.teamName = t("eventRegister.errors.teamNameRequired");
 
       teamMembers.forEach((member, idx) => {
         const prefix = `member_${idx}_`;
-        const label = idx === 0 ? "Team Leader" : `Member ${idx + 1}`;
-        if (!member.fullName.trim()) newErrors[`${prefix}fullName`] = `${label} name is required`;
+        const label = idx === 0 ? t("eventRegister.teamLeaderLabel") : t("eventRegister.memberLabel", { number: idx + 1 });
+        if (!member.fullName.trim()) newErrors[`${prefix}fullName`] = t("eventRegister.errors.memberNameRequired", { label });
         if (!validateMobile(member.mobileNumber)) {
-          newErrors[`${prefix}mobileNumber`] = `Enter a valid 10-digit mobile for ${label}`;
+          newErrors[`${prefix}mobileNumber`] = t("eventRegister.errors.memberMobileInvalid", { label });
         }
         if (!validateEmail(member.email)) {
-          newErrors[`${prefix}email`] = `Enter a valid email for ${label}`;
+          newErrors[`${prefix}email`] = t("eventRegister.errors.memberEmailInvalid", { label });
         }
-        if (!member.college.trim()) newErrors[`${prefix}college`] = `${label} college/school is required`;
-        if (!member.course.trim()) newErrors[`${prefix}course`] = `${label} course is required`;
-        if (!member.year.trim()) newErrors[`${prefix}year`] = `${label} year/semester is required`;
+        if (!member.college.trim()) newErrors[`${prefix}college`] = t("eventRegister.errors.memberCollegeRequired", { label });
+        if (!member.course.trim()) newErrors[`${prefix}course`] = t("eventRegister.errors.memberCourseRequired", { label });
+        if (!member.year.trim()) newErrors[`${prefix}year`] = t("eventRegister.errors.memberYearRequired", { label });
       });
     }
 
     if (!termsAccepted) {
-      newErrors.terms = "You must agree to the terms & conditions to proceed";
+      newErrors.terms = t("eventRegister.errors.termsRequired");
     }
 
     setErrors(newErrors);
@@ -171,7 +173,7 @@ export default function EventRegisterPage() {
       // 1. Ensure Razorpay SDK is loaded
       const isRzpReady = await loadRazorpayScript();
       if (!isRzpReady) {
-        throw new Error("Razorpay SDK could not be loaded. Check your internet connection.");
+        throw new Error(t("eventRegister.errors.razorpayLoadFailed"));
       }
 
       // 2. Prepare payload
@@ -201,7 +203,7 @@ export default function EventRegisterPage() {
       const regRes = await api.post(`/api/events/${event._id}/register`, payload);
 
       if (!regRes.data?.ok) {
-        throw new Error(regRes.data?.message || "Failed to create registration.");
+        throw new Error(regRes.data?.message || t("eventRegister.errors.createRegFailed"));
       }
 
       const { registrationDocId, orderId, amount, currency, keyId } = regRes.data.data;
@@ -245,23 +247,21 @@ export default function EventRegisterPage() {
               router.push(
                 `/events/registration/payment-failed?regDocId=${encodeURIComponent(
                   registrationDocId
-                )}&error=${encodeURIComponent(verifyRes.data?.message || "Verification failed")}`
+                )}&error=${encodeURIComponent(verifyRes.data?.message || t("eventRegister.errors.verificationFailed"))}`
               );
             }
           } catch (verErr) {
             router.push(
               `/events/registration/payment-failed?regDocId=${encodeURIComponent(
                 registrationDocId
-              )}&error=${encodeURIComponent(verErr.message || "Payment verification failed")}`
+              )}&error=${encodeURIComponent(verErr.message || t("eventRegister.errors.paymentVerificationFailed"))}`
             );
           }
         },
         modal: {
           ondismiss: function () {
             setSubmitting(false);
-            setErrorMessage(
-              "Payment window was closed before completion. You can click 'Pay & Register' to retry."
-            );
+            setErrorMessage(t("eventRegister.errors.windowClosed"));
           },
         },
       };
@@ -278,13 +278,13 @@ export default function EventRegisterPage() {
         router.push(
           `/events/registration/payment-failed?regDocId=${encodeURIComponent(
             registrationDocId
-          )}&error=${encodeURIComponent(failResponse.error?.description || "Payment failed")}`
+          )}&error=${encodeURIComponent(failResponse.error?.description || t("eventRegister.errors.paymentFailed"))}`
         );
       });
 
       rzpInstance.open();
     } catch (err) {
-      setErrorMessage(err.response?.data?.message || err.message || "An unexpected error occurred.");
+      setErrorMessage(err.response?.data?.message || err.message || t("eventRegister.errors.unexpectedError"));
       setSubmitting(false);
     }
   };
@@ -294,7 +294,7 @@ export default function EventRegisterPage() {
       <div className="min-h-[75vh] flex items-center justify-center">
         <div className="text-center text-muted">
           <div className="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-medium">Loading registration portal...</p>
+          <p className="text-sm font-medium">{t("eventRegister.loading")}</p>
         </div>
       </div>
     );
@@ -303,13 +303,13 @@ export default function EventRegisterPage() {
   if (!event) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">
-        <h2 className="text-2xl font-serif font-bold text-ink mb-3">Event Not Found</h2>
+        <h2 className="text-2xl font-serif font-bold text-ink mb-3">{t("eventRegister.notFoundTitle")}</h2>
         <Link
           href="/events"
           to="/events"
           className="inline-flex items-center px-6 py-2.5 rounded-full bg-brand-600 text-white font-medium hover:bg-brand-700 transition"
         >
-          Browse Events
+          {t("eventRegister.browseEvents")}
         </Link>
       </div>
     );
@@ -319,16 +319,16 @@ export default function EventRegisterPage() {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">
         <div className="text-5xl mb-4">🔒</div>
-        <h2 className="text-2xl font-serif font-bold text-ink mb-3">Registration Closed</h2>
+        <h2 className="text-2xl font-serif font-bold text-ink mb-3">{t("eventRegister.registrationClosedTitle")}</h2>
         <p className="text-muted mb-6 leading-relaxed">
-          Registrations for <strong>{event.title}</strong> are currently closed.
+          {t("eventRegister.registrationClosedDesc", { title: event.title })}
         </p>
         <Link
           href={`/events/${event.slug}`}
           to={`/events/${event.slug}`}
           className="inline-flex items-center px-6 py-2.5 rounded-full bg-brand-600 text-white font-medium hover:bg-brand-700 transition"
         >
-          Back to Event Overview
+          {t("eventRegister.backToOverview")}
         </Link>
       </div>
     );
@@ -349,13 +349,13 @@ export default function EventRegisterPage() {
             to={`/events/${event.slug}`}
             className="text-brand-600 hover:text-brand-700 text-sm font-semibold inline-flex items-center gap-1 transition"
           >
-            ← Back to {event.title}
+            {t("eventRegister.backToEvent", { title: event.title })}
           </Link>
           <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl text-ink font-bold mt-2.5 mb-1.5">
-            Register for {event.title}
+            {t("eventRegister.registerFor", { title: event.title })}
           </h1>
           <p className="text-sm text-muted">
-            Organized by: <strong className="text-ink">{event.organizer}</strong> • Venue: <strong className="text-ink">{event.city || event.venue}</strong>
+            {t("eventRegister.organizedByLabel")} <strong className="text-ink">{event.organizer}</strong> • {t("eventRegister.venueLabel")} <strong className="text-ink">{event.city || event.venue}</strong>
           </p>
         </div>
 
@@ -369,10 +369,10 @@ export default function EventRegisterPage() {
           {/* STEP 1: Participation Type Selection */}
           <div className="bg-white rounded-2xl p-6 sm:p-7 border border-brand-100 shadow-sm">
             <h3 className="text-lg font-bold text-ink mb-1">
-              Step 1: Choose Participation Type
+              {t("eventRegister.step1Title")}
             </h3>
             <p className="text-xs sm:text-sm text-muted mb-4">
-              Select whether you are competing as an Individual or as a Team of 3.
+              {t("eventRegister.step1Subtitle")}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -396,9 +396,11 @@ export default function EventRegisterPage() {
                       {selected && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
                     <div>
-                      <div className="font-bold text-sm sm:text-base text-ink">{type}</div>
+                      <div className="font-bold text-sm sm:text-base text-ink">
+                        {type === "Individual" ? t("eventRegister.typeIndividual") : t("eventRegister.typeTeamOf3")}
+                      </div>
                       <div className="text-xs text-muted">
-                        {type === "Individual" ? "1 Participant" : "3 Participants (1 Leader + 2 Members)"}
+                        {type === "Individual" ? t("eventRegister.descIndividual") : t("eventRegister.descTeamOf3")}
                       </div>
                     </div>
                   </div>
@@ -412,15 +414,15 @@ export default function EventRegisterPage() {
             {participationType === "Individual" ? (
               <>
                 <h3 className="text-lg font-bold text-ink mb-4">
-                  Step 2: Participant Details
+                  {t("eventRegister.step2IndividualTitle")}
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">1. Full Name *</label>
+                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">{t("eventRegister.indFullName")}</label>
                     <input
                       type="text"
-                      placeholder="e.g. Rahul Kumar"
+                      placeholder={t("eventRegister.indFullNamePlaceholder")}
                       value={individualData.fullName}
                       onChange={(e) => handleIndividualChange("fullName", e.target.value)}
                       className={inputClass(errors.fullName)}
@@ -429,10 +431,10 @@ export default function EventRegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">2. Mobile Number (10 digits) *</label>
+                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">{t("eventRegister.indMobile")}</label>
                     <input
                       type="tel"
-                      placeholder="e.g. 9876543210"
+                      placeholder={t("eventRegister.indMobilePlaceholder")}
                       maxLength={10}
                       value={individualData.mobileNumber}
                       onChange={(e) => handleIndividualChange("mobileNumber", e.target.value)}
@@ -442,10 +444,10 @@ export default function EventRegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">3. Email Address *</label>
+                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">{t("eventRegister.indEmail")}</label>
                     <input
                       type="email"
-                      placeholder="e.g. rahul@example.com"
+                      placeholder={t("eventRegister.indEmailPlaceholder")}
                       value={individualData.email}
                       onChange={(e) => handleIndividualChange("email", e.target.value)}
                       className={inputClass(errors.email)}
@@ -454,10 +456,10 @@ export default function EventRegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">4. College / School Name *</label>
+                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">{t("eventRegister.indCollege")}</label>
                     <input
                       type="text"
-                      placeholder="e.g. Patna Science College"
+                      placeholder={t("eventRegister.indCollegePlaceholder")}
                       value={individualData.college}
                       onChange={(e) => handleIndividualChange("college", e.target.value)}
                       className={inputClass(errors.college)}
@@ -466,10 +468,10 @@ export default function EventRegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">5. Course / Class *</label>
+                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">{t("eventRegister.indCourse")}</label>
                     <input
                       type="text"
-                      placeholder="e.g. B.Tech / B.Sc / 12th"
+                      placeholder={t("eventRegister.indCoursePlaceholder")}
                       value={individualData.course}
                       onChange={(e) => handleIndividualChange("course", e.target.value)}
                       className={inputClass(errors.course)}
@@ -478,10 +480,10 @@ export default function EventRegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">6. Year / Semester *</label>
+                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">{t("eventRegister.indYear")}</label>
                     <input
                       type="text"
-                      placeholder="e.g. 2nd Year / 4th Sem"
+                      placeholder={t("eventRegister.indYearPlaceholder")}
                       value={individualData.year}
                       onChange={(e) => handleIndividualChange("year", e.target.value)}
                       className={inputClass(errors.year)}
@@ -490,10 +492,10 @@ export default function EventRegisterPage() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">7. City *</label>
+                    <label className="block text-xs font-semibold text-ink/80 mb-1.5">{t("eventRegister.indCity")}</label>
                     <input
                       type="text"
-                      placeholder="e.g. Patna, Bihar"
+                      placeholder={t("eventRegister.indCityPlaceholder")}
                       value={individualData.city}
                       onChange={(e) => handleIndividualChange("city", e.target.value)}
                       className={inputClass(errors.city)}
@@ -505,15 +507,15 @@ export default function EventRegisterPage() {
             ) : (
               <>
                 <h3 className="text-lg font-bold text-ink mb-4">
-                  Step 2: Team & Participant Details (Team of 3)
+                  {t("eventRegister.step2TeamTitle")}
                 </h3>
 
                 {/* Team Name */}
                 <div className="mb-6">
-                  <label className="block text-xs font-semibold text-ink/80 mb-1.5">Team Name *</label>
+                  <label className="block text-xs font-semibold text-ink/80 mb-1.5">{t("eventRegister.teamNameLabel")}</label>
                   <input
                     type="text"
-                    placeholder="e.g. The Quizzards"
+                    placeholder={t("eventRegister.teamNamePlaceholder")}
                     value={teamName}
                     onChange={(e) => {
                       setTeamName(e.target.value);
@@ -539,21 +541,21 @@ export default function EventRegisterPage() {
                       >
                         <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-100">
                           <div className={`font-bold text-xs sm:text-sm tracking-wide uppercase ${isLeader ? "text-brand-700" : "text-ink"}`}>
-                            {isLeader ? "👑 TEAM LEADER / MEMBER 1 (PRIMARY CONTACT)" : `MEMBER ${idx + 1}`}
+                            {isLeader ? t("eventRegister.teamLeaderHeading") : t("eventRegister.memberHeading", { number: idx + 1 })}
                           </div>
                           {isLeader && (
                             <span className="text-[10px] bg-brand-600 text-white px-2 py-0.5 rounded font-bold uppercase">
-                              Primary Contact
+                              {t("eventRegister.primaryContact")}
                             </span>
                           )}
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
                           <div>
-                            <label className="block text-xs font-medium text-ink/75 mb-1">Full Name *</label>
+                            <label className="block text-xs font-medium text-ink/75 mb-1">{t("eventRegister.memberFullName")}</label>
                             <input
                               type="text"
-                              placeholder="Full name"
+                              placeholder={t("eventRegister.memberFullNamePlaceholder")}
                               value={member.fullName}
                               onChange={(e) => handleMemberChange(idx, "fullName", e.target.value)}
                               className={inputClass(errors[`${prefix}fullName`])}
@@ -564,11 +566,11 @@ export default function EventRegisterPage() {
                           </div>
 
                           <div>
-                            <label className="block text-xs font-medium text-ink/75 mb-1">Mobile Number *</label>
+                            <label className="block text-xs font-medium text-ink/75 mb-1">{t("eventRegister.memberMobile")}</label>
                             <input
                               type="tel"
                               maxLength={10}
-                              placeholder="10-digit mobile"
+                              placeholder={t("eventRegister.memberMobilePlaceholder")}
                               value={member.mobileNumber}
                               onChange={(e) => handleMemberChange(idx, "mobileNumber", e.target.value)}
                               className={inputClass(errors[`${prefix}mobileNumber`])}
@@ -579,10 +581,10 @@ export default function EventRegisterPage() {
                           </div>
 
                           <div>
-                            <label className="block text-xs font-medium text-ink/75 mb-1">Email Address *</label>
+                            <label className="block text-xs font-medium text-ink/75 mb-1">{t("eventRegister.memberEmail")}</label>
                             <input
                               type="email"
-                              placeholder="Email"
+                              placeholder={t("eventRegister.memberEmailPlaceholder")}
                               value={member.email}
                               onChange={(e) => handleMemberChange(idx, "email", e.target.value)}
                               className={inputClass(errors[`${prefix}email`])}
@@ -593,10 +595,10 @@ export default function EventRegisterPage() {
                           </div>
 
                           <div>
-                            <label className="block text-xs font-medium text-ink/75 mb-1">College / School Name *</label>
+                            <label className="block text-xs font-medium text-ink/75 mb-1">{t("eventRegister.memberCollege")}</label>
                             <input
                               type="text"
-                              placeholder="College / School"
+                              placeholder={t("eventRegister.memberCollegePlaceholder")}
                               value={member.college}
                               onChange={(e) => handleMemberChange(idx, "college", e.target.value)}
                               className={inputClass(errors[`${prefix}college`])}
@@ -607,10 +609,10 @@ export default function EventRegisterPage() {
                           </div>
 
                           <div>
-                            <label className="block text-xs font-medium text-ink/75 mb-1">Course / Class *</label>
+                            <label className="block text-xs font-medium text-ink/75 mb-1">{t("eventRegister.memberCourse")}</label>
                             <input
                               type="text"
-                              placeholder="Course / Class"
+                              placeholder={t("eventRegister.memberCoursePlaceholder")}
                               value={member.course}
                               onChange={(e) => handleMemberChange(idx, "course", e.target.value)}
                               className={inputClass(errors[`${prefix}course`])}
@@ -621,10 +623,10 @@ export default function EventRegisterPage() {
                           </div>
 
                           <div>
-                            <label className="block text-xs font-medium text-ink/75 mb-1">Year / Semester *</label>
+                            <label className="block text-xs font-medium text-ink/75 mb-1">{t("eventRegister.memberYear")}</label>
                             <input
                               type="text"
-                              placeholder="Year / Semester"
+                              placeholder={t("eventRegister.memberYearPlaceholder")}
                               value={member.year}
                               onChange={(e) => handleMemberChange(idx, "year", e.target.value)}
                               className={inputClass(errors[`${prefix}year`])}
@@ -645,33 +647,33 @@ export default function EventRegisterPage() {
           {/* STEP 3: Additional Information */}
           <div className="bg-white rounded-2xl p-6 sm:p-7 border border-brand-100 shadow-sm">
             <h3 className="text-lg font-bold text-ink mb-4">
-              Step 3: Additional Information
+              {t("eventRegister.step3Title")}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-xs font-semibold text-ink/80 mb-1.5">
-                  How did you hear about {event.title}?
+                  {t("eventRegister.howDidYouHear", { title: event.title })}
                 </label>
                 <select
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl border border-brand-200 text-sm text-ink bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
                 >
-                  <option value="">Select an option</option>
-                  <option value="Instagram">Instagram</option>
-                  <option value="Facebook">Facebook</option>
-                  <option value="WhatsApp">WhatsApp</option>
-                  <option value="College / School">College / School</option>
-                  <option value="Friend / Referral">Friend / Referral</option>
-                  <option value="Poster / Banner">Poster / Banner</option>
-                  <option value="Other">Other</option>
+                  <option value="">{t("eventRegister.selectOption")}</option>
+                  <option value="Instagram">{t("eventRegister.sourceInstagram")}</option>
+                  <option value="Facebook">{t("eventRegister.sourceFacebook")}</option>
+                  <option value="WhatsApp">{t("eventRegister.sourceWhatsApp")}</option>
+                  <option value="College / School">{t("eventRegister.sourceCollegeSchool")}</option>
+                  <option value="Friend / Referral">{t("eventRegister.sourceFriendReferral")}</option>
+                  <option value="Poster / Banner">{t("eventRegister.sourcePosterBanner")}</option>
+                  <option value="Other">{t("eventRegister.sourceOther")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-ink/80 mb-2">
-                  Previous quiz participation?
+                  {t("eventRegister.previousQuizLabel")}
                 </label>
                 <div className="flex gap-6 mt-2">
                   {["No", "Yes"].map((opt) => (
@@ -684,7 +686,7 @@ export default function EventRegisterPage() {
                         onChange={(e) => setPreviousQuizParticipation(e.target.value)}
                         className="accent-brand-600 w-4 h-4 cursor-pointer"
                       />
-                      {opt}
+                      {opt === "No" ? t("eventRegister.optionNo") : t("eventRegister.optionYes")}
                     </label>
                   ))}
                 </div>
@@ -695,18 +697,18 @@ export default function EventRegisterPage() {
           {/* STEP 4: Terms & Order Summary */}
           <div className="bg-white rounded-2xl p-6 sm:p-7 border border-brand-100 shadow-sm">
             <h3 className="text-lg font-bold text-ink mb-4">
-              Step 4: Terms & Payment Summary
+              {t("eventRegister.step4Title")}
             </h3>
 
             {/* Terms Checkbox */}
             <div className="bg-brand-50/50 p-4 sm:p-5 rounded-xl border border-brand-100 mb-6">
               <div className="text-xs text-ink/80 mb-3 leading-relaxed">
-                <strong className="text-ink">Terms & Conditions:</strong>
+                <strong className="text-ink">{t("eventRegister.termsHeading")}</strong>
                 <ul className="list-disc list-inside mt-1.5 space-y-1">
-                  <li>I confirm that all information provided is accurate and complete.</li>
-                  <li>I agree to follow the rules and regulations of {event.title}.</li>
-                  <li>I understand that the registration fee is ₹{Number(event.registrationFee).toLocaleString("en-IN")}.</li>
-                  <li>I understand that registration is confirmed only after successful payment.</li>
+                  <li>{t("eventRegister.term1")}</li>
+                  <li>{t("eventRegister.term2", { title: event.title })}</li>
+                  <li>{t("eventRegister.term3", { amount: Number(event.registrationFee).toLocaleString("en-IN") })}</li>
+                  <li>{t("eventRegister.term4")}</li>
                 </ul>
               </div>
 
@@ -721,7 +723,7 @@ export default function EventRegisterPage() {
                   className="w-4 h-4 accent-brand-600 rounded mt-0.5 cursor-pointer"
                 />
                 <span className="text-xs sm:text-sm font-semibold text-ink">
-                  I have read and agree to all the terms, conditions, and rules of the event *
+                  {t("eventRegister.termsCheckbox")}
                 </span>
               </label>
               {errors.terms && <div className="text-xs text-rose-600 mt-2">{errors.terms}</div>}
@@ -731,13 +733,15 @@ export default function EventRegisterPage() {
             <div className="flex flex-wrap items-center justify-between gap-4 p-5 rounded-xl bg-gradient-to-r from-ink to-[#4a1936] text-white">
               <div>
                 <div className="text-xs text-brand-200 uppercase tracking-wider font-semibold">
-                  Total Registration Fee
+                  {t("eventRegister.totalRegistrationFee")}
                 </div>
                 <div className="text-2xl sm:text-3xl font-extrabold text-white my-0.5 font-sans">
                   ₹{Number(event.registrationFee).toLocaleString("en-IN")}
                 </div>
                 <div className="text-xs text-white/70">
-                  {participationType} ({participationType === "Individual" ? "1 Person" : "Team of 3"})
+                  {participationType === "Individual"
+                    ? `${t("eventRegister.typeIndividual")} (${t("eventRegister.onePerson")})`
+                    : `${t("eventRegister.typeTeamOf3")} (${t("eventRegister.typeTeamOf3")})`}
                 </div>
               </div>
 
@@ -746,7 +750,9 @@ export default function EventRegisterPage() {
                 disabled={submitting}
                 className="px-6 sm:px-8 py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white font-bold text-sm sm:text-base shadow-lg shadow-brand-600/40 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {submitting ? "Opening Razorpay..." : `Pay ₹${Number(event.registrationFee).toLocaleString("en-IN")} & Register`}
+                {submitting
+                  ? t("eventRegister.openingRazorpay")
+                  : t("eventRegister.payAndRegister", { amount: Number(event.registrationFee).toLocaleString("en-IN") })}
               </button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
@@ -7,6 +8,7 @@ import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { uploadFile } from "@/lib/uploadHelper";
 
 export default function RegisterPage() {
+  const { t } = useTranslation("auth");
   const { register, loginWithGoogle, completeGoogleRedirect } = useAuth();
   const router = useRouter();
 
@@ -69,7 +71,7 @@ export default function RegisterPage() {
         navigateAfterGoogleSignup(res.user);
       }
     } catch (err) {
-      setError(err.message || "Google sign-up failed. Please try again.");
+      setError(err.message || t("register.errors.googleFailed"));
     } finally {
       setGoogleBusy(false);
     }
@@ -87,7 +89,12 @@ export default function RegisterPage() {
         setForm((prev) => ({ ...prev, coverPhoto: url }));
       }
     } catch (err) {
-      setError(`Failed to upload ${type === "profile" ? "logo" : "cover photo"}: ${err.message}`);
+      setError(
+        t("register.errors.uploadFailed", {
+          type: type === "profile" ? t("register.uploadTypeLogo") : t("register.uploadTypeCover"),
+          message: err.message,
+        })
+      );
     } finally {
       if (type === "profile") setUploadingPhoto(false);
       else setUploadingCover(false);
@@ -102,15 +109,15 @@ export default function RegisterPage() {
     const cleanPhone = (form.phone || "").replace(/^\+?91/, "").replace(/\D/g, "").slice(0, 10);
 
     if (!cleanPhone && !trimmedEmail) {
-      setError("Please enter either a valid 10-digit mobile number or an email address.");
+      setError(t("register.errors.phoneOrEmailRequired"));
       return;
     }
     if (cleanPhone && cleanPhone.length < 10) {
-      setError("Please enter a valid 10-digit mobile number (or leave it blank to use email only).");
+      setError(t("register.errors.invalidPhone"));
       return;
     }
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError("Please enter a valid email address.");
+      setError(t("register.errors.invalidEmail"));
       return;
     }
 
@@ -134,7 +141,7 @@ export default function RegisterPage() {
         : "";
       router.push(`/login?registered=true${nextParam}`);
     } catch (err) {
-      setError(err.message || "Registration failed. Please check your inputs.");
+      setError(err.message || t("register.errors.registrationFailed"));
     } finally {
       setBusy(false);
     }
@@ -144,11 +151,11 @@ export default function RegisterPage() {
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-brand-50/40">
       <div className={`w-full ${form.role === "vendor" ? "max-w-3xl lg:max-w-4xl" : "max-w-md"} bg-white rounded-2xl shadow-xl shadow-brand-500/5 border border-brand-100 p-6 sm:p-10 transition-all duration-300`}>
         <div className="text-center mb-6">
-          <h1 className="font-serif text-3xl font-bold text-ink">Create an account</h1>
+          <h1 className="font-serif text-3xl font-bold text-ink">{t("register.title")}</h1>
           <p className="text-muted text-sm mt-1">
             {form.role === "vendor"
-              ? "Register your wedding business with FlipsAura."
-              : "Join FlipsAura to book premium wedding services."}
+              ? t("register.vendorSubtitle")
+              : t("register.customerSubtitle")}
           </p>
         </div>
 
@@ -161,7 +168,7 @@ export default function RegisterPage() {
                   href={`/login${form.phone ? `?phone=${encodeURIComponent(form.phone)}` : form.email ? `?email=${encodeURIComponent(form.email)}` : ""}`}
                   className="font-bold underline text-rose-800 hover:text-rose-950 inline-flex items-center gap-1"
                 >
-                  <span>Already have an account? Click here to Sign In →</span>
+                  <span>{t("register.alreadyHaveAccountSignIn")}</span>
                 </Link>
               </div>
             )}
@@ -171,7 +178,7 @@ export default function RegisterPage() {
         <form onSubmit={submit} className="space-y-5">
           <div>
             <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
-              I want to register as
+              {t("register.roleLabel")}
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -183,7 +190,7 @@ export default function RegisterPage() {
                 }`}
                 onClick={() => setForm({ ...form, role: "user" })}
               >
-                💍 Customer
+                {t("register.roleCustomer")}
               </button>
               <button
                 type="button"
@@ -194,7 +201,7 @@ export default function RegisterPage() {
                 }`}
                 onClick={() => setForm({ ...form, role: "vendor", vendorType: "Individual" })}
               >
-                🏪 Wedding Vendor
+                {t("register.roleVendor")}
               </button>
             </div>
           </div>
@@ -204,7 +211,7 @@ export default function RegisterPage() {
               onClick={handleGoogleRegister}
               busy={googleBusy}
               disabled={busy}
-              label={form.role === "vendor" ? "Continue with Google as Vendor" : "Continue with Google"}
+              label={form.role === "vendor" ? t("register.continueWithGoogleVendor") : t("register.continueWithGoogle")}
             />
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -212,7 +219,7 @@ export default function RegisterPage() {
               </div>
               <div className="relative flex justify-center text-xs">
                 <span className="bg-white px-3 text-muted uppercase tracking-wider font-medium">
-                  Or sign up with details
+                  {t("register.orSignUpWithDetails")}
                 </span>
               </div>
             </div>
@@ -223,23 +230,23 @@ export default function RegisterPage() {
               <div className="md:col-span-2 bg-brand-50 p-4 rounded-xl border border-brand-100">
                 <h4 className="font-bold text-sm text-brand-700 mb-1">
                   {String(form.vendorType || "").toLowerCase().includes("vehicle")
-                    ? "Vehicle Owner & Rental Provider Details"
-                    : "Vendor Registration Details"}
+                    ? t("register.vehicleDetailsTitle")
+                    : t("register.vendorDetailsTitle")}
                 </h4>
                 <p className="text-xs text-muted m-0">
                   {String(form.vendorType || "").toLowerCase().includes("vehicle")
-                    ? "Register your car rental or transport service to manage fleet, set per-day/km rates, and accept wedding bookings."
-                    : "Complete your basic registration to access the dashboard. Features unlock upon admin approval."}
+                    ? t("register.vehicleDetailsSubtitle")
+                    : t("register.vendorDetailsSubtitle")}
                 </p>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Business / Vendor Name *
+                  {t("register.businessNameLabel")}
                 </label>
                 <input
                   required
-                  placeholder="e.g. Royal Shutter Photography"
+                  placeholder={t("register.businessNamePlaceholder")}
                   value={form.businessName}
                   onChange={(e) => setForm({ ...form, businessName: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -248,11 +255,11 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Contact Person / Owner Name *
+                  {t("register.ownerNameLabel")}
                 </label>
                 <input
                   required
-                  placeholder="e.g. Rahul Sharma"
+                  placeholder={t("register.ownerNamePlaceholder")}
                   value={form.ownerName}
                   onChange={(e) => setForm({ ...form, ownerName: e.target.value, name: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -261,12 +268,12 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Mobile Number
+                  {t("register.mobileLabel")}
                 </label>
                 <input
                   type="tel"
                   maxLength={10}
-                  placeholder="e.g. 9876543210"
+                  placeholder={t("register.mobilePlaceholder")}
                   value={form.phone.replace(/^\+?91/, "").replace(/\D/g, "")}
                   onChange={(e) => {
                     const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
@@ -278,11 +285,11 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Email ID <span className="text-muted font-normal normal-case">(optional)</span>
+                  {t("register.emailIdLabel")} <span className="text-muted font-normal normal-case">{t("register.optional")}</span>
                 </label>
                 <input
                   type="email"
-                  placeholder="name@business.com"
+                  placeholder={t("register.emailPlaceholderBusiness")}
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -291,26 +298,26 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Vendor Type *
+                  {t("register.vendorTypeLabel")}
                 </label>
                 <select
                   value={form.vendorType}
                   onChange={(e) => setForm({ ...form, vendorType: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                 >
-                  <option value="Individual">Individual (Freelancer / Sole Proprietor)</option>
-                  <option value="Business">Business (Registered Company / Agency)</option>
-                  <option value="Vehicle Provider">Vehicle Provider (Cars / Transport / Fleet Owner)</option>
+                  <option value="Individual">{t("register.vendorTypeIndividual")}</option>
+                  <option value="Business">{t("register.vendorTypeBusiness")}</option>
+                  <option value="Vehicle Provider">{t("register.vendorTypeVehicle")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  PIN Code *
+                  {t("register.pincodeLabel")}
                 </label>
                 <input
                   required
-                  placeholder="e.g. 302001"
+                  placeholder={t("register.pincodePlaceholder")}
                   value={form.pincode}
                   onChange={(e) => setForm({ ...form, pincode: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -319,11 +326,11 @@ export default function RegisterPage() {
 
               <div className="md:col-span-2">
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Business Address *
+                  {t("register.addressLabel")}
                 </label>
                 <input
                   required
-                  placeholder="Street / Area / Landmark"
+                  placeholder={t("register.addressPlaceholder")}
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -332,11 +339,11 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  City *
+                  {t("register.cityLabel")}
                 </label>
                 <input
                   required
-                  placeholder="e.g. Jaipur"
+                  placeholder={t("register.cityPlaceholder")}
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -345,11 +352,11 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  State *
+                  {t("register.stateLabel")}
                 </label>
                 <input
                   required
-                  placeholder="e.g. Rajasthan"
+                  placeholder={t("register.statePlaceholder")}
                   value={form.state}
                   onChange={(e) => setForm({ ...form, state: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -358,7 +365,7 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Profile Photo / Logo
+                  {t("register.profilePhotoLabel")}
                 </label>
                 <input
                   type="file"
@@ -367,18 +374,18 @@ export default function RegisterPage() {
                   disabled={uploadingPhoto}
                   className="block w-full text-xs text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer"
                 />
-                {uploadingPhoto && <span className="text-xs text-brand-600 font-medium block mt-1">Uploading logo...</span>}
+                {uploadingPhoto && <span className="text-xs text-brand-600 font-medium block mt-1">{t("register.uploadingLogo")}</span>}
                 {form.profilePhoto && (
                   <div className="mt-2 flex items-center gap-2">
-                    <img src={form.profilePhoto} alt="Logo" className="w-9 h-9 rounded-full object-cover border border-brand-200" />
-                    <span className="text-xs text-emerald-600 font-semibold">✓ Logo uploaded</span>
+                    <img src={form.profilePhoto} alt={t("register.logoAlt")} className="w-9 h-9 rounded-full object-cover border border-brand-200" />
+                    <span className="text-xs text-emerald-600 font-semibold">{t("register.logoUploaded")}</span>
                   </div>
                 )}
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Cover Photo
+                  {t("register.coverPhotoLabel")}
                 </label>
                 <input
                   type="file"
@@ -387,18 +394,18 @@ export default function RegisterPage() {
                   disabled={uploadingCover}
                   className="block w-full text-xs text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer"
                 />
-                {uploadingCover && <span className="text-xs text-brand-600 font-medium block mt-1">Uploading cover...</span>}
+                {uploadingCover && <span className="text-xs text-brand-600 font-medium block mt-1">{t("register.uploadingCover")}</span>}
                 {form.coverPhoto && (
                   <div className="mt-2 flex items-center gap-2">
-                    <img src={form.coverPhoto} alt="Cover" className="w-14 h-9 rounded-lg object-cover border border-brand-200" />
-                    <span className="text-xs text-emerald-600 font-semibold">✓ Cover uploaded</span>
+                    <img src={form.coverPhoto} alt={t("register.coverAlt")} className="w-14 h-9 rounded-lg object-cover border border-brand-200" />
+                    <span className="text-xs text-emerald-600 font-semibold">{t("register.coverUploaded")}</span>
                   </div>
                 )}
               </div>
 
               <div className="md:col-span-2">
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Password * (Minimum 6 characters)
+                  {t("register.vendorPasswordLabel")}
                 </label>
                 <input
                   type="password"
@@ -417,7 +424,7 @@ export default function RegisterPage() {
                   disabled={busy || uploadingPhoto || uploadingCover}
                   className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all cursor-pointer"
                 >
-                  {busy ? "Registering account..." : "Register as Vendor →"}
+                  {busy ? t("register.registering") : t("register.registerVendorButton")}
                 </button>
               </div>
             </div>
@@ -426,11 +433,11 @@ export default function RegisterPage() {
               {/* Full Name */}
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Full Name *
+                  {t("register.fullNameLabel")}
                 </label>
                 <input
                   required
-                  placeholder="Your Name"
+                  placeholder={t("register.fullNamePlaceholder")}
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -440,7 +447,7 @@ export default function RegisterPage() {
               {/* Mobile Number */}
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Mobile Number
+                  {t("register.mobileLabel")}
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-500 font-medium">
@@ -448,7 +455,7 @@ export default function RegisterPage() {
                   </span>
                   <input
                     type="tel"
-                    title="Please enter a valid 10-digit mobile number"
+                    title={t("register.mobileTitle")}
                     placeholder="9876543210"
                     maxLength={10}
                     value={form.phone.replace(/^\+?91/, "").replace(/\D/g, "")}
@@ -459,18 +466,18 @@ export default function RegisterPage() {
                     className="w-full pl-12 pr-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all font-mono"
                   />
                 </div>
-                <p className="text-xs text-muted mt-1">You can sign in with your mobile number or email.</p>
+                <p className="text-xs text-muted mt-1">{t("register.mobileHelp")}</p>
               </div>
 
               {/* Email — OPTIONAL */}
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5 flex items-center gap-2">
-                  Email
-                  <span className="text-muted font-normal normal-case tracking-normal">(optional — or use to sign up without mobile)</span>
+                  {t("register.emailLabel")}
+                  <span className="text-muted font-normal normal-case tracking-normal">{t("register.emailOptionalHelp")}</span>
                 </label>
                 <input
                   type="email"
-                  placeholder="name@example.com"
+                  placeholder={t("register.emailPlaceholder")}
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
@@ -480,7 +487,7 @@ export default function RegisterPage() {
               {/* Password */}
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Password *
+                  {t("register.passwordLabel")}
                 </label>
                 <input
                   type="password"
@@ -498,16 +505,16 @@ export default function RegisterPage() {
                 disabled={busy}
                 className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all cursor-pointer mt-2"
               >
-                {busy ? "Registering account..." : "Create Account"}
+                {busy ? t("register.registering") : t("register.createAccountButton")}
               </button>
             </div>
           )}
         </form>
 
         <p className="mt-6 text-center text-muted text-sm">
-          Already have an account?{" "}
+          {t("register.alreadyHaveAccount")}{" "}
           <Link href="/login" className="text-brand-700 font-bold hover:underline">
-            Sign in
+            {t("register.signInLink")}
           </Link>
         </p>
       </div>

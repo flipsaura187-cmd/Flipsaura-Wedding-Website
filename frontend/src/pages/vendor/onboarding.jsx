@@ -14,6 +14,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CategoryFacilitiesManager from "@/components/vendor/CategoryFacilitiesManager";
 import Image from "@/compat/Image";
+import { useTranslation } from "react-i18next";
 
 const ONBOARDING_KEYS = ["categories", "profile", "rooms"];
 
@@ -68,6 +69,7 @@ export const BED_TYPES = [
 ];
 
 export default function VendorOnboardingPage() {
+  const { t } = useTranslation("dashboard");
   const [sp] = useSearchParams();
   const router = useRouter();
   const dispatch = useDispatch();
@@ -249,7 +251,7 @@ export default function VendorOnboardingPage() {
       const roomsList = res?.updates?.rooms?.data ?? vendorState.rooms?.data;
       hydrateFromVendorData(cats, profPayload, roomsList);
     } catch (err) {
-      setError(err.message || "Failed to load vendor profile.");
+      setError(err.message || t("vendor.onboarding.errLoadProfile"));
     } finally {
       setLoading(false);
     }
@@ -411,7 +413,7 @@ export default function VendorOnboardingPage() {
       }
     } catch (err) {
       console.error("Room photo upload failed:", err);
-      setError(err.message || "Failed to upload room photo");
+      setError(err.message || t("vendor.onboarding.errUploadRoomPhoto"));
     } finally {
       setUploadingRoomIdx(null);
     }
@@ -561,10 +563,10 @@ export default function VendorOnboardingPage() {
       setCompletion(data.data.completion);
       dispatch(invalidateVendorProfile());
       dispatch(patchVendorProfileCache({ profile: data.data.profile, completion: data.data.completion }));
-      setSuccess("Category services, pricing models, facilities & hotel rooms saved successfully!");
+      setSuccess(t("vendor.onboarding.successProfileSaved"));
       window.dispatchEvent(new Event("vendor_profile_updated"));
     } catch (err) {
-      setError(err.message || "Failed to save profile.");
+      setError(err.message || t("vendor.onboarding.errSaveProfile"));
     } finally {
       setSaving(false);
     }
@@ -586,9 +588,9 @@ export default function VendorOnboardingPage() {
         return next;
       });
       setCompletion(data.data.completion);
-      setSuccess("Bank details saved successfully!");
+      setSuccess(t("vendor.onboarding.successBankSaved"));
     } catch (err) {
-      setError(err.message || "Failed to save bank details.");
+      setError(err.message || t("vendor.onboarding.errSaveBank"));
     } finally {
       setSaving(false);
     }
@@ -620,9 +622,9 @@ export default function VendorOnboardingPage() {
         return next;
       });
       setCompletion(data.data.completion);
-      setSuccess(`${docType.toUpperCase()} uploaded successfully!`);
+      setSuccess(t("vendor.onboarding.successDocUploaded", { docType: docType.toUpperCase() }));
     } catch (err) {
-      setError(`Failed to upload document: ${err.message}`);
+      setError(t("vendor.onboarding.errUploadDoc", { message: err.message }));
     } finally {
       setUploadingDoc((prev) => ({ ...prev, [docType]: false }));
     }
@@ -659,16 +661,16 @@ export default function VendorOnboardingPage() {
       setPortfolioModalOpen(false);
       setEditingPortfolioId(null);
       setPortfolioForm({ title: "", category: "Wedding", serviceCategory: "", description: "", images: [], videoUrl: "" });
-      setSuccess("Portfolio item saved successfully!");
+      setSuccess(t("vendor.onboarding.successPortfolioSaved"));
     } catch (err) {
-      setError(err.message || "Failed to save portfolio item.");
+      setError(err.message || t("vendor.onboarding.errSavePortfolio"));
     } finally {
       setSaving(false);
     }
   };
 
   const deletePortfolioItem = async (id) => {
-    if (!confirm("Are you sure you want to delete this portfolio item?")) return;
+    if (!confirm(t("vendor.onboarding.deletePortfolioConfirm"))) return;
     try {
       const { data } = await api.delete(`/api/vendor/portfolio/${id}`);
       if (!data.ok) throw new Error(data.error);
@@ -678,9 +680,9 @@ export default function VendorOnboardingPage() {
         return next;
       });
       if (data.data.completion) setCompletion(data.data.completion);
-      setSuccess("Portfolio item deleted.");
+      setSuccess(t("vendor.onboarding.successPortfolioDeleted"));
     } catch (err) {
-      setError(err.message || "Failed to delete item.");
+      setError(err.message || t("vendor.onboarding.errDeletePortfolio"));
     }
   };
 
@@ -700,10 +702,10 @@ export default function VendorOnboardingPage() {
         dispatch(patchVendorProfileCache({ profile: next, completion: data.data.completion }));
         return next;
       });
-      setSuccess("🎉 Profile submitted for admin verification! Your status is now Under Review.");
+      setSuccess(t("vendor.onboarding.successVerificationSubmitted"));
       router.push("/vendor/dashboard");
     } catch (err) {
-      setError(err.message || "Submission failed. Please complete all missing fields.");
+      setError(err.message || t("vendor.onboarding.errSubmitVerification"));
     } finally {
       setSaving(false);
     }
@@ -713,7 +715,7 @@ export default function VendorOnboardingPage() {
     return (
       <div className="py-24 text-center">
         <div className="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-        <p className="text-muted text-base font-medium">Loading vendor onboarding profile...</p>
+        <p className="text-muted text-base font-medium">{t("vendor.onboarding.loading")}</p>
       </div>
     );
   }

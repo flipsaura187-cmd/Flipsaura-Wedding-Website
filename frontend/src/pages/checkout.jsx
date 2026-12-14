@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Script from "@/compat/Script";
 import { useAuth } from "@/context/AuthContext";
@@ -239,6 +240,7 @@ const CATEGORY_CONFIGS = {
 };
 
 export default function CheckoutPageCom() {
+  const { t } = useTranslation("marketplace");
   const sp = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
@@ -359,7 +361,11 @@ export default function CheckoutPageCom() {
     return "general";
   }, [item, roomId, roomName]);
 
-  const config = CATEGORY_CONFIGS[categoryType] || CATEGORY_CONFIGS.general;
+  const catKey = CATEGORY_CONFIGS[categoryType] ? categoryType : "general";
+  const config = CATEGORY_CONFIGS[catKey];
+  const catT = (field, fallback = "") => t(`checkout.categories.${catKey}.${field}`, { defaultValue: fallback });
+  const optT = (opt) => t(`checkout.categories.${catKey}.options.${opt}`, { defaultValue: opt });
+  const secOptT = (opt) => t(`checkout.categories.${catKey}.secondaryOptions.${opt}`, { defaultValue: opt });
 
   // Initialize category option defaults when categoryType resolves
   useEffect(() => {
@@ -383,24 +389,24 @@ export default function CheckoutPageCom() {
     setError("");
 
     if (!user) {
-      setError("Please sign in to your FlipsAura account to confirm your booking.");
+      setError(t("checkout.errors.signInToConfirm"));
       const currentPath = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/checkout";
       router.push(`/login?next=${encodeURIComponent(currentPath)}`);
       return;
     }
 
     if (!form.date) {
-      setError(`Please select a valid ${config.dateLabel.replace(" *", "")}.`);
+      setError(t("checkout.errors.selectValidDate", { label: catT("dateLabel", config.dateLabel).replace(" *", "") }));
       return;
     }
 
     if (config.addressRequired && !form.address.trim()) {
-      setError(`Please enter your ${config.addressLabel.replace(" *", "")}.`);
+      setError(t("checkout.errors.enterField", { label: catT("addressLabel", config.addressLabel).replace(" *", "") }));
       return;
     }
 
     if (config.showSecondaryAddress && !form.secondaryAddress.trim()) {
-      setError(`Please enter your ${config.secondaryAddressLabel.replace(" *", "")}.`);
+      setError(t("checkout.errors.enterField", { label: catT("secondaryAddressLabel", config.secondaryAddressLabel).replace(" *", "") }));
       return;
     }
 
@@ -451,7 +457,7 @@ export default function CheckoutPageCom() {
           selectedPackage: packageName || form.categoryOption || "",
           notes: bookingNotes,
         });
-        if (!eqRes.ok) throw new Error(eqRes.error || "Could not submit quote request");
+        if (!eqRes.ok) throw new Error(eqRes.error || t("checkout.errors.quoteFailed"));
         setQuoteSubmitted(true);
         setBusy(false);
         return;
@@ -460,7 +466,7 @@ export default function CheckoutPageCom() {
       // 1. Ensure Razorpay SDK is loaded
       const isLoaded = await loadRazorpayScript();
       if (!isLoaded || !window.Razorpay) {
-        throw new Error("Razorpay payment gateway failed to load. Please check your internet connection.");
+        throw new Error(t("checkout.errors.razorpayLoadFailed"));
       }
 
       const payableAmount = bookingPayloadPrice;
@@ -477,12 +483,12 @@ export default function CheckoutPageCom() {
         notes: bookingNotes,
       });
 
-      if (!j1.ok) throw new Error(j1.error || "Could not create booking");
+      if (!j1.ok) throw new Error(j1.error || t("checkout.errors.createBookingFailed"));
       const booking = j1.data.booking;
 
       // 3. Create Razorpay order
       const { data: j2 } = await api.post("/api/payment/create-order", { bookingId: booking._id });
-      if (!j2.ok) throw new Error(j2.error || "Payment initialization failed");
+      if (!j2.ok) throw new Error(j2.error || t("checkout.errors.paymentInitFailed"));
 
       // 4. Open Razorpay checkout
       const options = {
@@ -501,9 +507,9 @@ export default function CheckoutPageCom() {
               ...resp,
             });
             if (j3.ok) router.push(`/account?booking=${booking._id}`);
-            else setError(j3.error || "Verification failed");
+            else setError(j3.error || t("checkout.errors.verificationFailed"));
           } catch (err) {
-            setError(err?.response?.data?.error || err.message || "Payment verification failed");
+            setError(err?.response?.data?.error || err.message || t("checkout.errors.paymentVerificationFailed"));
           } finally {
             setBusy(false);
           }
@@ -514,7 +520,7 @@ export default function CheckoutPageCom() {
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", function (response) {
         setBusy(false);
-        setError(response.error.description || "Payment failed. Please try again.");
+        setError(response.error.description || t("checkout.errors.paymentFailed"));
       });
       rzp.open();
     } catch (e) {
@@ -530,7 +536,7 @@ export default function CheckoutPageCom() {
   if (!item) {
     return (
       <div className="max-w-container mx-auto px-4 py-20 text-center text-brand-600 font-semibold animate-pulse">
-        Loading checkout details…
+        {t("checkout.loadingCheckout")}
       </div>
     );
   }
@@ -559,20 +565,20 @@ export default function CheckoutPageCom() {
               {/* Header with Category Badge */}
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100 mb-2">
-                  <span>{config.badge}</span>
+                  <span>{catT("badge", config.badge)}</span>
                 </div>
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-                  {config.title} Checkout
+                  {t("checkout.checkoutHeading", { title: catT("title", config.title) })}
                 </h1>
                 <p className="text-muted text-xs sm:text-sm mt-1">
-                  Quick, category-tailored booking details for a smooth wedding experience.
+                  {t("checkout.checkoutSubheading")}
                 </p>
               </div>
 
               {!user && (
                 <div className="p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                   <div className="text-xs sm:text-sm">
-                    <span className="font-bold">⚠️ Login Required:</span> Please sign in to your FlipsAura account to confirm this booking.
+                    <span className="font-bold">{t("checkout.loginRequiredLabel")}</span> {t("checkout.loginRequiredDesc")}
                   </div>
                   <button
                     type="button"
@@ -582,14 +588,14 @@ export default function CheckoutPageCom() {
                     }}
                     className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs rounded-xl shadow-xs shrink-0 cursor-pointer transition text-center"
                   >
-                    Login / Sign In →
+                    {t("checkout.loginSignInButton")}
                   </button>
                 </div>
               )}
 
               {quoteSubmitted && (
                 <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm rounded-xl font-medium">
-                  ✓ Quote &amp; booking request submitted! The Beplanr team and vendor will contact you shortly with custom pricing.
+                  {t("checkout.quoteSubmittedMessage")}
                 </div>
               )}
 
@@ -597,7 +603,7 @@ export default function CheckoutPageCom() {
                 <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl font-medium flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <span>
                     {error === "Unauthorized" || String(error).toLowerCase().includes("unauthorized")
-                      ? "You must be signed in to create a booking. Please login to your account."
+                      ? t("checkout.unauthorizedError")
                       : error}
                   </span>
                   {(!user || error === "Unauthorized" || String(error).toLowerCase().includes("unauthorized")) && (
@@ -609,7 +615,7 @@ export default function CheckoutPageCom() {
                       }}
                       className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shrink-0 cursor-pointer transition text-center"
                     >
-                      Login Now →
+                      {t("checkout.loginNowButton")}
                     </button>
                   )}
                 </div>
@@ -619,41 +625,41 @@ export default function CheckoutPageCom() {
                 {/* 1. Contact Info (Compact 2-column) */}
                 <div className="p-4 rounded-xl bg-brand-50/40 border border-brand-100 space-y-3">
                   <div className="text-xs font-bold text-ink uppercase tracking-wider flex items-center justify-between">
-                    <span>1. Contact Details</span>
-                    {user && <span className="text-[11px] text-emerald-600 font-semibold">✓ Signed In</span>}
+                    <span>{t("checkout.sectionContact")}</span>
+                    {user && <span className="text-[11px] text-emerald-600 font-semibold">{t("checkout.signedInBadge")}</span>}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-muted mb-1">Full Name *</label>
+                    <label className="block text-xs font-medium text-muted mb-1">{t("checkout.fullNameLabel")}</label>
                     <input
                       required
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="Enter your name"
+                      placeholder={t("checkout.fullNamePlaceholder")}
                       className="w-full px-3.5 py-2 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-muted mb-1">Phone Number *</label>
+                      <label className="block text-xs font-medium text-muted mb-1">{t("checkout.phoneLabel")}</label>
                       <input
                         required
                         type="tel"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        placeholder="10-digit mobile number"
+                        placeholder={t("checkout.phonePlaceholder")}
                         className="w-full px-3.5 py-2 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-muted mb-1">Email Address *</label>
+                      <label className="block text-xs font-medium text-muted mb-1">{t("checkout.emailLabel")}</label>
                       <input
                         required
                         type="email"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        placeholder="name@example.com"
+                        placeholder={t("checkout.emailPlaceholder")}
                         className="w-full px-3.5 py-2 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                       />
                     </div>
@@ -663,7 +669,7 @@ export default function CheckoutPageCom() {
                 {/* 2. Category-Specific Booking Details */}
                 <div className="space-y-4 pt-1">
                   <div className="text-xs font-bold text-ink uppercase tracking-wider">
-                    2. {config.title} Details
+                    {t("checkout.sectionDetails", { title: catT("title", config.title) })}
                   </div>
 
                   {/* Primary Date (& optional Secondary Date / Time) */}
@@ -685,7 +691,7 @@ export default function CheckoutPageCom() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-ink mb-1">
-                        {config.dateLabel}
+                        {catT("dateLabel", config.dateLabel)}
                       </label>
                       <input
                         type="date"
@@ -696,14 +702,14 @@ export default function CheckoutPageCom() {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                       />
                       {config.dateHelp && (
-                        <p className="text-[11px] text-muted mt-1">{config.dateHelp}</p>
+                        <p className="text-[11px] text-muted mt-1">{catT("dateHelp", config.dateHelp)}</p>
                       )}
                     </div>
 
                     {config.showCheckOut && (
                       <div>
                         <label className="block text-xs font-semibold text-ink mb-1">
-                          {config.checkOutLabel}
+                          {catT("checkOutLabel", config.checkOutLabel)}
                         </label>
                         <input
                           type="date"
@@ -712,20 +718,20 @@ export default function CheckoutPageCom() {
                           onChange={(e) => setForm({ ...form, secondaryDate: e.target.value })}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                         />
-                        <p className="text-[11px] text-muted mt-1">Optional departure date</p>
+                        <p className="text-[11px] text-muted mt-1">{t("checkout.optionalDepartureDate")}</p>
                       </div>
                     )}
 
                     {config.showTime && (
                       <div>
                         <label className="block text-xs font-semibold text-ink mb-1">
-                          {config.timeLabel}
+                          {catT("timeLabel", config.timeLabel)}
                         </label>
                         <input
                           type="text"
                           value={form.time}
                           onChange={(e) => setForm({ ...form, time: e.target.value })}
-                          placeholder={config.timePlaceholder}
+                          placeholder={catT("timePlaceholder", config.timePlaceholder)}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                         />
                       </div>
@@ -737,7 +743,7 @@ export default function CheckoutPageCom() {
                   {config.options?.length > 0 && (
                     <div>
                       <label className="block text-xs font-semibold text-ink mb-2">
-                        {config.optionLabel}
+                        {catT("optionLabel", config.optionLabel)}
                       </label>
                       <div className="flex flex-wrap gap-2">
                         {config.options.map((opt) => (
@@ -751,7 +757,7 @@ export default function CheckoutPageCom() {
                                 : "bg-white text-ink border-brand-200 hover:border-brand-300 hover:bg-brand-50/50"
                             }`}
                           >
-                            {opt}
+                            {optT(opt)}
                           </button>
                         ))}
                       </div>
@@ -762,7 +768,7 @@ export default function CheckoutPageCom() {
                   {config.secondaryOptions?.length > 0 && (
                     <div>
                       <label className="block text-xs font-semibold text-ink mb-2">
-                        {config.secondaryOptionLabel}
+                        {catT("secondaryOptionLabel", config.secondaryOptionLabel)}
                       </label>
                       <div className="flex flex-wrap gap-2">
                         {config.secondaryOptions.map((opt) => (
@@ -776,7 +782,7 @@ export default function CheckoutPageCom() {
                                 : "bg-white text-ink border-brand-200 hover:border-brand-300 hover:bg-brand-50/50"
                             }`}
                           >
-                            {opt}
+                            {secOptT(opt)}
                           </button>
                         ))}
                       </div>
@@ -792,24 +798,24 @@ export default function CheckoutPageCom() {
                       </div>
                       <div className="text-xs">
                         <div className="font-bold text-ink text-sm">
-                          Stay Location: {item.title}
+                          {t("checkout.stayLocation", { title: item.title })}
                         </div>
                         <div className="text-muted mt-0.5">
-                          📍 {item.city || "Pan India"} • Direct Room Reservation
+                          📍 {item.city || t("checkout.panIndia")} • {t("checkout.directRoomReservation")}
                         </div>
                       </div>
                     </div>
                   ) : (
                     <div>
                       <label className="block text-xs font-semibold text-ink mb-1.5">
-                        {config.addressLabel}
+                        {catT("addressLabel", config.addressLabel)}
                       </label>
                       <textarea
                         rows={2}
                         required={config.addressRequired}
                         value={form.address}
                         onChange={(e) => setForm({ ...form, address: e.target.value })}
-                        placeholder={config.addressPlaceholder}
+                        placeholder={catT("addressPlaceholder", config.addressPlaceholder)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all placeholder:text-muted/60"
                       />
                     </div>
@@ -819,13 +825,13 @@ export default function CheckoutPageCom() {
                   {config.showSecondaryAddress && (
                     <div>
                       <label className="block text-xs font-semibold text-ink mb-1.5">
-                        {config.secondaryAddressLabel}
+                        {catT("secondaryAddressLabel", config.secondaryAddressLabel)}
                       </label>
                       <input
                         required
                         value={form.secondaryAddress}
                         onChange={(e) => setForm({ ...form, secondaryAddress: e.target.value })}
-                        placeholder={config.secondaryAddressPlaceholder}
+                        placeholder={catT("secondaryAddressPlaceholder", config.secondaryAddressPlaceholder)}
                         className="w-full px-3.5 py-2 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all placeholder:text-muted/60"
                       />
                     </div>
@@ -834,13 +840,13 @@ export default function CheckoutPageCom() {
                   {/* Category Notes */}
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1.5">
-                      {config.notesLabel}
+                      {catT("notesLabel", config.notesLabel)}
                     </label>
                     <textarea
                       rows={2}
                       value={form.notes}
                       onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                      placeholder={config.notesPlaceholder}
+                      placeholder={catT("notesPlaceholder", config.notesPlaceholder)}
                       className="w-full px-3.5 py-2 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all placeholder:text-muted/60"
                     />
                   </div>
@@ -853,12 +859,12 @@ export default function CheckoutPageCom() {
                   className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm sm:text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 disabled:opacity-50 transition-all cursor-pointer mt-4"
                 >
                   {busy
-                    ? "Submitting Request…"
+                    ? t("checkout.submittingRequest")
                     : payableAmount <= 0
-                      ? "Submit Free Quote Request →"
+                      ? t("checkout.submitFreeQuote")
                       : !user
-                        ? "Sign In to Pay with Razorpay →"
-                        : `Pay ₹${payableAmount.toLocaleString("en-IN")} with Razorpay`}
+                        ? t("checkout.signInToPay")
+                        : t("checkout.payWithRazorpay", { amount: payableAmount.toLocaleString("en-IN") })}
                 </button>
               </form>
             </div>
@@ -866,9 +872,9 @@ export default function CheckoutPageCom() {
             {/* Order summary Column */}
             <aside className="lg:col-span-5 bg-brand-50/70 p-6 sm:p-7 rounded-2xl border border-brand-100 space-y-5 lg:sticky lg:top-24 shadow-xs">
               <div className="flex items-center justify-between pb-3 border-b border-brand-100">
-                <h3 className="font-serif text-xl font-bold text-ink">Booking Summary</h3>
+                <h3 className="font-serif text-xl font-bold text-ink">{t("checkout.bookingSummary")}</h3>
                 <span className="text-xs font-semibold text-brand-700 bg-brand-100/60 px-2 py-0.5 rounded-md">
-                  {config.title}
+                  {catT("title", config.title)}
                 </span>
               </div>
 
@@ -892,9 +898,9 @@ export default function CheckoutPageCom() {
                 <div className="min-w-0">
                   <h4 className="font-bold text-ink text-sm line-clamp-2 leading-snug">{item.title}</h4>
                   <div className="text-xs text-muted mt-1 flex items-center gap-1.5 flex-wrap">
-                    <span>📍 {item.city || "Pan India"}</span>
+                    <span>📍 {item.city || t("checkout.panIndia")}</span>
                     <span>•</span>
-                    <span className="text-brand-700 font-medium">{item.category?.name || config.title}</span>
+                    <span className="text-brand-700 font-medium">{item.category?.name || catT("title", config.title)}</span>
                   </div>
                   {roomName && (
                     <div className="inline-flex items-center gap-1 text-xs text-brand-700 font-bold bg-white px-2 py-0.5 rounded-md border border-brand-200 mt-1.5">
@@ -903,7 +909,7 @@ export default function CheckoutPageCom() {
                   )}
                   {packageName && (
                     <div className="inline-flex items-center gap-1 text-xs text-brand-700 font-bold bg-white px-2 py-0.5 rounded-md border border-brand-200 mt-1.5">
-                      <span>📦 Plan:</span> {packageName}
+                      <span>{t("checkout.planBadge")}</span> {packageName}
                     </div>
                   )}
                 </div>
@@ -913,31 +919,31 @@ export default function CheckoutPageCom() {
               <div className="space-y-1.5 text-xs text-muted bg-white/80 p-3.5 rounded-xl border border-brand-100">
                 {packageName && (
                   <div className="flex justify-between items-center pb-1.5 mb-1.5 border-b border-brand-100/70">
-                    <span className="font-medium text-ink">Selected Package:</span>
+                    <span className="font-medium text-ink">{t("checkout.selectedPackage")}</span>
                     <span className="font-bold text-brand-700">{packageName}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
-                  <span className="font-medium text-ink">Requested Date:</span>
+                  <span className="font-medium text-ink">{t("checkout.requestedDate")}</span>
                   <span className="font-semibold text-brand-700">
-                    {form.date ? form.date : "Not selected yet"}
+                    {form.date ? form.date : t("checkout.notSelectedYet")}
                   </span>
                 </div>
                 {form.categoryOption && form.categoryOption !== packageName && (
                   <div className="flex justify-between items-center">
-                    <span className="font-medium text-ink">{config.optionLabel}:</span>
-                    <span className="font-semibold text-ink">{form.categoryOption}</span>
+                    <span className="font-medium text-ink">{catT("optionLabel", config.optionLabel)}:</span>
+                    <span className="font-semibold text-ink">{optT(form.categoryOption)}</span>
                   </div>
                 )}
                 {form.secondaryOption && (
                   <div className="flex justify-between items-center">
-                    <span className="font-medium text-ink">{config.secondaryOptionLabel}:</span>
-                    <span className="font-semibold text-ink">{form.secondaryOption}</span>
+                    <span className="font-medium text-ink">{catT("secondaryOptionLabel", config.secondaryOptionLabel)}:</span>
+                    <span className="font-semibold text-ink">{secOptT(form.secondaryOption)}</span>
                   </div>
                 )}
                 {form.time && (
                   <div className="flex justify-between items-center">
-                    <span className="font-medium text-ink">Time:</span>
+                    <span className="font-medium text-ink">{t("checkout.timeLabel")}</span>
                     <span className="font-semibold text-ink">{form.time}</span>
                   </div>
                 )}
@@ -946,26 +952,32 @@ export default function CheckoutPageCom() {
               {/* Price details */}
               <div className="space-y-2 text-sm pt-1">
                 <div className="flex justify-between text-muted">
-                  <span>{packageName ? `Package Tariff (${packageName})` : roomName ? `Tariff (${roomName})` : "Service Price"}</span>
+                  <span>
+                    {packageName
+                      ? t("checkout.packageTariff", { name: packageName })
+                      : roomName
+                        ? t("checkout.roomTariff", { name: roomName })
+                        : t("checkout.servicePrice")}
+                  </span>
                   <span className="font-semibold text-ink">
-                    {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : "Price on Request"}
+                    {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : t("checkout.priceOnRequest")}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted text-xs">
-                  <span>GST & Platform Charges</span>
-                  <span className="font-semibold text-emerald-600">Included</span>
+                  <span>{t("checkout.gstCharges")}</span>
+                  <span className="font-semibold text-emerald-600">{t("checkout.included")}</span>
                 </div>
                 <div className="flex justify-between text-base font-bold text-ink pt-3 border-t border-brand-200">
-                  <span>Total Payable</span>
+                  <span>{t("checkout.totalPayable")}</span>
                   <span className="text-brand-700 text-lg">
-                    {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : "Custom Quote"}
+                    {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : t("checkout.customQuote")}
                   </span>
                 </div>
               </div>
 
               <div className="text-xs text-muted pt-2 border-t border-brand-100 text-center flex items-center justify-center gap-1.5">
                 <span>🔒</span>
-                <span>256-bit SSL encrypted secure Razorpay payment</span>
+                <span>{t("checkout.sslSecurity")}</span>
               </div>
             </aside>
           </div>

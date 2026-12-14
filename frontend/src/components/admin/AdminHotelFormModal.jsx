@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -50,6 +51,7 @@ export default function AdminHotelFormModal({
   isVendor = false,
   initialLocation = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
 
   const [form, setForm] = useState({
@@ -203,7 +205,7 @@ export default function AdminHotelFormModal({
       }
     } catch (err) {
       console.error("Hotel upload error:", err);
-      setError(err.message || "Image upload failed");
+      setError(err.message || t("adminComponents.hotelForm.errUpload"));
     } finally {
       setUploadingImage(false);
       e.target.value = "";
@@ -214,7 +216,7 @@ export default function AdminHotelFormModal({
     const trimmed = directImageUrl.trim();
     if (!trimmed) return;
     if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://") && !trimmed.startsWith("/")) {
-      setError("Please enter a valid image URL (e.g. https://...)");
+      setError(t("adminComponents.shared.errInvalidImageUrl"));
       return;
     }
 
@@ -239,11 +241,11 @@ export default function AdminHotelFormModal({
     setSuccessMsg("");
 
     if (!form.title.trim()) {
-      setError("Hotel name is required.");
+      setError(t("adminComponents.hotelForm.errNameRequired"));
       return;
     }
     if (!form.city.trim()) {
-      setError("City/Location is required.");
+      setError(t("adminComponents.hotelForm.errCityRequired"));
       return;
     }
 
@@ -284,11 +286,11 @@ export default function AdminHotelFormModal({
       }
 
       if (!res.data?.ok) {
-        throw new Error(res.data?.error || "Failed to save hotel");
+        throw new Error(res.data?.error || t("adminComponents.hotelForm.errSave"));
       }
 
       const savedHotel = res.data.data.hotel;
-      setSuccessMsg(isEdit ? "Hotel updated successfully!" : "Hotel created successfully!");
+      setSuccessMsg(isEdit ? t("adminComponents.hotelForm.updatedSuccess") : t("adminComponents.hotelForm.createdSuccess"));
 
       setTimeout(() => {
         if (onSaved) onSaved(savedHotel);
@@ -296,10 +298,10 @@ export default function AdminHotelFormModal({
       }, 700);
     } catch (err) {
       console.error("Save hotel error:", err);
-      const rawError = err.response?.data?.error || err.message || "Failed to save hotel.";
+      const rawError = err.response?.data?.error || err.message || t("adminComponents.hotelForm.errSave");
       const friendlyError =
         rawError === "Route not found"
-          ? "Route not found: The backend server does not have the hotel management API active yet. Please trigger 'Deploy latest commit' in your Render dashboard (or ensure your local backend is running on http://localhost:5000)."
+          ? t("adminComponents.hotelForm.errRouteNotFound")
           : rawError;
       setError(friendlyError);
     } finally {
@@ -318,18 +320,19 @@ export default function AdminHotelFormModal({
             </div>
             <div className="min-w-0">
               <h2 className="font-serif text-lg sm:text-2xl font-bold text-wine leading-tight truncate">
-                {isEdit ? "Edit Hotel Vendor & Property" : "Add New Hotel (Manual Entry)"}
+                {isEdit ? t("adminComponents.hotelForm.editTitle") : t("adminComponents.hotelForm.createTitle")}
               </h2>
               <p className="text-[11px] sm:text-xs text-muted truncate">
                 {isEdit
-                  ? "Update property address, vendor contact information, and public listing attributes."
-                  : "Quickly enter details collected from public listings (MakeMyTrip, Google, brochures)."}
+                  ? t("adminComponents.hotelForm.editSubtitle")
+                  : t("adminComponents.hotelForm.createSubtitle")}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center text-sm font-bold transition cursor-pointer shrink-0 ml-2"
           >
             ✕
@@ -356,20 +359,20 @@ export default function AdminHotelFormModal({
           <div className="space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
-              1. Hotel Identity & Rates
+              {t("adminComponents.hotelForm.sec1Title")}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               <div className="md:col-span-2">
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Hotel Name / Property Title <span className="text-rose-500">*</span>
+                  {t("adminComponents.hotelForm.nameLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   name="title"
                   value={form.title}
                   onChange={handleChange}
-                  placeholder="e.g. Hotel Vaishnavi Heights, The Haweli Resorts"
+                  placeholder={t("adminComponents.hotelForm.namePlaceholder")}
                   required
                   className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
@@ -377,7 +380,7 @@ export default function AdminHotelFormModal({
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Starting Price / Night (₹)
+                  {t("adminComponents.hotelForm.priceNightLabel")}
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-sm">
@@ -394,24 +397,24 @@ export default function AdminHotelFormModal({
                   />
                 </div>
                 <p className="text-[11px] text-muted mt-1">
-                  Base / lowest room rate shown on category cards.
+                  {t("adminComponents.hotelForm.priceNightHint")}
                 </p>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Public Listing Source URL (Optional)
+                  {t("adminComponents.hotelForm.sourceUrlLabel")}
                 </label>
                 <input
                   type="url"
                   name="sourceUrl"
                   value={form.sourceUrl}
                   onChange={handleChange}
-                  placeholder="e.g. MakeMyTrip, Goibibo or Google Maps link"
+                  placeholder={t("adminComponents.hotelForm.sourceUrlPlaceholder")}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
                 <p className="text-[11px] text-muted mt-1">
-                  Reference source where data was collected from.
+                  {t("adminComponents.hotelForm.sourceUrlHint")}
                 </p>
               </div>
 
@@ -420,8 +423,8 @@ export default function AdminHotelFormModal({
                   images={form.images}
                   onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                   uploadFolder="flipsaura/hotels"
-                  label="Cover Page / Main Hotel Photo"
-                  subtitle="Shown as the main card photo on Hotel & Room Stays listings"
+                  label={t("adminComponents.hotelForm.coverPhotoLabel")}
+                  subtitle={t("adminComponents.hotelForm.coverPhotoSubtitle")}
                 />
               </div>
             </div>
@@ -431,27 +434,27 @@ export default function AdminHotelFormModal({
           <div className="space-y-4 pt-2 border-t border-line">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
-              2. Vendor & Contact Information
+              {t("adminComponents.hotelForm.sec2Title")}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Contact Person / Owner Name
+                  {t("adminComponents.hotelForm.ownerNameLabel")}
                 </label>
                 <input
                   type="text"
                   name="ownerName"
                   value={form.ownerName}
                   onChange={handleChange}
-                  placeholder="Manager / Owner Name"
+                  placeholder={t("adminComponents.hotelForm.ownerNamePlaceholder")}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Contact Phone Number
+                  {t("adminComponents.hotelForm.phoneLabel")}
                 </label>
                 <input
                   type="tel"
@@ -465,7 +468,7 @@ export default function AdminHotelFormModal({
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Contact Email
+                  {t("adminComponents.shared.contactEmail")}
                 </label>
                 <input
                   type="email"
@@ -483,14 +486,15 @@ export default function AdminHotelFormModal({
           <div className="space-y-4 pt-2 border-t border-line">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
-              3. Location & Address
+              {t("adminComponents.hotelForm.sec3Title")}
             </h3>
 
             {(initialLocation?.localities || form.address) && (
               <div className="text-xs text-brand-700 bg-brand-50/70 border border-brand-200 px-3.5 py-2 rounded-xl flex items-center gap-2">
                 <span>📍</span>
                 <span>
-                  Locality / Area: <strong>{initialLocation?.localities || form.address}</strong>
+                  {t("adminComponents.hotelForm.localityAreaPrefix")}{" "}
+                  <strong>{initialLocation?.localities || form.address}</strong>
                 </span>
               </div>
             )}
@@ -498,7 +502,7 @@ export default function AdminHotelFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="sm:col-span-2 md:col-span-1">
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  City / District <span className="text-rose-500">*</span>
+                  {t("adminComponents.shared.cityDistrict")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -519,7 +523,7 @@ export default function AdminHotelFormModal({
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  State
+                  {t("adminComponents.shared.state")}
                 </label>
                 <input
                   type="text"
@@ -533,7 +537,7 @@ export default function AdminHotelFormModal({
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Pincode
+                  {t("adminComponents.shared.pincode")}
                 </label>
                 <input
                   type="text"
@@ -551,33 +555,33 @@ export default function AdminHotelFormModal({
           <div className="space-y-3 pt-2 border-t border-line">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
-              4. Property Overview & Description
+              {t("adminComponents.hotelForm.sec4Title")}
             </h3>
 
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">
-                Short Overview / Tagline
+                {t("adminComponents.hotelForm.shortOverviewLabel")}
               </label>
               <input
                 type="text"
                 name="about"
                 value={form.about}
                 onChange={handleChange}
-                placeholder="Comfortable air-conditioned hotel with banquet and dining in Daudnagar."
+                placeholder={t("adminComponents.hotelForm.shortOverviewPlaceholder")}
                 className="w-full px-3.5 py-2 rounded-xl border border-line bg-white text-ink text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">
-                Detailed Description
+                {t("adminComponents.hotelForm.detailedDescLabel")}
               </label>
               <textarea
                 name="description"
                 rows={3}
                 value={form.description}
                 onChange={handleChange}
-                placeholder="Describe property highlights, wedding stay arrangements, room service hours, check-in/out policies..."
+                placeholder={t("adminComponents.hotelForm.detailedDescPlaceholder")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500 leading-relaxed"
               />
             </div>
@@ -588,10 +592,10 @@ export default function AdminHotelFormModal({
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-brand-600" />
-                5. Popular Property Amenities
+                {t("adminComponents.hotelForm.sec5Title")}
               </h3>
               <span className="text-xs text-brand-700 font-semibold">
-                {form.facilities.length} Selected
+                {t("adminComponents.shared.selectedCount", { count: form.facilities.length })}
               </span>
             </div>
 
@@ -627,7 +631,7 @@ export default function AdminHotelFormModal({
                     addCustomAmenity();
                   }
                 }}
-                placeholder="Add custom amenity (e.g. Roof-top Lounge, Travel Desk)..."
+                placeholder={t("adminComponents.hotelForm.customAmenityPlaceholder")}
                 className="flex-1 px-3.5 py-2 rounded-xl border border-line bg-white text-ink text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
               />
               <button
@@ -635,7 +639,7 @@ export default function AdminHotelFormModal({
                 onClick={addCustomAmenity}
                 className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-ink text-xs font-semibold transition cursor-pointer"
               >
-                + Add
+                + {t("vendorComponents.shared.add")}
               </button>
             </div>
 
@@ -665,10 +669,10 @@ export default function AdminHotelFormModal({
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-brand-600" />
-                6. Hotel Photos & Gallery
+                {t("adminComponents.hotelForm.sec6Title")}
               </h3>
               <span className="text-xs text-muted">
-                {form.images.length} Image{form.images.length === 1 ? "" : "s"}
+                {t("adminComponents.shared.imagesCount", { count: form.images.length })}
               </span>
             </div>
 
@@ -686,12 +690,12 @@ export default function AdminHotelFormModal({
                   {uploadingImage ? (
                     <>
                       <div className="w-4 h-4 border-2 border-brand-300 border-t-brand-700 rounded-full animate-spin" />
-                      <span>Uploading photo...</span>
+                      <span>{t("adminComponents.shared.uploadingPhoto")}</span>
                     </>
                   ) : (
                     <>
                       <span>📁</span>
-                      <span>Upload Hotel Photo from Device</span>
+                      <span>{t("adminComponents.hotelForm.uploadFromDevice")}</span>
                     </>
                   )}
                 </div>
@@ -708,7 +712,7 @@ export default function AdminHotelFormModal({
                       addDirectImageUrl();
                     }
                   }}
-                  placeholder="Or paste image URL (https://...)"
+                  placeholder={t("adminComponents.shared.pasteImageUrl")}
                   className="flex-1 px-3 py-2 rounded-xl border border-line bg-white text-ink text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
                 <button
@@ -716,7 +720,7 @@ export default function AdminHotelFormModal({
                   onClick={addDirectImageUrl}
                   className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-ink text-xs font-semibold transition cursor-pointer"
                 >
-                  Add URL
+                  {t("adminComponents.shared.addUrl")}
                 </button>
               </div>
             </div>
@@ -726,7 +730,7 @@ export default function AdminHotelFormModal({
                 images={form.images}
                 onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                 gridClass="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2"
-                altPrefix="Hotel photo"
+                altPrefix={t("adminComponents.hotelForm.altPrefix")}
               />
             )}
           </div>
@@ -741,7 +745,7 @@ export default function AdminHotelFormModal({
                 onChange={handleChange}
                 className="w-4 h-4 rounded-md text-brand-600 focus:ring-brand-500 border-gray-300"
               />
-              <span className="text-xs font-bold text-ink">Active Listing</span>
+              <span className="text-xs font-bold text-ink">{t("adminComponents.shared.activeListing")}</span>
             </label>
 
             <label className="relative flex items-center gap-2 cursor-pointer">
@@ -752,7 +756,7 @@ export default function AdminHotelFormModal({
                 onChange={handleChange}
                 className="w-4 h-4 rounded-md text-brand-600 focus:ring-brand-500 border-gray-300"
               />
-              <span className="text-xs font-bold text-ink">Featured Property</span>
+              <span className="text-xs font-bold text-ink">{t("adminComponents.hotelForm.featuredProperty")}</span>
             </label>
           </div>
         </form>
@@ -765,7 +769,7 @@ export default function AdminHotelFormModal({
             disabled={submitting}
             className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-line hover:bg-gray-100 text-ink font-semibold text-sm transition text-center cursor-pointer"
           >
-            Cancel
+            {t("admin.common.cancel")}
           </button>
 
           <button
@@ -777,12 +781,12 @@ export default function AdminHotelFormModal({
             {submitting ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                <span>Saving Hotel...</span>
+                <span>{t("adminComponents.hotelForm.savingHotel")}</span>
               </>
             ) : isEdit ? (
-              "Save Hotel Changes →"
+              `${t("adminComponents.hotelForm.saveChangesBtn")} →`
             ) : (
-              "+ Create Hotel Property"
+              `+ ${t("adminComponents.hotelForm.createBtn")}`
             )}
           </button>
         </div>

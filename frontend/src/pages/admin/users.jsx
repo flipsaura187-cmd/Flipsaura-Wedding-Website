@@ -1,9 +1,11 @@
 "use client";
 import React, { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 
 export default function AdminUsers() {
+  const { t } = useTranslation("dashboard");
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState({
     total: 0,
@@ -42,7 +44,7 @@ export default function AdminUsers() {
       }
     } catch (err) {
       console.error("Failed to load users:", err);
-      setErrorMsg(err.response?.data?.error || err.message || "Failed to load user directory");
+      setErrorMsg(err.response?.data?.error || err.message || t("admin.users.errors.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -86,25 +88,25 @@ export default function AdminUsers() {
     try {
       const { data } = await api.put("/api/admin/users", { id, ...body });
       if (data?.ok) {
-        setActionMsg("User updated successfully");
+        setActionMsg(t("admin.users.feedback.updated"));
         setTimeout(() => setActionMsg(""), 3000);
         loadUsers();
       }
     } catch (err) {
       console.error("Update user error:", err);
-      alert(err.response?.data?.error || err.message || "Failed to update user");
+      alert(err.response?.data?.error || err.message || t("admin.users.errors.updateFailed"));
     }
   };
 
   const handleDeleteUser = async (user) => {
-    if (!window.confirm(`Are you sure you want to permanently delete user "${user.name || user.email}"? This action cannot be undone.`)) {
+    if (!window.confirm(t("admin.users.confirmDelete", { target: user.name || user.email }))) {
       return;
     }
 
     try {
       const { data } = await api.delete(`/api/admin/users/${user._id}`);
       if (data?.ok) {
-        setActionMsg(`User "${user.name || user.email}" removed successfully`);
+        setActionMsg(t("admin.users.feedback.deleted", { target: user.name || user.email }));
         setTimeout(() => setActionMsg(""), 3500);
         if (detailsModalOpen && selectedUser?._id === user._id) {
           setDetailsModalOpen(false);
@@ -112,11 +114,11 @@ export default function AdminUsers() {
         }
         loadUsers();
       } else {
-        alert(data?.error || "Failed to delete user");
+        alert(data?.error || t("admin.users.errors.deleteFailed"));
       }
     } catch (err) {
       console.error("Delete user error:", err);
-      alert(err.response?.data?.error || err.message || "Failed to delete user");
+      alert(err.response?.data?.error || err.message || t("admin.users.errors.deleteFailed"));
     }
   };
 
@@ -141,13 +143,13 @@ export default function AdminUsers() {
         ...editForm,
       });
       if (data?.ok) {
-        setActionMsg("User details saved successfully");
+        setActionMsg(t("admin.users.feedback.saved"));
         setTimeout(() => setActionMsg(""), 3000);
         setEditModalOpen(false);
         loadUsers();
       }
     } catch (err) {
-      alert(err.response?.data?.error || err.message || "Failed to save user changes");
+      alert(err.response?.data?.error || err.message || t("admin.users.errors.saveFailed"));
     } finally {
       setUpdating(false);
     }
@@ -163,11 +165,11 @@ export default function AdminUsers() {
               👥
             </span>
             <h1 className="font-serif font-bold text-2xl md:text-3xl text-ink">
-              All Users Directory
+              {t("admin.users.title")}
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted">
-            Complete database of all registered Customers, Vendors, and Administrators on Beplanr.
+            {t("admin.users.subtitle")}
           </p>
         </div>
 
@@ -177,13 +179,13 @@ export default function AdminUsers() {
             disabled={loading}
             className="px-3.5 py-2 rounded-xl border border-brand-200 bg-white hover:bg-brand-50 text-ink text-xs font-semibold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
           >
-            <span>🔄</span> Refresh
+            <span>🔄</span> {t("admin.users.refreshBtn")}
           </button>
           <Link
             href="/admin/vendors"
             className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-md shadow-brand-600/20 transition flex items-center gap-1.5"
           >
-            <span>🏪</span> Vendor KYC Portal →
+            <span>🏪</span> {t("admin.users.vendorKycBtn")} →
           </Link>
         </div>
       </div>
@@ -205,29 +207,29 @@ export default function AdminUsers() {
       {/* Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <div className="p-4 bg-white rounded-2xl border border-brand-100 shadow-xs">
-          <span className="text-[11px] font-bold text-muted uppercase block">Total Accounts</span>
+          <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.users.stats.total")}</span>
           <span className="text-2xl font-serif font-bold text-ink mt-0.5 block">{stats.total || users.length}</span>
-          <span className="text-[10px] text-muted">All registered users</span>
+          <span className="text-[10px] text-muted">{t("admin.users.stats.totalSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-blue-100 bg-blue-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-blue-700 uppercase block">Customers</span>
+          <span className="text-[11px] font-bold text-blue-700 uppercase block">{t("admin.users.stats.customers")}</span>
           <span className="text-2xl font-serif font-bold text-blue-700 mt-0.5 block">{stats.customers}</span>
-          <span className="text-[10px] text-blue-600 font-medium">Regular users</span>
+          <span className="text-[10px] text-blue-600 font-medium">{t("admin.users.stats.customersSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-purple-100 bg-purple-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-purple-700 uppercase block">Vendors</span>
+          <span className="text-[11px] font-bold text-purple-700 uppercase block">{t("admin.users.stats.vendors")}</span>
           <span className="text-2xl font-serif font-bold text-purple-700 mt-0.5 block">{stats.vendors}</span>
-          <span className="text-[10px] text-purple-600 font-medium">Business partners</span>
+          <span className="text-[10px] text-purple-600 font-medium">{t("admin.users.stats.vendorsSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-amber-100 bg-amber-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-amber-800 uppercase block">Administrators</span>
+          <span className="text-[11px] font-bold text-amber-800 uppercase block">{t("admin.users.stats.admins")}</span>
           <span className="text-2xl font-serif font-bold text-amber-800 mt-0.5 block">{stats.admins}</span>
-          <span className="text-[10px] text-amber-700 font-medium">Platform staff</span>
+          <span className="text-[10px] text-amber-700 font-medium">{t("admin.users.stats.adminsSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-emerald-100 bg-emerald-50/20 shadow-xs col-span-2 sm:col-span-1">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase block">Phone Verified</span>
+          <span className="text-[11px] font-bold text-emerald-700 uppercase block">{t("admin.users.stats.phoneVerified")}</span>
           <span className="text-2xl font-serif font-bold text-emerald-700 mt-0.5 block">{stats.phoneVerified}</span>
-          <span className="text-[10px] text-emerald-600 font-medium">SMS / WhatsApp OTP</span>
+          <span className="text-[10px] text-emerald-600 font-medium">{t("admin.users.stats.phoneVerifiedSub")}</span>
         </div>
       </div>
 
@@ -237,7 +239,7 @@ export default function AdminUsers() {
           <span className="absolute left-3 top-2.5 text-muted text-sm">🔍</span>
           <input
             type="text"
-            placeholder="Search by Name, Email, Phone, Business Name..."
+            placeholder={t("admin.users.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2 rounded-xl border border-brand-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
@@ -251,10 +253,10 @@ export default function AdminUsers() {
             onChange={(e) => setRoleFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-semibold text-ink bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="all">All Roles</option>
-            <option value="customer">Customers (Users)</option>
-            <option value="vendor">Vendors</option>
-            <option value="admin">Administrators</option>
+            <option value="all">{t("admin.users.filters.allRoles")}</option>
+            <option value="customer">{t("admin.users.filters.customers")}</option>
+            <option value="vendor">{t("admin.users.filters.vendors")}</option>
+            <option value="admin">{t("admin.users.filters.admins")}</option>
           </select>
 
           {/* Verification Filter */}
@@ -263,9 +265,9 @@ export default function AdminUsers() {
             onChange={(e) => setPhoneFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-semibold text-ink bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <option value="all">All Verification</option>
-            <option value="verified">Phone Verified Only</option>
-            <option value="unverified">Unverified Only</option>
+            <option value="all">{t("admin.users.filters.allVerification")}</option>
+            <option value="verified">{t("admin.users.filters.verifiedOnly")}</option>
+            <option value="unverified">{t("admin.users.filters.unverifiedOnly")}</option>
           </select>
 
           {(search || roleFilter !== "all" || phoneFilter !== "all") && (
@@ -277,7 +279,7 @@ export default function AdminUsers() {
               }}
               className="text-xs text-brand-600 hover:text-brand-800 font-semibold px-2 py-1"
             >
-              Reset
+              {t("admin.users.resetBtn")}
             </button>
           )}
         </div>
@@ -289,12 +291,12 @@ export default function AdminUsers() {
           <table className="w-full text-left text-sm text-ink/80">
             <thead className="bg-surface text-xs font-semibold text-muted uppercase tracking-wider border-b border-brand-100">
               <tr>
-                <th className="px-5 py-4">User</th>
-                <th className="px-5 py-4">Mobile & Verification</th>
-                <th className="px-5 py-4">Role</th>
-                <th className="px-5 py-4">Status / KYC</th>
-                <th className="px-5 py-4">Registered On</th>
-                <th className="px-5 py-4 text-right">Actions</th>
+                <th className="px-5 py-4">{t("admin.users.cols.user")}</th>
+                <th className="px-5 py-4">{t("admin.users.cols.mobileVerification")}</th>
+                <th className="px-5 py-4">{t("admin.users.cols.role")}</th>
+                <th className="px-5 py-4">{t("admin.users.cols.statusKyc")}</th>
+                <th className="px-5 py-4">{t("admin.users.cols.registeredOn")}</th>
+                <th className="px-5 py-4 text-right">{t("admin.users.cols.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-brand-100/70">
@@ -302,15 +304,15 @@ export default function AdminUsers() {
                 <tr>
                   <td colSpan="6" className="px-5 py-12 text-center text-muted">
                     <div className="w-6 h-6 border-2 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-2" />
-                    Loading users...
+                    {t("admin.users.loading")}
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="px-5 py-12 text-center text-muted">
                     <span className="text-3xl block mb-1">🔍</span>
-                    <p className="text-sm font-semibold text-ink">No users found</p>
-                    <p className="text-xs text-muted mt-0.5">Try adjusting your search terms or filters.</p>
+                    <p className="text-sm font-semibold text-ink">{t("admin.users.emptyTitle")}</p>
+                    <p className="text-xs text-muted mt-0.5">{t("admin.users.emptyDesc")}</p>
                   </td>
                 </tr>
               ) : (
@@ -341,7 +343,7 @@ export default function AdminUsers() {
                           </div>
                           <div className="min-w-0">
                             <span className="font-semibold text-ink block truncate max-w-xs">
-                              {u.name || "Unnamed User"}
+                              {u.name || t("admin.users.unnamedUser")}
                             </span>
                             <span className="text-xs text-muted block truncate max-w-xs">
                               {u.email}
@@ -357,16 +359,16 @@ export default function AdminUsers() {
                             <span className="text-xs font-semibold text-ink block">{u.phone}</span>
                             {u.isPhoneVerified ? (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                ✓ Verified
+                                ✓ {t("admin.users.verifiedBadge")}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                                ⚠️ Unverified
+                                ⚠️ {t("admin.users.unverifiedBadge")}
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-muted italic">No phone added</span>
+                          <span className="text-xs text-muted italic">{t("admin.users.noPhoneAdded")}</span>
                         )}
                       </td>
 
@@ -382,9 +384,9 @@ export default function AdminUsers() {
                                 : "bg-blue-50 text-blue-900 border-blue-200"
                             }`}
                         >
-                          <option value="user">User (Customer)</option>
-                          <option value="vendor">Vendor</option>
-                          <option value="admin">Administrator</option>
+                          <option value="user">{t("admin.users.roleOptions.user")}</option>
+                          <option value="vendor">{t("admin.users.roleOptions.vendor")}</option>
+                          <option value="admin">{t("admin.users.roleOptions.admin")}</option>
                         </select>
                       </td>
 
@@ -398,7 +400,7 @@ export default function AdminUsers() {
                                   : "bg-amber-100 text-amber-800 border border-amber-200"
                                 }`}
                             >
-                              {u.vendorProfile?.approved ? "Approved Vendor" : "Pending KYC"}
+                              {u.vendorProfile?.approved ? t("admin.users.approvedVendor") : t("admin.dashboard.metrics.pendingKyc")}
                             </span>
                             {u.vendorProfile?.businessName && (
                               <span className="text-[11px] text-muted block truncate max-w-xs font-medium">
@@ -407,7 +409,7 @@ export default function AdminUsers() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-emerald-600 font-medium">Active Customer</span>
+                          <span className="text-xs text-emerald-600 font-medium">{t("admin.users.activeCustomer")}</span>
                         )}
                       </td>
 
@@ -426,25 +428,25 @@ export default function AdminUsers() {
                               setDetailsModalOpen(true);
                             }}
                             className="p-1.5 rounded-lg border border-brand-200 text-ink/80 hover:text-brand-600 hover:bg-brand-50 transition text-xs font-semibold cursor-pointer"
-                            title="View Full Profile Details"
+                            title={t("admin.users.viewProfileTitle")}
                           >
-                            👁️ View
+                            👁️ {t("admin.common.view")}
                           </button>
 
                           <button
                             type="button"
                             onClick={() => openEditModal(u)}
                             className="p-1.5 rounded-lg border border-brand-200 text-ink/80 hover:text-brand-600 hover:bg-brand-50 transition text-xs font-semibold cursor-pointer"
-                            title="Edit User Info"
+                            title={t("admin.users.editUserTitle")}
                           >
-                            ✎ Edit
+                            ✎ {t("admin.common.edit")}
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleDeleteUser(u)}
                             className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition text-xs font-semibold cursor-pointer"
-                            title="Delete Account"
+                            title={t("admin.users.deleteAccountTitle")}
                           >
                             🗑️
                           </button>
@@ -461,9 +463,9 @@ export default function AdminUsers() {
         {/* Directory Count Summary */}
         <div className="px-5 py-3 bg-surface border-t border-brand-100 flex items-center justify-between text-xs text-muted">
           <span>
-            Showing <b>{filteredUsers.length}</b> of <b>{users.length}</b> users
+            {t("admin.users.showingCount", { filtered: filteredUsers.length, total: users.length })}
           </span>
-          <span>Beplanr Platform Directory</span>
+          <span>{t("admin.users.directoryFooter")}</span>
         </div>
       </div>
 
@@ -478,7 +480,7 @@ export default function AdminUsers() {
                 </span>
                 <div>
                   <h3 className="font-serif font-bold text-lg text-ink">
-                    {selectedUser.name || "Unnamed User"}
+                    {selectedUser.name || t("admin.users.unnamedUser")}
                   </h3>
                   <span className="text-xs text-muted block">{selectedUser.email}</span>
                 </div>
@@ -494,27 +496,27 @@ export default function AdminUsers() {
             <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-3 p-4 bg-brand-50/50 rounded-xl border border-brand-100">
                 <div>
-                  <span className="text-[11px] font-bold text-muted uppercase block">User ID</span>
+                  <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.users.modal.userId")}</span>
                   <span className="text-xs font-mono font-semibold text-ink truncate block">
                     {selectedUser._id}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-muted uppercase block">Account Role</span>
+                  <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.users.modal.accountRole")}</span>
                   <span className="text-xs font-bold uppercase text-brand-700 block">
                     {selectedUser.role}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-muted uppercase block">Mobile Phone</span>
+                  <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.users.modal.mobilePhone")}</span>
                   <span className="text-xs font-semibold text-ink block">
                     {selectedUser.phone || "—"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-muted uppercase block">Phone Verification</span>
+                  <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.users.modal.phoneVerification")}</span>
                   <span className={`text-xs font-bold block ${selectedUser.isPhoneVerified ? "text-emerald-700" : "text-amber-700"}`}>
-                    {selectedUser.isPhoneVerified ? "✓ Verified" : "⚠️ Unverified"}
+                    {selectedUser.isPhoneVerified ? `✓ ${t("admin.users.verifiedBadge")}` : `⚠️ ${t("admin.users.unverifiedBadge")}`}
                   </span>
                 </div>
               </div>
@@ -523,27 +525,27 @@ export default function AdminUsers() {
               {selectedUser.role === "vendor" && (
                 <div className="p-4 rounded-xl border border-purple-100 bg-purple-50/20 space-y-2.5">
                   <h4 className="font-bold text-xs uppercase tracking-wider text-purple-900">
-                    🏬 Vendor Business Profile
+                    🏬 {t("admin.users.modal.vendorProfileTitle")}
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div>
-                      <span className="text-muted block text-[10px]">Business Name</span>
+                      <span className="text-muted block text-[10px]">{t("admin.users.modal.businessName")}</span>
                       <b className="text-ink">{selectedUser.vendorProfile?.businessName || "—"}</b>
                     </div>
                     <div>
-                      <span className="text-muted block text-[10px]">Owner Name</span>
+                      <span className="text-muted block text-[10px]">{t("admin.users.modal.ownerName")}</span>
                       <b className="text-ink">{selectedUser.vendorProfile?.ownerName || "—"}</b>
                     </div>
                     <div>
-                      <span className="text-muted block text-[10px]">City & State</span>
+                      <span className="text-muted block text-[10px]">{t("admin.users.modal.cityState")}</span>
                       <span className="text-ink font-medium">
                         {selectedUser.vendorProfile?.city || "—"}, {selectedUser.vendorProfile?.state || ""}
                       </span>
                     </div>
                     <div>
-                      <span className="text-muted block text-[10px]">KYC Status</span>
+                      <span className="text-muted block text-[10px]">{t("admin.users.modal.kycStatus")}</span>
                       <span className="font-bold text-purple-700 uppercase">
-                        {selectedUser.vendorProfile?.verificationStatus || "Pending"}
+                        {selectedUser.vendorProfile?.verificationStatus || t("admin.bookings.statuses.pending")}
                       </span>
                     </div>
                   </div>
@@ -553,11 +555,11 @@ export default function AdminUsers() {
               {/* Dates */}
               <div className="grid grid-cols-2 gap-3 text-xs text-muted pt-2 border-t border-brand-100">
                 <div>
-                  <span className="block font-semibold">Account Created:</span>
+                  <span className="block font-semibold">{t("admin.users.modal.accountCreated")}</span>
                   <span>{selectedUser.createdAt ? new Date(selectedUser.createdAt).toLocaleString("en-IN") : "—"}</span>
                 </div>
                 <div>
-                  <span className="block font-semibold">Last Updated:</span>
+                  <span className="block font-semibold">{t("admin.users.modal.lastUpdated")}</span>
                   <span>{selectedUser.updatedAt ? new Date(selectedUser.updatedAt).toLocaleString("en-IN") : "—"}</span>
                 </div>
               </div>
@@ -576,7 +578,7 @@ export default function AdminUsers() {
                     : "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
                   }`}
               >
-                {selectedUser.isPhoneVerified ? "Mark Phone as Unverified" : "✓ Mark Phone as Verified"}
+                {selectedUser.isPhoneVerified ? t("admin.users.modal.markUnverified") : t("admin.users.modal.markVerified")}
               </button>
 
               <div className="flex items-center gap-2">
@@ -588,14 +590,14 @@ export default function AdminUsers() {
                   }}
                   className="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs"
                 >
-                  ✎ Edit User
+                  ✎ {t("admin.users.modal.editUserBtn")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setDetailsModalOpen(false)}
                   className="px-4 py-1.5 rounded-xl border border-brand-200 bg-white text-ink font-semibold text-xs hover:bg-brand-50"
                 >
-                  Close
+                  {t("admin.users.modal.closeBtn")}
                 </button>
               </div>
             </div>
@@ -608,13 +610,13 @@ export default function AdminUsers() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-brand-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 bg-gradient-to-r from-brand-50 to-white border-b border-brand-100 flex items-center justify-between">
-              <h3 className="font-serif font-bold text-base text-ink">Edit User Account</h3>
+              <h3 className="font-serif font-bold text-base text-ink">{t("admin.users.editModal.title")}</h3>
               <button onClick={() => setEditModalOpen(false)} className="text-muted hover:text-ink font-bold">✕</button>
             </div>
 
             <form onSubmit={handleSaveEdit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">Full Name</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">{t("admin.users.editModal.fullName")}</label>
                 <input
                   type="text"
                   value={editForm.name}
@@ -624,7 +626,7 @@ export default function AdminUsers() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">Mobile Phone</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">{t("admin.users.modal.mobilePhone")}</label>
                 <input
                   type="text"
                   value={editForm.phone}
@@ -634,15 +636,15 @@ export default function AdminUsers() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">Account Role</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">{t("admin.users.modal.accountRole")}</label>
                 <select
                   value={editForm.role}
                   onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-brand-200 text-xs font-semibold focus:ring-2 focus:ring-brand-500"
                 >
-                  <option value="user">User (Customer)</option>
-                  <option value="vendor">Vendor</option>
-                  <option value="admin">Administrator</option>
+                  <option value="user">{t("admin.users.roleOptions.user")}</option>
+                  <option value="vendor">{t("admin.users.roleOptions.vendor")}</option>
+                  <option value="admin">{t("admin.users.roleOptions.admin")}</option>
                 </select>
               </div>
 
@@ -655,7 +657,7 @@ export default function AdminUsers() {
                   className="w-4 h-4 text-brand-600 rounded border-brand-300 focus:ring-brand-500"
                 />
                 <label htmlFor="editVerified" className="text-xs font-semibold text-ink">
-                  Phone Number Verified
+                  {t("admin.users.editModal.phoneNumberVerified")}
                 </label>
               </div>
 
@@ -665,14 +667,14 @@ export default function AdminUsers() {
                   onClick={() => setEditModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-brand-200 text-xs font-semibold hover:bg-brand-50"
                 >
-                  Cancel
+                  {t("admin.common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={updating}
                   className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs disabled:opacity-60"
                 >
-                  {updating ? "Saving..." : "Save Changes"}
+                  {updating ? t("admin.eventForm.saving") : t("admin.common.saveChanges")}
                 </button>
               </div>
             </form>

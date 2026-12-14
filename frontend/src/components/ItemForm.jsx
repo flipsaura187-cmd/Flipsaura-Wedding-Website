@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 export default function ItemForm({ onSaved, initial }) {
+  const { t } = useTranslation("listings");
   const [cats, setCats] = useState([]);
   const [form, setForm] = useState(initial || {
     title: "", category: "", price: "", city: "",
@@ -24,7 +26,7 @@ export default function ItemForm({ onSaved, initial }) {
       if (url) {
         setForm(f => ({ ...f, images: [...f.images, url] }));
       }
-    } catch (e) { setErr(e.message || "Failed to upload image"); }
+    } catch (e) { setErr(e.message || t("itemForm.uploadFailed")); }
     finally { setUploading(false); }
   };
 
@@ -46,7 +48,7 @@ export default function ItemForm({ onSaved, initial }) {
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">Title</label>
+          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{t("itemForm.title")}</label>
           <input
             required
             value={form.title}
@@ -55,19 +57,19 @@ export default function ItemForm({ onSaved, initial }) {
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">Category</label>
+          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{t("itemForm.category")}</label>
           <select
             required
             value={form.category}
             onChange={e => setForm({ ...form, category: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
           >
-            <option value="">Select…</option>
+            <option value="">{t("itemForm.selectPlaceholder")}</option>
             {cats.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">Price (₹)</label>
+          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{t("itemForm.priceInr")}</label>
           <input
             type="number"
             required
@@ -77,7 +79,7 @@ export default function ItemForm({ onSaved, initial }) {
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">City</label>
+          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{t("itemForm.city")}</label>
           <input
             value={form.city}
             onChange={e => setForm({ ...form, city: e.target.value })}
@@ -85,7 +87,7 @@ export default function ItemForm({ onSaved, initial }) {
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">Contact phone</label>
+          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{t("itemForm.contactPhone")}</label>
           <input
             value={form.contactPhone}
             onChange={e => setForm({ ...form, contactPhone: e.target.value })}
@@ -93,7 +95,7 @@ export default function ItemForm({ onSaved, initial }) {
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">Contact email</label>
+          <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{t("itemForm.contactEmail")}</label>
           <input
             type="email"
             value={form.contactEmail}
@@ -104,7 +106,7 @@ export default function ItemForm({ onSaved, initial }) {
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">About (short)</label>
+        <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{t("itemForm.aboutShort")}</label>
         <textarea
           rows={2}
           value={form.about}
@@ -114,7 +116,7 @@ export default function ItemForm({ onSaved, initial }) {
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">Description</label>
+        <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{t("itemForm.description")}</label>
         <textarea
           rows={4}
           value={form.description}
@@ -124,7 +126,7 @@ export default function ItemForm({ onSaved, initial }) {
       </div>
 
       <div className="space-y-3">
-        <label className="block text-xs font-bold text-ink uppercase tracking-wider">Images (Cloudinary upload)</label>
+        <label className="block text-xs font-bold text-ink uppercase tracking-wider">{t("itemForm.imagesLabel")}</label>
         <input
           type="file"
           accept="image/*"
@@ -132,7 +134,7 @@ export default function ItemForm({ onSaved, initial }) {
           disabled={uploading}
           className="block w-full text-sm text-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer"
         />
-        {uploading && <p className="text-xs text-brand-600 font-semibold animate-pulse">Uploading image to Cloudinary...</p>}
+        {uploading && <p className="text-xs text-brand-600 font-semibold animate-pulse">{t("itemForm.uploadingCloudinary")}</p>}
         <div className="flex gap-3 flex-wrap pt-2">
           {form.images.map((src, i) => (
             <div key={i} className="relative w-20 h-20 rounded-xl overflow-hidden border border-brand-200 shadow-sm group">
@@ -150,12 +152,12 @@ export default function ItemForm({ onSaved, initial }) {
       </div>
 
       <div className="space-y-3">
-        <label className="block text-xs font-bold text-ink uppercase tracking-wider">Specifications</label>
+        <label className="block text-xs font-bold text-ink uppercase tracking-wider">{t("itemForm.specifications")}</label>
         <div className="space-y-2">
           {form.specifications.map((s, i) => (
             <div key={i} className="flex gap-3">
               <input
-                placeholder="Key (e.g. Guest Capacity)"
+                placeholder={t("itemForm.specKeyPlaceholder")}
                 value={s.key}
                 onChange={e => {
                   const arr = [...form.specifications]; arr[i].key = e.target.value; setForm({ ...form, specifications: arr });
@@ -163,7 +165,7 @@ export default function ItemForm({ onSaved, initial }) {
                 className="flex-1 px-3.5 py-2 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
               <input
-                placeholder="Value (e.g. 500-1000)"
+                placeholder={t("itemForm.specValPlaceholder")}
                 value={s.value}
                 onChange={e => {
                   const arr = [...form.specifications]; arr[i].value = e.target.value; setForm({ ...form, specifications: arr });
@@ -178,7 +180,7 @@ export default function ItemForm({ onSaved, initial }) {
           onClick={() => setForm(f => ({ ...f, specifications: [...f.specifications, { key: "", value: "" }] }))}
           className="text-xs font-bold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition-colors inline-block"
         >
-          + Add Specification
+          {t("itemForm.addSpecBtn")}
         </button>
       </div>
 
@@ -190,7 +192,7 @@ export default function ItemForm({ onSaved, initial }) {
             onChange={e => setForm({ ...form, featured: e.target.checked })}
             className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-brand-300"
           />
-          Featured
+          {t("itemForm.featured")}
         </label>
         <label className="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-ink">
           <input
@@ -199,7 +201,7 @@ export default function ItemForm({ onSaved, initial }) {
             onChange={e => setForm({ ...form, active: e.target.checked })}
             className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-brand-300"
           />
-          Active
+          {t("itemForm.active")}
         </label>
       </div>
 
@@ -209,7 +211,7 @@ export default function ItemForm({ onSaved, initial }) {
           disabled={uploading}
           className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-sm shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all"
         >
-          {uploading ? "Uploading..." : "Save Item"}
+          {uploading ? t("itemForm.uploadingShort") : t("itemForm.saveItem")}
         </button>
       </div>
     </form>

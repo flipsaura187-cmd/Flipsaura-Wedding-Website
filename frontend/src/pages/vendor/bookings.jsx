@@ -11,10 +11,12 @@ import {
   invalidateVendorBookings,
   selectVendorSlice,
 } from "@/store/vendorSlice";
+import { useTranslation } from "react-i18next";
 
 const BOOKINGS_PAGE_KEYS = ["bookings", "status"];
 
 export default function VendorBookings() {
+  const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useAuth();
@@ -44,7 +46,7 @@ export default function VendorBookings() {
 
   const setStatus = async (id, status) => {
     if (!isApproved) {
-      alert("Feature locked until admin approval.");
+      alert(t("vendor.bookings.lockedAlert"));
       return;
     }
     await api.put(`/api/bookings/${id}`, { status });
@@ -55,7 +57,7 @@ export default function VendorBookings() {
     return (
       <div className="py-24 text-center">
         <div className="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-        <p className="text-muted text-base font-medium">Loading bookings...</p>
+        <p className="text-muted text-base font-medium">{t("vendor.bookings.loading")}</p>
       </div>
     );
   }
@@ -70,13 +72,13 @@ export default function VendorBookings() {
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/vendor/items"))}
             className="text-xs font-medium text-brand-700 hover:text-brand-900 mb-1.5 inline-flex items-center gap-1 cursor-pointer"
           >
-            ← Back
+            {t("common.back")}
           </button>
           <h1 className="font-serif text-2xl md:text-3xl font-bold text-wine tracking-tight">
-            Client Bookings
+            {t("vendor.bookings.title")}
           </h1>
           <p className="mt-1 text-xs md:text-sm text-muted">
-            Track inquiries, confirmed wedding events, and customer reservations.
+            {t("vendor.bookings.subtitle")}
           </p>
         </div>
       </div>
@@ -87,9 +89,9 @@ export default function VendorBookings() {
           <div className="flex items-start gap-3">
             <span className="text-2xl mt-0.5">🔒</span>
             <div>
-              <h4 className="font-bold text-amber-950 text-sm">Booking Management is Locked</h4>
+              <h4 className="font-bold text-amber-950 text-sm">{t("vendor.bookings.lockedTitle")}</h4>
               <p className="mt-0.5 text-xs sm:text-sm text-amber-900/80 max-w-xl">
-                Complete your profile and KYC verification to unlock booking management and receive couple inquiries.
+                {t("vendor.bookings.lockedDesc")}
               </p>
             </div>
           </div>
@@ -97,7 +99,7 @@ export default function VendorBookings() {
             href="/vendor/onboarding"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs flex-shrink-0"
           >
-            Complete Verification →
+            {t("vendor.layout.completeVerificationBtn")}
           </Link>
         </div>
       )}
@@ -108,11 +110,11 @@ export default function VendorBookings() {
           <div className="w-14 h-14 mx-auto rounded-full bg-brand-50 text-brand-600 flex items-center justify-center text-2xl mb-4">
             📅
           </div>
-          <h3 className="font-serif text-lg font-bold text-ink mb-1">No bookings received yet</h3>
+          <h3 className="font-serif text-lg font-bold text-ink mb-1">{t("vendor.bookings.emptyTitle")}</h3>
           <p className="text-muted text-xs sm:text-sm max-w-md mx-auto">
             {isApproved
-              ? "New bookings and client inquiries will appear here as couples book your wedding services."
-              : "Bookings will appear here once your vendor account is verified and public on Beplanr."}
+              ? t("vendor.bookings.emptyDescApproved")
+              : t("vendor.bookings.emptyDescPending")}
           </p>
         </div>
       ) : (
@@ -123,9 +125,9 @@ export default function VendorBookings() {
               <div key={b._id} className="bg-white p-3.5 rounded-xl border border-line shadow-2xs space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h4 className="font-bold text-sm text-ink truncate">{b.item?.title || "Booking Service"}</h4>
+                    <h4 className="font-bold text-sm text-ink truncate">{b.item?.title || t("vendor.bookings.defaultServiceTitle")}</h4>
                     <p className="text-xs text-muted mt-0.5 truncate">
-                      Customer: <b className="text-ink font-semibold">{b.name}</b> <span className="font-mono">({b.phone})</span>
+                      {t("vendor.bookings.customerLabel")} <b className="text-ink font-semibold">{b.name}</b> <span className="font-mono">({b.phone})</span>
                     </p>
                   </div>
                   <span
@@ -139,35 +141,35 @@ export default function VendorBookings() {
                         : "bg-amber-50 text-amber-700 border border-amber-200"
                     }`}
                   >
-                    {b.status}
+                    {t(`common.statusMap.${b.status}`, { defaultValue: b.status })}
                   </span>
                 </div>
 
                 <div className="pt-2 border-t border-line/70 flex items-center justify-between text-xs gap-2">
                   <div>
-                    <span className="text-[10px] text-muted block leading-none mb-0.5">Event Date</span>
+                    <span className="text-[10px] text-muted block leading-none mb-0.5">{t("vendor.bookings.colEventDate")}</span>
                     <span className="font-semibold text-ink text-xs">{b.eventDate || "—"}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-muted block leading-none mb-0.5">Amount</span>
+                    <span className="text-[10px] text-muted block leading-none mb-0.5">{t("vendor.bookings.colAmount")}</span>
                     <span className="font-bold text-brand-700 text-xs sm:text-sm">₹{b.amount?.toLocaleString("en-IN")}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-muted block leading-none mb-0.5">Action</span>
+                    <span className="text-[10px] text-muted block leading-none mb-0.5">{t("vendor.bookings.colAction")}</span>
                     <select
                       disabled={!isApproved}
                       value={b.status}
                       onChange={(e) => setStatus(b._id, e.target.value)}
                       className="px-2 py-1 rounded-lg border border-line bg-white text-xs font-medium text-ink focus:outline-none focus:border-brand-600 disabled:opacity-50 cursor-pointer"
                     >
-                      <option value="pending">Pending</option>
-                      <option value="paid">Paid</option>
-                      <option value="confirmed">Confirmed</option>
-                      <option value="scheduled">Scheduled</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="completed">Completed</option>
-                      <option value="cancelled">Cancelled</option>
-                      <option value="rejected">Rejected</option>
+                      <option value="pending">{t("common.pending")}</option>
+                      <option value="paid">{t("common.paid", { defaultValue: "Paid" })}</option>
+                      <option value="confirmed">{t("common.confirmed")}</option>
+                      <option value="scheduled">{t("common.scheduled", { defaultValue: "Scheduled" })}</option>
+                      <option value="in_progress">{t("common.inProgress", { defaultValue: "In Progress" })}</option>
+                      <option value="completed">{t("common.completed")}</option>
+                      <option value="cancelled">{t("common.cancelled")}</option>
+                      <option value="rejected">{t("common.rejected")}</option>
                     </select>
                   </div>
                 </div>
@@ -181,12 +183,12 @@ export default function VendorBookings() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-line bg-surface/60 text-xs font-semibold text-muted uppercase tracking-wider">
-                    <th className="py-3.5 px-4 md:px-6">Service Item</th>
-                    <th className="py-3.5 px-4 md:px-6">Customer</th>
-                    <th className="py-3.5 px-4 md:px-6">Event Date</th>
-                    <th className="py-3.5 px-4 md:px-6">Amount</th>
-                    <th className="py-3.5 px-4 md:px-6">Status</th>
-                    <th className="py-3.5 px-4 md:px-6 text-right">Update Status</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("vendor.bookings.colServiceItem")}</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("vendor.bookings.colCustomer")}</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("vendor.bookings.colEventDate")}</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("vendor.bookings.colAmount")}</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("common.status")}</th>
+                    <th className="py-3.5 px-4 md:px-6 text-right">{t("vendor.bookings.colUpdateStatus")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line text-sm text-ink">
@@ -217,7 +219,7 @@ export default function VendorBookings() {
                               : "bg-amber-50 text-amber-700 border border-amber-200"
                           }`}
                         >
-                          {b.status}
+                          {t(`common.statusMap.${b.status}`, { defaultValue: b.status })}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 md:px-6 text-right">
@@ -227,14 +229,14 @@ export default function VendorBookings() {
                           onChange={(e) => setStatus(b._id, e.target.value)}
                           className="px-3 py-1.5 rounded-lg border border-line bg-white text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                         >
-                          <option value="pending">Pending</option>
-                          <option value="paid">Paid</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="scheduled">Scheduled</option>
-                          <option value="in_progress">In Progress</option>
-                          <option value="completed">Completed</option>
-                          <option value="cancelled">Cancelled</option>
-                          <option value="rejected">Rejected</option>
+                          <option value="pending">{t("common.pending")}</option>
+                          <option value="paid">{t("common.paid", { defaultValue: "Paid" })}</option>
+                          <option value="confirmed">{t("common.confirmed")}</option>
+                          <option value="scheduled">{t("common.scheduled", { defaultValue: "Scheduled" })}</option>
+                          <option value="in_progress">{t("common.inProgress", { defaultValue: "In Progress" })}</option>
+                          <option value="completed">{t("common.completed")}</option>
+                          <option value="cancelled">{t("common.cancelled")}</option>
+                          <option value="rejected">{t("common.rejected")}</option>
                         </select>
                       </td>
                     </tr>

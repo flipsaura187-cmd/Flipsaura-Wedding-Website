@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { useParams, useRouter, useSearchParams } from "@/compat/navigation";
 import { useDispatch, useSelector } from "react-redux";
@@ -60,6 +61,7 @@ const ALL_BIHAR_DISTRICTS = [
 ];
 
 export default function CategoryPage() {
+  const { t } = useTranslation("listings");
   const { slug } = useParams();
   if (slug === "venues") {
     return <VenueListingView key={slug} />;
@@ -211,22 +213,22 @@ function StandardCategoryPage({ slug }) {
 
   const formattedCategoryTitle = useMemo(() => {
     const s = String(slug || "").toLowerCase();
-    if (s === "hotels" || s === "hotels-resorts") return "Hotels & Stays";
-    if (s === "venues" || s === "venues-resorts") return "Wedding Venues & Resorts";
-    if (s.includes("home-setup")) return "Home Setup – Pandal, Tent & DJ";
-    if (s.includes("virtual")) return "Virtual Planning";
-    if (s.includes("planning") || s.includes("decor")) return "Planning & Decor";
-    if (s.includes("photo")) return "Photographer & Videographer";
-    if (s.includes("makeup") || s.includes("grooming")) return "Makeup & Grooming";
-    if (s.includes("mehndi") || s.includes("mehandi")) return "Mehndi Services";
-    if (s.includes("music")) return "Music & Dance";
-    if (s.includes("pandit") || s.includes("priest")) return "Pandit & Vedic Priests";
-    if (s.includes("catering") || s.includes("food")) return "Food & Catering";
-    if (s.includes("invite") || s.includes("gift")) return "Invites & Gifts";
-    if (s.includes("transport") || s.includes("vehicle")) return "Transport – Car, Bus & Auto";
-    if (s.includes("orchestra") || s.includes("band")) return "Orchestra & Live Band";
+    if (s === "hotels" || s === "hotels-resorts") return t("category.titles.hotels");
+    if (s === "venues" || s === "venues-resorts") return t("category.titles.venues");
+    if (s.includes("home-setup")) return t("category.titles.homeSetup");
+    if (s.includes("virtual")) return t("category.titles.virtual");
+    if (s.includes("planning") || s.includes("decor")) return t("category.titles.planning");
+    if (s.includes("photo")) return t("category.titles.photo");
+    if (s.includes("makeup") || s.includes("grooming")) return t("category.titles.makeup");
+    if (s.includes("mehndi") || s.includes("mehandi")) return t("category.titles.mehndi");
+    if (s.includes("music")) return t("category.titles.music");
+    if (s.includes("pandit") || s.includes("priest")) return t("category.titles.pandit");
+    if (s.includes("catering") || s.includes("food")) return t("category.titles.catering");
+    if (s.includes("invite") || s.includes("gift")) return t("category.titles.invite");
+    if (s.includes("transport") || s.includes("vehicle")) return t("category.titles.transport");
+    if (s.includes("orchestra") || s.includes("band")) return t("category.titles.orchestra");
     return String(slug).replace(/-/g, " ");
-  }, [slug]);
+  }, [slug, t]);
 
   const priceInvalid =
     filters.minPrice !== "" &&
@@ -243,7 +245,7 @@ function StandardCategoryPage({ slug }) {
         <div className="mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-brand-600 mb-1 block">
-              Wedding Category
+              {t("category.eyebrow")}
             </span>
             <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-ink capitalize leading-tight">
               {formattedCategoryTitle}
@@ -252,10 +254,12 @@ function StandardCategoryPage({ slug }) {
 
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] sm:text-xs font-medium bg-brand-50 text-brand-700 px-3 py-1 rounded-full border border-brand-200">
-              Pricing: <b>{unitLabel}</b>
+              {t("category.pricing")} <b>{unitLabel}</b>
             </span>
             <span className="text-[11px] sm:text-xs text-muted font-medium bg-surface px-2.5 py-1 rounded-full border border-line">
-              {totalCount} {totalCount === 1 ? "listing" : "listings"} available
+              {totalCount === 1
+                ? t("category.listingSingle", { count: totalCount })
+                : t("category.listingPlural", { count: totalCount })}
             </span>
           </div>
         </div>
@@ -265,21 +269,20 @@ function StandardCategoryPage({ slug }) {
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-amber-900/15 bg-gradient-to-r from-ivory via-champagne/80 to-white p-5 shadow-sm">
             <div>
               <span className="inline-block rounded-full bg-wine/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-wine">
-                New • Self-Service Digital Builder
+                {t("category.digitalInviteBanner.badge")}
               </span>
               <h2 className="mt-1.5 font-serif text-lg sm:text-xl font-bold text-espresso">
-                Looking for Animated Digital Wedding Invitations?
+                {t("category.digitalInviteBanner.title")}
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-muted max-w-2xl">
-                Explore interactive wax-seal envelopes &amp; 3D palace gate invitations.
-                Customize free and publish cleanly from &#8377;299 — alongside our printed card vendors below.
+                {t("category.digitalInviteBanner.description")}
               </p>
             </div>
             <Link
               href="/invites"
               className="inline-flex shrink-0 items-center justify-center rounded-xl bg-wine px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ivory shadow-sm hover:opacity-95 transition-opacity"
             >
-              Explore Digital Invites &rarr;
+              {t("category.digitalInviteBanner.cta")} &rarr;
             </Link>
           </div>
         )}
@@ -320,13 +323,13 @@ function StandardCategoryPage({ slug }) {
             {/* Search by Name */}
             <div className="col-span-2 sm:col-span-3 lg:flex-1 lg:min-w-[180px] flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1 truncate">
-                <span>🔍</span> {slug === "hotels" ? "Search Hotel" : "Search Name"}
+                <span>🔍</span> {slug === "hotels" ? t("category.filters.searchHotel") : t("category.filters.searchName")}
               </label>
               <div className="relative">
                 <input
                   type="text"
                   className="w-full px-2.5 sm:px-3 py-2 pr-7 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs"
-                  placeholder={slug === "hotels" ? "Sky View, Imperial..." : "Search keyword..."}
+                  placeholder={slug === "hotels" ? t("category.filters.searchHotelPlaceholder") : t("category.filters.searchKeywordPlaceholder")}
                   value={filters.q}
                   onChange={(e) => updateFilter({ q: e.target.value })}
                 />
@@ -335,7 +338,7 @@ function StandardCategoryPage({ slug }) {
                     type="button"
                     onClick={() => updateFilter({ q: "" })}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-ink text-xs p-0.5"
-                    title="Clear search"
+                    title={t("common.clearSearch")}
                   >
                     ✕
                   </button>
@@ -346,16 +349,16 @@ function StandardCategoryPage({ slug }) {
             {/* Bihar Districts Filter */}
             <div className="col-span-2 sm:col-span-1 lg:w-56 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5 flex items-center gap-1 truncate">
-                <span>📍</span> District (Bihar)
+                <span>📍</span> {t("category.filters.districtLabel")}
               </label>
               <select
                 className="w-full px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer shadow-xs truncate"
                 value={filters.district}
                 onChange={(e) => updateFilter({ district: e.target.value })}
               >
-                <option value="">All Bihar Districts</option>
+                <option value="">{t("common.allBiharDistricts")}</option>
                 {availableDistricts.length > 0 && (
-                  <optgroup label="Available Locations">
+                  <optgroup label={t("category.filters.availableLocations")}>
                     {availableDistricts.map((d) => (
                       <option key={d.name} value={d.name}>
                         {d.name} ({d.count})
@@ -364,7 +367,7 @@ function StandardCategoryPage({ slug }) {
                   </optgroup>
                 )}
                 {unavailableDistricts.length > 0 && (
-                  <optgroup label="Other Districts (No listings yet)">
+                  <optgroup label={t("category.filters.otherDistricts")}>
                     {unavailableDistricts.map((d) => (
                       <option key={d.name} value={d.name}>
                         {d.name}
@@ -378,14 +381,14 @@ function StandardCategoryPage({ slug }) {
             {/* Min Price */}
             <div className="col-span-1 lg:w-36 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
-                Min Price
+                {t("category.filters.minPrice")}
               </label>
               <input
                 type="number"
                 min="0"
                 step="100"
                 className="w-full px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs"
-                placeholder={`Min ₹ (${unitShort})`}
+                placeholder={t("category.filters.minPricePlaceholder", { unit: unitShort })}
                 value={filters.minPrice}
                 onChange={(e) => updateFilter({ minPrice: e.target.value })}
               />
@@ -394,7 +397,7 @@ function StandardCategoryPage({ slug }) {
             {/* Max Price */}
             <div className="col-span-1 lg:w-36 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
-                Max Price
+                {t("category.filters.maxPrice")}
               </label>
               <input
                 type="number"
@@ -403,7 +406,7 @@ function StandardCategoryPage({ slug }) {
                 className={`w-full px-2.5 sm:px-3 py-2 rounded-xl border bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs ${
                   priceInvalid ? "border-amber-400 focus:ring-amber-400" : "border-brand-200"
                 }`}
-                placeholder={`Max ₹ (${unitShort})`}
+                placeholder={t("category.filters.maxPricePlaceholder", { unit: unitShort })}
                 value={filters.maxPrice}
                 onChange={(e) => updateFilter({ maxPrice: e.target.value })}
               />
@@ -412,17 +415,17 @@ function StandardCategoryPage({ slug }) {
             {/* Sort By */}
             <div className="col-span-2 sm:col-span-1 lg:w-44 lg:shrink-0 flex flex-col">
               <label className="text-[10px] sm:text-[11px] font-bold text-ink/70 uppercase tracking-wider mb-1 px-0.5">
-                Sort By
+                {t("common.sortBy")}
               </label>
               <select
                 className="w-full px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer shadow-xs"
                 value={filters.sort}
                 onChange={(e) => updateFilter({ sort: e.target.value })}
               >
-                <option value="newest">Newest First</option>
-                <option value="priceAsc">Price: Low to High</option>
-                <option value="priceDesc">Price: High to Low</option>
-                <option value="rating">Top Rated</option>
+                <option value="newest">{t("common.newestFirst")}</option>
+                <option value="priceAsc">{t("common.priceLowToHigh")}</option>
+                <option value="priceDesc">{t("common.priceHighToLow")}</option>
+                <option value="rating">{t("common.topRated")}</option>
               </select>
             </div>
 
@@ -434,7 +437,7 @@ function StandardCategoryPage({ slug }) {
                   onClick={resetFilters}
                   className="w-full lg:w-auto justify-center px-3.5 py-2 rounded-xl border border-brand-200 hover:bg-brand-100/60 bg-white text-ink text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shadow-xs flex items-center gap-1"
                 >
-                  <span>↺</span> Reset Filters
+                  <span>↺</span> {t("common.resetFilters")}
                 </button>
               </div>
             )}
@@ -445,7 +448,7 @@ function StandardCategoryPage({ slug }) {
             <div className="mt-2.5 pt-2 border-t border-brand-100/70 flex items-center">
               {priceInvalid && (
                 <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1 rounded-lg border border-amber-200 inline-flex items-center gap-1">
-                  ⚠️ Minimum price cannot be greater than maximum price
+                  ⚠️ {t("category.filters.priceInvalidWarning")}
                 </span>
               )}
               {warningMessage && !priceInvalid && (
@@ -460,16 +463,16 @@ function StandardCategoryPage({ slug }) {
         {/* Active Filter Badges */}
         {hasActiveFilters && (
           <div className="mb-6 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted mr-1">Active filters:</span>
+            <span className="text-xs font-semibold text-muted mr-1">{t("category.filters.activeFilters")}</span>
 
             {filters.q && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                Keyword: "{filters.q}"
+                {t("category.filters.keywordBadge", { value: filters.q })}
                 <button
                   type="button"
                   onClick={() => removeFilter("q")}
                   className="hover:text-red-600 ml-0.5 text-sm leading-none cursor-pointer"
-                  title="Remove search"
+                  title={t("common.removeSearch")}
                 >
                   ×
                 </button>
@@ -478,12 +481,12 @@ function StandardCategoryPage({ slug }) {
 
             {filters.district && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                District: {filters.district}
+                {t("category.filters.districtBadge", { value: filters.district })}
                 <button
                   type="button"
                   onClick={() => removeFilter("district")}
                   className="hover:text-red-600 ml-0.5 text-sm leading-none cursor-pointer"
-                  title="Remove filter"
+                  title={t("common.removeFilter")}
                 >
                   ×
                 </button>
@@ -492,9 +495,9 @@ function StandardCategoryPage({ slug }) {
 
             {(filters.minPrice !== "" || filters.maxPrice !== "") && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                Price: {filters.minPrice ? `₹${Number(filters.minPrice).toLocaleString("en-IN")}` : "₹0"}
+                {t("category.filters.priceBadge")} {filters.minPrice ? `₹${Number(filters.minPrice).toLocaleString("en-IN")}` : "₹0"}
                 {" – "}
-                {filters.maxPrice ? `₹${Number(filters.maxPrice).toLocaleString("en-IN")}` : "Any"}
+                {filters.maxPrice ? `₹${Number(filters.maxPrice).toLocaleString("en-IN")}` : t("common.any")}
                 {" "}({unitShort})
                 <button
                   type="button"
@@ -503,7 +506,7 @@ function StandardCategoryPage({ slug }) {
                     removeFilter("maxPrice");
                   }}
                   className="hover:text-red-600 ml-0.5 text-sm leading-none cursor-pointer"
-                  title="Remove filter"
+                  title={t("common.removeFilter")}
                 >
                   ×
                 </button>
@@ -512,12 +515,12 @@ function StandardCategoryPage({ slug }) {
 
             {filters.sort && filters.sort !== "newest" && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                Sort: {filters.sort === "priceAsc" ? "Price Low-High" : filters.sort === "priceDesc" ? "Price High-Low" : "Top Rated"}
+                {t("category.filters.sortBadge")} {filters.sort === "priceAsc" ? t("category.filters.sortPriceAscShort") : filters.sort === "priceDesc" ? t("category.filters.sortPriceDescShort") : t("common.topRated")}
                 <button
                   type="button"
                   onClick={() => removeFilter("sort")}
                   className="hover:text-red-600 ml-0.5 text-sm leading-none cursor-pointer"
-                  title="Remove filter"
+                  title={t("common.removeFilter")}
                 >
                   ×
                 </button>
@@ -529,7 +532,7 @@ function StandardCategoryPage({ slug }) {
               onClick={resetFilters}
               className="text-xs text-brand-600 hover:text-brand-800 font-semibold underline underline-offset-2 ml-1 cursor-pointer"
             >
-              Clear all
+              {t("common.clearAll")}
             </button>
           </div>
         )}
@@ -539,21 +542,21 @@ function StandardCategoryPage({ slug }) {
           <div className="py-24 text-center">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-brand-200 border-t-brand-600 mb-3" />
             <p className="text-sm font-semibold text-brand-600 animate-pulse">
-              Finding matching listings…
+              {t("category.loading")}
             </p>
           </div>
         ) : items.length === 0 ? (
           <div className="p-10 md:p-14 text-center bg-brand-50/40 rounded-2xl border border-brand-100 max-w-2xl mx-auto my-6">
             <div className="text-4xl mb-3">🔍</div>
             <h3 className="font-serif text-xl font-bold text-ink mb-2">
-              No matching listings found
+              {t("category.emptyTitle")}
             </h3>
             <p className="text-sm text-muted mb-6">
               {priceInvalid
-                ? "Your minimum price is greater than your maximum price. Please adjust your price bounds."
+                ? t("category.emptyPriceInvalid")
                 : hasActiveFilters
-                ? "No listings match your selected state, district, or price criteria in this category. Try broadening your filters."
-                : "There are currently no active listings available in this category."}
+                ? t("category.emptyFiltered")
+                : t("category.emptyDefault")}
             </p>
 
             {hasActiveFilters && (
@@ -562,7 +565,7 @@ function StandardCategoryPage({ slug }) {
                 onClick={resetFilters}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
               >
-                Reset All Filters
+                {t("common.resetAllFilters")}
               </button>
             )}
           </div>

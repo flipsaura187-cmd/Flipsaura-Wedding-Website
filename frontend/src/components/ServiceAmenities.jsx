@@ -1,5 +1,6 @@
 "use client";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 // Standard group display order
 const GROUP_ORDER = [
@@ -12,6 +13,7 @@ const GROUP_ORDER = [
 ];
 
 export default function ServiceAmenities({ facilities = [], categoryName = "Service" }) {
+  const { t } = useTranslation("listings");
   // Deduplicate and sanitize
   const cleanFacilities = useMemo(() => {
     if (!Array.isArray(facilities)) return [];
@@ -65,15 +67,15 @@ export default function ServiceAmenities({ facilities = [], categoryName = "Serv
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <span className="text-xs font-bold uppercase tracking-widest text-brand-600 block mb-1">
-            Features & Inclusions
+            {t("serviceAmenities.eyebrow")}
           </span>
           <h3 className="font-serif text-xl sm:text-2xl font-bold text-ink flex items-center gap-2">
-            <span>✨</span> Amenities & Facilities
+            <span>✨</span> {t("serviceAmenities.title")}
           </h3>
         </div>
 
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
-          <span>✓</span> Verified by Vendor ({cleanFacilities.length} available)
+          <span>✓</span> {t("serviceAmenities.verifiedByVendor", { count: cleanFacilities.length })}
         </span>
       </div>
 
@@ -81,7 +83,7 @@ export default function ServiceAmenities({ facilities = [], categoryName = "Serv
       {highlights.length > 0 && (
         <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-brand-50/90 via-surface to-brand-50/40 border border-brand-200/80 shadow-2xs">
           <p className="text-xs font-bold text-wine uppercase tracking-wider mb-3 flex items-center gap-1.5">
-            <span>⭐</span> Popular Amenities
+            <span>⭐</span> {t("serviceAmenities.popularAmenities")}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
             {highlights.map((h, i) => (
@@ -111,7 +113,7 @@ export default function ServiceAmenities({ facilities = [], categoryName = "Serv
             <div className="flex items-center justify-between border-b border-brand-100 pb-2.5">
               <h4 className="font-serif text-sm sm:text-base font-bold text-wine flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-brand-600 inline-block" />
-                {groupName}
+                {t(`serviceAmenities.groups.${groupName}`, { defaultValue: groupName })}
               </h4>
               <span className="text-[11px] font-semibold text-muted bg-white px-2 py-0.5 rounded-full border border-brand-100">
                 {items.length}

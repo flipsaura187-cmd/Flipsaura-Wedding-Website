@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 const SERVICE_RADIUS_OPTIONS = ["5 km", "10 km", "20 km", "30 km", "50 km+", "Pan City"];
 
@@ -28,13 +29,20 @@ export default function HotelLocationModal({
   defaultState = "Bihar",
   defaultCity = "Daudnagar",
   icon = "🏨",
-  title = "Hotel Property Location",
-  subtitle = "Set the operating location for your hotel property",
-  step1Label = "Hotel Location",
-  step2Label = "Hotel & Rooms Info",
-  promptText = "Add the city and locality where your hotel property is located.",
-  nextButtonLabel = "Next: Enter Hotel Details",
+  title,
+  subtitle,
+  step1Label,
+  step2Label,
+  promptText,
+  nextButtonLabel,
 }) {
+  const { t } = useTranslation("dashboard");
+  const resolvedTitle = title ?? t("vendorComponents.hotelLocationModal.defaultTitle");
+  const resolvedSubtitle = subtitle ?? t("vendorComponents.hotelLocationModal.defaultSubtitle");
+  const resolvedStep1Label = step1Label ?? t("vendorComponents.hotelLocationModal.defaultStep1");
+  const resolvedStep2Label = step2Label ?? t("vendorComponents.hotelLocationModal.defaultStep2");
+  const resolvedPromptText = promptText ?? t("vendorComponents.hotelLocationModal.defaultPrompt");
+  const resolvedNextButtonLabel = nextButtonLabel ?? t("vendorComponents.hotelLocationModal.defaultNextBtn");
   const [locForm, setLocForm] = useState({
     state: defaultState || "Bihar",
     city: defaultCity || "Daudnagar",
@@ -62,7 +70,7 @@ export default function HotelLocationModal({
 
   const handleAddLocation = () => {
     if (!locForm.city.trim()) {
-      setError("City is required.");
+      setError(t("vendorComponents.hotelLocationModal.errors.cityRequired"));
       return;
     }
     setError("");
@@ -84,7 +92,7 @@ export default function HotelLocationModal({
     };
 
     if (!targetLoc.city) {
-      setError("Please specify the City / District.");
+      setError(t("vendorComponents.hotelLocationModal.errors.cityDistrictRequired"));
       return;
     }
 
@@ -102,7 +110,7 @@ export default function HotelLocationModal({
             type="button"
             onClick={onClose}
             className="absolute top-4 sm:top-5 right-4 sm:right-5 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-gray-400 hover:text-gray-700 flex items-center justify-center text-lg transition-colors cursor-pointer shadow-2xs"
-            title="Close"
+            title={t("admin.users.modal.closeBtn")}
           >
             ×
           </button>
@@ -110,10 +118,10 @@ export default function HotelLocationModal({
             <span className="text-3xl sm:text-4xl">{icon}</span>
             <div>
               <h2 className="font-serif text-lg sm:text-xl font-bold text-amber-900">
-                {title}
+                {resolvedTitle}
               </h2>
               <p className="text-xs text-amber-700 mt-0.5">
-                {subtitle}
+                {resolvedSubtitle}
               </p>
             </div>
           </div>
@@ -124,14 +132,14 @@ export default function HotelLocationModal({
               <span className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px]">
                 1
               </span>
-              <span>{step1Label}</span>
+              <span>{resolvedStep1Label}</span>
             </div>
             <span className="text-amber-400 text-xs">→</span>
             <div className="flex items-center gap-1.5 text-xs text-gray-400 px-2 py-1">
               <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-[10px]">
                 2
               </span>
-              <span>{step2Label}</span>
+              <span>{resolvedStep2Label}</span>
             </div>
           </div>
         </div>
@@ -139,35 +147,35 @@ export default function HotelLocationModal({
         {/* Body */}
         <div className="p-4 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
           <p className="text-xs sm:text-sm text-gray-600">
-            {promptText}
+            {resolvedPromptText}
           </p>
 
           {/* Location Form Card */}
           <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/50 space-y-3">
-            <h4 className="text-sm font-semibold text-amber-900">Add Location</h4>
+            <h4 className="text-sm font-semibold text-amber-900">{t("vendorComponents.hotelLocationModal.addLocationTitle")}</h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">State</label>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{t("vendorComponents.hotelLocationModal.stateLabel")}</label>
                 <input
                   type="text"
                   value={locForm.state}
                   onChange={(e) => setLocForm((f) => ({ ...f, state: e.target.value }))}
-                  placeholder="e.g. Bihar"
+                  placeholder={t("vendorComponents.hotelLocationModal.statePlaceholder")}
                   className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
-                  City <span className="text-rose-500">*</span>
+                  {t("vendorComponents.hotelLocationModal.cityLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   list="hotel-location-cities"
                   value={locForm.city}
                   onChange={(e) => setLocForm((f) => ({ ...f, city: e.target.value }))}
-                  placeholder="e.g. Daudnagar, Patna"
+                  placeholder={t("vendorComponents.hotelLocationModal.cityPlaceholder")}
                   className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
                 />
                 <datalist id="hotel-location-cities">
@@ -180,30 +188,30 @@ export default function HotelLocationModal({
 
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">
-                Localities / Areas <span className="text-gray-400">(optional)</span>
+                {t("vendorComponents.hotelLocationModal.localitiesLabel")} <span className="text-gray-400">({t("vendorComponents.shared.optional")})</span>
               </label>
               <input
                 type="text"
                 value={locForm.localities}
                 onChange={(e) => setLocForm((f) => ({ ...f, localities: e.target.value }))}
-                placeholder="e.g. Station Road, Near Bus Stand, Main Market"
+                placeholder={t("vendorComponents.hotelLocationModal.localitiesPlaceholder")}
                 className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">
-                Service Radius <span className="text-gray-400">(optional)</span>
+                {t("vendorComponents.hotelLocationModal.radiusLabel")} <span className="text-gray-400">({t("vendorComponents.shared.optional")})</span>
               </label>
               <select
                 value={locForm.serviceRadius}
                 onChange={(e) => setLocForm((f) => ({ ...f, serviceRadius: e.target.value }))}
                 className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
               >
-                <option value="">Select radius</option>
+                <option value="">{t("vendorComponents.hotelLocationModal.selectRadius")}</option>
                 {SERVICE_RADIUS_OPTIONS.map((r) => (
                   <option key={r} value={r}>
-                    {r}
+                    {r === "Pan City" ? t("vendorComponents.hotelLocationModal.panCity") : r}
                   </option>
                 ))}
               </select>
@@ -214,7 +222,7 @@ export default function HotelLocationModal({
               onClick={handleAddLocation}
               className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors cursor-pointer shadow-2xs"
             >
-              + Add Location
+              + {t("vendorComponents.hotelLocationModal.addLocationTitle")}
             </button>
           </div>
 
@@ -231,12 +239,12 @@ export default function HotelLocationModal({
                 </div>
                 {confirmedLocation.localities && (
                   <div className="text-xs text-amber-800 mt-0.5">
-                    Areas: {confirmedLocation.localities}
+                    {t("vendorComponents.hotelLocationModal.areasLabel")}: {confirmedLocation.localities}
                   </div>
                 )}
                 {confirmedLocation.serviceRadius && (
                   <div className="text-xs text-amber-700">
-                    Radius: {confirmedLocation.serviceRadius}
+                    {t("vendorComponents.hotelLocationModal.radiusShort")}: {confirmedLocation.serviceRadius === "Pan City" ? t("vendorComponents.hotelLocationModal.panCity") : confirmedLocation.serviceRadius}
                   </div>
                 )}
               </div>
@@ -244,7 +252,7 @@ export default function HotelLocationModal({
                 type="button"
                 onClick={() => setConfirmedLocation(null)}
                 className="text-amber-600 hover:text-rose-600 text-lg font-bold leading-none cursor-pointer"
-                title="Remove location"
+                title={t("vendorComponents.hotelLocationModal.removeLocation")}
               >
                 ×
               </button>
@@ -260,7 +268,7 @@ export default function HotelLocationModal({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-600 text-sm font-medium transition-colors cursor-pointer"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </button>
 
             <button
@@ -268,7 +276,7 @@ export default function HotelLocationModal({
               onClick={handleContinue}
               className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-sm font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
             >
-              <span>{nextButtonLabel}</span>
+              <span>{resolvedNextButtonLabel}</span>
               <span>→</span>
             </button>
           </div>

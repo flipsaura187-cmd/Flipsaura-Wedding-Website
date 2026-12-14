@@ -1,8 +1,10 @@
 ﻿"use client";
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 
 export default function AdminVehicleBookingsPage() {
+  const { t } = useTranslation("dashboard");
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
@@ -36,10 +38,10 @@ export default function AdminVehicleBookingsPage() {
       if (res.data?.ok) {
         loadBookings();
       } else {
-        alert(res.data?.error || "Failed to update status.");
+        alert(res.data?.error || t("admin.vehicleBookings.updateFailed"));
       }
     } catch (err) {
-      alert(err.response?.data?.error || err.message || "Failed to update status.");
+      alert(err.response?.data?.error || err.message || t("admin.vehicleBookings.updateFailed"));
     }
   };
 
@@ -47,9 +49,9 @@ export default function AdminVehicleBookingsPage() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#111827" }}>Vehicle Bookings Oversight</h1>
+          <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#111827" }}>{t("admin.vehicleBookings.title")}</h1>
           <p style={{ margin: 0, color: "#6B7280", fontSize: 14 }}>
-            Monitor and manage customer vehicle rentals, transport trips, and provider fulfillment.
+            {t("admin.vehicleBookings.subtitle")}
           </p>
         </div>
       </div>
@@ -61,9 +63,9 @@ export default function AdminVehicleBookingsPage() {
           onChange={(e) => setServiceFilter(e.target.value)}
           style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #D1D5DB", fontSize: 13 }}
         >
-          <option value="">All Services</option>
-          <option value="RENTAL">Rental Only</option>
-          <option value="TRANSPORT">Transport Only</option>
+          <option value="">{t("admin.vehicleBookings.filters.allServices")}</option>
+          <option value="RENTAL">{t("admin.vehicleBookings.filters.rentalOnly")}</option>
+          <option value="TRANSPORT">{t("admin.vehicleBookings.filters.transportOnly")}</option>
         </select>
 
         <select
@@ -71,37 +73,37 @@ export default function AdminVehicleBookingsPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
           style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #D1D5DB", fontSize: 13 }}
         >
-          <option value="">All Statuses</option>
-          <option value="PENDING">Pending</option>
-          <option value="QUOTED">Quoted</option>
-          <option value="CONFIRMED">Confirmed</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="CANCELLED">Cancelled</option>
-          <option value="REJECTED">Rejected</option>
+          <option value="">{t("admin.vehicleBookings.filters.allStatuses")}</option>
+          <option value="PENDING">{t("admin.vehicleBookings.statuses.PENDING")}</option>
+          <option value="QUOTED">{t("admin.vehicleBookings.statuses.QUOTED")}</option>
+          <option value="CONFIRMED">{t("admin.vehicleBookings.statuses.CONFIRMED")}</option>
+          <option value="IN_PROGRESS">{t("admin.vehicleBookings.statuses.IN_PROGRESS")}</option>
+          <option value="COMPLETED">{t("admin.vehicleBookings.statuses.COMPLETED")}</option>
+          <option value="CANCELLED">{t("admin.vehicleBookings.statuses.CANCELLED")}</option>
+          <option value="REJECTED">{t("admin.vehicleBookings.statuses.REJECTED")}</option>
         </select>
       </div>
 
       {loading ? (
         <div style={{ padding: "60px 0", textAlign: "center", color: "#666" }}>
-          Loading vehicle bookings...
+          {t("admin.vehicleBookings.loading")}
         </div>
       ) : bookings.length === 0 ? (
         <div style={{ background: "#fff", padding: "40px", borderRadius: 12, textAlign: "center", border: "1px dashed #D1D5DB" }}>
-          No vehicle bookings found matching filters.
+          {t("admin.vehicleBookings.empty")}
         </div>
       ) : (
         <table className="data" style={{ background: "#fff", borderRadius: 12, overflow: "hidden" }}>
           <thead>
             <tr>
-              <th>Ref / Service</th>
-              <th>Vehicle</th>
-              <th>Customer</th>
-              <th>Owner / Provider</th>
-              <th>Dates / Route</th>
-              <th>Amount</th>
-              <th>Status</th>
-              <th>Override</th>
+              <th>{t("admin.vehicleBookings.cols.refService")}</th>
+              <th>{t("admin.vehicleBookings.cols.vehicle")}</th>
+              <th>{t("admin.vehicleBookings.cols.customer")}</th>
+              <th>{t("admin.vehicleBookings.cols.ownerProvider")}</th>
+              <th>{t("admin.vehicleBookings.cols.datesRoute")}</th>
+              <th>{t("admin.vehicleBookings.cols.amount")}</th>
+              <th>{t("admin.vehicleBookings.cols.status")}</th>
+              <th>{t("admin.vehicleBookings.cols.override")}</th>
             </tr>
           </thead>
           <tbody>
@@ -148,7 +150,7 @@ export default function AdminVehicleBookingsPage() {
                   </b>
                 </td>
                 <td>
-                  <span className={`tag ${b.status?.toLowerCase()}`}>{b.status}</span>
+                  <span className={`tag ${b.status?.toLowerCase()}`}>{t(`admin.vehicleBookings.statuses.${b.status}`, { defaultValue: b.status })}</span>
                 </td>
                 <td>
                   <select
@@ -156,13 +158,13 @@ export default function AdminVehicleBookingsPage() {
                     onChange={(e) => updateStatus(b._id, e.target.value)}
                     style={{ padding: "4px 6px", borderRadius: 4, border: "1px solid #ccc", fontSize: 12 }}
                   >
-                    <option value="PENDING">PENDING</option>
-                    <option value="QUOTED">QUOTED</option>
-                    <option value="CONFIRMED">CONFIRMED</option>
-                    <option value="IN_PROGRESS">IN_PROGRESS</option>
-                    <option value="COMPLETED">COMPLETED</option>
-                    <option value="CANCELLED">CANCELLED</option>
-                    <option value="REJECTED">REJECTED</option>
+                    <option value="PENDING">{t("admin.vehicleBookings.statuses.PENDING")}</option>
+                    <option value="QUOTED">{t("admin.vehicleBookings.statuses.QUOTED")}</option>
+                    <option value="CONFIRMED">{t("admin.vehicleBookings.statuses.CONFIRMED")}</option>
+                    <option value="IN_PROGRESS">{t("admin.vehicleBookings.statuses.IN_PROGRESS")}</option>
+                    <option value="COMPLETED">{t("admin.vehicleBookings.statuses.COMPLETED")}</option>
+                    <option value="CANCELLED">{t("admin.vehicleBookings.statuses.CANCELLED")}</option>
+                    <option value="REJECTED">{t("admin.vehicleBookings.statuses.REJECTED")}</option>
                   </select>
                 </td>
               </tr>

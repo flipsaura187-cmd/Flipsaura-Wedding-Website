@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { uploadFile } from "@/lib/uploadHelper";
 
 const ACCENT_THEMES = {
@@ -53,12 +54,18 @@ export default function VideoLinksField({
   onChange,
   uploadFolder = "flipsaura/videos",
   accent = "brand",
-  heading = "Showcase Videos & Reels",
-  subtitle = "Upload a video clip or paste a YouTube, Instagram Reel, Vimeo, Drive, or MP4 link.",
-  titlePlaceholder = "e.g. Event Highlight Video",
-  defaultVideoTitle = "Showcase Video",
-  emptyText = "No videos added yet. Upload a clip or paste a video link above.",
+  heading,
+  subtitle,
+  titlePlaceholder,
+  defaultVideoTitle,
+  emptyText,
 }) {
+  const { t } = useTranslation("dashboard");
+  const resolvedHeading = heading ?? t("adminComponents.videoLinks.defaultHeading");
+  const resolvedSubtitle = subtitle ?? t("adminComponents.videoLinks.defaultSubtitle");
+  const resolvedTitlePlaceholder = titlePlaceholder ?? t("adminComponents.videoLinks.defaultTitlePlaceholder");
+  const resolvedDefaultVideoTitle = defaultVideoTitle ?? t("adminComponents.videoLinks.defaultVideoTitle");
+  const resolvedEmptyText = emptyText ?? t("adminComponents.videoLinks.defaultEmptyText");
   const theme = ACCENT_THEMES[accent] || ACCENT_THEMES.brand;
   const [videoTitle, setVideoTitle] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
@@ -71,14 +78,14 @@ export default function VideoLinksField({
   const handleAddUrl = () => {
     const trimmedUrl = videoUrl.trim();
     if (!trimmedUrl) {
-      setLocalError("Please paste a valid video URL or upload a video file.");
+      setLocalError(t("adminComponents.videoLinks.errPasteUrl"));
       return;
     }
     setLocalError("");
     const next = [
       ...safeVideos,
       {
-        title: videoTitle.trim() || `${defaultVideoTitle} ${safeVideos.length + 1}`,
+        title: videoTitle.trim() || `${resolvedDefaultVideoTitle} ${safeVideos.length + 1}`,
         url: trimmedUrl,
       },
     ];
@@ -97,12 +104,12 @@ export default function VideoLinksField({
       const added = [];
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        setUploadStatus(`Uploading video ${i + 1} of ${files.length}...`);
+        setUploadStatus(t("adminComponents.videoLinks.uploadingVideoProgress", { current: i + 1, total: files.length }));
         const uploadedUrl = await uploadFile(file, uploadFolder);
         if (uploadedUrl) {
           const cleanName = file.name ? file.name.replace(/\.[^/.]+$/, "") : "";
           added.push({
-            title: videoTitle.trim() || cleanName || `${defaultVideoTitle} ${safeVideos.length + added.length + 1}`,
+            title: videoTitle.trim() || cleanName || `${resolvedDefaultVideoTitle} ${safeVideos.length + added.length + 1}`,
             url: uploadedUrl,
           });
         }
@@ -113,7 +120,7 @@ export default function VideoLinksField({
       }
     } catch (err) {
       console.error("Video upload failed:", err);
-      setLocalError("Video upload failed. You can paste a YouTube, Drive, or MP4 URL instead.");
+      setLocalError(t("adminComponents.videoLinks.errUploadFailed"));
     } finally {
       setUploading(false);
       setUploadStatus("");
@@ -128,13 +135,13 @@ export default function VideoLinksField({
   return (
     <div className="space-y-4">
       <div className={`p-3 rounded-xl border text-xs ${theme.banner}`}>
-        <span className="font-bold">🎥 {heading}:</span> {subtitle}
+        <span className="font-bold">🎥 {resolvedHeading}:</span> {resolvedSubtitle}
       </div>
 
       <div className={`p-4 rounded-2xl border space-y-3 ${theme.box}`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h4 className="font-bold text-xs uppercase tracking-wider text-ink">
-            + Add Video ({safeVideos.length})
+            {t("adminComponents.videoLinks.addVideoHeading", { count: safeVideos.length })}
           </h4>
           {uploading && (
             <span className="text-xs font-semibold text-ink animate-pulse">{uploadStatus}</span>
@@ -147,18 +154,18 @@ export default function VideoLinksField({
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <div className="sm:col-span-4">
-            <label className="block text-xs font-semibold text-ink mb-1">Video Title</label>
+            <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.videoLinks.videoTitleLabel")}</label>
             <input
               type="text"
               value={videoTitle}
               onChange={(e) => setVideoTitle(e.target.value)}
-              placeholder={titlePlaceholder}
+              placeholder={resolvedTitlePlaceholder}
               className={`w-full px-3 py-1.5 rounded-lg border text-xs bg-white focus:outline-none focus:ring-2 ${theme.input}`}
             />
           </div>
           <div className="sm:col-span-8">
             <label className="block text-xs font-semibold text-ink mb-1">
-              Paste Video URL (YouTube, Reel, Vimeo, MP4)
+              {t("adminComponents.videoLinks.pasteUrlLabel")}
             </label>
             <div className="flex gap-2">
               <input
@@ -171,7 +178,7 @@ export default function VideoLinksField({
                     handleAddUrl();
                   }
                 }}
-                placeholder="https://youtube.com/watch?v=... or MP4 link"
+                placeholder={t("adminComponents.videoLinks.urlPlaceholder")}
                 className={`flex-1 px-3 py-1.5 rounded-lg border text-xs bg-white focus:outline-none focus:ring-2 ${theme.input}`}
               />
               <button
@@ -179,14 +186,14 @@ export default function VideoLinksField({
                 onClick={handleAddUrl}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer shrink-0 shadow-2xs ${theme.btn}`}
               >
-                + Add Video
+                {t("adminComponents.videoLinks.addVideoBtn")}
               </button>
             </div>
           </div>
         </div>
 
         <div className="pt-2 border-t border-black/5 flex flex-col sm:flex-row sm:items-center gap-2">
-          <label className="text-xs font-semibold text-ink shrink-0">Or Upload Video Clip:</label>
+          <label className="text-xs font-semibold text-ink shrink-0">{t("adminComponents.videoLinks.orUploadClipLabel")}</label>
           <input
             type="file"
             multiple
@@ -200,7 +207,7 @@ export default function VideoLinksField({
 
       {safeVideos.length === 0 ? (
         <div className="py-6 border border-dashed border-line rounded-xl text-center text-muted text-xs bg-white/50">
-          {emptyText}
+          {resolvedEmptyText}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -217,7 +224,7 @@ export default function VideoLinksField({
                 </span>
                 <div className="min-w-0">
                   <p className="font-bold text-xs text-ink truncate">
-                    {vid?.title || `${defaultVideoTitle} ${idx + 1}`}
+                    {vid?.title || `${resolvedDefaultVideoTitle} ${idx + 1}`}
                   </p>
                   <a
                     href={vid?.url}
@@ -232,7 +239,7 @@ export default function VideoLinksField({
               <button
                 type="button"
                 onClick={() => handleRemove(idx)}
-                title="Remove video"
+                title={t("adminComponents.videoLinks.removeVideoTitle")}
                 className="text-muted hover:text-rose-600 font-bold text-xs p-1.5 cursor-pointer shrink-0"
               >
                 ✕

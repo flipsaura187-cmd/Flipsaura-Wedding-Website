@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function EventDetailPage() {
+  const { t, i18n } = useTranslation("marketplace");
   const { slug } = useParams();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -22,10 +24,10 @@ export default function EventDetailPage() {
         if (res.data?.ok && res.data.data?.event) {
           if (isMounted) setEvent(res.data.data.event);
         } else {
-          if (isMounted) setError("Event not found");
+          if (isMounted) setError(t("eventDetail.notFound"));
         }
       } catch (err) {
-        if (isMounted) setError(err.response?.data?.message || err.message || "Failed to load event details");
+        if (isMounted) setError(err.response?.data?.message || err.message || t("eventDetail.loadFailed"));
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -35,14 +37,14 @@ export default function EventDetailPage() {
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, t]);
 
   if (loading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
         <div className="text-center text-muted">
           <div className="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-base sm:text-lg font-medium">Loading event details...</p>
+          <p className="text-base sm:text-lg font-medium">{t("eventDetail.loading")}</p>
         </div>
       </div>
     );
@@ -54,24 +56,25 @@ export default function EventDetailPage() {
         <div className="w-16 h-16 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center text-2xl mx-auto mb-4">
           ⚠️
         </div>
-        <h2 className="text-2xl sm:text-3xl font-serif font-bold text-ink mb-3">Event Not Found</h2>
+        <h2 className="text-2xl sm:text-3xl font-serif font-bold text-ink mb-3">{t("eventDetail.notFoundTitle")}</h2>
         <p className="text-muted max-w-md mx-auto mb-6">
-          {error || "The event you are looking for does not exist or has been removed."}
+          {error || t("eventDetail.notFoundDesc")}
         </p>
         <Link
           href="/events"
           to="/events"
           className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-medium transition-all shadow-md shadow-brand-600/20"
         >
-          Browse All Events
+          {t("eventDetail.browseAllEvents")}
         </Link>
       </div>
     );
   }
 
+  const dateLocale = i18n.language === "hi" ? "hi-IN" : "en-IN";
   const isRegistrationOpen = event.isRegistrationOpen && event.status === "PUBLISHED";
   const formattedDate = event.date
-    ? new Date(event.date).toLocaleDateString("en-IN", {
+    ? new Date(event.date).toLocaleDateString(dateLocale, {
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -95,15 +98,15 @@ export default function EventDetailPage() {
                 to="/events"
                 className="text-brand-300 hover:text-white text-sm font-semibold inline-flex items-center gap-1 transition-colors"
               >
-                ← All Events
+                {t("eventDetail.backToAllEvents")}
               </Link>
               <span className="text-white/40">|</span>
               <span className="bg-gold/20 text-gold px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase">
-                {event.type || "Competition"}
+                {event.type || t("eventDetail.defaultType")}
               </span>
               {event.featured && (
                 <span className="bg-gradient-to-r from-brand-600 to-brand-700 text-white px-3 py-1 rounded-full text-xs font-bold tracking-wide">
-                  ⭐ Featured Event
+                  {t("eventDetail.featuredEvent")}
                 </span>
               )}
             </div>
@@ -113,7 +116,7 @@ export default function EventDetailPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-brand-100 font-medium mb-3">
-              Organized by: <strong className="text-white">{event.organizer || "FlipsAura × Marritcredence"}</strong>
+              {t("eventDetail.organizedByLabel")} <strong className="text-white">{event.organizer || "FlipsAura × Marritcredence"}</strong>
             </p>
 
             <p className="text-sm sm:text-base text-white/85 leading-relaxed mb-8 max-w-2xl font-sans">
@@ -125,7 +128,7 @@ export default function EventDetailPage() {
               <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/10">
                 <span className="text-xl">📍</span>
                 <div>
-                  <div className="text-[11px] text-white/60 uppercase font-semibold tracking-wider">Venue</div>
+                  <div className="text-[11px] text-white/60 uppercase font-semibold tracking-wider">{t("eventDetail.venue")}</div>
                   <div className="text-sm font-semibold text-white">
                     {event.city ? `${event.city} • ${event.venue}` : event.venue}
                   </div>
@@ -136,7 +139,7 @@ export default function EventDetailPage() {
                 <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/10">
                   <span className="text-xl">📅</span>
                   <div>
-                    <div className="text-[11px] text-white/60 uppercase font-semibold tracking-wider">Date</div>
+                    <div className="text-[11px] text-white/60 uppercase font-semibold tracking-wider">{t("eventDetail.date")}</div>
                     <div className="text-sm font-semibold text-white">{formattedDate}</div>
                   </div>
                 </div>
@@ -145,9 +148,9 @@ export default function EventDetailPage() {
               <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/10">
                 <span className="text-xl">💰</span>
                 <div>
-                  <div className="text-[11px] text-white/60 uppercase font-semibold tracking-wider">Registration Fee</div>
+                  <div className="text-[11px] text-white/60 uppercase font-semibold tracking-wider">{t("eventDetail.registrationFee")}</div>
                   <div className="text-sm font-bold text-gold">
-                    {event.registrationFee > 0 ? `₹${Number(event.registrationFee).toLocaleString("en-IN")}` : "Free"}
+                    {event.registrationFee > 0 ? `₹${Number(event.registrationFee).toLocaleString("en-IN")}` : t("eventDetail.free")}
                   </div>
                 </div>
               </div>
@@ -179,7 +182,7 @@ export default function EventDetailPage() {
             {/* About Event */}
             <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-brand-100">
               <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink mb-4 flex items-center gap-2.5">
-                <span>📖</span> About The Event
+                <span>📖</span> {t("eventDetail.aboutTitle")}
               </h2>
               <div className="text-base text-ink/80 leading-relaxed whitespace-pre-line font-sans">
                 {event.description}
@@ -191,10 +194,12 @@ export default function EventDetailPage() {
               <div className="bg-gradient-to-br from-white to-brand-50/40 rounded-2xl p-6 sm:p-8 shadow-sm border border-brand-100">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 mb-6">
                   <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink flex items-center gap-2.5">
-                    <span>🏆</span> Cash Prizes & Rewards
+                    <span>🏆</span> {t("eventDetail.prizesTitle")}
                   </h2>
                   <span className="text-sm font-bold text-brand-600">
-                    Total Prize Pool: ₹{event.prizes.reduce((s, p) => s + (Number(p.amount) || 0), 0).toLocaleString("en-IN")}
+                    {t("eventDetail.totalPrizePool", {
+                      amount: event.prizes.reduce((s, p) => s + (Number(p.amount) || 0), 0).toLocaleString("en-IN"),
+                    })}
                   </span>
                 </div>
 
@@ -237,7 +242,7 @@ export default function EventDetailPage() {
             {Array.isArray(event.benefits) && event.benefits.length > 0 && (
               <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-brand-100">
                 <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink mb-4 flex items-center gap-2.5">
-                  <span>✨</span> Why Participate?
+                  <span>✨</span> {t("eventDetail.whyParticipate")}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {event.benefits.map((b, idx) => (
@@ -259,7 +264,7 @@ export default function EventDetailPage() {
             {Array.isArray(event.eventFormat) && event.eventFormat.length > 0 && (
               <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-brand-100">
                 <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink mb-4 flex items-center gap-2.5">
-                  <span>🎯</span> Event Format & Rounds
+                  <span>🎯</span> {t("eventDetail.formatTitle")}
                 </h2>
                 <div className="space-y-3.5">
                   {event.eventFormat.map((r, idx) => (
@@ -268,7 +273,7 @@ export default function EventDetailPage() {
                       className="p-4 sm:p-5 bg-surface rounded-xl border-l-4 border-l-brand-600"
                     >
                       <div className="text-base font-bold text-ink mb-1">
-                        {r.round || `Round ${idx + 1}`}
+                        {r.round || t("eventDetail.roundFallback", { number: idx + 1 })}
                       </div>
                       <div className="text-sm text-ink/75 leading-relaxed">
                         {r.details || r}
@@ -283,7 +288,7 @@ export default function EventDetailPage() {
             {Array.isArray(event.rules) && event.rules.length > 0 && (
               <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-brand-100">
                 <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink mb-4 flex items-center gap-2.5">
-                  <span>📋</span> Rules & Guidelines
+                  <span>📋</span> {t("eventDetail.rulesTitle")}
                 </h2>
                 <ol className="list-decimal list-inside space-y-2.5 text-sm sm:text-base text-ink/80 leading-relaxed">
                   {event.rules.map((rule, idx) => (
@@ -299,7 +304,7 @@ export default function EventDetailPage() {
             {Array.isArray(event.faqs) && event.faqs.length > 0 && (
               <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-brand-100">
                 <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink mb-4 flex items-center gap-2.5">
-                  <span>❓</span> Frequently Asked Questions
+                  <span>❓</span> {t("eventDetail.faqsTitle")}
                 </h2>
                 <div className="space-y-2.5">
                   {event.faqs.map((faq, idx) => {
@@ -335,14 +340,14 @@ export default function EventDetailPage() {
 
             {/* Contact & Support */}
             <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-brand-100">
-              <h3 className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">Have Questions or Need Assistance?</h3>
+              <h3 className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">{t("eventDetail.supportTitle")}</h3>
               <p className="text-sm text-muted mb-4">
-                Our event coordination committee is here to assist participants and colleges.
+                {t("eventDetail.supportDesc")}
               </p>
               <div className="flex flex-wrap gap-6 text-sm">
                 {event.contactInformation?.email && (
                   <div>
-                    <span className="text-muted">Email: </span>
+                    <span className="text-muted">{t("eventDetail.emailLabel")} </span>
                     <a href={`mailto:${event.contactInformation.email}`} className="text-brand-600 font-semibold hover:underline">
                       {event.contactInformation.email}
                     </a>
@@ -350,7 +355,7 @@ export default function EventDetailPage() {
                 )}
                 {event.contactInformation?.phone && (
                   <div>
-                    <span className="text-muted">Phone / WhatsApp: </span>
+                    <span className="text-muted">{t("eventDetail.phoneWhatsappLabel")} </span>
                     <a href={`tel:${event.contactInformation.phone}`} className="text-brand-600 font-semibold hover:underline">
                       {event.contactInformation.phone}
                     </a>
@@ -366,29 +371,29 @@ export default function EventDetailPage() {
             <div className="bg-white rounded-2xl p-6 sm:p-7 shadow-lg border border-brand-200">
               <div className="text-center mb-5 pb-5 border-b border-brand-100">
                 <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                  Registration Fee
+                  {t("eventDetail.registrationFee")}
                 </span>
                 <div className="text-4xl font-extrabold text-brand-700 my-1 font-sans">
-                  {event.registrationFee > 0 ? `₹${Number(event.registrationFee).toLocaleString("en-IN")}` : "FREE"}
+                  {event.registrationFee > 0 ? `₹${Number(event.registrationFee).toLocaleString("en-IN")}` : t("eventDetail.freeUpper")}
                 </div>
                 <div className="text-xs text-muted">
-                  Per Registration (Individual or Team)
+                  {t("eventDetail.perRegistration")}
                 </div>
               </div>
 
               {/* Event Attributes */}
               <div className="space-y-3.5 mb-6 text-sm">
                 <div className="flex justify-between items-center">
-                  <span className="text-muted">Participation:</span>
+                  <span className="text-muted">{t("eventDetail.participationLabel")}</span>
                   <span className="font-semibold text-ink text-right">
                     {Array.isArray(event.participationTypes) && event.participationTypes.length > 0
                       ? event.participationTypes.join(" / ")
-                      : "Individual / Team of 3"}
+                      : t("eventDetail.defaultParticipation")}
                   </span>
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <span className="text-muted">Venue:</span>
+                  <span className="text-muted">{t("eventDetail.venueColon")}</span>
                   <span className="font-semibold text-ink text-right max-w-[180px] truncate">
                     {event.city ? `${event.city}` : event.venue}
                   </span>
@@ -396,16 +401,16 @@ export default function EventDetailPage() {
 
                 {formattedDate && (
                   <div className="flex justify-between items-center">
-                    <span className="text-muted">Date:</span>
+                    <span className="text-muted">{t("eventDetail.dateColon")}</span>
                     <span className="font-semibold text-ink">
-                      {new Date(event.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      {new Date(event.date).toLocaleDateString(dateLocale, { day: "numeric", month: "short", year: "numeric" })}
                     </span>
                   </div>
                 )}
 
                 {event.startTime && (
                   <div className="flex justify-between items-center">
-                    <span className="text-muted">Time:</span>
+                    <span className="text-muted">{t("eventDetail.timeColon")}</span>
                     <span className="font-semibold text-ink">
                       {event.startTime} {event.endTime ? `– ${event.endTime}` : ""}
                     </span>
@@ -413,13 +418,13 @@ export default function EventDetailPage() {
                 )}
 
                 <div className="flex justify-between items-center">
-                  <span className="text-muted">Status:</span>
+                  <span className="text-muted">{t("eventDetail.statusColon")}</span>
                   <span
                     className={`font-bold flex items-center gap-1.5 ${
                       isRegistrationOpen ? "text-emerald-600" : "text-rose-600"
                     }`}
                   >
-                    <span>●</span> {isRegistrationOpen ? "Open for Registration" : "Registration Closed"}
+                    <span>●</span> {isRegistrationOpen ? t("eventDetail.openForRegistration") : t("eventDetail.registrationClosed")}
                   </span>
                 </div>
               </div>
@@ -431,17 +436,16 @@ export default function EventDetailPage() {
                   to={`/events/${event.slug}/register`}
                   className="w-full text-center block py-3.5 px-6 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white font-bold text-base shadow-lg shadow-brand-600/30 hover:shadow-brand-600/50 transition-all transform hover:-translate-y-0.5"
                 >
-                  REGISTER NOW →
+                  {t("eventDetail.registerNowCta")}
                 </Link>
               ) : (
                 <div className="w-full text-center py-3.5 px-6 rounded-xl bg-slate-100 text-slate-500 font-bold text-sm border border-dashed border-slate-300">
-                  REGISTRATION CLOSED
+                  {t("eventDetail.registrationClosedUpper")}
                 </div>
               )}
 
               <div className="mt-4 text-[11px] text-muted text-center leading-relaxed">
-                🔒 100% Secure Checkout powered by Razorpay.
-                Instant digital confirmation upon payment.
+                {t("eventDetail.secureCheckoutNote")}
               </div>
             </div>
           </div>

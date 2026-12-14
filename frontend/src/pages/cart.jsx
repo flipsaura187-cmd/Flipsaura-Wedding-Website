@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { useRouter } from "@/compat/navigation";
 import {
@@ -31,6 +32,7 @@ import {
 } from "@/store/cartSlice";
 
 export default function CartPage() {
+  const { t } = useTranslation("marketplace");
   const dispatch = useDispatch();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -62,7 +64,7 @@ export default function CartPage() {
       })
     );
     if (updateCartItem.rejected.match(res)) {
-      showToast(res.payload || "Could not update quantity.", "error");
+      showToast(res.payload || t("cartPage.errors.updateQty"), "error");
     }
   };
 
@@ -75,9 +77,9 @@ export default function CartPage() {
       })
     );
     if (updateCartItem.fulfilled.match(res)) {
-      showToast("Service date updated.", "success", 2000);
+      showToast(t("cartPage.toast.dateUpdated"), "success", 2000);
     } else {
-      showToast(res.payload || "Selected date is unavailable.", "error");
+      showToast(res.payload || t("cartPage.errors.dateUnavailable"), "error");
     }
   };
 
@@ -94,52 +96,52 @@ export default function CartPage() {
 
   const handleRemove = async (entry) => {
     const ok = await confirm({
-      title: "Remove Service?",
-      message: `Remove "${entry.title}" from your wedding cart?`,
-      confirmLabel: "Remove",
+      title: t("cartPage.confirmRemove.title"),
+      message: t("cartPage.confirmRemove.message", { title: entry.title }),
+      confirmLabel: t("cartPage.confirmRemove.confirmLabel"),
       danger: true,
     });
     if (!ok) return;
 
     const res = await dispatch(removeCartItem(entry._id));
     if (removeCartItem.fulfilled.match(res)) {
-      showToast("Service removed from cart.", "info");
+      showToast(t("cartPage.toast.removed"), "info");
     } else {
-      showToast(res.payload || "Could not remove item.", "error");
+      showToast(res.payload || t("cartPage.errors.removeItem"), "error");
     }
   };
 
   const handleClearCart = async () => {
     const ok = await confirm({
-      title: "Clear Entire Cart?",
-      message: "This will remove all wedding services currently saved in your cart.",
-      confirmLabel: "Clear Cart",
+      title: t("cartPage.confirmClear.title"),
+      message: t("cartPage.confirmClear.message"),
+      confirmLabel: t("cartPage.confirmClear.confirmLabel"),
       danger: true,
     });
     if (!ok) return;
     await dispatch(clearCart());
-    showToast("Cart cleared.", "info");
+    showToast(t("cartPage.toast.cleared"), "info");
   };
 
   const handleApplyCoupon = async (e) => {
     e.preventDefault();
     const res = await dispatch(applyCartCoupon(couponInput.trim()));
     if (applyCartCoupon.fulfilled.match(res)) {
-      showToast(res.payload.message || "Promo code updated!", "success");
+      showToast(res.payload.message || t("cartPage.toast.couponUpdated"), "success");
     } else {
-      showToast(res.payload || "Invalid promo code.", "error");
+      showToast(res.payload || t("cartPage.errors.invalidCoupon"), "error");
     }
   };
 
   const handleProceedToCheckout = () => {
     const unavailable = cart.items.find((i) => !i.available);
     if (unavailable) {
-      showToast(`Please remove unavailable service "${unavailable.title}" first.`, "error");
+      showToast(t("cartPage.errors.removeUnavailableFirst", { title: unavailable.title }), "error");
       return;
     }
     const missingDate = cart.items.find((i) => !i.serviceDate);
     if (missingDate) {
-      showToast(`Please choose a service date for "${missingDate.title}".`, "error");
+      showToast(t("cartPage.errors.chooseServiceDate", { title: missingDate.title }), "error");
       return;
     }
     router.push("/checkout?mode=cart");
@@ -170,23 +172,23 @@ export default function CartPage() {
               <ShoppingBag className="w-8 h-8" />
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
-              Sign In to View Your Cart
+              {t("cartPage.signIn.title")}
             </h1>
             <p className="text-sm text-muted leading-relaxed">
-              Your curated wedding venues, photographers, makeup artists, and services stay safely synced to your account across devices.
+              {t("cartPage.signIn.subtitle")}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <Link
                 href="/login?next=/cart"
                 className="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition shadow-sm"
               >
-                Sign In to Continue →
+                {t("cartPage.signIn.signInBtn")}
               </Link>
               <Link
                 href="/listings"
                 className="px-6 py-3 rounded-xl border border-brand-200 text-ink font-semibold text-sm hover:bg-brand-50 transition"
               >
-                Explore Services
+                {t("cartPage.signIn.exploreBtn")}
               </Link>
             </div>
           </div>
@@ -206,16 +208,19 @@ export default function CartPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-brand-100">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 inline-flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> Multi-Vendor Wedding Planner
+              <Sparkles className="w-3.5 h-3.5" /> {t("cartPage.eyebrow")}
             </span>
             <h1 className="font-serif text-2xl sm:text-4xl font-bold text-ink mt-1">
-              Your Wedding Cart
+              {t("cartPage.title")}
             </h1>
             {cart.items.length > 0 && (
               <p className="text-xs sm:text-sm text-muted mt-1">
-                {cart.items.length} {cart.items.length === 1 ? "service" : "services"} across{" "}
+                {cart.items.length === 1
+                  ? t("cartPage.serviceSingle", { count: cart.items.length })
+                  : t("cartPage.servicePlural", { count: cart.items.length })}{" "}
+                {t("cartPage.across")}{" "}
                 <span className="font-semibold text-ink">{vendorCount}</span>{" "}
-                {vendorCount === 1 ? "vendor" : "vendors"}
+                {vendorCount === 1 ? t("cartPage.vendorSingle") : t("cartPage.vendorPlural")}
               </p>
             )}
           </div>
@@ -225,7 +230,7 @@ export default function CartPage() {
               href="/listings"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm font-semibold hover:bg-brand-50 transition"
             >
-              <Compass className="w-4 h-4 text-brand-600" /> Continue Exploring
+              <Compass className="w-4 h-4 text-brand-600" /> {t("cartPage.continueExploring")}
             </Link>
             {cart.items.length > 0 && (
               <button
@@ -233,7 +238,7 @@ export default function CartPage() {
                 onClick={handleClearCart}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-700 text-xs sm:text-sm font-semibold hover:bg-rose-100 transition cursor-pointer"
               >
-                <Trash2 className="w-4 h-4" /> Clear
+                <Trash2 className="w-4 h-4" /> {t("cartPage.clearBtn")}
               </button>
             )}
           </div>
@@ -259,17 +264,17 @@ export default function CartPage() {
               <ShoppingBag className="w-9 h-9" />
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
-              Your Wedding Cart is Empty
+              {t("cartPage.empty.title")}
             </h2>
             <p className="text-sm text-muted mt-2 max-w-md mx-auto leading-relaxed">
-              Start building your dream celebration! Add venues, photography packages, makeup artists, caterers, mehndi artists, and hotel stays from multiple vendors and check out in one seamless payment.
+              {t("cartPage.empty.subtitle")}
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-lg mx-auto mt-6">
               {[
-                { label: "Venues", href: "/category/venues", icon: "🏛️" },
-                { label: "Photography", href: "/category/photography", icon: "📷" },
-                { label: "Makeup", href: "/category/makeup-grooming", icon: "💄" },
-                { label: "Hotels", href: "/category/hotels", icon: "🏨" },
+                { label: t("cartPage.empty.catVenues"), href: "/category/venues", icon: "🏛️" },
+                { label: t("cartPage.empty.catPhotography"), href: "/category/photography", icon: "📷" },
+                { label: t("cartPage.empty.catMakeup"), href: "/category/makeup-grooming", icon: "💄" },
+                { label: t("cartPage.empty.catHotels"), href: "/category/hotels", icon: "🏨" },
               ].map((cat) => (
                 <Link
                   key={cat.href}
@@ -286,7 +291,7 @@ export default function CartPage() {
                 href="/listings"
                 className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/20 transition"
               >
-                Explore All Services <ArrowRight className="w-4 h-4" />
+                {t("cartPage.empty.exploreAllBtn")} <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
@@ -339,7 +344,7 @@ export default function CartPage() {
                               )}
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink/80 bg-slate-50 px-2 py-0.5 rounded-full border border-slate-200">
                                 <Store className="w-3 h-3 text-brand-600" />
-                                {entry.vendorName || "Verified Partner"}
+                                {entry.vendorName || t("cartPage.defaultVendor")}
                               </span>
                             </div>
 
@@ -352,7 +357,7 @@ export default function CartPage() {
 
                             <div className="text-xs text-muted mt-0.5 flex flex-wrap items-center gap-2">
                               <span className="font-semibold text-brand-700">
-                                Package: {entry.packageName || "Standard"}
+                                {t("cartPage.packageLabel", { name: entry.packageName || t("cartPage.defaultPackage") })}
                               </span>
                               {entry.city && <span>• 📍 {entry.city}</span>}
                             </div>
@@ -363,7 +368,7 @@ export default function CartPage() {
                               ₹{Number(entry.lineTotal || 0).toLocaleString("en-IN")}
                             </div>
                             <div className="text-[11px] text-muted">
-                              ₹{Number(entry.unitPrice || 0).toLocaleString("en-IN")} / unit
+                              {t("cartPage.perUnit", { price: Number(entry.unitPrice || 0).toLocaleString("en-IN") })}
                             </div>
                           </div>
                         </div>
@@ -371,7 +376,7 @@ export default function CartPage() {
                         {!entry.available && (
                           <div className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
                             <AlertTriangle className="w-4 h-4 shrink-0" />
-                            <span>{entry.unavailableReason || "This service is no longer available."}</span>
+                            <span>{entry.unavailableReason || t("cartPage.unavailableFallback")}</span>
                           </div>
                         )}
 
@@ -380,7 +385,7 @@ export default function CartPage() {
                           <div className={entry.itemType === "room" ? "sm:col-span-4" : "sm:col-span-5"}>
                             <label className="text-[10px] font-bold uppercase tracking-wider text-muted flex items-center gap-1 mb-1">
                               <Calendar className="w-3 h-3 text-brand-600" />
-                              {entry.itemType === "room" ? "Check-In Date *" : "Event Date *"}
+                              {entry.itemType === "room" ? t("cartPage.checkInDateLabel") : t("cartPage.eventDateLabel")}
                             </label>
                             {isMusicSingerCategory(entry) ? (
                               <button
@@ -395,10 +400,10 @@ export default function CartPage() {
                                 }`}
                               >
                                 <span className="truncate">
-                                  {entry.serviceDate || "Pick Available Date"}
+                                  {entry.serviceDate || t("cartPage.pickAvailableDate")}
                                 </span>
                                 <span className="text-[10px] font-bold text-purple-700 shrink-0">
-                                  {openCalendarId === entry._id ? "Hide ▲" : "Calendar ▼"}
+                                  {openCalendarId === entry._id ? t("cartPage.hideCalendar") : t("cartPage.showCalendar")}
                                 </span>
                               </button>
                             ) : (
@@ -419,7 +424,7 @@ export default function CartPage() {
                           {entry.itemType === "room" && (
                             <div className="sm:col-span-3">
                               <label className="text-[10px] font-bold uppercase tracking-wider text-muted block mb-1">
-                                Check-Out
+                                {t("cartPage.checkOutLabel")}
                               </label>
                               <input
                                 type="date"
@@ -434,17 +439,17 @@ export default function CartPage() {
                           <div className={entry.itemType === "room" ? "sm:col-span-3" : "sm:col-span-4"}>
                             <label className="text-[10px] font-bold uppercase tracking-wider text-muted block mb-1">
                               {entry.packageKey?.includes("plate")
-                                ? "Plates / Guests"
+                                ? t("cartPage.qtyPlatesGuests")
                                 : entry.itemType === "room"
-                                ? "Nights / Qty"
-                                : "Quantity"}
+                                ? t("cartPage.qtyNights")
+                                : t("cartPage.qtyDefault")}
                             </label>
                             <div className="inline-flex items-center rounded-xl border border-brand-200 bg-white overflow-hidden">
                               <button
                                 type="button"
                                 onClick={() => handleQtyChange(entry, entry.quantity - 1)}
                                 disabled={entry.quantity <= 1 || cart.mutating}
-                                aria-label="Decrease quantity"
+                                aria-label={t("cartPage.decreaseQtyAria")}
                                 className="px-2.5 py-1.5 text-ink/70 hover:bg-brand-50 disabled:opacity-40 cursor-pointer"
                               >
                                 <Minus className="w-3.5 h-3.5" />
@@ -464,7 +469,7 @@ export default function CartPage() {
                                 type="button"
                                 onClick={() => handleQtyChange(entry, entry.quantity + 1)}
                                 disabled={cart.mutating}
-                                aria-label="Increase quantity"
+                                aria-label={t("cartPage.increaseQtyAria")}
                                 className="px-2.5 py-1.5 text-ink/70 hover:bg-brand-50 cursor-pointer"
                               >
                                 <Plus className="w-3.5 h-3.5" />
@@ -479,7 +484,7 @@ export default function CartPage() {
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              <span>Remove</span>
+                              <span>{t("cartPage.removeBtn")}</span>
                             </button>
                           </div>
                         </div>
@@ -492,7 +497,7 @@ export default function CartPage() {
                             setNotesDraft((prev) => ({ ...prev, [entry._id]: e.target.value }))
                           }
                           onBlur={() => handleNotesBlur(entry)}
-                          placeholder="Add special note for vendor (e.g., ceremony timing, venue preference)..."
+                          placeholder={t("cartPage.notesPlaceholder")}
                           className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs text-ink placeholder:text-muted/70 focus:outline-none focus:border-brand-300"
                         />
 
@@ -522,20 +527,20 @@ export default function CartPage() {
             <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
               <div className="bg-white rounded-3xl border border-brand-200 shadow-lg shadow-brand-500/5 p-5 sm:p-6 space-y-5">
                 <h2 className="font-serif text-xl font-bold text-ink border-b border-brand-100 pb-3">
-                  Order Summary
+                  {t("cartPage.summary.title")}
                 </h2>
 
                 {/* Coupon Box */}
                 <form onSubmit={handleApplyCoupon} className="space-y-1.5">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-muted flex items-center gap-1">
-                    <Tag className="w-3.5 h-3.5 text-brand-600" /> Promo Code (Try: WEDDING5)
+                    <Tag className="w-3.5 h-3.5 text-brand-600" /> {t("cartPage.summary.promoLabel")}
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="Enter coupon code"
+                      placeholder={t("cartPage.summary.couponPlaceholder")}
                       className="flex-1 px-3 py-2 rounded-xl border border-brand-200 text-xs font-semibold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                     />
                     <button
@@ -543,12 +548,12 @@ export default function CartPage() {
                       disabled={cart.mutating}
                       className="px-4 py-2 rounded-xl bg-ink text-white text-xs font-bold hover:bg-brand-700 transition cursor-pointer"
                     >
-                      Apply
+                      {t("cartPage.summary.applyBtn")}
                     </button>
                   </div>
                   {cart.couponCode && cart.discountAmount > 0 && (
                     <div className="text-[11px] font-semibold text-emerald-700 flex items-center justify-between">
-                      <span>✓ {cart.couponCode} applied</span>
+                      <span>✓ {t("cartPage.summary.couponApplied", { code: cart.couponCode })}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -557,7 +562,7 @@ export default function CartPage() {
                         }}
                         className="text-rose-600 hover:underline cursor-pointer"
                       >
-                        Remove
+                        {t("cartPage.summary.removeCouponBtn")}
                       </button>
                     </div>
                   )}
@@ -566,20 +571,20 @@ export default function CartPage() {
                 {/* Price Breakdown */}
                 <div className="space-y-2.5 text-sm border-t border-brand-50 pt-3">
                   <div className="flex justify-between text-muted">
-                    <span>Services Subtotal ({cart.items.length})</span>
+                    <span>{t("cartPage.summary.servicesSubtotal", { count: cart.items.length })}</span>
                     <span className="font-semibold text-ink">
                       ₹{Number(cart.subtotal || 0).toLocaleString("en-IN")}
                     </span>
                   </div>
                   <div className="flex justify-between text-muted">
-                    <span>Platform &amp; Booking Protection</span>
+                    <span>{t("cartPage.summary.platformProtection")}</span>
                     <span className="font-semibold text-emerald-700">
-                      {cart.platformFee > 0 ? `₹${cart.platformFee.toLocaleString("en-IN")}` : "FREE"}
+                      {cart.platformFee > 0 ? `₹${cart.platformFee.toLocaleString("en-IN")}` : t("cartPage.summary.free")}
                     </span>
                   </div>
                   {cart.gstAmount > 0 && (
                     <div className="flex justify-between text-muted">
-                      <span>Taxes &amp; GST</span>
+                      <span>{t("cartPage.summary.taxesGst")}</span>
                       <span className="font-semibold text-ink">
                         ₹{Number(cart.gstAmount).toLocaleString("en-IN")}
                       </span>
@@ -587,13 +592,13 @@ export default function CartPage() {
                   )}
                   {cart.discountAmount > 0 && (
                     <div className="flex justify-between text-emerald-700 font-semibold">
-                      <span>Bundle Discount</span>
+                      <span>{t("cartPage.summary.bundleDiscount")}</span>
                       <span>-₹{Number(cart.discountAmount).toLocaleString("en-IN")}</span>
                     </div>
                   )}
 
                   <div className="flex justify-between items-baseline border-t border-brand-100 pt-3">
-                    <span className="font-serif font-bold text-base text-ink">Final Payable</span>
+                    <span className="font-serif font-bold text-base text-ink">{t("cartPage.summary.finalPayable")}</span>
                     <span className="font-serif font-extrabold text-2xl text-brand-700">
                       ₹{Number(cart.totalAmount || 0).toLocaleString("en-IN")}
                     </span>
@@ -608,21 +613,21 @@ export default function CartPage() {
                     disabled={cart.mutating || cart.items.length === 0}
                     className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
-                    <span>Proceed to Checkout</span>
+                    <span>{t("cartPage.summary.proceedCheckoutBtn")}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <Link
                     href="/listings"
                     className="w-full py-2.5 px-4 rounded-2xl border border-brand-200 text-ink font-semibold text-xs sm:text-sm hover:bg-brand-50 transition flex items-center justify-center gap-2"
                   >
-                    Continue Exploring Services
+                    {t("cartPage.summary.continueExploringBtn")}
                   </Link>
                 </div>
 
                 <div className="flex items-start gap-2 p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-900 leading-snug">
                   <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                   <span>
-                    Prices are validated securely with verified vendors. Individual bookings are dispatched to each vendor automatically upon payment verification.
+                    {t("cartPage.summary.trustNote")}
                   </span>
                 </div>
               </div>

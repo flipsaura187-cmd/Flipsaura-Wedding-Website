@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useDispatch } from "react-redux";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -101,6 +102,7 @@ export default function AdminPlanningDecorFormModal({
   isVendor = false,
   initialLocation = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
   const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState("catalogue"); // 'catalogue' | 'basic' | 'photos'
@@ -354,13 +356,13 @@ export default function AdminPlanningDecorFormModal({
     if (!files.length) return;
 
     setUploadingImage(true);
-    setUploadProgress(`Uploading 1 of ${files.length}...`);
+    setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: 1, total: files.length }));
     setError("");
 
     try {
       const uploadedUrls = [];
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: i + 1, total: files.length }));
         const file = files[i];
         const url = await uploadFile(file, "flipsaura/planningdecor");
         if (url) uploadedUrls.push(url);
@@ -372,7 +374,7 @@ export default function AdminPlanningDecorFormModal({
       }));
     } catch (err) {
       console.error("Upload error:", err);
-      setError("Failed to process images.");
+      setError(t("adminComponents.shared.errProcessImages"));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -403,12 +405,12 @@ export default function AdminPlanningDecorFormModal({
     setSuccessMsg("");
 
     if (!form.title.trim()) {
-      setError("Company or Decorator Name is required.");
+      setError(t("adminComponents.planningDecorForm.errNameRequired"));
       setActiveTab("basic");
       return;
     }
     if (!form.city.trim()) {
-      setError("City is required.");
+      setError(t("adminComponents.shared.errCityReq"));
       setActiveTab("basic");
       return;
     }
@@ -453,17 +455,21 @@ export default function AdminPlanningDecorFormModal({
         const savedId = res.data.data?.item?._id || initialData?._id;
         dispatch(invalidateAll());
         if (savedId) dispatch(invalidateItem(savedId));
-        setSuccessMsg(isEdit ? "Planning & Decor updated successfully!" : "Planning & Decor created successfully!");
+        setSuccessMsg(
+          isEdit
+            ? t("adminComponents.planningDecorForm.updatedSuccess")
+            : t("adminComponents.planningDecorForm.createdSuccess")
+        );
         setTimeout(() => {
           if (onSaved) onSaved(res.data.data?.item);
           onClose();
         }, 700);
       } else {
-        throw new Error(res.data?.error || "Failed to save listing");
+        throw new Error(res.data?.error || t("adminComponents.shared.errSaveListing"));
       }
     } catch (err) {
       console.error("Save error:", err);
-      setError(err.response?.data?.error || err.message || "Failed to save listing");
+      setError(err.response?.data?.error || err.message || t("adminComponents.shared.errSaveListing"));
     } finally {
       setSubmitting(false);
     }
@@ -480,15 +486,16 @@ export default function AdminPlanningDecorFormModal({
             <div className="flex items-center gap-2">
               <span className="text-xl sm:text-2xl">🎨</span>
               <h2 className="font-serif text-lg sm:text-2xl font-bold tracking-tight truncate">
-                {isEdit ? "Edit Planning & Decor Services" : "Add Planning & Decor"}
+                {isEdit ? t("adminComponents.planningDecorForm.editTitle") : t("adminComponents.planningDecorForm.createTitle")}
               </h2>
             </div>
             <p className="text-[11px] sm:text-xs text-rose-100/90 mt-0.5 line-clamp-1">
-              Wedding themes, floral mandaps, entrance styling, Haldi/Sangeet decor & full wedding coordination.
+              {t("adminComponents.planningDecorForm.subtitle")}
             </p>
           </div>
           <button
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer text-sm font-bold shrink-0"
           >
             ✕
@@ -507,7 +514,7 @@ export default function AdminPlanningDecorFormModal({
             }`}
           >
             <span>🌸</span>
-            <span>Concepts & Themes</span>
+            <span>{t("adminComponents.planningDecorForm.tabCatalogue")}</span>
             <span className="ml-0.5 sm:ml-1 text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">
               {totalSelectedCatalogueCount}
             </span>
@@ -523,7 +530,7 @@ export default function AdminPlanningDecorFormModal({
             }`}
           >
             <span>📋</span>
-            <span>Brand Details & Rates</span>
+            <span>{t("adminComponents.planningDecorForm.tabBasic")}</span>
           </button>
 
           <button
@@ -536,7 +543,7 @@ export default function AdminPlanningDecorFormModal({
             }`}
           >
             <span>🎬</span>
-            <span>Photos &amp; Videos</span>
+            <span>{t("adminComponents.planningDecorForm.v2.tabPhotosVideos")}</span>
             <span className="ml-0.5 sm:ml-1 text-[10px] sm:text-[11px] px-1.5 py-0.2 rounded-full bg-gray-100 text-gray-700">
               {form.images.length + form.videos.length}
             </span>
@@ -567,17 +574,17 @@ export default function AdminPlanningDecorFormModal({
                   <div className="flex items-center gap-2">
                     <span className="text-xl sm:text-2xl">🌸</span>
                     <h3 className="font-serif text-base sm:text-lg font-bold text-rose-950">
-                      Wedding Decor Themes & Planning Catalogue
+                      {t("adminComponents.planningDecorForm.catalogueHeading")}
                     </h3>
                   </div>
                   <p className="text-xs text-rose-900/80 mt-1">
-                    Select styling themes, mandap types, and coordination capabilities you offer to couples.
+                    {t("adminComponents.planningDecorForm.catalogueSubtitle")}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-start shrink-0">
                   <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    {totalSelectedCatalogueCount} Selected
+                    {t("adminComponents.shared.selectedCount", { count: totalSelectedCatalogueCount })}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -585,14 +592,14 @@ export default function AdminPlanningDecorFormModal({
                       onClick={selectAllCatalogueServices}
                       className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition shadow-2xs cursor-pointer"
                     >
-                      Select All
+                      {t("adminComponents.shared.selectAll")}
                     </button>
                     <button
                       type="button"
                       onClick={clearAllCatalogueServices}
                       className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-gray-50 text-gray-700 border border-line transition cursor-pointer"
                     >
-                      Clear All
+                      {t("adminComponents.shared.clearAll")}
                     </button>
                   </div>
                 </div>
@@ -617,7 +624,7 @@ export default function AdminPlanningDecorFormModal({
                             <div className="flex items-center gap-2">
                               <h4 className="font-serif text-sm font-bold text-ink">{group.name}</h4>
                               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
-                                {selectedInGroup.length} of {allGroupItems.length} selected
+                                {t("adminComponents.shared.selectedOfTotal", { selected: selectedInGroup.length, total: allGroupItems.length })}
                               </span>
                             </div>
                             <p className="text-[11px] text-muted mt-0.5">{group.description}</p>
@@ -631,7 +638,7 @@ export default function AdminPlanningDecorFormModal({
                               onClick={() => selectAllInGroup(group.name)}
                               className="text-[11px] font-semibold text-brand-600 hover:text-brand-800 hover:underline cursor-pointer"
                             >
-                              + Select All
+                              + {t("adminComponents.shared.selectAll")}
                             </button>
                           )}
                           {selectedInGroup.length > 0 && (
@@ -640,7 +647,7 @@ export default function AdminPlanningDecorFormModal({
                               onClick={() => clearAllInGroup(group.name)}
                               className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer"
                             >
-                              Clear
+                              {t("adminComponents.shared.clear")}
                             </button>
                           )}
                         </div>
@@ -686,7 +693,7 @@ export default function AdminPlanningDecorFormModal({
                               <button
                                 type="button"
                                 onClick={() => handleRemoveCustomFromGroup(group.name, customItem)}
-                                title="Delete custom item"
+                                title={t("adminComponents.shared.deleteCustomItemTitle")}
                                 className="ml-1 text-xs opacity-70 hover:opacity-100 hover:text-rose-200 cursor-pointer"
                               >
                                 ✕
@@ -709,7 +716,7 @@ export default function AdminPlanningDecorFormModal({
                               handleAddCustomToGroup(group.name, group.key);
                             }
                           }}
-                          placeholder={`+ Add custom theme/item to ${group.name}...`}
+                          placeholder={t("adminComponents.planningDecorForm.addCustomToGroupPlaceholder", { group: group.name })}
                           className="flex-1 px-3 py-1.5 rounded-xl border border-dashed border-gray-300 text-xs text-ink placeholder:text-muted focus:outline-none focus:border-brand-500 focus:bg-white"
                         />
                         <button
@@ -717,7 +724,7 @@ export default function AdminPlanningDecorFormModal({
                           onClick={() => handleAddCustomToGroup(group.name, group.key)}
                           className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-rose-100 text-gray-800 text-xs font-semibold transition cursor-pointer shrink-0 text-center"
                         >
-                          + Add Custom
+                          + {t("adminComponents.shared.addCustom")}
                         </button>
                       </div>
                     </div>
@@ -726,13 +733,13 @@ export default function AdminPlanningDecorFormModal({
               </div>
 
               <div className="pt-4 flex justify-between items-center">
-                <span className="text-xs text-muted">Proceed to specify brand details and rates.</span>
+                <span className="text-xs text-muted">{t("adminComponents.planningDecorForm.proceedBasicHint")}</span>
                 <button
                   type="button"
                   onClick={() => setActiveTab("basic")}
                   className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer inline-flex items-center gap-1"
                 >
-                  Next: Company Details & Rates →
+                  {t("adminComponents.planningDecorForm.nextBasicBtn")} →
                 </button>
               </div>
             </div>
@@ -744,21 +751,23 @@ export default function AdminPlanningDecorFormModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="md:col-span-2">
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Company / Decorator Name <span className="text-rose-500">*</span>
+                    {t("adminComponents.planningDecorForm.companyNameLabel")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     name="title"
                     value={form.title}
                     onChange={handleChange}
-                    placeholder="e.g. Royal Blooms Wedding Planners & Decorators"
+                    placeholder={t("adminComponents.planningDecorForm.companyNamePlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Lead Planner / Owner Name</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    {t("adminComponents.planningDecorForm.ownerNameLabel")}
+                  </label>
                   <input
                     type="text"
                     name="ownerName"
@@ -770,7 +779,9 @@ export default function AdminPlanningDecorFormModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Contact Phone</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    {t("adminComponents.shared.contactPhone")}
+                  </label>
                   <input
                     type="text"
                     name="contactPhone"
@@ -782,7 +793,9 @@ export default function AdminPlanningDecorFormModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Contact Email</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    {t("adminComponents.shared.contactEmail")}
+                  </label>
                   <input
                     type="email"
                     name="contactEmail"
@@ -795,7 +808,7 @@ export default function AdminPlanningDecorFormModal({
 
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Starting Package / Decor Rate (₹) <span className="text-rose-500">*</span>
+                    {t("adminComponents.planningDecorForm.startingRateLabel")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -810,7 +823,7 @@ export default function AdminPlanningDecorFormModal({
 
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    City / Base Location <span className="text-rose-500">*</span>
+                    {t("adminComponents.shared.cityBaseLocation")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -830,7 +843,9 @@ export default function AdminPlanningDecorFormModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Locality / Studio Landmark</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    {t("adminComponents.shared.localityLandmark")}
+                  </label>
                   <input
                     type="text"
                     name="locality"
@@ -842,7 +857,9 @@ export default function AdminPlanningDecorFormModal({
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">Office / Studio Address</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    {t("adminComponents.shared.officeAddress")}
+                  </label>
                   <input
                     type="text"
                     name="address"
@@ -854,25 +871,29 @@ export default function AdminPlanningDecorFormModal({
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">About Your Decor & Planning Company</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    {t("adminComponents.planningDecorForm.aboutLabel")}
+                  </label>
                   <textarea
                     rows={3}
                     name="about"
                     value={form.about}
                     onChange={handleChange}
-                    placeholder="Describe your design aesthetics, experience with destination weddings, and custom themes..."
+                    placeholder={t("adminComponents.planningDecorForm.aboutPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">Detailed Description & Booking Policies</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    {t("adminComponents.shared.detailedPoliciesLabel")}
+                  </label>
                   <textarea
                     rows={4}
                     name="description"
                     value={form.description}
                     onChange={handleChange}
-                    placeholder="Details about advance booking, travel charges for outstation events, customization scope..."
+                    placeholder={t("adminComponents.planningDecorForm.policiesPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                   />
                 </div>
@@ -886,7 +907,7 @@ export default function AdminPlanningDecorFormModal({
                       onChange={handleChange}
                       className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
                     />
-                    <span>Active & Available for Inquiries</span>
+                    <span>{t("adminComponents.shared.activeForInquiries")}</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-ink">
                     <input
@@ -896,7 +917,7 @@ export default function AdminPlanningDecorFormModal({
                       onChange={handleChange}
                       className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
                     />
-                    <span>Featured Decor Agency</span>
+                    <span>{t("adminComponents.planningDecorForm.featuredAgency")}</span>
                   </label>
                 </div>
 
@@ -905,8 +926,8 @@ export default function AdminPlanningDecorFormModal({
                     images={form.images}
                     onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                     uploadFolder="flipsaura/planningdecor"
-                    label="Cover Page / Main Decor Photo"
-                    subtitle="Shown as the main card photo on Planning & Decor listings"
+                    label={t("adminComponents.planningDecorForm.coverPhotoLabel")}
+                    subtitle={t("adminComponents.planningDecorForm.coverPhotoSubtitle")}
                   />
                 </div>
               </div>
@@ -917,14 +938,14 @@ export default function AdminPlanningDecorFormModal({
                   onClick={() => setActiveTab("catalogue")}
                   className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink hover:bg-gray-50 transition cursor-pointer"
                 >
-                  ← Back to Catalogue
+                  ← {t("adminComponents.shared.backToCatalogue")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("photos")}
                   className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer inline-flex items-center gap-1"
                 >
-                  Next: Add Photos &amp; Videos →
+                  {t("adminComponents.planningDecorForm.v2.nextPhotosVideosBtn")}
                 </button>
               </div>
             </div>
@@ -935,15 +956,15 @@ export default function AdminPlanningDecorFormModal({
             <div className="space-y-6">
               <div className="p-5 rounded-2xl bg-surface border border-line space-y-4">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-muted">
-                  Upload Mandap, Stage & Event Decor Photos
+                  {t("adminComponents.planningDecorForm.photosHeading")}
                 </h4>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <label className="flex-1 flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-gray-300 hover:border-brand-500 bg-white transition cursor-pointer">
                     <span className="text-3xl mb-1">📸</span>
                     <span className="text-xs font-semibold text-ink">
-                      {uploadingImage ? uploadProgress : "Click to Upload Multiple Photos"}
+                      {uploadingImage ? uploadProgress : t("adminComponents.shared.clickUploadMultiple")}
                     </span>
-                    <span className="text-[11px] text-muted mt-0.5">JPG, PNG, WebP up to 10MB each</span>
+                    <span className="text-[11px] text-muted mt-0.5">{t("adminComponents.shared.fileSizeHint10mb")}</span>
                     <input
                       type="file"
                       multiple
@@ -966,7 +987,7 @@ export default function AdminPlanningDecorFormModal({
                         handleAddDirectImageUrl();
                       }
                     }}
-                    placeholder="Or paste direct image URL (https://...)"
+                    placeholder={t("adminComponents.shared.pasteDirectImageUrl")}
                     className="flex-1 px-3.5 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-brand-500"
                   />
                   <button
@@ -974,20 +995,22 @@ export default function AdminPlanningDecorFormModal({
                     onClick={handleAddDirectImageUrl}
                     className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-rose-100 text-gray-800 text-xs font-semibold transition cursor-pointer shrink-0 text-center"
                   >
-                    + Add Image URL
+                    + {t("adminComponents.shared.addImageUrlBtn")}
                   </button>
                 </div>
               </div>
 
               {form.images.length > 0 && (
                 <div className="space-y-2">
-                  <h5 className="text-xs font-semibold text-ink">Added Photos ({form.images.length})</h5>
+                  <h5 className="text-xs font-semibold text-ink">
+                    {t("adminComponents.shared.addedPhotosCount", { count: form.images.length })}
+                  </h5>
                   <CoverPhotoGrid
                     images={form.images}
                     onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                     aspectClass="aspect-video"
                     gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3"
-                    altPrefix="Decor"
+                    altPrefix={t("adminComponents.planningDecorForm.altPrefix")}
                   />
                 </div>
               )}
@@ -1012,14 +1035,14 @@ export default function AdminPlanningDecorFormModal({
                   onClick={() => setActiveTab("basic")}
                   className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink hover:bg-gray-50 transition cursor-pointer text-center"
                 >
-                  ← Back to Details
+                  ← {t("adminComponents.shared.backToDetails")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer disabled:opacity-50 text-center"
                 >
-                  {submitting ? "Saving Listing..." : isEdit ? "Update Planning & Decor" : "Publish Planning & Decor"}
+                  {submitting ? t("adminComponents.shared.savingListing") : isEdit ? t("adminComponents.planningDecorForm.updateBtn") : t("adminComponents.planningDecorForm.publishBtn")}
                 </button>
               </div>
             </div>
@@ -1029,7 +1052,7 @@ export default function AdminPlanningDecorFormModal({
         {/* Footer */}
         <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-line bg-surface/50 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-muted text-center sm:text-left">
-            <span className="font-semibold text-ink">{totalSelectedCatalogueCount}</span> decor themes & services selected.
+            {t("adminComponents.planningDecorForm.footerSelectedSummary", { count: totalSelectedCatalogueCount })}
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
@@ -1037,7 +1060,7 @@ export default function AdminPlanningDecorFormModal({
               onClick={onClose}
               className="flex-1 sm:flex-initial px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink hover:bg-gray-100 transition cursor-pointer text-center"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </button>
             <button
               type="button"
@@ -1045,7 +1068,7 @@ export default function AdminPlanningDecorFormModal({
               disabled={submitting}
               className="flex-1 sm:flex-initial px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer disabled:opacity-50 text-center"
             >
-              {submitting ? "Saving..." : isEdit ? "Save Changes" : "Save & Publish"}
+              {submitting ? t("admin.eventForm.saving") : isEdit ? t("adminComponents.shared.saveChanges") : t("adminComponents.shared.saveAndPublish")}
             </button>
           </div>
         </div>

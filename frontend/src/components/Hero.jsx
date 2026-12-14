@@ -104,74 +104,79 @@ const HeroSlideshow = () => {
     }, [goToNext, goToPrev]);
 
     return (
-        <section
-            className="relative w-full overflow-hidden bg-[#270545] select-none"
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-        >
-            {/* Slides container */}
-            <div
-                className="flex w-full transition-transform duration-700 ease-out"
-                style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+        <div className="w-full md:py-4 bg-gradient-to-b from-brand-50/40 to-white">
+            <section
+                className="relative w-full md:w-[80%] mx-auto overflow-hidden md:rounded-3xl md:shadow-xl md:border md:border-brand-200/60 bg-[#270545] select-none"
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
             >
-                {slidesData.map((slide) => (
-                    <Link
-                        key={slide.id}
-                        href={slide.link}
-                        aria-label={slide.alt}
-                        className="min-w-full block relative aspect-[16/10] sm:aspect-[2/1] bg-[#270545] overflow-hidden"
-                    >
-                        <Image
-                            src={slide.image}
-                            alt={slide.alt}
-                            fill
-                            sizes="100vw"
-                            style={{ objectFit: 'cover', objectPosition: 'center' }}
-                            loading={slide.id === 1 ? "eager" : "lazy"}
-                            decoding={slide.id === 1 ? "sync" : "async"}
-                            fetchPriority={slide.id === 1 ? "high" : "low"}
-                            quality={90}
+                {/* Uncropped full-poster responsive slides */}
+                <div className="relative w-full">
+                    {slidesData.map((slide, idx) => {
+                        const isActive = idx === currentIndex;
+                        return (
+                            <Link
+                                key={slide.id}
+                                href={slide.link}
+                                aria-label={slide.alt}
+                                aria-hidden={!isActive}
+                                tabIndex={isActive ? 0 : -1}
+                                className={`block w-full transition-opacity duration-500 ease-in-out ${
+                                    isActive
+                                        ? "relative z-10 opacity-100"
+                                        : "absolute inset-0 z-0 opacity-0 pointer-events-none"
+                                }`}
+                            >
+                                <Image
+                                    src={slide.image}
+                                    alt={slide.alt}
+                                    loading={slide.id === 1 ? "eager" : "lazy"}
+                                    decoding={slide.id === 1 ? "sync" : "async"}
+                                    fetchPriority={slide.id === 1 ? "high" : "low"}
+                                    className="w-full h-auto block"
+                                />
+                                {/* Subtle gradient overlay */}
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-[#1b0330]/10 to-black/15 pointer-events-none" />
+                            </Link>
+                        );
+                    })}
+                </div>
+
+                {/* Navigation arrows (hidden on small mobile so words never get covered; swipe & dots work) */}
+                <button
+                    type="button"
+                    className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+                    onClick={goToPrev}
+                    aria-label="Previous slide"
+                >
+                    &#x2039;
+                </button>
+                <button
+                    type="button"
+                    className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+                    onClick={goToNext}
+                    aria-label="Next slide"
+                >
+                    &#x203A;
+                </button>
+
+                {/* Dots indicator */}
+                <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2 bg-black/30 backdrop-blur-xs px-2.5 py-1 rounded-full">
+                    {slidesData.map((_, idx) => (
+                        <button
+                            type="button"
+                            key={idx}
+                            className={`h-1.5 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
+                                idx === currentIndex ? 'w-6 sm:w-8 bg-gold' : 'w-1.5 sm:w-2.5 bg-white/50 hover:bg-white/80'
+                            }`}
+                            onClick={() => goToSlide(idx)}
+                            aria-label={`Go to slide ${idx + 1}`}
                         />
-                        {/* Subtle vignette & gradient overlay for depth and arrow/dot contrast */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-[#1b0330]/15 to-black/20 pointer-events-none z-10" />
-                    </Link>
-                ))}
-            </div>
-
-            {/* Navigation arrows */}
-            <button
-                type="button"
-                className="flex absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white text-xl sm:text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
-                onClick={goToPrev}
-                aria-label="Previous slide"
-            >
-                &#x2039;
-            </button>
-            <button
-                type="button"
-                className="flex absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white text-xl sm:text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
-                onClick={goToNext}
-                aria-label="Next slide"
-            >
-                &#x203A;
-            </button>
-
-            {/* Dots indicator */}
-            <div className="absolute bottom-2.5 sm:bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-black/25 backdrop-blur-xs px-2.5 py-1 rounded-full">
-                {slidesData.map((_, idx) => (
-                    <button
-                        type="button"
-                        key={idx}
-                        className={`h-2 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-                            idx === currentIndex ? 'w-7 sm:w-8 bg-gold' : 'w-2 sm:w-2.5 bg-white/50 hover:bg-white/80'
-                        }`}
-                        onClick={() => goToSlide(idx)}
-                        aria-label={`Go to slide ${idx + 1}`}
-                    />
-                ))}
-            </div>
-        </section>
+                    ))}
+                </div>
+            </section>
+        </div>
     );
 };
 

@@ -15,6 +15,7 @@ import PlanningDecorOverviewSection from "@/components/PlanningDecorOverviewSect
 import VideoShowcaseSection from "@/components/VideoShowcaseSection";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import api from "@/api/axios";
 import { fetchItemDetail, selectItemDetail, selectItemDetailLoading } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
@@ -42,6 +43,8 @@ export default function ProductPage() {
   const [quoteBusy, setQuoteBusy] = useState(false);
   const [quoteSent, setQuoteSent] = useState(false);
   const [quoteError, setQuoteError] = useState("");
+  const [selectedMusicDate, setSelectedMusicDate] = useState("");
+  const [musicDateWarning, setMusicDateWarning] = useState("");
 
   // Review form state
   const [rating, setRating] = useState(0);
@@ -54,6 +57,8 @@ export default function ProductPage() {
   useEffect(() => {
     setActiveImage(0);
     setReviewsLoaded(false);
+    setSelectedMusicDate("");
+    setMusicDateWarning("");
   }, [id]);
 
   useEffect(() => {
@@ -419,8 +424,29 @@ export default function ProductPage() {
     );
   }, [selectedPackage, item]);
 
+  const handleSelectMusicDate = (nextDate) => {
+    setSelectedMusicDate(nextDate || "");
+    setMusicDateWarning("");
+    setQuoteForm((prev) => ({ ...prev, eventDate: nextDate || "" }));
+  };
+
+  const scrollToMusicCalendar = () => {
+    const el = document.getElementById("music-availability-calendar");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
   const handleBookingClick = () => {
+    if (isMusicSinger && !selectedMusicDate) {
+      setMusicDateWarning("Please select an available green date from the availability calendar before booking.");
+      scrollToMusicCalendar();
+      return;
+    }
     let checkoutUrl = `/checkout?itemId=${item?._id}`;
+    if (isMusicSinger && selectedMusicDate) {
+      checkoutUrl += `&date=${encodeURIComponent(selectedMusicDate)}`;
+    }
     if (selectedPackage && effectivePrice > 0) {
       checkoutUrl += `&price=${encodeURIComponent(effectivePrice)}`;
       checkoutUrl += `&package=${encodeURIComponent(selectedPackage.key)}`;
@@ -824,11 +850,22 @@ export default function ProductPage() {
                   )}
                   {isHomeSetup && <HomeSetupOverviewSection item={item} />}
                   {isMusicSinger && (
-                    <MusicSingerServicesSection
-                      item={item}
-                      selectedPkgKey={selectedPackage?.key}
-                      onSelectPackage={setSelectedPackage}
-                    />
+                    <>
+                      <MusicSingerServicesSection
+                        item={item}
+                        selectedPkgKey={selectedPackage?.key}
+                        onSelectPackage={setSelectedPackage}
+                      />
+                      <div id="music-availability-calendar" className="scroll-mt-24">
+                        <MusicAvailabilityCalendar
+                          itemId={item._id}
+                          mode="customer"
+                          selectedDate={selectedMusicDate}
+                          onSelectDate={handleSelectMusicDate}
+                          initialAvailability={item.musicAvailability || null}
+                        />
+                      </div>
+                    </>
                   )}
 
                   {isCatering && (
@@ -1003,6 +1040,39 @@ export default function ProductPage() {
 
                   {/* Booking buttons or Price-on-Request Quote Form */}
                   <div className="space-y-3 pt-2">
+                    {isMusicSinger && (
+                      <div
+                        className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                          selectedMusicDate
+                            ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                            : musicDateWarning
+                            ? "bg-rose-50 border-rose-200 text-rose-800"
+                            : "bg-purple-50/70 border-purple-200 text-purple-900"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold block">
+                            {selectedMusicDate
+                              ? `📅 Date Selected: ${selectedMusicDate}`
+                              : "📅 Performance Date Required"}
+                          </span>
+                          <span className="text-[11px] opacity-90 block">
+                            {musicDateWarning ||
+                              (selectedMusicDate
+                                ? "Available for booking"
+                                : "Choose any green date from the availability calendar")}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={scrollToMusicCalendar}
+                          className="px-2.5 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-800 font-bold text-[11px] hover:bg-purple-50 shrink-0 cursor-pointer"
+                        >
+                          {selectedMusicDate ? "Change" : "Pick Date"}
+                        </button>
+                      </div>
+                    )}
+
                     {effectivePrice > 0 ? (
                       <div className="space-y-2.5">
                         <button
@@ -1020,6 +1090,7 @@ export default function ProductPage() {
                           item={item}
                           packageKey={selectedPackage?.key || ""}
                           packageName={selectedPackage?.title || selectedPackage?.label || ""}
+                          serviceDate={isMusicSinger ? selectedMusicDate : ""}
                           price={effectivePrice}
                         />
                       </div>
@@ -1054,12 +1125,24 @@ export default function ProductPage() {
                             onChange={(e) => setQuoteForm((p) => ({ ...p, phone: e.target.value }))}
                             className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
                           />
-                          <input
-                            type="date"
-                            value={quoteForm.eventDate}
-                            onChange={(e) => setQuoteForm((p) => ({ ...p, eventDate: e.target.value }))}
-                            className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
-                          />
+                          {isMusicSinger ? (
+                            <button
+                              type="button"
+                              onClick={scrollToMusicCalendar}
+                              className="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs text-left font-medium text-ink hover:bg-purple-50 cursor-pointer"
+                            >
+                              {quoteForm.eventDate
+                                ? `📅 ${quoteForm.eventDate} (Available)`
+                                : "📅 Select Available Date"}
+                            </button>
+                          ) : (
+                            <input
+                              type="date"
+                              value={quoteForm.eventDate}
+                              onChange={(e) => setQuoteForm((p) => ({ ...p, eventDate: e.target.value }))}
+                              className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
+                            />
+                          )}
                         </div>
                         <textarea
                           rows={2}

@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import CartCheckoutView from "@/components/checkout/CartCheckoutView";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -247,6 +248,7 @@ export default function CheckoutPageCom() {
   const roomName = sp.get("roomName");
   const packageKey = sp.get("package") || "";
   const packageName = sp.get("packageName") || "";
+  const queryDate = sp.get("date") || "";
   const queryPrice = sp.get("price") ? Number(sp.get("price")) : null;
 
   const [item, setItem] = useState(null);
@@ -259,7 +261,7 @@ export default function CheckoutPageCom() {
     name: "",
     email: "",
     phone: "",
-    date: "",
+    date: queryDate,
     secondaryDate: "",
     time: "",
     address: "",
@@ -665,6 +667,21 @@ export default function CheckoutPageCom() {
                   </div>
 
                   {/* Primary Date (& optional Secondary Date / Time) */}
+                  {categoryType === "music" && item?._id ? (
+                    <div className="space-y-2">
+                      <label className="block text-xs font-semibold text-ink">
+                        {config.dateLabel}
+                      </label>
+                      <MusicAvailabilityCalendar
+                        itemId={item._id}
+                        mode="customer"
+                        compact={true}
+                        selectedDate={form.date}
+                        onSelectDate={(d) => setForm((prev) => ({ ...prev, date: d }))}
+                        initialAvailability={item.musicAvailability || null}
+                      />
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-ink mb-1">
@@ -714,6 +731,7 @@ export default function CheckoutPageCom() {
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* Primary Category Pill Selector */}
                   {config.options?.length > 0 && (

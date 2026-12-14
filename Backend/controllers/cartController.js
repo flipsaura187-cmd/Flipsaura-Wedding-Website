@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { dbConnect } from "../lib/db.js";
 import Cart from "../models/Cart.js";
+import Booking from "../models/Booking.js";
+import {
+  ACTIVE_MUSIC_BOOKING_STATUSES,
+  isMusicSingerItem,
+  normalizeUniqueDates,
+} from "../lib/musicAvailability.js";
 import {
   cacheGetJSON,
   cacheSetJSON,
@@ -62,7 +68,7 @@ async function hydrateCartResponse(cartDoc) {
   const populated = await Cart.findById(cartDoc._id)
     .populate({
       path: "items.item",
-      select: "title slug price rentalPrice pricePerPlateVeg pricePerPlateNonVeg images city state active category vendor photographyPackages mehandiPackages",
+      select: "title slug price rentalPrice pricePerPlateVeg pricePerPlateNonVeg images city state active category vendor photographyPackages mehandiPackages unavailableDates bookedDates",
       populate: [
         { path: "category", select: "name slug" },
         { path: "vendor", select: "name vendorProfile.businessName vendorProfile.verified" },
@@ -74,12 +80,40 @@ async function hydrateCartResponse(cartDoc) {
     })
     .lean();
 
-  const items = (populated?.items || []).map((entry) => {
+  const rawEntries = populated?.items || [];
+  const musicDatesToCheck = rawEntries
+    .filter((entry) => entry.item && entry.serviceDate && isMusicSingerItem(entry.item))
+    .map((entry) => ({ item: entry.item._id, eventDate: entry.serviceDate }));
+
+  const musicConflictSet = new Set();
+  if (musicDatesToCheck.length > 0) {
+    const conflicts = await Booking.find({
+      $or: musicDatesToCheck,
+      status: { $in: ACTIVE_MUSIC_BOOKING_STATUSES },
+    })
+      .select("item eventDate")
+      .lean();
+    for (const c of conflicts) {
+      musicConflictSet.add(`${String(c.item)}|${String(c.eventDate)}`);
+    }
+  }
+
+  const items = rawEntries.map((entry) => {
     const liveItem = entry.item;
     const liveRoom = entry.room;
     const isItemActive = Boolean(liveItem && liveItem.active !== false);
     const isRoomOk = !entry.room || Boolean(liveRoom && (liveRoom.availableRooms ?? 1) > 0);
-    const available = isItemActive && isRoomOk;
+    const isMusic = isMusicSingerItem(liveItem);
+    const cleanDate = String(entry.serviceDate || "").trim();
+    const isMusicBusy =
+      isMusic &&
+      cleanDate &&
+      normalizeUniqueDates(liveItem?.unavailableDates).includes(cleanDate);
+    const isMusicBooked =
+      isMusic &&
+      cleanDate &&
+      musicConflictSet.has(`${String(liveItem._id)}|${cleanDate}`);
+    const available = isItemActive && isRoomOk && !isMusicBusy && !isMusicBooked;
 
     const unitPrice = Number(entry.unitPrice || 0);
     const quantity = Math.max(1, Number(entry.quantity || 1));
@@ -122,6 +156,10 @@ async function hydrateCartResponse(cartDoc) {
         ? "Service is no longer active"
         : !isRoomOk
         ? "Selected room is sold out"
+        : isMusicBusy
+        ? `Artist marked Busy on ${cleanDate} — please pick another date`
+        : isMusicBooked
+        ? `Already booked on ${cleanDate} — please pick another date`
         : "",
       addedAt: entry.addedAt,
     };

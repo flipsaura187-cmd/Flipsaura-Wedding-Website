@@ -156,6 +156,8 @@ const ItemSchema = new mongoose.Schema(
     reviewsCount: { type: Number, default: 0 },
     active: { type: Boolean, default: true, index: true },
     featured: { type: Boolean, default: false, index: true },
+    unavailableDates: [{ type: String, trim: true }],
+    bookedDates: [{ type: String, trim: true }],
     source: { type: String, default: "vendor" },
     sourceUrl: String,
   },

@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 import Item from "../models/Item.js";
 import Room from "../models/Room.js";
 import Booking from "../models/Booking.js";
+import {
+  assertMusicSingerDateAvailable,
+  isMusicSingerItem,
+} from "./musicAvailability.js";
 
 const ACTIVE_BOOKING_STATUSES = ["paid", "confirmed", "scheduled", "in_progress"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -278,6 +282,18 @@ export async function validateAndPriceCartLine({
       }
     } else {
       const catSlug = String(item.category?.slug || "").toLowerCase();
+      if (isMusicSingerItem(item)) {
+        const musicAvail = await assertMusicSingerDateAvailable(item, safeDate, {
+          requireDate: false,
+        });
+        if (!musicAvail.ok) {
+          return {
+            ok: false,
+            status: musicAvail.status || 409,
+            error: musicAvail.error,
+          };
+        }
+      }
       // Venues & single-slot artists cannot be double-booked for the exact same date when paid/confirmed
       if (catSlug.includes("venue") || catSlug.includes("photograph") || catSlug.includes("makeup")) {
         const conflict = await Booking.findOne({

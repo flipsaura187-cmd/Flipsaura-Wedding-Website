@@ -23,6 +23,11 @@ import {
   redisReleaseLock,
 } from "../lib/redis.js";
 import { sendPaymentWhatsAppNotifications } from "../lib/whatsapp.js";
+import {
+  assertMusicSingerDateAvailable,
+  isMusicSingerItem,
+  syncMusicSingerBookedDates,
+} from "../lib/musicAvailability.js";
 
 const CreateCheckoutOrderSchema = z
   .object({
@@ -114,6 +119,20 @@ async function finalizeCheckoutOrder({
     const now = new Date();
     const totalSubtotal = Math.max(1, Number(freshOrder.subtotal || 0));
     const orderDiscount = Number(freshOrder.discountAmount || 0);
+
+    // Re-verify Music & Singers availability inside distributed lock before creating bookings
+    for (const line of freshOrder.items) {
+      if (isMusicSingerItem({ categorySlug: line.categorySlug })) {
+        const avail = await assertMusicSingerDateAvailable(line.item, line.serviceDate, {
+          requireDate: true,
+        });
+        if (!avail.ok) {
+          const err = new Error(avail.error);
+          err.status = avail.status || 409;
+          throw err;
+        }
+      }
+    }
 
     // Create one individual vendor Booking per service line
     const createdBookings = [];
@@ -225,6 +244,9 @@ async function finalizeCheckoutOrder({
     await Promise.all([
       invalidateCustomerCartCache(freshOrder.user),
       invalidateCustomerDashboardCache(freshOrder.user),
+      ...freshOrder.items
+        .filter((line) => isMusicSingerItem({ categorySlug: line.categorySlug }))
+        .map((line) => syncMusicSingerBookedDates(line.item)),
     ]);
 
     // Dispatch async WhatsApp/vendor/admin notifications without blocking response
@@ -524,7 +546,7 @@ export async function verifyCartCheckoutPayment(req, res) {
     });
   } catch (err) {
     console.error("verifyCartCheckoutPayment error:", err);
-    return res.status(500).json({ ok: false, error: "Payment verification failed." });
+    return res.status(err.status || 500).json({ ok: false, error: err.status ? err.message : "Payment verification failed." });
   }
 }
 
@@ -658,6 +680,7 @@ export async function handleCheckoutRazorpayWebhook(req, res) {
             timestamp: new Date(),
           });
           await booking.save();
+          await syncMusicSingerBookedDates(booking.item);
           await invalidateCustomerDashboardCache(booking.user);
         }
       } else if (booking && eventType === "payment.failed" && booking.paymentStatus !== "paid") {

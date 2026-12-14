@@ -5,6 +5,13 @@ import User from "../models/User.js";
 import { sendMail, bookingConfirmationHtml } from "../lib/mailer.js";
 import { sendBookingWhatsAppNotifications } from "../lib/whatsapp.js";
 import { invalidateCustomerDashboardCache } from "../lib/redis.js";
+import {
+  ACTIVE_MUSIC_BOOKING_STATUSES,
+  assertMusicSingerDateAvailable,
+  isMusicSingerItem,
+  syncMusicSingerBookedDates,
+  withMusicDateLock,
+} from "../lib/musicAvailability.js";
 
 const STATUS_LABELS = {
   pending: "Booking Placed",
@@ -53,7 +60,7 @@ export async function createBooking(req, res) {
   if (!itemId) return res.status(400).json({ ok: false, error: "itemId required" });
 
   await dbConnect();
-  const item = await Item.findById(itemId);
+  const item = await Item.findById(itemId).populate("category", "name slug");
   if (!item) return res.status(404).json({ ok: false, error: "Item not found" });
 
   let bookingAmount = item.price;
@@ -61,75 +68,97 @@ export async function createBooking(req, res) {
     bookingAmount = Number(req.body.amount);
   }
 
-  // Prevent duplicate bookings from rapid double-clicks / repeated submissions (within 10s)
-  const recentBooking = await Booking.findOne({
-    user: req.user.id,
-    item: item._id,
-    eventDate: req.body.eventDate,
-    amount: bookingAmount,
-    createdAt: { $gte: new Date(Date.now() - 10000) },
-  });
-  if (recentBooking) {
-    return res.json({ ok: true, data: { booking: recentBooking } });
-  }
+  const eventDate = String(req.body.eventDate || "").trim();
+  const isMusicListing = isMusicSingerItem(item);
 
-  const booking = await Booking.create({
-    user: req.user.id,
-    item: item._id,
-    vendor: item.vendor,
-    name: req.body.name || req.user.name,
-    email: req.body.email || req.user.email,
-    phone: req.body.phone || req.user.phone,
-    eventDate: req.body.eventDate,
-    address: req.body.address,
-    notes: req.body.notes,
-    categorySlug: item.category?.slug || "",
-    packageName: req.body.packageName || "",
-    packageKey: req.body.packageKey || "",
-    quantity: Math.max(1, Number(req.body.quantity) || 1),
-    unitPrice: bookingAmount,
-    amount: bookingAmount,
-    status: "pending",
-    paymentStatus: bookingAmount === 0 ? "paid" : "unpaid",
-    statusHistory: [
-      {
+  return withMusicDateLock(
+    isMusicListing ? item._id : null,
+    isMusicListing ? eventDate : null,
+    async () => {
+      if (isMusicListing) {
+        const avail = await assertMusicSingerDateAvailable(item, eventDate, {
+          requireDate: true,
+        });
+        if (!avail.ok) {
+          return res.status(avail.status || 409).json({ ok: false, error: avail.error });
+        }
+      }
+
+      // Prevent duplicate bookings from rapid double-clicks / repeated submissions (within 10s)
+      const recentBooking = await Booking.findOne({
+        user: req.user.id,
+        item: item._id,
+        eventDate: req.body.eventDate,
+        amount: bookingAmount,
+        createdAt: { $gte: new Date(Date.now() - 10000) },
+      });
+      if (recentBooking) {
+        return res.json({ ok: true, data: { booking: recentBooking } });
+      }
+
+      const booking = await Booking.create({
+        user: req.user.id,
+        item: item._id,
+        vendor: item.vendor,
+        name: req.body.name || req.user.name,
+        email: req.body.email || req.user.email,
+        phone: req.body.phone || req.user.phone,
+        eventDate: eventDate || req.body.eventDate,
+        address: req.body.address,
+        notes: req.body.notes,
+        categorySlug: item.category?.slug || "",
+        packageName: req.body.packageName || "",
+        packageKey: req.body.packageKey || "",
+        quantity: Math.max(1, Number(req.body.quantity) || 1),
+        unitPrice: bookingAmount,
+        amount: bookingAmount,
         status: "pending",
-        label: STATUS_LABELS.pending,
-        note: "Booking request created",
-        updatedBy: req.user.id,
-        updatedByRole: req.user.role || "customer",
-        timestamp: new Date(),
-      },
-    ],
-  });
+        paymentStatus: bookingAmount === 0 ? "paid" : "unpaid",
+        statusHistory: [
+          {
+            status: "pending",
+            label: STATUS_LABELS.pending,
+            note: "Booking request created",
+            updatedBy: req.user.id,
+            updatedByRole: req.user.role || "customer",
+            timestamp: new Date(),
+          },
+        ],
+      });
 
-  await invalidateCustomerDashboardCache(req.user.id);
+      if (isMusicListing && (booking.status === "paid" || booking.amount === 0)) {
+        await syncMusicSingerBookedDates(item._id);
+      }
 
-  // If booking is free/paid at creation, send confirmation immediately.
-  // For online checkouts, the official confirmation email and notifications are dispatched
-  // upon successful payment verification in paymentController.js to prevent duplicate emails.
-  if (booking.status === "paid" || booking.amount === 0) {
-    sendMail({
-      to: booking.email,
-      subject: `FlipsAura — Booking Confirmed (#${booking._id})`,
-      html: bookingConfirmationHtml({
-        name: booking.name,
-        itemTitle: item.title,
-        bookingId: booking._id,
-        eventDate: booking.eventDate,
-        amount: booking.amount,
-        status: "paid",
-        notes: booking.notes,
-        phone: booking.phone,
-      }),
-    }).catch((error) => console.error("booking mail error:", error.message));
+      await invalidateCustomerDashboardCache(req.user.id);
 
-    sendBookingWhatsAppNotifications(booking._id).catch((error) =>
-      console.error("[WhatsApp] Booking notification error:", error.message)
-    );
-  }
+      // If booking is free/paid at creation, send confirmation immediately.
+      // For online checkouts, the official confirmation email and notifications are dispatched
+      // upon successful payment verification in paymentController.js to prevent duplicate emails.
+      if (booking.status === "paid" || booking.amount === 0) {
+        sendMail({
+          to: booking.email,
+          subject: `FlipsAura — Booking Confirmed (#${booking._id})`,
+          html: bookingConfirmationHtml({
+            name: booking.name,
+            itemTitle: item.title,
+            bookingId: booking._id,
+            eventDate: booking.eventDate,
+            amount: booking.amount,
+            status: "paid",
+            notes: booking.notes,
+            phone: booking.phone,
+          }),
+        }).catch((error) => console.error("booking mail error:", error.message));
 
-  res.json({ ok: true, data: { booking } });
+        sendBookingWhatsAppNotifications(booking._id).catch((error) =>
+          console.error("[WhatsApp] Booking notification error:", error.message)
+        );
+      }
+
+      return res.json({ ok: true, data: { booking } });
+    }
+  );
 }
 
 export async function getBooking(req, res) {
@@ -189,6 +218,15 @@ export async function updateBooking(req, res) {
       return res.status(400).json({ ok: false, error: "Invalid booking status." });
     }
     if (booking.status !== nextStatus) {
+      if (ACTIVE_MUSIC_BOOKING_STATUSES.includes(nextStatus)) {
+        const availCheck = await assertMusicSingerDateAvailable(booking.item, booking.eventDate, {
+          excludeBookingId: booking._id,
+          requireDate: false,
+        });
+        if (!availCheck.ok) {
+          return res.status(availCheck.status || 409).json({ ok: false, error: availCheck.error });
+        }
+      }
       booking.status = nextStatus;
       booking.statusHistory = booking.statusHistory || [];
       booking.statusHistory.push({
@@ -210,6 +248,7 @@ export async function updateBooking(req, res) {
     }
   }
   await booking.save();
+  await syncMusicSingerBookedDates(booking.item);
   await invalidateCustomerDashboardCache(booking.user);
 
   res.json({ ok: true, data: { booking } });
@@ -258,6 +297,7 @@ export async function cancelBooking(req, res) {
     timestamp: now,
   });
   await booking.save();
+  await syncMusicSingerBookedDates(booking.item);
   await invalidateCustomerDashboardCache(booking.user);
 
   return res.json({ ok: true, message: "Booking cancelled successfully.", data: { booking } });

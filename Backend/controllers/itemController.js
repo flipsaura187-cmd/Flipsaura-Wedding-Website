@@ -7,6 +7,7 @@ import Review from "../models/Review.js";
 import { getCurrentUser } from "../middleware/auth.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { resolveCategorySlug } from "./categoryController.js";
+import { getMusicItemAvailabilityData, getTodayIsoDate } from "../lib/musicAvailability.js";
 import {
   cacheGetJSON,
   cacheSetJSON,
@@ -1148,6 +1149,19 @@ export async function getItem(req, res) {
 
   // For Music & Singer listings, always sanitize direct phone/email contact fields for public/customer viewers
   if (isMusicSingerCat) {
+    const availData = await getMusicItemAvailabilityData(itemPayload);
+    if (availData?.ok && availData.supported) {
+      itemPayload.unavailableDates = availData.busyDates;
+      itemPayload.bookedDates = availData.bookedDates;
+      itemPayload.musicAvailability = {
+        supported: true,
+        busyDates: availData.busyDates,
+        bookedDates: availData.bookedDates,
+        unavailableDates: availData.unavailableDates,
+        today: getTodayIsoDate(),
+      };
+    }
+
     const publicCopy = { ...itemPayload };
     delete publicCopy.contactPhone;
     delete publicCopy.contactEmail;

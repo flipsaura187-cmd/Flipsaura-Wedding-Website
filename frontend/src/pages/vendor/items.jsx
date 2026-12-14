@@ -23,6 +23,7 @@ import AdminCateringFormModal from "@/components/admin/AdminCateringFormModal";
 import AdminMakeupFormModal from "@/components/admin/AdminMakeupFormModal";
 import AdminPanditFormModal from "@/components/admin/AdminPanditFormModal";
 import AdminMusicSingerFormModal from "@/components/admin/AdminMusicSingerFormModal";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
@@ -208,6 +209,7 @@ export default function VendorItems() {
   const [isVehicleRoleModalOpen, setIsVehicleRoleModalOpen] = useState(false);
   const [selectedVehicleRole, setSelectedVehicleRole] = useState("Vehicle Owner");
   const [settingVehicleRole, setSettingVehicleRole] = useState(false);
+  const [scheduleTargetItem, setScheduleTargetItem] = useState(null);
 
   const handleConfirmVehicleRole = async () => {
     try {
@@ -577,6 +579,7 @@ export default function VendorItems() {
         id: it._id,
         source: "item",
         isHotel: isHotelItem,
+        isMusicSinger: catType === "music-singer",
         raw: it,
         title: it.title,
         badge: getCategoryBadge(it),
@@ -846,6 +849,16 @@ export default function VendorItems() {
                         + Add Rooms
                       </button>
                     )}
+                    {svc.isMusicSinger && (
+                      <button
+                        type="button"
+                        disabled={!isApproved}
+                        onClick={() => setScheduleTargetItem(svc.raw)}
+                        className="px-2.5 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800 hover:bg-purple-100 transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        📅 Availability
+                      </button>
+                    )}
                     <Link
                       href={svc.viewHref}
                       className="px-2.5 py-1.5 rounded-lg border border-line text-xs font-semibold text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
@@ -948,6 +961,16 @@ export default function VendorItems() {
                               className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                             >
                               + Add Rooms
+                            </button>
+                          )}
+                          {svc.isMusicSinger && (
+                            <button
+                              type="button"
+                              disabled={!isApproved}
+                              onClick={() => setScheduleTargetItem(svc.raw)}
+                              className="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800 hover:bg-purple-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              📅 Availability
                             </button>
                           )}
                           <Link
@@ -1219,6 +1242,48 @@ export default function VendorItems() {
         hotelItems={roomHotelChoices}
         preselectedHotelId={roomTargetHotelId}
       />
+
+      {/* Music & Singers Availability Calendar Modal */}
+      {scheduleTargetItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          onClick={() => setScheduleTargetItem(null)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl border border-purple-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-purple-100 bg-gradient-to-r from-indigo-700 via-purple-700 to-brand-600 text-white flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-serif text-base sm:text-lg font-bold truncate">
+                  🎵 {scheduleTargetItem.title}
+                </h3>
+                <p className="text-xs text-purple-100 truncate">
+                  Mark Available or Busy dates for this Music &amp; Singers listing
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScheduleTargetItem(null)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm font-bold cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-4 sm:p-5 overflow-y-auto">
+              <MusicAvailabilityCalendar
+                itemId={scheduleTargetItem._id}
+                mode="vendor"
+                initialAvailability={{
+                  busyDates: scheduleTargetItem.unavailableDates || [],
+                  bookedDates: scheduleTargetItem.bookedDates || [],
+                }}
+                onScheduleSaved={() => load(true)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Transportation / Vehicle Role Modal */}
       {isVehicleRoleModalOpen && (

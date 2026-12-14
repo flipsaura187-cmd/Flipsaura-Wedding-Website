@@ -4,6 +4,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 
 export const MUSIC_SINGER_GROUPS = [
   {
@@ -570,6 +571,7 @@ export default function AdminMusicSingerFormModal({
             { id: "services", label: `2. Services Offered (${form.subcategories.length})`, icon: "🎶" },
             { id: "packages", label: "3. Show Packages", icon: "💰" },
             { id: "media", label: `4. Photos & Videos (${form.images.length})`, icon: "📸" },
+            { id: "schedule", label: "5. Availability Calendar", icon: "📅" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1105,6 +1107,32 @@ export default function AdminMusicSingerFormModal({
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* TAB 5: AVAILABILITY CALENDAR */}
+          {activeTab === "schedule" && (
+            <div className="space-y-4">
+              {isEdit && initialData?._id ? (
+                <MusicAvailabilityCalendar
+                  itemId={initialData._id}
+                  mode="vendor"
+                  initialAvailability={{
+                    busyDates: initialData.unavailableDates || [],
+                    bookedDates: initialData.bookedDates || [],
+                  }}
+                />
+              ) : (
+                <div className="p-6 rounded-2xl border border-dashed border-purple-200 bg-purple-50/40 text-center space-y-2">
+                  <div className="text-3xl">📅</div>
+                  <h4 className="font-serif text-base font-bold text-ink">
+                    Availability Schedule Unlocks After Publishing
+                  </h4>
+                  <p className="text-xs text-muted max-w-md mx-auto">
+                    Publish your Music &amp; Singers listing first, then open <b>Availability</b> to mark dates as Available or Busy. Confirmed wedding bookings will lock dates automatically.
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </form>

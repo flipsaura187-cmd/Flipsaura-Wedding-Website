@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { cldUrl } from "@/lib/cloudinary";
 import { fetchCart, selectCart } from "@/store/cartSlice";
 import { fetchCustomerDashboard, fetchCustomerProfile, selectCustomerProfile } from "@/store/customerSlice";
+import MusicAvailabilityCalendar, { isMusicSingerCategory } from "@/components/MusicAvailabilityCalendar";
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -42,6 +43,7 @@ export default function CartCheckoutView() {
     notes: "",
   });
   const [dateOverrides, setDateOverrides] = useState({});
+  const [openCalendarId, setOpenCalendarId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [idempotencyKey] = useState(() => `chk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
@@ -348,20 +350,50 @@ export default function CartCheckoutView() {
                           </div>
                           <div className="mt-1.5 flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-brand-600" />
-                            <input
-                              type="date"
-                              required
-                              min={todayStr}
-                              value={activeDate}
-                              onChange={(e) =>
-                                setDateOverrides((prev) => ({
-                                  ...prev,
-                                  [item._id]: e.target.value,
-                                }))
-                              }
-                              className="px-2 py-1 rounded-lg border border-brand-200 bg-white text-xs font-medium text-ink"
-                            />
+                            {isMusicSingerCategory(item) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOpenCalendarId((prev) => (prev === item._id ? null : item._id))
+                                }
+                                className="px-2.5 py-1 rounded-lg border border-purple-200 bg-purple-50/60 hover:bg-purple-100/70 text-xs font-semibold text-purple-900 cursor-pointer"
+                              >
+                                {activeDate || "Pick Available Date"} • {openCalendarId === item._id ? "Hide ▲" : "Calendar ▼"}
+                              </button>
+                            ) : (
+                              <input
+                                type="date"
+                                required
+                                min={todayStr}
+                                value={activeDate}
+                                onChange={(e) =>
+                                  setDateOverrides((prev) => ({
+                                    ...prev,
+                                    [item._id]: e.target.value,
+                                  }))
+                                }
+                                className="px-2 py-1 rounded-lg border border-brand-200 bg-white text-xs font-medium text-ink"
+                              />
+                            )}
                           </div>
+                          {isMusicSingerCategory(item) && openCalendarId === item._id && (
+                            <div className="mt-2">
+                              <MusicAvailabilityCalendar
+                                itemId={item.itemId}
+                                mode="customer"
+                                compact={true}
+                                selectedDate={activeDate}
+                                onSelectDate={(pickedDate) => {
+                                  if (!pickedDate) return;
+                                  setDateOverrides((prev) => ({
+                                    ...prev,
+                                    [item._id]: pickedDate,
+                                  }));
+                                  setOpenCalendarId(null);
+                                }}
+                              />
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="text-right shrink-0">

@@ -20,6 +20,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/ToastProvider";
 import { cldUrl } from "@/lib/cloudinary";
+import MusicAvailabilityCalendar, { isMusicSingerCategory } from "@/components/MusicAvailabilityCalendar";
 import {
   fetchCart,
   updateCartItem,
@@ -38,6 +39,7 @@ export default function CartPage() {
 
   const [couponInput, setCouponInput] = useState("");
   const [notesDraft, setNotesDraft] = useState({});
+  const [openCalendarId, setOpenCalendarId] = useState(null);
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -380,17 +382,38 @@ export default function CartPage() {
                               <Calendar className="w-3 h-3 text-brand-600" />
                               {entry.itemType === "room" ? "Check-In Date *" : "Event Date *"}
                             </label>
-                            <input
-                              type="date"
-                              min={todayStr}
-                              value={entry.serviceDate || ""}
-                              onChange={(e) => handleDateChange(entry, e.target.value, "serviceDate")}
-                              className={`w-full px-3 py-1.5 rounded-xl border text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${
-                                !entry.serviceDate
-                                  ? "border-amber-300 bg-amber-50/40"
-                                  : "border-brand-200 bg-white"
-                              }`}
-                            />
+                            {isMusicSingerCategory(entry) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOpenCalendarId((prev) => (prev === entry._id ? null : entry._id))
+                                }
+                                className={`w-full px-3 py-1.5 rounded-xl border text-xs font-semibold text-left flex items-center justify-between gap-2 cursor-pointer ${
+                                  !entry.serviceDate || !entry.available
+                                    ? "border-amber-300 bg-amber-50/50 text-amber-900"
+                                    : "border-purple-200 bg-purple-50/40 text-purple-900"
+                                }`}
+                              >
+                                <span className="truncate">
+                                  {entry.serviceDate || "Pick Available Date"}
+                                </span>
+                                <span className="text-[10px] font-bold text-purple-700 shrink-0">
+                                  {openCalendarId === entry._id ? "Hide ▲" : "Calendar ▼"}
+                                </span>
+                              </button>
+                            ) : (
+                              <input
+                                type="date"
+                                min={todayStr}
+                                value={entry.serviceDate || ""}
+                                onChange={(e) => handleDateChange(entry, e.target.value, "serviceDate")}
+                                className={`w-full px-3 py-1.5 rounded-xl border text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${
+                                  !entry.serviceDate
+                                    ? "border-amber-300 bg-amber-50/40"
+                                    : "border-brand-200 bg-white"
+                                }`}
+                              />
+                            )}
                           </div>
 
                           {entry.itemType === "room" && (
@@ -472,6 +495,22 @@ export default function CartPage() {
                           placeholder="Add special note for vendor (e.g., ceremony timing, venue preference)..."
                           className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs text-ink placeholder:text-muted/70 focus:outline-none focus:border-brand-300"
                         />
+
+                        {isMusicSingerCategory(entry) && openCalendarId === entry._id && (
+                          <div className="pt-2">
+                            <MusicAvailabilityCalendar
+                              itemId={entry.itemId}
+                              mode="customer"
+                              compact={true}
+                              selectedDate={entry.serviceDate || ""}
+                              onSelectDate={async (pickedDate) => {
+                                if (!pickedDate) return;
+                                await handleDateChange(entry, pickedDate, "serviceDate");
+                                setOpenCalendarId(null);
+                              }}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

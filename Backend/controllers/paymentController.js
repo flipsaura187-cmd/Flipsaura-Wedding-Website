@@ -8,6 +8,12 @@ import {
   sendPaymentWhatsAppNotifications,
 } from "../lib/whatsapp.js";
 import { invalidateCustomerDashboardCache } from "../lib/redis.js";
+import {
+  assertMusicSingerDateAvailable,
+  isMusicSingerItem,
+  syncMusicSingerBookedDates,
+  withMusicDateLock,
+} from "../lib/musicAvailability.js";
 
 export async function createOrder(req, res) {
   const { bookingId } = req.body;
@@ -18,6 +24,14 @@ export async function createOrder(req, res) {
   if (!booking) return res.status(404).json({ ok: false, error: "Booking not found" });
   if (String(booking.user) !== req.user.id) {
     return res.status(403).json({ ok: false, error: "Forbidden" });
+  }
+
+  const avail = await assertMusicSingerDateAvailable(booking.item, booking.eventDate, {
+    excludeBookingId: booking._id,
+    requireDate: true,
+  });
+  if (!avail.ok) {
+    return res.status(avail.status || 409).json({ ok: false, error: avail.error });
   }
 
   const order = await getRazorpay().orders.create({
@@ -61,38 +75,78 @@ export async function verifyPayment(req, res) {
   }
 
   await dbConnect();
-  const booking = await Booking.findById(bookingId);
-  if (!booking) return res.status(404).json({ ok: false, error: "Booking not found" });
-  if (String(booking.user) !== req.user.id) {
+  const existingBooking = await Booking.findById(bookingId);
+  if (!existingBooking) return res.status(404).json({ ok: false, error: "Booking not found" });
+  if (String(existingBooking.user) !== req.user.id) {
     return res.status(403).json({ ok: false, error: "Forbidden" });
   }
 
-  // Idempotency: if booking is already paid, do not re-send duplicate emails or notifications
-  if (booking.status === "paid") {
-    console.log(`[Payment] Booking ${booking._id} already verified as paid. Skipping duplicate processing.`);
-    return res.json({ ok: true, data: { booking } });
-  }
+  const itemForLock = await Item.findById(existingBooking.item).populate("category", "name slug").lean();
+  const isMusicListing = isMusicSingerItem(itemForLock);
 
-  booking.status = "paid";
-  booking.paymentStatus = "paid";
-  booking.payment = {
-    provider: "razorpay",
-    orderId: razorpay_order_id,
-    paymentId: razorpay_payment_id,
-    signature: razorpay_signature,
-    paidAt: new Date(),
-  };
-  booking.statusHistory = booking.statusHistory || [];
-  booking.statusHistory.push({
-    status: "paid",
-    label: "Payment Verified",
-    note: `Razorpay payment ${razorpay_payment_id} verified`,
-    updatedBy: req.user.id,
-    updatedByRole: "system",
-    timestamp: new Date(),
-  });
-  await booking.save();
-  await invalidateCustomerDashboardCache(booking.user);
+  const lockResult = await withMusicDateLock(
+    isMusicListing ? existingBooking.item : null,
+    isMusicListing ? existingBooking.eventDate : null,
+    async () => {
+      const booking = await Booking.findById(bookingId);
+      if (!booking) return { status: 404, body: { ok: false, error: "Booking not found" } };
+
+      // Idempotency: if booking is already paid, do not re-send duplicate emails or notifications
+      if (booking.status === "paid") {
+        console.log(`[Payment] Booking ${booking._id} already verified as paid. Skipping duplicate processing.`);
+        return { status: 200, body: { ok: true, data: { booking } }, alreadyPaid: true };
+      }
+
+      if (isMusicListing) {
+        const avail = await assertMusicSingerDateAvailable(itemForLock, booking.eventDate, {
+          excludeBookingId: booking._id,
+          requireDate: true,
+        });
+        if (!avail.ok) {
+          booking.status = "failed";
+          booking.paymentStatus = "failed";
+          booking.payment = {
+            ...(booking.payment || {}),
+            orderId: razorpay_order_id,
+            paymentId: razorpay_payment_id,
+            failureReason: avail.error,
+          };
+          await booking.save();
+          return { status: avail.status || 409, body: { ok: false, error: avail.error } };
+        }
+      }
+
+      booking.status = "paid";
+      booking.paymentStatus = "paid";
+      booking.payment = {
+        provider: "razorpay",
+        orderId: razorpay_order_id,
+        paymentId: razorpay_payment_id,
+        signature: razorpay_signature,
+        paidAt: new Date(),
+      };
+      booking.statusHistory = booking.statusHistory || [];
+      booking.statusHistory.push({
+        status: "paid",
+        label: "Payment Verified",
+        note: `Razorpay payment ${razorpay_payment_id} verified`,
+        updatedBy: req.user.id,
+        updatedByRole: "system",
+        timestamp: new Date(),
+      });
+      await booking.save();
+      if (isMusicListing) {
+        await syncMusicSingerBookedDates(booking.item);
+      }
+      await invalidateCustomerDashboardCache(booking.user);
+      return { status: 200, booking, alreadyPaid: false };
+    }
+  );
+
+  if (lockResult.alreadyPaid || lockResult.status !== 200) {
+    return res.status(lockResult.status).json(lockResult.body);
+  }
+  const booking = lockResult.booking;
 
   // Send WhatsApp payment confirmation asynchronously to Customer & Admin
   sendPaymentWhatsAppNotifications(booking._id).catch((error) =>

@@ -4,6 +4,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
+import CitySelectField from "@/components/admin/CitySelectField";
 
 const DEFAULT_MAKEUP_SERVICES = [
   "Bridal HD Makeup",
@@ -530,22 +531,14 @@ export default function AdminMakeupFormModal({
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  City / District <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-fuchsia-200 focus:outline-none focus:ring-2 focus:ring-fuchsia-500 text-xs sm:text-sm bg-white"
-                >
-                  {BIHAR_CITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <CitySelectField
+                value={form.city}
+                onChange={(city) => setForm((prev) => ({ ...prev, city }))}
+                presetCities={BIHAR_CITIES}
+                focusRingClass="border-fuchsia-200 focus:ring-fuchsia-500"
+                buttonClass="bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200 hover:bg-fuchsia-100"
+                addButtonClass="bg-fuchsia-600 hover:bg-fuchsia-700 text-white"
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">

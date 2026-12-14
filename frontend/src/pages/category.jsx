@@ -62,10 +62,10 @@ const ALL_BIHAR_DISTRICTS = [
 export default function CategoryPage() {
   const { slug } = useParams();
   if (slug === "venues") {
-    return <VenueListingView />;
+    return <VenueListingView key={slug} />;
   }
   if (slug === "home-setup-pandal-tent-dj" || slug === "home-setup") {
-    return <HomeSetupListingView />;
+    return <HomeSetupListingView key={slug} />;
   }
   if (
     slug === "transport-car-bus-auto" ||
@@ -73,8 +73,12 @@ export default function CategoryPage() {
     slug === "transportation" ||
     slug === "vehicles"
   ) {
-    return <VehiclesPage />;
+    return <VehiclesPage key={slug} />;
   }
+  return <StandardCategoryPage key={slug} slug={slug} />;
+}
+
+function StandardCategoryPage({ slug }) {
   const router = useRouter();
   const sp = useSearchParams();
   const dispatch = useDispatch();

@@ -104,15 +104,15 @@ const HeroSlideshow = () => {
     }, [goToNext, goToPrev]);
 
     return (
-        <div className="w-full md:py-4 bg-gradient-to-b from-brand-50/40 to-white">
+        <div className="w-full">
             <section
-                className="relative w-full md:w-[80%] mx-auto overflow-hidden md:rounded-3xl md:shadow-xl md:border md:border-brand-200/60 bg-[#270545] select-none"
+                className="relative w-full overflow-hidden bg-[#270545] select-none"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
             >
-                {/* Uncropped full-poster responsive slides */}
-                <div className="relative w-full">
+                {/* Full-width responsive banner: full-width proportional on mobile, full width + 80vh on desktop */}
+                <div className="relative w-full aspect-[2/1] sm:aspect-[1920/700] md:aspect-auto md:h-[80vh]">
                     {slidesData.map((slide, idx) => {
                         const isActive = idx === currentIndex;
                         return (
@@ -122,22 +122,24 @@ const HeroSlideshow = () => {
                                 aria-label={slide.alt}
                                 aria-hidden={!isActive}
                                 tabIndex={isActive ? 0 : -1}
-                                className={`block w-full transition-opacity duration-500 ease-in-out ${
-                                    isActive
-                                        ? "relative z-10 opacity-100"
-                                        : "absolute inset-0 z-0 opacity-0 pointer-events-none"
-                                }`}
+                                className={`block absolute inset-0 w-full h-full transition-opacity duration-500 ease-in-out ${isActive
+                                        ? "z-10 opacity-100"
+                                        : "z-0 opacity-0 pointer-events-none"
+                                    }`}
                             >
+                                {/* Full-width image filling the entire banner edge-to-edge without cutting text */}
                                 <Image
                                     src={slide.image}
                                     alt={slide.alt}
+                                    width={1920}
+                                    height={700}
                                     loading={slide.id === 1 ? "eager" : "lazy"}
                                     decoding={slide.id === 1 ? "sync" : "async"}
                                     fetchPriority={slide.id === 1 ? "high" : "low"}
-                                    className="w-full h-auto block"
+                                    className="w-full h-full object-fill block"
                                 />
                                 {/* Subtle gradient overlay */}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-[#1b0330]/10 to-black/15 pointer-events-none" />
+                                <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/25 via-transparent to-black/10 pointer-events-none" />
                             </Link>
                         );
                     })}
@@ -167,9 +169,8 @@ const HeroSlideshow = () => {
                         <button
                             type="button"
                             key={idx}
-                            className={`h-1.5 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-                                idx === currentIndex ? 'w-6 sm:w-8 bg-gold' : 'w-1.5 sm:w-2.5 bg-white/50 hover:bg-white/80'
-                            }`}
+                            className={`h-1.5 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-6 sm:w-8 bg-gold' : 'w-1.5 sm:w-2.5 bg-white/50 hover:bg-white/80'
+                                }`}
                             onClick={() => goToSlide(idx)}
                             aria-label={`Go to slide ${idx + 1}`}
                         />

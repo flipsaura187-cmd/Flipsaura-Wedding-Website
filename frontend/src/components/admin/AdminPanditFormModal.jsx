@@ -4,6 +4,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
+import CitySelectField from "@/components/admin/CitySelectField";
 
 const DEFAULT_PANDIT_CEREMONIES = [
   "Complete Vedic Vivah Sanskar (Full Wedding Vidhi)",
@@ -550,22 +551,14 @@ export default function AdminPanditFormModal({
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  City / District <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs sm:text-sm bg-white"
-                >
-                  {BIHAR_CITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <CitySelectField
+                value={form.city}
+                onChange={(city) => setForm((prev) => ({ ...prev, city }))}
+                presetCities={BIHAR_CITIES}
+                focusRingClass="border-amber-200 focus:ring-amber-500"
+                buttonClass="bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+                addButtonClass="bg-amber-600 hover:bg-amber-700 text-white"
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">

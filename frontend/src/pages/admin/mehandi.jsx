@@ -1,11 +1,13 @@
 "use client";
 import React, { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import AdminMehandiFormModal from "@/components/admin/AdminMehandiFormModal";
 import AdminMehandiDetailsModal from "@/components/admin/AdminMehandiDetailsModal";
 
 export default function AdminMehandiPage() {
+  const { t } = useTranslation("dashboard");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [cities, setCities] = useState([]);
@@ -38,7 +40,7 @@ export default function AdminMehandiPage() {
       }
     } catch (err) {
       console.error("Failed to load Mehandi items:", err);
-      setLoadError(err.response?.data?.error || err.message || "Failed to load Mehandi listings");
+      setLoadError(err.response?.data?.error || err.message || t("admin.mehandi.errors.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -70,20 +72,20 @@ export default function AdminMehandiPage() {
   }, [items, selectedCity, statusFilter, search]);
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`Are you sure you want to delete "${item.title}"?`)) return;
+    if (!window.confirm(t("admin.mehandi.confirmDelete", { title: item.title }))) return;
 
     try {
       const { data } = await api.delete(`/api/admin/mehandi/${item._id}`);
       if (data?.ok) {
-        setActionMsg(`"${item.title}" deleted successfully!`);
+        setActionMsg(t("admin.mehandi.deletedMsg", { title: item.title }));
         setTimeout(() => setActionMsg(""), 3500);
         loadData();
       } else {
-        alert(data?.error || "Failed to delete item");
+        alert(data?.error || t("admin.mehandi.errors.deleteFailed"));
       }
     } catch (err) {
       console.error("Delete error:", err);
-      alert(err.response?.data?.error || err.message || "Failed to delete item");
+      alert(err.response?.data?.error || err.message || t("admin.mehandi.errors.deleteFailed"));
     }
   };
 
@@ -91,13 +93,13 @@ export default function AdminMehandiPage() {
     try {
       const { data } = await api.patch(`/api/admin/mehandi/${item._id}/toggle`);
       if (data?.ok) {
-        setActionMsg(data.message || "Status updated");
+        setActionMsg(data.message || t("admin.mehandi.statusUpdated"));
         setTimeout(() => setActionMsg(""), 2500);
         loadData();
       }
     } catch (err) {
       console.error("Toggle error:", err);
-      alert(err.response?.data?.error || err.message || "Failed to update status");
+      alert(err.response?.data?.error || err.message || t("admin.mehandi.errors.toggleFailed"));
     }
   };
 
@@ -111,11 +113,11 @@ export default function AdminMehandiPage() {
               🌿
             </span>
             <h1 className="font-serif font-bold text-2xl md:text-3xl text-ink">
-              Mehndi Artists & Services
+              {t("admin.mehandi.title")}
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted">
-            Manage bridal mehndi artists, intricate designs catalogue, custom options, portfolios, and 4-tier package pricing.
+            {t("admin.mehandi.subtitle")}
           </p>
         </div>
 
@@ -126,7 +128,7 @@ export default function AdminMehandiPage() {
           }}
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-600/20 cursor-pointer transition-all self-start sm:self-auto shrink-0"
         >
-          <span>+ Add Mehndi Artist</span>
+          <span>+ {t("admin.mehandi.addBtn")}</span>
         </button>
       </div>
 
@@ -147,24 +149,24 @@ export default function AdminMehandiPage() {
       {/* Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 bg-white rounded-2xl border border-brand-100 shadow-xs">
-          <span className="text-[11px] font-bold text-muted uppercase block">Total Artists</span>
+          <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.mehandi.stats.total")}</span>
           <span className="text-2xl font-serif font-bold text-ink mt-0.5 block">{stats.total}</span>
-          <span className="text-[10px] text-muted">All registered artists</span>
+          <span className="text-[10px] text-muted">{t("admin.mehandi.stats.totalSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-emerald-100 bg-emerald-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase block">Active Listings</span>
+          <span className="text-[11px] font-bold text-emerald-700 uppercase block">{t("admin.photography.stats.active")}</span>
           <span className="text-2xl font-serif font-bold text-emerald-700 mt-0.5 block">{stats.active}</span>
-          <span className="text-[10px] text-emerald-600 font-medium">Visible to customers</span>
+          <span className="text-[10px] text-emerald-600 font-medium">{t("admin.photography.stats.activeSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-purple-100 bg-purple-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-purple-700 uppercase block">With Packages</span>
+          <span className="text-[11px] font-bold text-purple-700 uppercase block">{t("admin.photography.stats.withPackages")}</span>
           <span className="text-2xl font-serif font-bold text-purple-700 mt-0.5 block">{stats.withPackages}</span>
-          <span className="text-[10px] text-purple-600 font-medium">Basic / Std / Prem / Lux</span>
+          <span className="text-[10px] text-purple-600 font-medium">{t("admin.photography.stats.withPackagesSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-brand-100 shadow-xs">
-          <span className="text-[11px] font-bold text-muted uppercase block">Covered Cities</span>
+          <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.photography.stats.coveredCities")}</span>
           <span className="text-2xl font-serif font-bold text-emerald-700 mt-0.5 block">{stats.citiesCount || cities.length}</span>
-          <span className="text-[10px] text-muted">Across Bihar & India</span>
+          <span className="text-[10px] text-muted">{t("admin.photography.stats.coveredCitiesSub")}</span>
         </div>
       </div>
 
@@ -174,7 +176,7 @@ export default function AdminMehandiPage() {
           <span className="absolute left-3 top-2.5 text-muted text-sm">🔍</span>
           <input
             type="text"
-            placeholder="Search by Artist Name, City, Address, Phone..."
+            placeholder={t("admin.mehandi.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2 rounded-xl border border-brand-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -188,7 +190,7 @@ export default function AdminMehandiPage() {
             onChange={(e) => setSelectedCity(e.target.value)}
             className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-medium text-ink bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
-            <option value="all">All Cities ({cities.length})</option>
+            <option value="all">{t("admin.common.allCities", { count: cities.length })}</option>
             {cities.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
@@ -200,9 +202,9 @@ export default function AdminMehandiPage() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-medium text-ink bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
-            <option value="all">All Status</option>
-            <option value="active">Active Only</option>
-            <option value="inactive">Inactive Only</option>
+            <option value="all">{t("admin.common.allStatus")}</option>
+            <option value="active">{t("admin.common.activeOnly")}</option>
+            <option value="inactive">{t("admin.common.inactiveOnly")}</option>
           </select>
         </div>
       </div>
@@ -211,16 +213,16 @@ export default function AdminMehandiPage() {
       {loading ? (
         <div className="py-20 text-center text-muted">
           <div className="w-8 h-8 border-3 border-emerald-200 border-t-emerald-600 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs sm:text-sm">Loading Mehndi listings...</p>
+          <p className="text-xs sm:text-sm">{t("admin.mehandi.loading")}</p>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="py-16 bg-white rounded-2xl border border-dashed border-emerald-200 text-center">
           <span className="text-4xl block mb-2">🌿</span>
-          <h3 className="font-serif font-bold text-lg text-ink">No Mehndi Listings Found</h3>
+          <h3 className="font-serif font-bold text-lg text-ink">{t("admin.mehandi.emptyTitle")}</h3>
           <p className="text-xs text-muted max-w-sm mx-auto mt-1 mb-4">
             {search || selectedCity !== "all" || statusFilter !== "all"
-              ? "No artists match your filter criteria. Try resetting filters."
-              : "No mehndi listings have been added yet. Click '+ Add Mehndi Artist' to create the first listing."}
+              ? t("admin.mehandi.emptyFiltered")
+              : t("admin.mehandi.emptyInitial")}
           </p>
           <button
             onClick={() => {
@@ -229,7 +231,7 @@ export default function AdminMehandiPage() {
             }}
             className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 cursor-pointer shadow-xs"
           >
-            + Add First Mehndi Listing
+            + {t("admin.mehandi.addFirst")}
           </button>
         </div>
       ) : (
@@ -266,12 +268,12 @@ export default function AdminMehandiPage() {
                         : "bg-ink/70 text-white"
                     }`}
                   >
-                    {item.active ? "● Live" : "○ Inactive"}
+                    {item.active ? t("admin.mehandi.badges.live") : t("admin.mehandi.badges.inactive")}
                   </span>
 
                   {item.featured && (
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-ink shadow-xs">
-                      ⭐ Featured
+                      ⭐ {t("admin.common.featured")}
                     </span>
                   )}
                 </div>
@@ -291,38 +293,38 @@ export default function AdminMehandiPage() {
                     {item.subcategories?.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          🌿 {item.subcategories.length} Design & Service Options
+                          🌿 {t("admin.mehandi.designOptionsCount", { count: item.subcategories.length })}
                         </span>
                       </div>
                     )}
 
                     {/* Packages pill row */}
                     <div className="flex items-center gap-1 mt-2.5">
-                      <span className="text-[10px] font-bold text-muted uppercase mr-1">Tiers:</span>
+                      <span className="text-[10px] font-bold text-muted uppercase mr-1">{t("admin.mehandi.tiersLabel")}</span>
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasBasic ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-gray-100 text-gray-400"}`}>
-                        Basic
+                        {t("admin.photography.tiers.basic")}
                       </span>
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasStd ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-gray-100 text-gray-400"}`}>
-                        Std
+                        {t("admin.mehandi.tiersShort.std")}
                       </span>
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasPrem ? "bg-purple-50 text-purple-700 border border-purple-200" : "bg-gray-100 text-gray-400"}`}>
-                        Prem
+                        {t("admin.mehandi.tiersShort.prem")}
                       </span>
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasLux ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-gray-100 text-gray-400"}`}>
-                        Lux
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasLux ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-gray-100 text-gray-400"}`}>
+                        {t("admin.mehandi.tiersShort.lux")}
                       </span>
                     </div>
 
                     {/* Contact Info */}
                     <div className="mt-2.5 pt-2 border-t border-line text-xs space-y-1">
                       <div className="flex items-center justify-between text-muted">
-                        <span>📞 Phone:</span>
+                        <span>📞 {t("admin.mehandi.phoneLabel")}</span>
                         <span className="font-semibold text-ink">{item.contactPhone || item.vendor?.phone || "—"}</span>
                       </div>
                       <div className="flex items-center justify-between text-muted">
-                        <span>💰 Starting Tariff:</span>
+                        <span>💰 {t("admin.common.startingTariff")}</span>
                         <span className="font-bold text-wine">
-                          {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : "Price on Request"}
+                          {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : t("admin.common.priceOnRequest")}
                         </span>
                       </div>
                     </div>
@@ -338,7 +340,7 @@ export default function AdminMehandiPage() {
                           : "text-emerald-700 border-emerald-200 hover:bg-emerald-50"
                       }`}
                     >
-                      {item.active ? "Pause" : "Activate"}
+                      {item.active ? t("admin.mehandi.pause") : t("admin.mehandi.activate")}
                     </button>
 
                     <div className="flex items-center gap-1.5">
@@ -348,9 +350,9 @@ export default function AdminMehandiPage() {
                           setDetailsModalOpen(true);
                         }}
                         className="px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink rounded-lg hover:bg-surface transition"
-                        title="View Full Details"
+                        title={t("admin.mehandi.viewFullTitle")}
                       >
-                        View
+                        {t("admin.common.view")}
                       </button>
 
                       <button
@@ -359,15 +361,15 @@ export default function AdminMehandiPage() {
                           setFormModalOpen(true);
                         }}
                         className="px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
-                        title="Edit Listing"
+                        title={t("admin.photography.editTitle")}
                       >
-                        Edit ✏️
+                        {t("admin.common.edit")} ✏️
                       </button>
 
                       <button
                         onClick={() => handleDelete(item)}
                         className="p-1 text-muted hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
-                        title="Delete Listing"
+                        title={t("admin.photography.deleteTitle")}
                       >
                         🗑️
                       </button>
@@ -390,7 +392,7 @@ export default function AdminMehandiPage() {
         initialData={editingItem}
         onSaved={() => {
           loadData();
-          setActionMsg(editingItem ? "Mehandi listing updated!" : "Mehandi listing created!");
+          setActionMsg(editingItem ? t("admin.mehandi.updatedMsg") : t("admin.mehandi.createdMsg"));
           setTimeout(() => setActionMsg(""), 3500);
         }}
       />

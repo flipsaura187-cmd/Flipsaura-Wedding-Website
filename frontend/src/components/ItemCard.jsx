@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
 import AddToCartButton from "@/components/AddToCartButton";
@@ -5,6 +6,7 @@ import WishlistButton from "@/components/WishlistButton";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
 
 export default function ItemCard({ item }) {
+  const { t } = useTranslation("common");
   const isHotel =
     item.category?.slug === "hotels" ||
     (typeof item.category === "string" && item.category.toLowerCase().includes("hotel")) ||
@@ -158,7 +160,7 @@ export default function ItemCard({ item }) {
           {item.images?.[0] ? (
             <img
               src={cldUrl(item.images[0], "f_auto,q_auto,w_600")}
-              alt={item.title}
+              alt={item.title || t("itemCard.weddingListingAlt")}
               width={600}
               height={450}
               loading="lazy"
@@ -174,7 +176,7 @@ export default function ItemCard({ item }) {
               <source srcSet="/images/categories/venues.webp" type="image/webp" />
               <img
                 src="/images/categories/venues.jpg"
-                alt={item.title || "Wedding listing"}
+                alt={item.title || t("itemCard.weddingListingAlt")}
                 width={740}
                 height={423}
                 loading="lazy"
@@ -185,7 +187,7 @@ export default function ItemCard({ item }) {
           )}
           {item.featured && (
             <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">
-              Featured
+              {t("itemCard.featured")}
             </span>
           )}
           <div className="absolute top-2.5 right-2.5 z-10">
@@ -204,7 +206,7 @@ export default function ItemCard({ item }) {
           <div className="text-[11px] sm:text-xs text-muted flex items-center gap-1 truncate">
             <span>📍</span>
             <span className="truncate">
-              {item.locality ? `${item.locality}, ` : ""}{item.city || "India"}
+              {item.locality ? `${item.locality}, ` : ""}{item.city || t("itemCard.india")}
             </span>
           </div>
 
@@ -212,15 +214,15 @@ export default function ItemCard({ item }) {
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink/70 font-medium pt-0.5">
               {guestCap > 0 && (
                 <span className="inline-flex items-center gap-1 bg-brand-50 text-brand-800 px-1.5 py-0.5 rounded">
-                  <span>👥</span> Up to {guestCap}
+                  <span>👥</span> {t("itemCard.upTo", { count: guestCap })}
                 </span>
               )}
               {(venueSeating > 0 || venueFloating > 0) && (
                 <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 px-1.5 py-0.5 rounded">
                   <span>🪑</span>
                   {[
-                    venueSeating > 0 ? `${venueSeating} Seat` : "",
-                    venueFloating > 0 ? `${venueFloating} Float` : "",
+                    venueSeating > 0 ? t("itemCard.seat", { count: venueSeating }) : "",
+                    venueFloating > 0 ? t("itemCard.float", { count: venueFloating }) : "",
                   ]
                     .filter(Boolean)
                     .join(" / ")}
@@ -228,7 +230,7 @@ export default function ItemCard({ item }) {
               )}
               {item.roomCount > 0 && (
                 <span className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-800 px-1.5 py-0.5 rounded">
-                  <span>🛏️</span> {item.roomCount} Rooms
+                  <span>🛏️</span> {t("itemCard.roomsCount", { count: item.roomCount })}
                 </span>
               )}
             </div>
@@ -256,7 +258,7 @@ export default function ItemCard({ item }) {
           {isVenue && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
-                <span>🎪</span> {item.subcategories.length} Setups Included
+                <span>🎪</span> {t("itemCard.setupsIncluded", { count: item.subcategories.length })}
               </span>
             </div>
           )}
@@ -265,7 +267,9 @@ export default function ItemCard({ item }) {
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">
                 <span>{isMakeup ? "💄" : isPandit ? "🪔" : isMusicSinger ? "🎵" : "📷"}</span>{" "}
-                {activeTierCount} {activeTierCount === 1 ? "Package" : "Package Tiers"}
+                {activeTierCount === 1
+                  ? t("itemCard.packageSingle", { count: activeTierCount })
+                  : t("itemCard.packageTiers", { count: activeTierCount })}
               </span>
             </div>
           )}
@@ -273,7 +277,7 @@ export default function ItemCard({ item }) {
           {isMusicSinger && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-full">
-                <span>🎤</span> {item.subcategories.length} Services Offered
+                <span>🎤</span> {t("itemCard.servicesOffered", { count: item.subcategories.length })}
               </span>
             </div>
           )}
@@ -281,7 +285,7 @@ export default function ItemCard({ item }) {
           {isMehandi && (
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
-                <span>🌿</span> {activeMehandiCount > 0 ? `${activeMehandiCount} Package Tiers` : "Bridal Mehndi"}
+                <span>🌿</span> {activeMehandiCount > 0 ? t("itemCard.packageTiers", { count: activeMehandiCount }) : t("itemCard.bridalMehndi")}
               </span>
             </div>
           )}
@@ -289,7 +293,7 @@ export default function ItemCard({ item }) {
           {isHomeSetup && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
-                <span>🎪</span> {item.subcategories.length} Setups (Pandal / DJ / Lights)
+                <span>🎪</span> {t("itemCard.homeSetupsBadge", { count: item.subcategories.length })}
               </span>
             </div>
           )}
@@ -297,7 +301,7 @@ export default function ItemCard({ item }) {
           {isPlanningDecor && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">
-                <span>🎨</span> {item.subcategories.length} Decor Themes
+                <span>🎨</span> {t("itemCard.decorThemes", { count: item.subcategories.length })}
               </span>
             </div>
           )}
@@ -306,7 +310,7 @@ export default function ItemCard({ item }) {
             <div className="pt-0.5 flex flex-wrap gap-1">
               {(item.startersConfig?.enabled || item.cateringSubcategories?.includes("Starters")) && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">
-                  <span>🍢</span> Starters
+                  <span>🍢</span> {t("itemCard.starters")}
                 </span>
               )}
               {(item.thaliConfig?.enabled ||
@@ -314,7 +318,7 @@ export default function ItemCard({ item }) {
                 item.pricePerPlateVeg > 0 ||
                 item.pricePerPlateNonVeg > 0) && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  <span>🍛</span> Thali
+                  <span>🍛</span> {t("itemCard.thali")}
                 </span>
               )}
               {!item.startersConfig?.enabled &&
@@ -323,7 +327,7 @@ export default function ItemCard({ item }) {
                 !item.pricePerPlateVeg &&
                 !item.pricePerPlateNonVeg && (
                   <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">
-                    <span>🍽️</span> Buffet &amp; Royal Feast
+                    <span>🍽️</span> {t("itemCard.buffetRoyalFeast")}
                   </span>
                 )}
             </div>
@@ -337,32 +341,32 @@ export default function ItemCard({ item }) {
             <div className="leading-tight">
               {item.price && item.price > 0 ? (
                 <>
-                  <span className="text-[10px] text-muted font-medium block">Rooms from</span>
+                  <span className="text-[10px] text-muted font-medium block">{t("itemCard.roomsFrom")}</span>
                   <span className="text-sm font-bold text-brand-700">
                     ₹{item.price.toLocaleString("en-IN")}
-                    <span className="text-[10px] text-muted font-normal"> / night</span>
+                    <span className="text-[10px] text-muted font-normal"> {t("itemCard.perNight")}</span>
                   </span>
                 </>
               ) : (
-                <span className="text-xs font-bold text-brand-700">View Rooms &amp; Rates</span>
+                <span className="text-xs font-bold text-brand-700">{t("itemCard.viewRoomsRates")}</span>
               )}
             </div>
           ) : isVenue ? (
             <div className="leading-tight">
               {rental > 0 ? (
                 <>
-                  <span className="text-[10px] text-muted font-medium block">Rental Tariff</span>
+                  <span className="text-[10px] text-muted font-medium block">{t("itemCard.rentalTariff")}</span>
                   <span className="text-sm font-bold text-brand-700">
                     ₹{rental.toLocaleString("en-IN")}
-                    <span className="text-[10px] text-muted font-normal"> / day</span>
+                    <span className="text-[10px] text-muted font-normal"> {t("itemCard.perDay")}</span>
                   </span>
                 </>
               ) : item.pricePerPlateVeg > 0 ? (
                 <>
-                  <span className="text-[10px] text-muted font-medium block">Food per plate</span>
+                  <span className="text-[10px] text-muted font-medium block">{t("itemCard.foodPerPlate")}</span>
                   <span className="text-sm font-bold text-emerald-700">
                     ₹{item.pricePerPlateVeg}
-                    <span className="text-[10px] text-muted font-normal"> / plate</span>
+                    <span className="text-[10px] text-muted font-normal"> {t("itemCard.perPlate")}</span>
                   </span>
                 </>
               ) : item.price && item.price > 0 ? (
@@ -371,7 +375,7 @@ export default function ItemCard({ item }) {
                 </span>
               ) : (
                 <span className="text-xs font-semibold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">
-                  Price on Request
+                  {t("itemCard.priceOnRequest")}
                 </span>
               )}
             </div>
@@ -379,14 +383,14 @@ export default function ItemCard({ item }) {
             <div className="leading-tight">
               {packageStartingPrice > 0 ? (
                 <>
-                  <span className="text-[10px] text-muted font-medium block">Packages from</span>
+                  <span className="text-[10px] text-muted font-medium block">{t("itemCard.packagesFrom")}</span>
                   <span className="text-sm font-bold text-brand-700">
                     ₹{packageStartingPrice.toLocaleString("en-IN")}
                   </span>
                 </>
               ) : (
                 <span className="text-xs font-semibold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">
-                  Price on Request
+                  {t("itemCard.priceOnRequest")}
                 </span>
               )}
             </div>
@@ -394,24 +398,24 @@ export default function ItemCard({ item }) {
             <div className="leading-tight">
               <span className="text-[10px] text-muted font-medium block">
                 {item.pricePerPlateVeg > 0 || item.pricePerPlateNonVeg > 0 || item.thaliConfig?.fullPlatePrice > 0
-                  ? "Thali / Plate from"
-                  : "Starters from"}
+                  ? t("itemCard.thaliPlateFrom")
+                  : t("itemCard.startersFrom")}
               </span>
               <span className="text-sm font-bold text-orange-700">
                 ₹{cardDisplayPrice.toLocaleString("en-IN")}
-                <span className="text-[10px] text-muted font-normal"> / plate</span>
+                <span className="text-[10px] text-muted font-normal"> {t("itemCard.perPlate")}</span>
               </span>
             </div>
           ) : item.price && item.price > 0 ? (
             <div className="leading-tight">
-              <span className="text-[10px] text-muted font-medium block">Tariff from</span>
+              <span className="text-[10px] text-muted font-medium block">{t("itemCard.tariffFrom")}</span>
               <span className="text-base font-bold text-brand-700">
                 ₹{item.price.toLocaleString("en-IN")}
               </span>
             </div>
           ) : (
             <span className="text-xs font-semibold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">
-              Price on Request
+              {t("itemCard.priceOnRequest")}
             </span>
           )}
         </Link>
@@ -425,7 +429,7 @@ export default function ItemCard({ item }) {
                   <span className="text-[10px] text-amber-700/80">({item.reviewsCount})</span>
                 </>
               ) : (
-                <>★ New</>
+                <>★ {t("itemCard.newBadge")}</>
               )}
             </span>
           )}

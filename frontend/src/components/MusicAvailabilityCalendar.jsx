@@ -1,5 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -11,22 +12,6 @@ import {
   RotateCcw,
 } from "lucide-react";
 import api from "@/api/axios";
-
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 function pad2(n) {
   return String(n).padStart(2, "0");
@@ -41,11 +26,11 @@ function getLocalTodayIso() {
   return toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-function formatReadableDate(iso) {
+function formatReadableDate(iso, locale = "en-IN") {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "";
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString("en-IN", {
+  return dt.toLocaleDateString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -104,7 +89,33 @@ export default function MusicAvailabilityCalendar({
   onScheduleSaved,
   compact = false,
 }) {
+  const { t, i18n } = useTranslation("listings");
+  const dateLocale = i18n.language === "hi" ? "hi-IN" : "en-IN";
   const isVendorMode = mode === "vendor";
+
+  const weekdays = [
+    t("musicCalendar.weekdays.sun"),
+    t("musicCalendar.weekdays.mon"),
+    t("musicCalendar.weekdays.tue"),
+    t("musicCalendar.weekdays.wed"),
+    t("musicCalendar.weekdays.thu"),
+    t("musicCalendar.weekdays.fri"),
+    t("musicCalendar.weekdays.sat"),
+  ];
+  const monthNames = [
+    t("musicCalendar.months.january"),
+    t("musicCalendar.months.february"),
+    t("musicCalendar.months.march"),
+    t("musicCalendar.months.april"),
+    t("musicCalendar.months.may"),
+    t("musicCalendar.months.june"),
+    t("musicCalendar.months.july"),
+    t("musicCalendar.months.august"),
+    t("musicCalendar.months.september"),
+    t("musicCalendar.months.october"),
+    t("musicCalendar.months.november"),
+    t("musicCalendar.months.december"),
+  ];
 
   const [busyDates, setBusyDates] = useState(() => initialAvailability?.busyDates || []);
   const [bookedDates, setBookedDates] = useState(() => initialAvailability?.bookedDates || []);
@@ -148,12 +159,12 @@ export default function MusicAvailabilityCalendar({
           }
         }
       } catch (err) {
-        setError(err?.response?.data?.error || "Could not load availability calendar.");
+        setError(err?.response?.data?.error || t("musicCalendar.errors.loadFailed"));
       } finally {
         setLoading(false);
       }
     },
-    [itemId]
+    [itemId, t]
   );
 
   useEffect(() => {
@@ -263,16 +274,16 @@ export default function MusicAvailabilityCalendar({
       const { data: res } = await api.put(`/api/items/${itemId}/availability`, {
         busyDates: draftBusyDates,
       });
-      if (!res?.ok) throw new Error(res?.error || "Could not update schedule.");
+      if (!res?.ok) throw new Error(res?.error || t("musicCalendar.errors.updateFailed"));
       const savedBusy = res.data?.busyDates || [];
       const savedBooked = res.data?.bookedDates || [];
       setBusyDates(savedBusy);
       setDraftBusyDates(savedBusy);
       setBookedDates(savedBooked);
-      setSaveMessage("Schedule updated! Customers will see your latest available & busy dates.");
+      setSaveMessage(t("musicCalendar.saveSuccess"));
       onScheduleSaved?.(res.data);
     } catch (err) {
-      setError(err?.response?.data?.error || err.message || "Failed to save schedule.");
+      setError(err?.response?.data?.error || err.message || t("musicCalendar.errors.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -298,12 +309,12 @@ export default function MusicAvailabilityCalendar({
           </span>
           <div>
             <h3 className="font-serif text-base sm:text-lg font-bold text-ink leading-tight">
-              {isVendorMode ? "Manage Availability Schedule" : "Check Live Date Availability"}
+              {isVendorMode ? t("musicCalendar.vendorTitle") : t("musicCalendar.customerTitle")}
             </h3>
             <p className="text-[11px] sm:text-xs text-muted">
               {isVendorMode
-                ? "Tap dates to toggle Available or Busy. Confirmed customer bookings lock automatically."
-                : "Select an available date below. Busy or already-booked dates cannot be booked."}
+                ? t("musicCalendar.vendorSubtitle")
+                : t("musicCalendar.customerSubtitle")}
             </p>
           </div>
         </div>
@@ -313,10 +324,10 @@ export default function MusicAvailabilityCalendar({
           onClick={() => fetchAvailability({ silent: false })}
           disabled={loading}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-[11px] font-semibold text-purple-800 cursor-pointer disabled:opacity-50"
-          title="Refresh live availability"
+          title={t("musicCalendar.refreshTitle")}
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          <span>Refresh</span>
+          <span>{t("musicCalendar.refresh")}</span>
         </button>
       </div>
 
@@ -327,21 +338,21 @@ export default function MusicAvailabilityCalendar({
             type="button"
             onClick={goPrevMonth}
             disabled={!canGoPrev}
-            aria-label="Previous month"
+            aria-label={t("musicCalendar.prevMonthAria")}
             className="w-8 h-8 rounded-lg border border-purple-200 bg-white hover:bg-purple-50 flex items-center justify-center text-ink disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
           <span className="min-w-[140px] text-center font-serif font-bold text-sm sm:text-base text-ink">
-            {MONTH_NAMES[viewCursor.month]} {viewCursor.year}
+            {monthNames[viewCursor.month]} {viewCursor.year}
           </span>
 
           <button
             type="button"
             onClick={goNextMonth}
             disabled={!canGoNext}
-            aria-label="Next month"
+            aria-label={t("musicCalendar.nextMonthAria")}
             className="w-8 h-8 rounded-lg border border-purple-200 bg-white hover:bg-purple-50 flex items-center justify-center text-ink disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
@@ -352,20 +363,20 @@ export default function MusicAvailabilityCalendar({
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] font-semibold">
           <span className="inline-flex items-center gap-1 text-emerald-700">
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-100 border border-emerald-400" />
-            Available
+            {t("musicCalendar.legend.available")}
           </span>
           <span className="inline-flex items-center gap-1 text-amber-800">
             <span className="w-2.5 h-2.5 rounded-sm bg-amber-100 border border-amber-400" />
-            Busy
+            {t("musicCalendar.legend.busy")}
           </span>
           <span className="inline-flex items-center gap-1 text-rose-700">
             <span className="w-2.5 h-2.5 rounded-sm bg-rose-100 border border-rose-400" />
-            Booked
+            {t("musicCalendar.legend.booked")}
           </span>
           {!isVendorMode && (
             <span className="inline-flex items-center gap-1 text-purple-800">
               <span className="w-2.5 h-2.5 rounded-sm bg-purple-600" />
-              Selected
+              {t("musicCalendar.legend.selected")}
             </span>
           )}
         </div>
@@ -375,7 +386,7 @@ export default function MusicAvailabilityCalendar({
       {isVendorMode && (
         <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-purple-50/50 border border-purple-100 text-xs">
           <span className="text-muted font-medium">
-            Quick month actions ({MONTH_NAMES[viewCursor.month]}):
+            {t("musicCalendar.quickActionsLabel", { month: monthNames[viewCursor.month] })}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -383,14 +394,14 @@ export default function MusicAvailabilityCalendar({
               onClick={markMonthWeekendsBusy}
               className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold cursor-pointer"
             >
-              Mark Weekends Busy
+              {t("musicCalendar.markWeekendsBusy")}
             </button>
             <button
               type="button"
               onClick={clearMonthBusy}
               className="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold cursor-pointer"
             >
-              Set Month Available
+              {t("musicCalendar.setMonthAvailable")}
             </button>
           </div>
         </div>
@@ -400,14 +411,14 @@ export default function MusicAvailabilityCalendar({
       {loading ? (
         <div className="py-10 text-center text-xs text-muted">
           <div className="inline-block w-6 h-6 border-2 border-purple-200 border-t-purple-600 rounded-full animate-spin mb-2" />
-          <p>Loading live schedule...</p>
+          <p>{t("musicCalendar.loadingSchedule")}</p>
         </div>
       ) : (
         <div>
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5 mb-1.5">
-            {WEEKDAYS.map((wd) => (
+            {weekdays.map((wd, wdIdx) => (
               <div
-                key={wd}
+                key={wdIdx}
                 className="text-center text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted py-1"
               >
                 {wd}
@@ -430,7 +441,7 @@ export default function MusicAvailabilityCalendar({
 
               let cellStyle =
                 "bg-emerald-50/60 hover:bg-emerald-100/80 text-emerald-950 border-emerald-200 hover:border-emerald-400 cursor-pointer";
-              let statusLabel = "Avail";
+              let statusLabel = t("musicCalendar.cellStatus.available");
 
               if (isPast) {
                 cellStyle =
@@ -439,16 +450,16 @@ export default function MusicAvailabilityCalendar({
               } else if (isBooked) {
                 cellStyle =
                   "bg-rose-50 text-rose-700 border-rose-200 cursor-not-allowed";
-                statusLabel = "Booked";
+                statusLabel = t("musicCalendar.cellStatus.booked");
               } else if (isBusy) {
                 cellStyle = isVendorMode
                   ? "bg-amber-100/90 hover:bg-amber-200/80 text-amber-950 border-amber-300 cursor-pointer"
                   : "bg-amber-50/80 text-amber-700/70 border-amber-200/80 cursor-not-allowed line-through";
-                statusLabel = "Busy";
+                statusLabel = t("musicCalendar.cellStatus.busy");
               } else if (isSelected) {
                 cellStyle =
                   "bg-purple-600 text-white border-purple-700 ring-2 ring-purple-300 shadow-sm cursor-pointer";
-                statusLabel = "Picked";
+                statusLabel = t("musicCalendar.cellStatus.picked");
               }
 
               return (
@@ -459,16 +470,16 @@ export default function MusicAvailabilityCalendar({
                   onClick={() => handleDateClick(cell)}
                   title={
                     isPast
-                      ? "Past date"
+                      ? t("musicCalendar.cellTitle.past")
                       : isBooked
-                      ? "Already booked for an event"
+                      ? t("musicCalendar.cellTitle.booked")
                       : isBusy
                       ? isVendorMode
-                        ? "Marked Busy (click to set Available)"
-                        : "Vendor is Busy on this date"
+                        ? t("musicCalendar.cellTitle.busyVendor")
+                        : t("musicCalendar.cellTitle.busyCustomer")
                       : isVendorMode
-                      ? "Available (click to mark Busy)"
-                      : "Available — click to choose this date"
+                      ? t("musicCalendar.cellTitle.availableVendor")
+                      : t("musicCalendar.cellTitle.availableCustomer")
                   }
                   className={`h-10 sm:h-12 rounded-xl border flex flex-col items-center justify-center transition-all select-none ${cellStyle}`}
                 >
@@ -515,8 +526,9 @@ export default function MusicAvailabilityCalendar({
               <div className="flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
-                  Selected Date: <b className="text-ink">{formatReadableDate(selectedDate)}</b>{" "}
-                  <span className="text-emerald-700">(Available)</span>
+                  {t("musicCalendar.selectedDatePrefix")}{" "}
+                  <b className="text-ink">{formatReadableDate(selectedDate, dateLocale)}</b>{" "}
+                  <span className="text-emerald-700">{t("musicCalendar.availableTag")}</span>
                 </span>
               </div>
               <button
@@ -524,11 +536,11 @@ export default function MusicAvailabilityCalendar({
                 onClick={() => onSelectDate?.("")}
                 className="text-[11px] font-bold text-purple-700 hover:underline cursor-pointer shrink-0"
               >
-                Clear
+                {t("musicCalendar.clear")}
               </button>
             </>
           ) : (
-            <span>Pick any green available date on the calendar to proceed with booking.</span>
+            <span>{t("musicCalendar.pickPrompt")}</span>
           )}
         </div>
       )}
@@ -539,7 +551,7 @@ export default function MusicAvailabilityCalendar({
             <div className="p-3 rounded-xl bg-rose-50/60 border border-rose-100 space-y-1.5">
               <div className="text-[11px] font-bold uppercase tracking-wider text-rose-900 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5" />
-                <span>Confirmed Customer Bookings ({bookedSummary.length})</span>
+                <span>{t("musicCalendar.confirmedBookingsTitle", { count: bookedSummary.length })}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {bookedSummary.map((b, i) => (
@@ -547,7 +559,7 @@ export default function MusicAvailabilityCalendar({
                     key={`${b.date}-${i}`}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-[11px] font-semibold text-rose-900"
                   >
-                    <span>{formatReadableDate(b.date)}</span>
+                    <span>{formatReadableDate(b.date, dateLocale)}</span>
                     {b.packageName && <span className="text-muted">· {b.packageName}</span>}
                   </span>
                 ))}
@@ -558,8 +570,16 @@ export default function MusicAvailabilityCalendar({
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-100">
             <span className="text-xs text-muted font-medium">
               {hasUnsavedChanges
-                ? "You have unsaved schedule changes."
-                : `${draftBusyDates.length} busy date${draftBusyDates.length === 1 ? "" : "s"} · ${bookedDates.length} booked`}
+                ? t("musicCalendar.unsavedChanges")
+                : draftBusyDates.length === 1
+                ? t("musicCalendar.summarySingleBusy", {
+                    busyCount: draftBusyDates.length,
+                    bookedCount: bookedDates.length,
+                  })
+                : t("musicCalendar.summaryPluralBusy", {
+                    busyCount: draftBusyDates.length,
+                    bookedCount: bookedDates.length,
+                  })}
             </span>
 
             <div className="flex items-center gap-2">
@@ -571,7 +591,7 @@ export default function MusicAvailabilityCalendar({
                   className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-line bg-white hover:bg-gray-50 text-xs font-semibold text-ink cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset</span>
+                  <span>{t("musicCalendar.reset")}</span>
                 </button>
               )}
 
@@ -582,7 +602,7 @@ export default function MusicAvailabilityCalendar({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>{saving ? "Saving..." : "Save Schedule"}</span>
+                <span>{saving ? t("musicCalendar.saving") : t("musicCalendar.saveSchedule")}</span>
               </button>
             </div>
           </div>

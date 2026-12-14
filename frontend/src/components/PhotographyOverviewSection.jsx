@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function PhotographyOverviewSection({
@@ -7,10 +8,11 @@ export default function PhotographyOverviewSection({
   selectedPkgKey,
   onSelectPackage,
 }) {
+  const { t } = useTranslation("listings");
+  const [internalSelectedPkg, setInternalSelectedPkg] = useState("standard");
   if (!item) return null;
 
   const pkg = item.photographyPackages || {};
-  const [internalSelectedPkg, setInternalSelectedPkg] = useState("standard");
   const activePkgKey = selectedPkgKey !== undefined ? selectedPkgKey : internalSelectedPkg;
   const phone = item.contactPhone || item.vendor?.phone || "";
   const catSlug = (item.category?.slug || "").toLowerCase();
@@ -18,26 +20,26 @@ export default function PhotographyOverviewSection({
   const isPandit = catSlug.includes("pandit") || catSlug.includes("priest");
   const sectionMeta = isMakeup
     ? {
-        eyebrow: "💄 Bridal Makeup & Grooming Tariffs",
-        title: "Select Your Makeover Package",
-        badge: "✓ HD & Airbrush Specialists",
-        locationTitle: "Studio & Travel Service Area",
-        locationContactLabel: "Studio Contact:",
+        eyebrow: `💄 ${t("photographyOverview.makeup.eyebrow")}`,
+        title: t("photographyOverview.makeup.title"),
+        badge: `✓ ${t("photographyOverview.makeup.badge")}`,
+        locationTitle: t("photographyOverview.makeup.locationTitle"),
+        locationContactLabel: t("photographyOverview.makeup.contactLabel"),
       }
     : isPandit
       ? {
-          eyebrow: "🪔 Vedic Puja & Vivah Rituals",
-          title: "Select Your Ceremony Package",
-          badge: "✓ Verified Vedic Acharyas",
-          locationTitle: "Acharya Location & Service Area",
-          locationContactLabel: "Contact Number:",
+          eyebrow: `🪔 ${t("photographyOverview.pandit.eyebrow")}`,
+          title: t("photographyOverview.pandit.title"),
+          badge: `✓ ${t("photographyOverview.pandit.badge")}`,
+          locationTitle: t("photographyOverview.pandit.locationTitle"),
+          locationContactLabel: t("photographyOverview.pandit.contactLabel"),
         }
       : {
-          eyebrow: "Photography & Cinematography Tariffs",
-          title: "Select Your Wedding Package",
-          badge: "✓ Transparent Pricing & Deliverables",
-          locationTitle: "Studio Location & Address",
-          locationContactLabel: "Studio Contact:",
+          eyebrow: t("photographyOverview.photo.eyebrow"),
+          title: t("photographyOverview.photo.title"),
+          badge: `✓ ${t("photographyOverview.photo.badge")}`,
+          locationTitle: t("photographyOverview.photo.locationTitle"),
+          locationContactLabel: t("photographyOverview.photo.contactLabel"),
         };
 
   const handleSelectPackage = (p) => {
@@ -46,7 +48,7 @@ export default function PhotographyOverviewSection({
       onSelectPackage({
         key: p.key,
         label: p.label,
-        title: p.data?.title || `${p.label} Package`,
+        title: p.data?.title || t("common.packageSuffix", { label: p.label }),
         price: Number(p.data?.price) || 0,
         description: p.data?.description || "",
         deliverables: p.data?.deliverables || [],
@@ -57,28 +59,28 @@ export default function PhotographyOverviewSection({
   const packagesList = [
     {
       key: "basic",
-      label: "Basic",
+      label: t("common.tier.basic"),
       badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
       activeRing: "ring-2 ring-blue-500",
       data: pkg.basic,
     },
     {
       key: "standard",
-      label: "Standard",
+      label: t("common.tier.standard"),
       badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
       activeRing: "ring-2 ring-emerald-500",
       data: pkg.standard,
     },
     {
       key: "premium",
-      label: "Premium",
+      label: t("common.tier.premium"),
       badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
       activeRing: "ring-2 ring-purple-500",
       data: pkg.premium,
     },
     {
       key: "luxury",
-      label: "Luxury",
+      label: t("common.tier.luxury"),
       badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
       activeRing: "ring-2 ring-amber-500",
       data: pkg.luxury,
@@ -124,18 +126,18 @@ export default function PhotographyOverviewSection({
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${badgeClass}`}>
-                        {label} Package
+                        {t("common.packageSuffix", { label })}
                       </span>
                       {isSelected && (
                         <span className="text-[11px] font-bold text-brand-700 bg-brand-100/80 border border-brand-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                          <span>✓</span> Selected
+                          <span>✓</span> {t("common.selected")}
                         </span>
                       )}
                     </div>
 
                     <div>
                       <h4 className="font-serif font-bold text-lg text-ink">
-                        {data.title || `${label} Wedding Package`}
+                        {data.title || t("photographyOverview.weddingPackageFallback", { label })}
                       </h4>
                       {data.description && (
                         <p className="text-xs text-muted mt-1 leading-relaxed">
@@ -147,10 +149,10 @@ export default function PhotographyOverviewSection({
                     <div className="pt-2 border-t border-brand-50">
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-2xl font-bold text-brand-700">
-                          {data.price > 0 ? `₹${Number(data.price).toLocaleString("en-IN")}` : "Price on Request"}
+                          {data.price > 0 ? `₹${Number(data.price).toLocaleString("en-IN")}` : t("common.priceOnRequest")}
                         </span>
                         {data.price > 0 && (
-                          <span className="text-xs text-muted font-normal">all inclusive</span>
+                          <span className="text-xs text-muted font-normal">{t("common.allInclusive")}</span>
                         )}
                       </div>
                     </div>
@@ -159,7 +161,7 @@ export default function PhotographyOverviewSection({
                     {Array.isArray(data.deliverables) && data.deliverables.length > 0 && (
                       <div className="pt-2 space-y-1.5">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-muted block">
-                          Included Deliverables:
+                          {t("photographyOverview.includedDeliverables")}
                         </span>
                         {data.deliverables.map((item, dIdx) => (
                           <div key={dIdx} className="text-xs text-ink/80 flex items-start gap-2">
@@ -184,7 +186,7 @@ export default function PhotographyOverviewSection({
                           : "bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100"
                       }`}
                     >
-                      {isSelected ? "✓ Selected Plan" : `Select ${label} Plan`}
+                      {isSelected ? `✓ ${t("common.selectedPlan")}` : t("common.selectPlan", { label })}
                     </button>
 
                     <a
@@ -196,7 +198,7 @@ export default function PhotographyOverviewSection({
                       onClick={(e) => e.stopPropagation()}
                       className="w-full sm:w-auto py-2.5 px-3 rounded-xl text-center text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 whitespace-nowrap transition-all cursor-pointer"
                     >
-                      💬 WhatsApp
+                      💬 {t("common.whatsapp")}
                     </a>
                   </div>
                 </div>
@@ -211,13 +213,13 @@ export default function PhotographyOverviewSection({
         <section className="space-y-4 pt-4 border-t border-brand-100">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 block">
-              Portfolio
+              {t("photographyOverview.portfolio")}
             </span>
             <h3 className="font-serif text-2xl font-bold text-ink">
-              Sample Photo Albums ({item.albums.length})
+              {t("photographyOverview.sampleAlbumsTitle", { count: item.albums.length })}
             </h3>
             <p className="text-xs text-muted mt-0.5">
-              Browse curated sample albums showcasing pre-wedding shoots, wedding ceremonies, and bridal portraits.
+              {t("photographyOverview.sampleAlbumsDesc")}
             </p>
           </div>
 
@@ -288,7 +290,7 @@ export default function PhotographyOverviewSection({
                       rel="noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800"
                     >
-                      <span>🔗 Open Album Portfolio</span>
+                      <span>🔗 {t("photographyOverview.openAlbumPortfolio")}</span>
                       <span>↗</span>
                     </a>
                   </div>
@@ -304,13 +306,13 @@ export default function PhotographyOverviewSection({
         <section className="space-y-4 pt-4 border-t border-brand-100">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 block">
-              Cinematography
+              {t("photographyOverview.cinematography")}
             </span>
             <h3 className="font-serif text-2xl font-bold text-ink">
-              Featured Wedding Films & Teasers ({item.videos.length})
+              {t("photographyOverview.featuredVideosTitle", { count: item.videos.length })}
             </h3>
             <p className="text-xs text-muted mt-0.5">
-              Watch cinematic wedding trailers, sangeet teasers, and bride & groom highlight films.
+              {t("photographyOverview.featuredVideosDesc")}
             </p>
           </div>
 
@@ -361,7 +363,7 @@ export default function PhotographyOverviewSection({
                       rel="noreferrer"
                       className="text-xs font-bold text-brand-600 hover:underline shrink-0"
                     >
-                      Watch ↗
+                      {t("common.watch")} ↗
                     </a>
                   </div>
                 </div>
@@ -378,7 +380,7 @@ export default function PhotographyOverviewSection({
         </h4>
         <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
           {item.address || `${item.locality ? `${item.locality}, ` : ""}${item.city}, ${item.state || "Bihar"}`}
-          {item.pincode && ` — PIN: ${item.pincode}`}
+          {item.pincode && ` — ${t("photographyOverview.pinLabel", { pincode: item.pincode })}`}
         </p>
         {phone && (
           <p className="text-xs text-muted pt-1">

@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function MehandiOverviewSection({
@@ -7,10 +8,11 @@ export default function MehandiOverviewSection({
   selectedPkgKey,
   onSelectPackage,
 }) {
+  const { t } = useTranslation("listings");
+  const [internalSelectedPkg, setInternalSelectedPkg] = useState("standard");
   if (!item) return null;
 
   const pkg = item.mehandiPackages || {};
-  const [internalSelectedPkg, setInternalSelectedPkg] = useState("standard");
   const activePkgKey = selectedPkgKey !== undefined ? selectedPkgKey : internalSelectedPkg;
 
   const handleSelectPackage = (p) => {
@@ -19,7 +21,7 @@ export default function MehandiOverviewSection({
       onSelectPackage({
         key: p.key,
         label: p.label,
-        title: p.data?.title || `${p.label} Mehndi Package`,
+        title: p.data?.title || t("mehandiOverview.packageFallback", { label: p.label }),
         price: Number(p.data?.price) || 0,
         description: p.data?.description || "",
         deliverables: p.data?.deliverables || [],
@@ -30,28 +32,28 @@ export default function MehandiOverviewSection({
   const packagesList = [
     {
       key: "basic",
-      label: "Basic",
+      label: t("common.tier.basic"),
       badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
       activeRing: "ring-2 ring-emerald-500",
       data: pkg.basic,
     },
     {
       key: "standard",
-      label: "Standard",
+      label: t("common.tier.standard"),
       badgeClass: "bg-teal-50 text-teal-700 border-teal-200",
       activeRing: "ring-2 ring-teal-500",
       data: pkg.standard,
     },
     {
       key: "premium",
-      label: "Premium",
+      label: t("common.tier.premium"),
       badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
       activeRing: "ring-2 ring-purple-500",
       data: pkg.premium,
     },
     {
       key: "luxury",
-      label: "Luxury",
+      label: t("common.tier.luxury"),
       badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
       activeRing: "ring-2 ring-amber-500",
       data: pkg.luxury,
@@ -69,14 +71,14 @@ export default function MehandiOverviewSection({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <span className="text-xs font-bold uppercase tracking-widest text-emerald-700 block">
-                🌿 Mehndi & Henna Tariffs
+                🌿 {t("mehandiOverview.eyebrow")}
               </span>
               <h3 className="font-serif text-2xl font-bold text-ink">
-                Select Your Mehndi Package
+                {t("mehandiOverview.title")}
               </h3>
             </div>
             <span className="text-xs text-muted font-medium bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200 self-start sm:self-auto">
-              ✓ 100% Organic Henna & Certified Artists
+              ✓ {t("mehandiOverview.badge")}
             </span>
           </div>
 
@@ -97,18 +99,18 @@ export default function MehandiOverviewSection({
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${badgeClass}`}>
-                        {label} Package
+                        {t("common.packageSuffix", { label })}
                       </span>
                       {isSelected && (
                         <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/80 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                          <span>✓</span> Selected
+                          <span>✓</span> {t("common.selected")}
                         </span>
                       )}
                     </div>
 
                     <div>
                       <h4 className="font-serif font-bold text-lg text-ink">
-                        {data.title || `${label} Mehndi Package`}
+                        {data.title || t("mehandiOverview.packageFallback", { label })}
                       </h4>
                       {data.description && (
                         <p className="text-xs text-muted mt-1 leading-relaxed">
@@ -120,10 +122,10 @@ export default function MehandiOverviewSection({
                     <div className="pt-2 border-t border-brand-50">
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-2xl font-bold text-emerald-800">
-                          {data.price > 0 ? `₹${Number(data.price).toLocaleString("en-IN")}` : "Price on Request"}
+                          {data.price > 0 ? `₹${Number(data.price).toLocaleString("en-IN")}` : t("common.priceOnRequest")}
                         </span>
                         {data.price > 0 && (
-                          <span className="text-xs text-muted font-normal">all inclusive</span>
+                          <span className="text-xs text-muted font-normal">{t("common.allInclusive")}</span>
                         )}
                       </div>
                     </div>
@@ -132,7 +134,7 @@ export default function MehandiOverviewSection({
                     {Array.isArray(data.deliverables) && data.deliverables.length > 0 && (
                       <div className="pt-2 space-y-1.5">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-muted block">
-                          Included Services & Art:
+                          {t("mehandiOverview.includedServices")}
                         </span>
                         {data.deliverables.map((dItem, dIdx) => (
                           <div key={dIdx} className="text-xs text-ink/80 flex items-start gap-2">
@@ -157,7 +159,7 @@ export default function MehandiOverviewSection({
                           : "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
                       }`}
                     >
-                      {isSelected ? "✓ Selected Plan" : `Select ${label} Plan`}
+                      {isSelected ? `✓ ${t("common.selectedPlan")}` : t("common.selectPlan", { label })}
                     </button>
 
                     <a
@@ -169,7 +171,7 @@ export default function MehandiOverviewSection({
                       onClick={(e) => e.stopPropagation()}
                       className="w-full sm:w-auto py-2.5 px-3 rounded-xl text-center text-xs font-semibold text-emerald-800 bg-white hover:bg-emerald-50 border border-emerald-300 whitespace-nowrap transition-all cursor-pointer"
                     >
-                      💬 WhatsApp
+                      💬 {t("common.whatsapp")}
                     </a>
                   </div>
                 </div>
@@ -184,13 +186,13 @@ export default function MehandiOverviewSection({
         <section className="space-y-4 pt-4 border-t border-brand-100">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-700 block">
-              Portfolio
+              {t("mehandiOverview.portfolio")}
             </span>
             <h3 className="font-serif text-2xl font-bold text-ink">
-              Mehndi Design Albums ({item.albums.length})
+              {t("mehandiOverview.albumsTitle", { count: item.albums.length })}
             </h3>
             <p className="text-xs text-muted mt-0.5">
-              Explore bridal hands, full feet, Arabic motifs, and designer portrait henna art.
+              {t("mehandiOverview.albumsDesc")}
             </p>
           </div>
 
@@ -261,7 +263,7 @@ export default function MehandiOverviewSection({
                       rel="noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-900"
                     >
-                      <span>🔗 Open Mehndi Portfolio</span>
+                      <span>🔗 {t("mehandiOverview.openPortfolio")}</span>
                       <span>↗</span>
                     </a>
                   </div>
@@ -277,10 +279,10 @@ export default function MehandiOverviewSection({
         <section className="space-y-4 pt-4 border-t border-brand-100">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-700 block">
-              Application Videos
+              {t("mehandiOverview.applicationVideos")}
             </span>
             <h3 className="font-serif text-2xl font-bold text-ink">
-              Featured Mehndi Reels & Videos ({item.videos.length})
+              {t("mehandiOverview.videosTitle", { count: item.videos.length })}
             </h3>
           </div>
 
@@ -330,7 +332,7 @@ export default function MehandiOverviewSection({
                       rel="noreferrer"
                       className="text-xs font-bold text-emerald-700 hover:underline shrink-0"
                     >
-                      Watch ↗
+                      {t("common.watch")} ↗
                     </a>
                   </div>
                 </div>
@@ -343,14 +345,14 @@ export default function MehandiOverviewSection({
       {/* 4. ARTIST LOCATION / STUDIO */}
       <section className="p-5 rounded-2xl border border-brand-100 bg-emerald-50/30 space-y-2">
         <h4 className="font-serif font-bold text-sm uppercase tracking-wider text-ink flex items-center gap-2">
-          <span>📍</span> Artist Studio & Travel Area
+          <span>📍</span> {t("mehandiOverview.studioTitle")}
         </h4>
         <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
           {item.address || `${item.locality ? `${item.locality}, ` : ""}${item.city}, ${item.state || "Bihar"}`}
-          {item.pincode && ` — PIN: ${item.pincode}`}
+          {item.pincode && ` — ${t("photographyOverview.pinLabel", { pincode: item.pincode })}`}
         </p>
         <p className="text-xs text-emerald-800 font-medium">
-          🚗 Available for doorstep home visits, venue functions, and destination weddings.
+          🚗 {t("mehandiOverview.doorstepNote")}
         </p>
       </section>
     </div>

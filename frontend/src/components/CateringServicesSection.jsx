@@ -1,5 +1,6 @@
 "use client";
 import React, { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Check, Sparkles, Users, UtensilsCrossed } from "lucide-react";
 
 export default function CateringServicesSection({
@@ -8,6 +9,7 @@ export default function CateringServicesSection({
   selectedPkgKey,
   onSelectPackage,
 }) {
+  const { t } = useTranslation("listings");
   if (!item) return null;
 
   const sc = item.startersConfig || {};
@@ -46,22 +48,22 @@ export default function CateringServicesSection({
   const highlightColumns = useMemo(
     () =>
       [
-        { label: "Years in Business", items: cp.yearsInBusiness ? [cp.yearsInBusiness] : [] },
-        { label: "Occasion", items: Array.isArray(cp.occasions) ? cp.occasions : [] },
-        { label: "Banquet / Setup Type", items: Array.isArray(cp.banquetTypes) ? cp.banquetTypes : [] },
-        { label: "Caterer Specialties", items: Array.isArray(cp.specialties) ? cp.specialties : [] },
-        { label: "Catering Offerings", items: Array.isArray(cp.offerings) ? cp.offerings : [] },
-        { label: "Amenities", items: Array.isArray(cp.amenities) ? cp.amenities : [] },
+        { label: t("cateringSection.yearsInBusiness"), items: cp.yearsInBusiness ? [cp.yearsInBusiness] : [] },
+        { label: t("cateringSection.occasion"), items: Array.isArray(cp.occasions) ? cp.occasions : [] },
+        { label: t("cateringSection.banquetSetupType"), items: Array.isArray(cp.banquetTypes) ? cp.banquetTypes : [] },
+        { label: t("cateringSection.catererSpecialties"), items: Array.isArray(cp.specialties) ? cp.specialties : [] },
+        { label: t("cateringSection.cateringOfferings"), items: Array.isArray(cp.offerings) ? cp.offerings : [] },
+        { label: t("cateringSection.amenities"), items: Array.isArray(cp.amenities) ? cp.amenities : [] },
         {
-          label: "Seating Capacity",
+          label: t("cateringSection.seatingCapacity"),
           items: cp.seatingCapacityLabel
             ? [cp.seatingCapacityLabel]
             : Number(item.guestCapacity) > 0
-            ? [`Min. ${item.guestCapacity} Guests`]
+            ? [t("cateringSection.minGuests", { count: item.guestCapacity })]
             : [],
         },
       ].filter((col) => col.items.length > 0),
-    [cp, item.guestCapacity]
+    [cp, item.guestCapacity, t]
   );
 
   const optionByKey = useMemo(() => {
@@ -84,12 +86,12 @@ export default function CateringServicesSection({
       <div className="flex flex-wrap items-center gap-2">
         {hasStarters && (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-900 border border-orange-200">
-            <span>🍢</span> Starters &amp; Appetizers Available
+            <span>🍢</span> {t("cateringSection.startersAvailablePill")}
           </span>
         )}
         {hasThali && (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
-            <span>🍛</span> Thali &amp; Full Plate Available
+            <span>🍛</span> {t("cateringSection.thaliAvailablePill")}
           </span>
         )}
         {cp.yearsInBusiness && (
@@ -105,11 +107,11 @@ export default function CateringServicesSection({
         <section className="p-5 sm:p-6 rounded-2xl border border-brand-100 bg-white shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-brand-50 pb-3">
             <h3 className="font-serif text-lg sm:text-xl font-bold text-ink">
-              Highlights from the Business
+              {t("cateringSection.highlightsTitle")}
             </h3>
             {Number(item.guestCapacity) > 0 && (
               <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-200">
-                <Users className="w-3.5 h-3.5" /> Min. {item.guestCapacity} Guests
+                <Users className="w-3.5 h-3.5" /> {t("cateringSection.minGuests", { count: item.guestCapacity })}
               </span>
             )}
           </div>
@@ -151,10 +153,10 @@ export default function CateringServicesSection({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-orange-200/70">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-orange-700 block">
-                Subcategory 1
+                {t("cateringSection.subcategory1")}
               </span>
               <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                <span>🍢</span> Starters &amp; Appetizers Menu
+                <span>🍢</span> {t("cateringSection.startersMenuTitle")}
               </h3>
               {sc.notes && <p className="text-xs text-muted mt-1">{sc.notes}</p>}
             </div>
@@ -170,11 +172,13 @@ export default function CateringServicesSection({
                 }`}
               >
                 <div className="text-[10px] font-bold uppercase opacity-85">
-                  {selectedPkgKey === "starters" ? "✓ Selected Plan" : "Select Starters"}
+                  {selectedPkgKey === "starters"
+                    ? `✓ ${t("cateringSection.selectedPlanBadge")}`
+                    : t("cateringSection.selectStarters")}
                 </div>
                 <div className="text-lg font-extrabold">
                   ₹{Number(sc.price).toLocaleString("en-IN")}{" "}
-                  <span className="text-[11px] font-normal">/ guest</span>
+                  <span className="text-[11px] font-normal">{t("cateringSection.perGuest")}</span>
                 </div>
               </button>
             )}
@@ -183,7 +187,7 @@ export default function CateringServicesSection({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {Array.isArray(sc.vegStarters) && sc.vegStarters.length > 0 && (
               <div className="p-4 rounded-xl bg-white border border-emerald-200 space-y-2">
-                <div className="text-xs font-bold text-emerald-800">🥦 Veg Starters Included</div>
+                <div className="text-xs font-bold text-emerald-800">🥦 {t("cateringSection.vegStartersIncluded")}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {sc.vegStarters.map((dish) => (
                     <span
@@ -199,7 +203,7 @@ export default function CateringServicesSection({
 
             {Array.isArray(sc.nonVegStarters) && sc.nonVegStarters.length > 0 && (
               <div className="p-4 rounded-xl bg-white border border-rose-200 space-y-2">
-                <div className="text-xs font-bold text-rose-800">🍗 Non-Veg Starters Included</div>
+                <div className="text-xs font-bold text-rose-800">🍗 {t("cateringSection.nonVegStartersIncluded")}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {sc.nonVegStarters.map((dish) => (
                     <span
@@ -222,10 +226,10 @@ export default function CateringServicesSection({
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-emerald-200/70">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 block">
-                Subcategory 2
+                {t("cateringSection.subcategory2")}
               </span>
               <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                <span>🍛</span> Thali &amp; Full Plate Options (With Menu)
+                <span>🍛</span> {t("cateringSection.thaliOptionsTitle")}
               </h3>
             </div>
             <UtensilsCrossed className="w-5 h-5 text-emerald-700 shrink-0" />
@@ -246,10 +250,10 @@ export default function CateringServicesSection({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        🥦 Pure Veg Thali
+                        🥦 {t("cateringSection.pureVegThali")}
                       </span>
                       {selectedPkgKey === "veg_plate" && (
-                        <span className="text-[11px] font-bold text-emerald-700">✓ Selected</span>
+                        <span className="text-[11px] font-bold text-emerald-700">✓ {t("cateringSection.selectedBadge")}</span>
                       )}
                     </div>
                     {item.vegMenuDescription && (
@@ -260,7 +264,7 @@ export default function CateringServicesSection({
                     <div className="text-right">
                       <div className="text-2xl font-extrabold text-emerald-800">
                         ₹{Number(item.pricePerPlateVeg).toLocaleString("en-IN")}
-                        <span className="text-xs font-normal text-muted"> / plate</span>
+                        <span className="text-xs font-normal text-muted"> {t("cateringSection.perPlate")}</span>
                       </div>
                     </div>
                   )}
@@ -269,7 +273,7 @@ export default function CateringServicesSection({
                 {Array.isArray(item.vegMenu) && item.vegMenu.length > 0 && (
                   <div className="pt-2 border-t border-emerald-50 space-y-1.5">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                      Included Veg Thali Menu ({item.vegMenu.length} Items)
+                      {t("cateringSection.includedVegThaliMenu", { count: item.vegMenu.length })}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {item.vegMenu.map((dish, idx) => (
@@ -300,10 +304,10 @@ export default function CateringServicesSection({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
-                        🍗 Non-Veg Thali
+                        🍗 {t("cateringSection.nonVegThali")}
                       </span>
                       {selectedPkgKey === "nonveg_plate" && (
-                        <span className="text-[11px] font-bold text-rose-700">✓ Selected</span>
+                        <span className="text-[11px] font-bold text-rose-700">✓ {t("cateringSection.selectedBadge")}</span>
                       )}
                     </div>
                     {item.nonVegMenuDescription && (
@@ -314,7 +318,7 @@ export default function CateringServicesSection({
                     <div className="text-right">
                       <div className="text-2xl font-extrabold text-rose-800">
                         ₹{Number(item.pricePerPlateNonVeg).toLocaleString("en-IN")}
-                        <span className="text-xs font-normal text-muted"> / plate</span>
+                        <span className="text-xs font-normal text-muted"> {t("cateringSection.perPlate")}</span>
                       </div>
                     </div>
                   )}
@@ -323,7 +327,7 @@ export default function CateringServicesSection({
                 {Array.isArray(item.nonVegMenu) && item.nonVegMenu.length > 0 && (
                   <div className="pt-2 border-t border-rose-50 space-y-1.5">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                      Included Non-Veg Thali Menu ({item.nonVegMenu.length} Items)
+                      {t("cateringSection.includedNonVegThaliMenu", { count: item.nonVegMenu.length })}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {item.nonVegMenu.map((dish, idx) => (
@@ -354,10 +358,10 @@ export default function CateringServicesSection({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-                        👑 {tc.fullPlateLabel || "Full Feast Plate / Royal Thali"}
+                        👑 {tc.fullPlateLabel || t("cateringSection.fullFeastPlate")}
                       </span>
                       {selectedPkgKey === "full_plate" && (
-                        <span className="text-[11px] font-bold text-amber-800">✓ Selected</span>
+                        <span className="text-[11px] font-bold text-amber-800">✓ {t("cateringSection.selectedBadge")}</span>
                       )}
                     </div>
                     {tc.fullPlateDescription && (
@@ -368,7 +372,7 @@ export default function CateringServicesSection({
                     <div className="text-right">
                       <div className="text-2xl font-extrabold text-amber-900">
                         ₹{Number(tc.fullPlatePrice).toLocaleString("en-IN")}
-                        <span className="text-xs font-normal text-muted"> / full plate</span>
+                        <span className="text-xs font-normal text-muted"> {t("cateringSection.perFullPlate")}</span>
                       </div>
                     </div>
                   )}
@@ -377,7 +381,7 @@ export default function CateringServicesSection({
                 {Array.isArray(tc.fullPlateMenu) && tc.fullPlateMenu.length > 0 && (
                   <div className="pt-2 border-t border-amber-50 space-y-1.5">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                      Included Full Plate Menu ({tc.fullPlateMenu.length} Items)
+                      {t("cateringSection.includedFullPlateMenu", { count: tc.fullPlateMenu.length })}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {tc.fullPlateMenu.map((dish, idx) => (

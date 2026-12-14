@@ -1,16 +1,22 @@
 "use client";
+import { useTranslation } from "react-i18next";
 
 export default function CoverPhotoGrid({
   images = [],
   onChange,
   aspectClass = "aspect-[4/3]",
   gridClass = "grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 sm:gap-3",
-  coverLabel = "★ Cover Photo",
-  coverBtnLabel = "★ Cover",
-  tipText = 'Tip: Click "★ Cover" to set any photo as the main cover photo.',
-  altPrefix = "Photo",
+  coverLabel,
+  coverBtnLabel,
+  tipText,
+  altPrefix,
   extraAction = null,
 }) {
+  const { t } = useTranslation("dashboard");
+  const resolvedCoverLabel = coverLabel ?? `★ ${t("vendorComponents.coverPhotoGrid.coverPhotoBadge")}`;
+  const resolvedCoverBtnLabel = coverBtnLabel ?? `★ ${t("vendorComponents.coverImageField.coverBadge")}`;
+  const resolvedTipText = tipText ?? t("vendorComponents.coverPhotoGrid.tipText");
+  const resolvedAltPrefix = altPrefix ?? t("vendorComponents.coverPhotoGrid.photoAltPrefix");
   if (!Array.isArray(images) || images.length === 0) return null;
 
   const makeCover = (index) => {
@@ -38,8 +44,8 @@ export default function CoverPhotoGrid({
   return (
     <div className="space-y-2 pt-1">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500">
-        <span>💡 {tipText}</span>
-        <span>Use ← → to reorder</span>
+        <span>💡 {resolvedTipText}</span>
+        <span>{t("vendorComponents.coverPhotoGrid.reorderHint")}</span>
       </div>
 
       <div className={gridClass}>
@@ -54,7 +60,7 @@ export default function CoverPhotoGrid({
           >
             <img
               src={imgUrl}
-              alt={`${altPrefix} ${idx + 1}`}
+              alt={`${resolvedAltPrefix} ${idx + 1}`}
               className="w-full h-full object-cover"
             />
 
@@ -62,7 +68,7 @@ export default function CoverPhotoGrid({
             <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
               {idx === 0 ? (
                 <span className="bg-brand-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
-                  {coverLabel}
+                  {resolvedCoverLabel}
                 </span>
               ) : (
                 <span className="bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow">
@@ -76,7 +82,7 @@ export default function CoverPhotoGrid({
               type="button"
               onClick={() => removeImage(idx)}
               className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-xs font-bold shadow transition cursor-pointer opacity-90 group-hover:opacity-100"
-              title="Remove image"
+              title={t("vendorComponents.coverPhotoGrid.removeImage")}
             >
               ✕
             </button>
@@ -89,7 +95,7 @@ export default function CoverPhotoGrid({
                     type="button"
                     onClick={() => moveImage(idx, -1)}
                     className="w-5 h-5 rounded bg-white/25 hover:bg-white/45 text-white flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
-                    title="Move left"
+                    title={t("vendorComponents.coverPhotoGrid.moveLeft")}
                   >
                     ←
                   </button>
@@ -99,7 +105,7 @@ export default function CoverPhotoGrid({
                     type="button"
                     onClick={() => moveImage(idx, 1)}
                     className="w-5 h-5 rounded bg-white/25 hover:bg-white/45 text-white flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
-                    title="Move right"
+                    title={t("vendorComponents.coverPhotoGrid.moveRight")}
                   >
                     →
                   </button>
@@ -113,9 +119,9 @@ export default function CoverPhotoGrid({
                     type="button"
                     onClick={() => makeCover(idx)}
                     className="text-[10px] text-white hover:text-amber-300 font-bold bg-white/25 hover:bg-white/35 px-1.5 py-0.5 rounded transition cursor-pointer"
-                    title="Set as primary cover"
+                    title={t("vendorComponents.coverPhotoGrid.setPrimaryCover")}
                   >
-                    {coverBtnLabel}
+                    {resolvedCoverBtnLabel}
                   </button>
                 )}
               </div>

@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
-
 import api from "@/api/axios";
+
 const CATEGORIES = [
   "All",
   "Wedding Planning",
@@ -18,6 +19,7 @@ const CATEGORIES = [
 ];
 
 export default function BlogsPage() {
+  const { t, i18n } = useTranslation("pages");
   const [blogs, setBlogs] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -53,19 +55,21 @@ export default function BlogsPage() {
     setPage(1);
   };
 
+  const dateLocale = i18n.language === "hi" ? "hi-IN" : "en-US";
+
   return (
     <section className="py-12 md:py-16 bg-white min-h-[75vh]">
       <div className="max-w-container mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-10">
           <span className="inline-block bg-brand-50 text-brand-700 px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase mb-3">
-            FlipsAura Journal
+            {t("blogs.badge")}
           </span>
           <h1 className="font-serif text-3xl md:text-5xl font-bold text-wine mb-3">
-            Wedding Stories & Inspiration
+            {t("blogs.title")}
           </h1>
           <p className="text-muted text-sm md:text-base leading-relaxed">
-            Expert planning tips, breathtaking decor trends, real wedding features, and vendor spotlights to make your big day unforgettable.
+            {t("blogs.subtitle")}
           </p>
         </div>
 
@@ -74,7 +78,7 @@ export default function BlogsPage() {
           <div className="max-w-md mx-auto">
             <input
               type="text"
-              placeholder="Search wedding stories, trends, decor…"
+              placeholder={t("blogs.searchPlaceholder")}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -97,7 +101,7 @@ export default function BlogsPage() {
                     : "bg-white text-muted border border-brand-200 hover:bg-brand-50"
                 }`}
               >
-                {cat}
+                {t(`blogs.categories.${cat}`, { defaultValue: cat })}
               </button>
             ))}
           </div>
@@ -106,16 +110,18 @@ export default function BlogsPage() {
         {/* Blog Cards Grid */}
         {loading ? (
           <div className="py-20 text-center text-brand-600 font-semibold animate-pulse text-base">
-            Loading inspiring stories…
+            {t("blogs.loading")}
           </div>
         ) : blogs.length === 0 ? (
           <div className="text-center py-16 px-6 bg-brand-50/50 rounded-2xl border border-brand-100 max-w-lg mx-auto">
             <span className="text-4xl">✨</span>
-            <h3 className="font-serif text-xl font-bold text-wine mt-3 mb-2">No articles found</h3>
+            <h3 className="font-serif text-xl font-bold text-wine mt-3 mb-2">
+              {t("blogs.emptyTitle")}
+            </h3>
             <p className="text-muted text-sm mb-4">
               {search || category !== "All"
-                ? "Try adjusting your search query or selecting a different category."
-                : "New wedding inspiration articles will appear here once published."}
+                ? t("blogs.emptyFiltered")
+                : t("blogs.emptyDefault")}
             </p>
             {(search || category !== "All") && (
               <button
@@ -127,7 +133,7 @@ export default function BlogsPage() {
                 }}
                 className="px-4 py-2 rounded-xl border border-brand-200 bg-white text-xs font-bold text-brand-700 hover:bg-brand-50 transition-colors"
               >
-                Clear Filters
+                {t("blogs.clearFilters")}
               </button>
             )}
           </div>
@@ -160,7 +166,7 @@ export default function BlogsPage() {
                     )}
                     {blog.category && (
                       <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-wine text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
-                        {blog.category}
+                        {t(`blogs.categories.${blog.category}`, { defaultValue: blog.category })}
                       </span>
                     )}
                   </div>
@@ -168,12 +174,12 @@ export default function BlogsPage() {
                   <div className="p-6 flex flex-col flex-1">
                     <div className="text-xs text-muted mb-2">
                       {blog.publishedAt
-                        ? new Date(blog.publishedAt).toLocaleDateString("en-US", {
+                        ? new Date(blog.publishedAt).toLocaleDateString(dateLocale, {
                             month: "short",
                             day: "numeric",
                             year: "numeric",
                           })
-                        : "Recently Published"}{" "}
+                        : t("blogs.recentlyPublished")}{" "}
                       • {blog.author || "FlipsAura"}
                     </div>
 
@@ -186,7 +192,7 @@ export default function BlogsPage() {
                     </p>
 
                     <div className="flex items-center text-xs font-bold text-wine group-hover:translate-x-1 transition-transform">
-                      <span>Read Story</span>
+                      <span>{t("blogs.readStory")}</span>
                       <span className="ml-1">→</span>
                     </div>
                   </div>
@@ -207,10 +213,10 @@ export default function BlogsPage() {
               }}
               className="px-4 py-2 rounded-xl border border-brand-200 bg-white text-ink text-sm font-semibold hover:bg-brand-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
-              ← Previous
+              {t("blogs.previous")}
             </button>
             <span className="text-xs font-semibold text-muted px-2">
-              Page {page} of {totalPages}
+              {t("blogs.pageOf", { page, total: totalPages })}
             </span>
             <button
               disabled={page === totalPages}
@@ -220,7 +226,7 @@ export default function BlogsPage() {
               }}
               className="px-4 py-2 rounded-xl border border-brand-200 bg-white text-ink text-sm font-semibold hover:bg-brand-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
-              Next →
+              {t("blogs.next")}
             </button>
           </div>
         )}
@@ -228,4 +234,3 @@ export default function BlogsPage() {
     </section>
   );
 }
-

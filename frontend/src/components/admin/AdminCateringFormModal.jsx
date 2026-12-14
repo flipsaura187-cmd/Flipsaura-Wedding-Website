@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -157,6 +158,7 @@ export default function AdminCateringFormModal({
   isVendor = false,
   initialLocation = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
   const [activeTab, setActiveTab] = useState("subcategories"); // 'subcategories' | 'basic' | 'photos'
 
@@ -437,17 +439,19 @@ export default function AdminCateringFormModal({
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     setUploadingImage(true);
+    setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: 1, total: files.length }));
     setError("");
     try {
       const uploadedUrls = [];
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: i + 1, total: files.length }));
         const url = await uploadFile(files[i], "flipsaura/catering");
         if (url) uploadedUrls.push(url);
       }
       setForm((prev) => ({ ...prev, images: [...prev.images, ...uploadedUrls] }));
-    } catch {
-      setError("Failed to upload photo(s).");
+    } catch (err) {
+      console.error("Upload error:", err);
+      setError(t("adminComponents.shared.errProcessImages"));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -483,13 +487,13 @@ export default function AdminCateringFormModal({
     }
 
     if (!form.title.trim()) {
-      setError("Catering Brand / Company Name is required.");
+      setError(t("adminComponents.cateringForm.errNameRequired"));
       setActiveTab("basic");
       return;
     }
 
     if (!form.city.trim()) {
-      setError("City / Service Area is required.");
+      setError(t("adminComponents.shared.errCityRequired"));
       setActiveTab("basic");
       return;
     }
@@ -574,18 +578,17 @@ export default function AdminCateringFormModal({
         : await api.post(endpoint, payload);
 
       if (res.data?.ok) {
-        setSuccessMsg(
-          isEdit ? "Catering listing updated successfully!" : "Catering listing created successfully!"
-        );
+        setSuccessMsg(isEdit ? t("adminComponents.cateringForm.updatedSuccess") : t("adminComponents.cateringForm.createdSuccess"));
         setTimeout(() => {
           if (onSaved) onSaved(res.data.data?.item);
           onClose();
         }, 650);
       } else {
-        throw new Error(res.data?.error || "Failed to save catering listing");
+        throw new Error(res.data?.error || t("adminComponents.shared.errSaveListing"));
       }
     } catch (err) {
-      setError(err.response?.data?.error || err.message || "Failed to save listing");
+      console.error("Save error:", err);
+      setError(err.response?.data?.error || err.message || t("adminComponents.shared.errSaveListing"));
     } finally {
       setSubmitting(false);
     }
@@ -600,11 +603,11 @@ export default function AdminCateringFormModal({
             <div className="flex items-center gap-2">
               <span className="text-xl sm:text-2xl">🍽️</span>
               <h2 className="font-serif text-lg sm:text-2xl font-bold tracking-tight truncate">
-                {isEdit ? "Edit Food & Catering Service" : "Add Food & Catering Service"}
+                {isEdit ? t("adminComponents.cateringForm.editTitle") : t("adminComponents.cateringForm.createTitle")}
               </h2>
             </div>
             <p className="text-[11px] sm:text-xs text-orange-100/90 mt-0.5 line-clamp-1">
-              Choose Starters and/or Thali (Veg / Non-Veg / Full Plate with Menu) plus business highlights.
+              {t("adminComponents.cateringForm.v2.headerSubtitle")}
             </p>
           </div>
           <button
@@ -619,9 +622,9 @@ export default function AdminCateringFormModal({
         {/* Tabs */}
         <div className="flex items-center border-b border-line bg-surface/50 px-2 sm:px-6 shrink-0 overflow-x-auto gap-1 sm:gap-2">
           {[
-            { id: "subcategories", label: "1. Starters & Thali Menu", icon: "🍛" },
-            { id: "basic", label: "2. Business & Highlights", icon: "📋" },
-            { id: "photos", label: `3. Photos & Videos (${form.images.length + form.videos.length})`, icon: "🎬" },
+            { id: "subcategories", label: t("adminComponents.cateringForm.v2.tabStartersThali"), icon: "🍛" },
+            { id: "basic", label: t("adminComponents.cateringForm.v2.tabBusinessHighlights"), icon: "📋" },
+            { id: "photos", label: t("adminComponents.cateringForm.v2.tabPhotosVideos", { count: form.images.length + form.videos.length }), icon: "🎬" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -658,7 +661,7 @@ export default function AdminCateringFormModal({
               {/* Subcategory Selector Banner */}
               <div className="p-4 rounded-2xl bg-orange-50/80 border border-orange-200 space-y-3">
                 <div className="text-xs font-bold uppercase tracking-wider text-orange-900">
-                  Choose Catering Subcategories You Offer *
+                  {t("adminComponents.cateringForm.v2.chooseSubcategoriesHeading")}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
@@ -672,10 +675,10 @@ export default function AdminCateringFormModal({
                   >
                     <div>
                       <div className="flex items-center gap-2 font-serif font-bold text-base text-ink">
-                        <span>🍢</span> Starters &amp; Appetizers
+                        <span>🍢</span> {t("adminComponents.cateringForm.v2.startersCardTitle")}
                       </div>
                       <p className="text-xs text-muted mt-1 m-0">
-                        Tikka, Kabab, Crispy Corn, Chaat counters &amp; Welcome drinks.
+                        {t("adminComponents.cateringForm.v2.startersCardDesc")}
                       </p>
                     </div>
                     <span
@@ -685,7 +688,7 @@ export default function AdminCateringFormModal({
                           : "bg-gray-100 text-gray-600"
                       }`}
                     >
-                      {startersEnabled ? "✓ Selected" : "+ Select"}
+                      {startersEnabled ? `✓ ${t("adminComponents.cateringForm.v2.selected")}` : `+ ${t("adminComponents.cateringForm.v2.select")}`}
                     </span>
                   </button>
 
@@ -700,10 +703,10 @@ export default function AdminCateringFormModal({
                   >
                     <div>
                       <div className="flex items-center gap-2 font-serif font-bold text-base text-ink">
-                        <span>🍛</span> Thali &amp; Full Plate Menu
+                        <span>🍛</span> {t("adminComponents.cateringForm.v2.thaliCardTitle")}
                       </div>
                       <p className="text-xs text-muted mt-1 m-0">
-                        Pure Veg Thali, Non-Veg Thali &amp; Full Feast Plate with complete menu.
+                        {t("adminComponents.cateringForm.v2.thaliCardDesc")}
                       </p>
                     </div>
                     <span
@@ -713,7 +716,7 @@ export default function AdminCateringFormModal({
                           : "bg-gray-100 text-gray-600"
                       }`}
                     >
-                      {thaliEnabled ? "✓ Selected" : "+ Select"}
+                      {thaliEnabled ? `✓ ${t("adminComponents.cateringForm.v2.selected")}` : `+ ${t("adminComponents.cateringForm.v2.select")}`}
                     </span>
                   </button>
                 </div>
@@ -725,22 +728,22 @@ export default function AdminCateringFormModal({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-orange-100">
                     <div>
                       <h3 className="font-serif text-lg font-bold text-ink flex items-center gap-2">
-                        <span>🍢</span> Starters Subcategory &amp; Menu Items
+                        <span>🍢</span> {t("adminComponents.cateringForm.v2.startersSectionTitle")}
                       </h3>
                       <p className="text-xs text-muted">
-                        Set starter rate &amp; choose the Veg / Non-Veg starters you serve.
+                        {t("adminComponents.cateringForm.v2.startersSectionDesc")}
                       </p>
                     </div>
                     <div className="w-full sm:w-52">
                       <label className="text-[10px] font-bold uppercase text-muted block mb-1">
-                        Starters Rate (₹ / guest)
+                        {t("adminComponents.cateringForm.v2.startersRateLabel")}
                       </label>
                       <input
                         type="number"
                         min={0}
                         value={startersPrice}
                         onChange={(e) => setStartersPrice(e.target.value)}
-                        placeholder="e.g. 250"
+                        placeholder={t("adminComponents.cateringForm.v2.startersRatePlaceholder")}
                         className="w-full px-3 py-2 rounded-xl border border-orange-200 text-sm font-bold text-ink"
                       />
                     </div>
@@ -748,7 +751,7 @@ export default function AdminCateringFormModal({
 
                   {/* Veg Starters */}
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-emerald-800">🥦 Veg Starters &amp; Chaat</div>
+                    <div className="text-xs font-bold text-emerald-800">🥦 {t("adminComponents.cateringForm.v2.vegStartersHeading")}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {Array.from(new Set([...VEG_STARTERS_DEFAULTS, ...vegStarters])).map((dish) => {
                         const selected = vegStarters.includes(dish);
@@ -780,7 +783,7 @@ export default function AdminCateringFormModal({
                             addCustomDish(customVegStarterInput, setCustomVegStarterInput, setVegStarters);
                           }
                         }}
-                        placeholder="+ Add custom veg starter (e.g. Paneer Malai Tikka)"
+                        placeholder={t("adminComponents.cateringForm.v2.customVegStarterPlaceholder")}
                         className="flex-1 px-3 py-1.5 rounded-xl border border-brand-200 text-xs"
                       />
                       <button
@@ -788,14 +791,14 @@ export default function AdminCateringFormModal({
                         onClick={() => addCustomDish(customVegStarterInput, setCustomVegStarterInput, setVegStarters)}
                         className="px-3.5 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold cursor-pointer"
                       >
-                        Add
+                        {t("adminComponents.cateringForm.v2.addBtn")}
                       </button>
                     </div>
                   </div>
 
                   {/* Non-Veg Starters */}
                   <div className="space-y-2 pt-2 border-t border-orange-50">
-                    <div className="text-xs font-bold text-rose-800">🍗 Non-Veg Starters (Optional)</div>
+                    <div className="text-xs font-bold text-rose-800">🍗 {t("adminComponents.cateringForm.v2.nonVegStartersHeading")}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {Array.from(new Set([...NON_VEG_STARTERS_DEFAULTS, ...nonVegStarters])).map((dish) => {
                         const selected = nonVegStarters.includes(dish);
@@ -827,7 +830,7 @@ export default function AdminCateringFormModal({
                             addCustomDish(customNonVegStarterInput, setCustomNonVegStarterInput, setNonVegStarters);
                           }
                         }}
-                        placeholder="+ Add custom non-veg starter"
+                        placeholder={t("adminComponents.cateringForm.v2.customNonVegStarterPlaceholder")}
                         className="flex-1 px-3 py-1.5 rounded-xl border border-brand-200 text-xs"
                       />
                       <button
@@ -835,19 +838,19 @@ export default function AdminCateringFormModal({
                         onClick={() => addCustomDish(customNonVegStarterInput, setCustomNonVegStarterInput, setNonVegStarters)}
                         className="px-3.5 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-bold cursor-pointer"
                       >
-                        Add
+                        {t("adminComponents.cateringForm.v2.addBtn")}
                       </button>
                     </div>
                   </div>
 
                   <div>
                     <label className="text-[11px] font-bold text-muted block mb-1">
-                      Starters Presentation / Live Counter Note (Optional)
+                      {t("adminComponents.cateringForm.v2.startersNoteLabel")}
                     </label>
                     <input
                       value={startersNotes}
                       onChange={(e) => setStartersNotes(e.target.value)}
-                      placeholder="e.g. Choice of any 5 starters + 2 mocktails served hot for 3 hours"
+                      placeholder={t("adminComponents.cateringForm.v2.startersNotePlaceholder")}
                       className="w-full px-3 py-2 rounded-xl border border-line text-xs"
                     />
                   </div>
@@ -859,10 +862,10 @@ export default function AdminCateringFormModal({
                 <div className="p-4 sm:p-5 rounded-2xl border-2 border-emerald-200 bg-white space-y-5">
                   <div className="pb-2 border-b border-emerald-100">
                     <h3 className="font-serif text-lg font-bold text-ink flex items-center gap-2">
-                      <span>🍛</span> Thali &amp; Full Plate Options (Veg / Non-Veg / Full Plate with Menu)
+                      <span>🍛</span> {t("adminComponents.cateringForm.v2.thaliSectionTitle")}
                     </h3>
                     <p className="text-xs text-muted">
-                      Enable Veg Thali, Non-Veg Thali, and/or Full Plate below with per-plate pricing and full menu dishes.
+                      {t("adminComponents.cateringForm.v2.thaliSectionDesc")}
                     </p>
                   </div>
 
@@ -876,11 +879,11 @@ export default function AdminCateringFormModal({
                           onChange={(e) => setVegEnabled(e.target.checked)}
                           className="w-4 h-4 accent-emerald-600"
                         />
-                        <span>🥦 Pure Veg Thali / Plate</span>
+                        <span>🥦 {t("adminComponents.cateringForm.v2.pureVegThaliLabel")}</span>
                       </label>
                       {vegEnabled && (
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-muted">Rate (₹ / plate):</span>
+                          <span className="text-xs font-bold text-muted">{t("adminComponents.cateringForm.v2.ratePerPlateLabel")}</span>
                           <input
                             type="number"
                             min={0}
@@ -927,7 +930,7 @@ export default function AdminCateringFormModal({
                                 addCustomDish(customVegDishInput, setCustomVegDishInput, setVegMenu);
                               }
                             }}
-                            placeholder="+ Add custom Veg Thali dish (e.g. Kadhai Paneer)"
+                            placeholder={t("adminComponents.cateringForm.v2.customVegDishPlaceholder")}
                             className="flex-1 px-3 py-1.5 rounded-xl border border-emerald-200 bg-white text-xs"
                           />
                           <button
@@ -935,13 +938,13 @@ export default function AdminCateringFormModal({
                             onClick={() => addCustomDish(customVegDishInput, setCustomVegDishInput, setVegMenu)}
                             className="px-3.5 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold cursor-pointer"
                           >
-                            Add Dish
+                            {t("adminComponents.cateringForm.v2.addDishBtn")}
                           </button>
                         </div>
                         <input
                           value={vegMenuDesc}
                           onChange={(e) => setVegMenuDesc(e.target.value)}
-                          placeholder="Veg Thali note (e.g. Unlimited buffet serving with 2 sweets)"
+                          placeholder={t("adminComponents.cateringForm.v2.vegNotePlaceholder")}
                           className="w-full px-3 py-1.5 rounded-xl border border-emerald-200 bg-white text-xs"
                         />
                       </div>
@@ -958,11 +961,11 @@ export default function AdminCateringFormModal({
                           onChange={(e) => setNonVegEnabled(e.target.checked)}
                           className="w-4 h-4 accent-rose-600"
                         />
-                        <span>🍗 Non-Veg Thali / Plate</span>
+                        <span>🍗 {t("adminComponents.cateringForm.v2.nonVegThaliLabel")}</span>
                       </label>
                       {nonVegEnabled && (
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-muted">Rate (₹ / plate):</span>
+                          <span className="text-xs font-bold text-muted">{t("adminComponents.cateringForm.v2.ratePerPlateLabel")}</span>
                           <input
                             type="number"
                             min={0}
@@ -1009,7 +1012,7 @@ export default function AdminCateringFormModal({
                                 addCustomDish(customNonVegDishInput, setCustomNonVegDishInput, setNonVegMenu);
                               }
                             }}
-                            placeholder="+ Add custom Non-Veg Thali dish (e.g. Fish Curry)"
+                            placeholder={t("adminComponents.cateringForm.v2.customNonVegDishPlaceholder")}
                             className="flex-1 px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-xs"
                           />
                           <button
@@ -1017,13 +1020,13 @@ export default function AdminCateringFormModal({
                             onClick={() => addCustomDish(customNonVegDishInput, setCustomNonVegDishInput, setNonVegMenu)}
                             className="px-3.5 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-bold cursor-pointer"
                           >
-                            Add Dish
+                            {t("adminComponents.cateringForm.v2.addDishBtn")}
                           </button>
                         </div>
                         <input
                           value={nonVegMenuDesc}
                           onChange={(e) => setNonVegMenuDesc(e.target.value)}
-                          placeholder="Non-Veg Thali note (e.g. Separate Halal/Jhatka & Veg counters available)"
+                          placeholder={t("adminComponents.cateringForm.v2.nonVegNotePlaceholder")}
                           className="w-full px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-xs"
                         />
                       </div>
@@ -1040,11 +1043,11 @@ export default function AdminCateringFormModal({
                           onChange={(e) => setFullPlateEnabled(e.target.checked)}
                           className="w-4 h-4 accent-amber-600"
                         />
-                        <span>👑 Full Plate / Royal Maharaja Thali (Starter + Main + Dessert)</span>
+                        <span>👑 {t("adminComponents.cateringForm.v2.fullPlateLabel")}</span>
                       </label>
                       {fullPlateEnabled && (
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-muted">Full Plate (₹):</span>
+                          <span className="text-xs font-bold text-muted">{t("adminComponents.cateringForm.v2.fullPlatePriceLabel")}</span>
                           <input
                             type="number"
                             min={0}
@@ -1062,7 +1065,7 @@ export default function AdminCateringFormModal({
                         <input
                           value={fullPlateLabel}
                           onChange={(e) => setFullPlateLabel(e.target.value)}
-                          placeholder="Package title (e.g. Royal Full Feast Plate)"
+                          placeholder={t("adminComponents.cateringForm.v2.fullPlateTitlePlaceholder")}
                           className="w-full px-3 py-1.5 rounded-xl border border-amber-200 bg-white text-xs font-semibold"
                         />
                         <div className="flex flex-wrap gap-1.5">
@@ -1096,7 +1099,7 @@ export default function AdminCateringFormModal({
                                 addCustomDish(customFullPlateDishInput, setCustomFullPlateDishInput, setFullPlateMenu);
                               }
                             }}
-                            placeholder="+ Add custom item to Full Plate Menu"
+                            placeholder={t("adminComponents.cateringForm.v2.customFullPlateItemPlaceholder")}
                             className="flex-1 px-3 py-1.5 rounded-xl border border-amber-200 bg-white text-xs"
                           />
                           <button
@@ -1104,13 +1107,13 @@ export default function AdminCateringFormModal({
                             onClick={() => addCustomDish(customFullPlateDishInput, setCustomFullPlateDishInput, setFullPlateMenu)}
                             className="px-3.5 py-1.5 rounded-xl bg-amber-700 text-white text-xs font-bold cursor-pointer"
                           >
-                            Add Item
+                            {t("adminComponents.cateringForm.v2.addItemBtn")}
                           </button>
                         </div>
                         <input
                           value={fullPlateDesc}
                           onChange={(e) => setFullPlateDesc(e.target.value)}
-                          placeholder="Full Plate summary (e.g. Complete wedding buffet including live chaat & desserts)"
+                          placeholder={t("adminComponents.cateringForm.v2.fullPlateSummaryPlaceholder")}
                           className="w-full px-3 py-1.5 rounded-xl border border-amber-200 bg-white text-xs"
                         />
                       </div>
@@ -1154,7 +1157,7 @@ export default function AdminCateringFormModal({
                         type="text"
                         value={customInputs[group.key] || ""}
                         onChange={(e) => setCustomInputs((p) => ({ ...p, [group.key]: e.target.value }))}
-                        placeholder={`+ Add custom option to ${group.name}...`}
+                        placeholder={t("adminComponents.cateringForm.v2.addCustomGroupPlaceholder", { group: group.name })}
                         className="flex-1 px-3 py-1.5 rounded-xl border border-dashed border-gray-300 text-xs"
                       />
                       <button
@@ -1162,7 +1165,7 @@ export default function AdminCateringFormModal({
                         onClick={() => handleAddCustomToGroup(group.name, group.key)}
                         className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-orange-100 text-xs font-bold cursor-pointer"
                       >
-                        + Add
+                        + {t("adminComponents.cateringForm.v2.addBtn")}
                       </button>
                     </div>
                   </div>
@@ -1175,7 +1178,7 @@ export default function AdminCateringFormModal({
                   onClick={() => setActiveTab("basic")}
                   className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer"
                 >
-                  Next: Business Highlights &amp; Details →
+                  {t("adminComponents.cateringForm.v2.nextBusinessBtn")}
                 </button>
               </div>
             </div>
@@ -1187,7 +1190,7 @@ export default function AdminCateringFormModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div className="md:col-span-2">
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Catering Brand / Company Name <span className="text-rose-500">*</span>
+                    {t("adminComponents.cateringForm.brandNameLabel")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     required
@@ -1195,51 +1198,51 @@ export default function AdminCateringFormModal({
                     name="title"
                     value={form.title}
                     onChange={handleChange}
-                    placeholder="e.g. Shehnai Catering & Event Management"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink"
+                    placeholder={t("adminComponents.cateringForm.brandNamePlaceholder")}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Head Chef / Owner Name</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.cateringForm.headChefLabel")}</label>
                   <input
                     type="text"
                     name="ownerName"
                     value={form.ownerName}
                     onChange={handleChange}
-                    placeholder="e.g. Master Chef Sanjeev Gupta"
+                    placeholder={t("adminComponents.cateringForm.v2.headChefPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Contact Phone</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.shared.contactPhone")}</label>
                   <input
                     type="text"
                     name="contactPhone"
                     value={form.contactPhone}
                     onChange={handleChange}
-                    placeholder="e.g. 9876543210"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink"
+                    placeholder={t("adminComponents.cateringForm.v2.contactPhonePlaceholder")}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Years in Business</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.cateringForm.v2.yearsInBusinessLabel")}</label>
                   <input
                     type="text"
                     value={cateringProfile.yearsInBusiness}
                     onChange={(e) =>
                       setCateringProfile((p) => ({ ...p, yearsInBusiness: e.target.value }))
                     }
-                    placeholder="e.g. 21 Years in Business"
+                    placeholder={t("adminComponents.cateringForm.v2.yearsInBusinessPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Seating / Service Capacity Label
+                    {t("adminComponents.cateringForm.v2.seatingCapacityLabel")}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -1248,7 +1251,7 @@ export default function AdminCateringFormModal({
                       onChange={(e) =>
                         setCateringProfile((p) => ({ ...p, seatingCapacityLabel: e.target.value }))
                       }
-                      placeholder="e.g. More than 1000 Person"
+                      placeholder={t("adminComponents.cateringForm.v2.seatingCapacityPlaceholder")}
                       className="w-full px-3 py-2.5 rounded-xl border border-line text-xs text-ink"
                     />
                     <input
@@ -1256,7 +1259,7 @@ export default function AdminCateringFormModal({
                       name="guestCapacity"
                       value={form.guestCapacity}
                       onChange={handleChange}
-                      placeholder="Min Guests (e.g. 150)"
+                      placeholder={t("adminComponents.cateringForm.v2.minGuestsPlaceholder")}
                       className="w-full px-3 py-2.5 rounded-xl border border-line text-xs text-ink"
                     />
                   </div>
@@ -1264,7 +1267,7 @@ export default function AdminCateringFormModal({
 
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    City / Service Area <span className="text-rose-500">*</span>
+                    {t("adminComponents.cateringForm.cityServiceAreaLabel")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     required
@@ -1283,25 +1286,25 @@ export default function AdminCateringFormModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Locality / Area</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.cateringForm.localityLabel")}</label>
                   <input
                     type="text"
                     name="locality"
                     value={form.locality}
                     onChange={handleChange}
-                    placeholder="e.g. Tilkamanjhi, Station Road"
+                    placeholder={t("adminComponents.cateringForm.v2.localityPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">Kitchen / Office Address</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.cateringForm.addressLabel")}</label>
                   <input
                     type="text"
                     name="address"
                     value={form.address}
                     onChange={handleChange}
-                    placeholder="Complete business address"
+                    placeholder={t("adminComponents.cateringForm.v2.addressPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink"
                   />
                 </div>
@@ -1310,15 +1313,15 @@ export default function AdminCateringFormModal({
               {/* Structured Highlights (Occasion, Banquet Type, Specialties, Offerings, Amenities) */}
               <div className="p-4 sm:p-5 rounded-2xl bg-orange-50/40 border border-orange-200 space-y-4">
                 <div className="text-xs font-bold uppercase tracking-wider text-orange-950">
-                  ✨ Highlights from the Business (Shown to Customers)
+                  ✨ {t("adminComponents.cateringForm.v2.highlightsHeading")}
                 </div>
 
                 {[
-                  { key: "occasions", label: "Occasions Covered", options: CATERING_OCCASION_OPTIONS },
-                  { key: "banquetTypes", label: "Banquet / Setup Type", options: CATERING_BANQUET_OPTIONS },
-                  { key: "specialties", label: "Caterer Specialties", options: CATERING_SPECIALTY_OPTIONS },
-                  { key: "offerings", label: "Catering Offerings", options: CATERING_OFFERING_OPTIONS },
-                  { key: "amenities", label: "Amenities & Service Highlights", options: CATERING_AMENITY_OPTIONS },
+                  { key: "occasions", label: t("adminComponents.cateringForm.v2.occasionsLabel"), options: CATERING_OCCASION_OPTIONS },
+                  { key: "banquetTypes", label: t("adminComponents.cateringForm.v2.banquetTypesLabel"), options: CATERING_BANQUET_OPTIONS },
+                  { key: "specialties", label: t("adminComponents.cateringForm.v2.specialtiesLabel"), options: CATERING_SPECIALTY_OPTIONS },
+                  { key: "offerings", label: t("adminComponents.cateringForm.v2.offeringsLabel"), options: CATERING_OFFERING_OPTIONS },
+                  { key: "amenities", label: t("adminComponents.cateringForm.v2.amenitiesLabel"), options: CATERING_AMENITY_OPTIONS },
                 ].map((block) => (
                   <div key={block.key} className="space-y-1.5">
                     <div className="text-xs font-bold text-ink">{block.label}</div>
@@ -1348,14 +1351,14 @@ export default function AdminCateringFormModal({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">About Your Catering</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.cateringForm.aboutLabel")}</label>
                   <textarea
                     rows={2}
                     name="about"
                     value={form.about}
                     onChange={handleChange}
-                    placeholder="Kitchen hygiene, signature specialties, tasting policies..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink"
+                    placeholder={t("adminComponents.cateringForm.aboutPlaceholder")}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                   />
                 </div>
                 <div className="md:col-span-2 flex flex-wrap items-center gap-5">
@@ -1367,7 +1370,7 @@ export default function AdminCateringFormModal({
                       onChange={handleChange}
                       className="w-4 h-4 accent-orange-600"
                     />
-                    <span>Active &amp; Accepting Orders</span>
+                    <span>{t("adminComponents.cateringForm.activeCheckbox")}</span>
                   </label>
                   {!isVendor && (
                     <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
@@ -1378,7 +1381,7 @@ export default function AdminCateringFormModal({
                         onChange={handleChange}
                         className="w-4 h-4 accent-orange-600"
                       />
-                      <span>Featured Partner</span>
+                      <span>{t("adminComponents.cateringForm.featuredCheckbox")}</span>
                     </label>
                   )}
                 </div>
@@ -1388,8 +1391,8 @@ export default function AdminCateringFormModal({
                     images={form.images}
                     onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                     uploadFolder="flipsaura/catering"
-                    label="Cover Page / Main Catering Photo"
-                    subtitle="Shown as the main card photo on Food & Catering listings"
+                    label={t("adminComponents.cateringForm.coverPhotoLabel")}
+                    subtitle={t("adminComponents.cateringForm.coverPhotoSubtitle")}
                   />
                 </div>
               </div>
@@ -1401,13 +1404,14 @@ export default function AdminCateringFormModal({
             <div className="space-y-5">
               <div className="p-5 rounded-2xl bg-surface border border-line space-y-4">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-muted">
-                  Upload Food Presentation, Starters, Thali &amp; Buffet Photos
+                  {t("adminComponents.cateringForm.photosHeading")}
                 </h4>
                 <label className="flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-gray-300 hover:border-brand-500 bg-white transition cursor-pointer">
                   <span className="text-3xl mb-1">📸</span>
                   <span className="text-xs font-semibold text-ink">
-                    {uploadingImage ? uploadProgress : "Click to Upload Multiple Photos"}
+                    {uploadingImage ? uploadProgress : t("adminComponents.shared.clickUploadMultiple")}
                   </span>
+                  <span className="text-[11px] text-muted mt-0.5">{t("adminComponents.shared.fileSizeHint10mb")}</span>
                   <input
                     type="file"
                     multiple
@@ -1423,27 +1427,36 @@ export default function AdminCateringFormModal({
                     type="url"
                     value={directImageUrl}
                     onChange={(e) => setDirectImageUrl(e.target.value)}
-                    placeholder="Or paste direct image URL (https://...)"
-                    className="flex-1 px-3.5 py-2 rounded-xl border border-line text-xs"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddDirectImageUrl();
+                      }
+                    }}
+                    placeholder={t("adminComponents.shared.pasteDirectImageUrl")}
+                    className="flex-1 px-3.5 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-brand-500"
                   />
                   <button
                     type="button"
                     onClick={handleAddDirectImageUrl}
                     className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-orange-100 text-xs font-bold cursor-pointer"
                   >
-                    + Add URL
+                    + {t("adminComponents.shared.addImageUrlBtn")}
                   </button>
                 </div>
               </div>
 
               {form.images.length > 0 && (
-                <CoverPhotoGrid
-                  images={form.images}
-                  onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
-                  aspectClass="aspect-video"
-                  gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3"
-                  altPrefix="Food"
-                />
+                <div className="space-y-2">
+                  <h5 className="text-xs font-semibold text-ink">{t("adminComponents.shared.addedPhotosCount", { count: form.images.length })}</h5>
+                  <CoverPhotoGrid
+                    images={form.images}
+                    onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
+                    aspectClass="aspect-video"
+                    gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3"
+                    altPrefix={t("adminComponents.cateringForm.altPrefix")}
+                  />
+                </div>
               )}
 
               <div className="pt-4 border-t border-line">
@@ -1452,11 +1465,11 @@ export default function AdminCateringFormModal({
                   onChange={(nextVideos) => setForm((prev) => ({ ...prev, videos: nextVideos }))}
                   uploadFolder="flipsaura/catering-videos"
                   accent="orange"
-                  heading={`Catering, Buffet & Live Counter Videos (${form.videos.length})`}
-                  subtitle="Upload short kitchen/buffet video clips or paste YouTube, Instagram Reel, or MP4 links."
-                  titlePlaceholder="e.g. Live Chaat & Buffet Setup Video"
-                  defaultVideoTitle="Catering Video"
-                  emptyText="No catering videos added yet. Upload a clip or paste video links above."
+                  heading={t("adminComponents.cateringForm.v2.videoHeading", { count: form.videos.length })}
+                  subtitle={t("adminComponents.cateringForm.v2.videoSubtitle")}
+                  titlePlaceholder={t("adminComponents.cateringForm.v2.videoTitlePlaceholder")}
+                  defaultVideoTitle={t("adminComponents.cateringForm.v2.videoDefaultTitle")}
+                  emptyText={t("adminComponents.cateringForm.v2.videoEmptyText")}
                 />
               </div>
             </div>
@@ -1466,9 +1479,14 @@ export default function AdminCateringFormModal({
         {/* Footer */}
         <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-line bg-surface/50 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-muted text-center sm:text-left">
-            Subcategories:{" "}
+            {t("adminComponents.cateringForm.v2.footerSubcategories")}{" "}
             <b className="text-ink">
-              {[startersEnabled && "Starters", thaliEnabled && "Thali"].filter(Boolean).join(" & ") || "None"}
+              {[
+                startersEnabled && t("adminComponents.cateringForm.v2.footerStarters"),
+                thaliEnabled && t("adminComponents.cateringForm.v2.footerThali"),
+              ]
+                .filter(Boolean)
+                .join(" & ") || t("adminComponents.cateringForm.v2.footerNone")}
             </b>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -1477,7 +1495,7 @@ export default function AdminCateringFormModal({
               onClick={onClose}
               className="flex-1 sm:flex-initial px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink hover:bg-gray-100 cursor-pointer"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </button>
             <button
               type="button"
@@ -1485,7 +1503,7 @@ export default function AdminCateringFormModal({
               disabled={submitting || uploadingImage}
               className="flex-1 sm:flex-initial px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-2xs cursor-pointer disabled:opacity-50"
             >
-              {submitting ? "Saving..." : isEdit ? "Update Catering" : "Publish Catering"}
+              {submitting ? t("admin.eventForm.saving") : isEdit ? t("adminComponents.cateringForm.updateBtn") : t("adminComponents.cateringForm.publishBtn")}
             </button>
           </div>
         </div>

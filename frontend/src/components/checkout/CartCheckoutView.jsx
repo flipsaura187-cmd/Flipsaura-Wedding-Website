@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { useRouter } from "@/compat/navigation";
 import { ShieldCheck, Lock, Store, Calendar, ArrowLeft, AlertCircle, CreditCard } from "lucide-react";
@@ -28,6 +29,7 @@ const loadRazorpayScript = () => {
 };
 
 export default function CartCheckoutView() {
+  const { t } = useTranslation("marketplace");
   const dispatch = useDispatch();
   const router = useRouter();
   const { user } = useAuth();
@@ -78,14 +80,14 @@ export default function CartCheckoutView() {
 
     const activeItems = cart.items.filter((i) => i.available !== false);
     if (activeItems.length === 0) {
-      setError("No available services in your cart.");
+      setError(t("cartCheckout.errors.noAvailableServices"));
       return;
     }
 
     for (const item of activeItems) {
       const chosenDate = dateOverrides[item._id] || item.serviceDate;
       if (!chosenDate) {
-        setError(`Please select a service date for "${item.title}".`);
+        setError(t("cartCheckout.errors.selectServiceDate", { title: item.title }));
         return;
       }
     }
@@ -94,7 +96,7 @@ export default function CartCheckoutView() {
     try {
       const sdkLoaded = await loadRazorpayScript();
       if (!sdkLoaded || !window.Razorpay) {
-        throw new Error("Razorpay SDK failed to load. Check your network connection.");
+        throw new Error(t("cartCheckout.errors.razorpayLoadFailed"));
       }
 
       const { data: createRes } = await api.post("/api/payment/checkout/create-order", {
@@ -112,7 +114,7 @@ export default function CartCheckoutView() {
       });
 
       if (!createRes?.ok) {
-        throw new Error(createRes?.error || "Could not create Razorpay checkout order.");
+        throw new Error(createRes?.error || t("cartCheckout.errors.createOrderFailed"));
       }
 
       const orderData = createRes.data;
@@ -123,7 +125,9 @@ export default function CartCheckoutView() {
         currency: orderData.currency,
         order_id: orderData.orderId,
         name: "Beplanr (FlipsAura)",
-        description: `Wedding Booking (${orderData.summary?.itemsCount || activeItems.length} Services)`,
+        description: t("cartCheckout.razorpayDescription", {
+          count: orderData.summary?.itemsCount || activeItems.length,
+        }),
         prefill: {
           name: billing.name.trim(),
           email: billing.email.trim(),
@@ -143,13 +147,13 @@ export default function CartCheckoutView() {
                 dispatch(fetchCart()),
                 dispatch(fetchCustomerDashboard()),
               ]);
-              showToast("Payment verified! Bookings confirmed with vendors.", "success");
+              showToast(t("cartCheckout.toast.paymentVerified"), "success");
               router.push(`/booking-success?orderId=${orderData.checkoutOrderId}`);
             } else {
-              setError(verifyRes?.error || "Payment verification failed.");
+              setError(verifyRes?.error || t("cartCheckout.errors.verificationFailed"));
             }
           } catch (err) {
-            setError(err?.response?.data?.error || err.message || "Payment verification failed.");
+            setError(err?.response?.data?.error || err.message || t("cartCheckout.errors.verificationFailed"));
           } finally {
             setBusy(false);
           }
@@ -161,7 +165,7 @@ export default function CartCheckoutView() {
 
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", async (resp) => {
-        const reason = resp?.error?.description || "Payment declined or failed.";
+        const reason = resp?.error?.description || t("cartCheckout.errors.paymentDeclined");
         try {
           await api.post("/api/payment/checkout/fail", {
             checkoutOrderId: orderData.checkoutOrderId,
@@ -171,13 +175,13 @@ export default function CartCheckoutView() {
         } catch {
           // ignore logging error
         }
-        setError(`${reason} Your cart items are preserved — you can safely retry payment.`);
-        showToast("Payment failed. Cart items preserved.", "error");
+        setError(t("cartCheckout.errors.paymentFailedPreserved", { reason }));
+        showToast(t("cartCheckout.toast.paymentFailed"), "error");
         setBusy(false);
       });
       rzp.open();
     } catch (err) {
-      setError(err?.response?.data?.error || err.message || "Checkout initialization failed.");
+      setError(err?.response?.data?.error || err.message || t("cartCheckout.errors.initFailed"));
       setBusy(false);
     }
   };
@@ -185,13 +189,13 @@ export default function CartCheckoutView() {
   if (!user) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <h2 className="font-serif text-2xl font-bold text-ink">Please Sign In to Checkout</h2>
-        <p className="text-sm text-muted">Authenticate first to complete multi-vendor wedding payments.</p>
+        <h2 className="font-serif text-2xl font-bold text-ink">{t("cartCheckout.signIn.title")}</h2>
+        <p className="text-sm text-muted">{t("cartCheckout.signIn.subtitle")}</p>
         <Link
           href="/login?next=/checkout?mode=cart"
           className="inline-block px-6 py-3 rounded-xl bg-brand-600 text-white font-bold text-sm"
         >
-          Sign In →
+          {t("cartCheckout.signIn.btn")}
         </Link>
       </div>
     );
@@ -200,7 +204,7 @@ export default function CartCheckoutView() {
   if (cart.loading && !cart.hydrated) {
     return (
       <div className="max-w-container mx-auto px-4 py-16 text-center text-brand-600 font-semibold animate-pulse">
-        Validating services &amp; preparing secure checkout...
+        {t("cartCheckout.loading")}
       </div>
     );
   }
@@ -208,13 +212,13 @@ export default function CartCheckoutView() {
   if (cart.items.length === 0) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-        <h2 className="font-serif text-2xl font-bold text-ink">Your Cart is Empty</h2>
-        <p className="text-sm text-muted">Explore wedding venues and services to add items to your cart.</p>
+        <h2 className="font-serif text-2xl font-bold text-ink">{t("cartCheckout.empty.title")}</h2>
+        <p className="text-sm text-muted">{t("cartCheckout.empty.subtitle")}</p>
         <Link
           href="/listings"
           className="inline-block px-6 py-3 rounded-xl bg-brand-600 text-white font-bold text-sm"
         >
-          Browse Services →
+          {t("cartCheckout.empty.btn")}
         </Link>
       </div>
     );
@@ -229,17 +233,17 @@ export default function CartCheckoutView() {
               href="/cart"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-900 mb-1"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Cart
+              <ArrowLeft className="w-3.5 h-3.5" /> {t("cartCheckout.backToCart")}
             </Link>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
-              Multi-Vendor Secure Checkout
+              {t("cartCheckout.title")}
             </h1>
             <p className="text-xs sm:text-sm text-muted">
-              Review your contact details and pay once via Razorpay. Each vendor receives their individual booking immediately.
+              {t("cartCheckout.subtitle")}
             </p>
           </div>
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
-            <Lock className="w-3.5 h-3.5" /> 256-Bit Secured by Razorpay
+            <Lock className="w-3.5 h-3.5" /> {t("cartCheckout.securedBadge")}
           </div>
         </div>
 
@@ -255,60 +259,60 @@ export default function CartCheckoutView() {
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-white rounded-3xl border border-brand-100 p-5 sm:p-7 shadow-2xs space-y-4">
               <h2 className="font-serif text-xl font-bold text-ink border-b border-brand-50 pb-3">
-                1. Customer &amp; Event Contact Details
+                {t("cartCheckout.sectionContact")}
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-ink block mb-1">Full Name *</label>
+                  <label className="text-xs font-bold text-ink block mb-1">{t("cartCheckout.fields.fullNameLabel")}</label>
                   <input
                     required
                     type="text"
                     value={billing.name}
                     onChange={(e) => setBilling((p) => ({ ...p, name: e.target.value }))}
-                    placeholder="Your full name"
+                    placeholder={t("cartCheckout.fields.fullNamePlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-ink block mb-1">Mobile / WhatsApp *</label>
+                  <label className="text-xs font-bold text-ink block mb-1">{t("cartCheckout.fields.phoneLabel")}</label>
                   <input
                     required
                     type="tel"
                     value={billing.phone}
                     onChange={(e) => setBilling((p) => ({ ...p, phone: e.target.value }))}
-                    placeholder="10-digit mobile number"
+                    placeholder={t("cartCheckout.fields.phonePlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-xs font-bold text-ink block mb-1">Email Address *</label>
+                  <label className="text-xs font-bold text-ink block mb-1">{t("cartCheckout.fields.emailLabel")}</label>
                   <input
                     required
                     type="email"
                     value={billing.email}
                     onChange={(e) => setBilling((p) => ({ ...p, email: e.target.value }))}
-                    placeholder="you@example.com"
+                    placeholder={t("cartCheckout.fields.emailPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-xs font-bold text-ink block mb-1">Event / Venue Address</label>
+                  <label className="text-xs font-bold text-ink block mb-1">{t("cartCheckout.fields.addressLabel")}</label>
                   <input
                     type="text"
                     value={billing.address}
                     onChange={(e) => setBilling((p) => ({ ...p, address: e.target.value }))}
-                    placeholder="Wedding hall / city / full venue address"
+                    placeholder={t("cartCheckout.fields.addressPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-xs font-bold text-ink block mb-1">Overall Order Notes (Optional)</label>
+                  <label className="text-xs font-bold text-ink block mb-1">{t("cartCheckout.fields.notesLabel")}</label>
                   <textarea
                     rows={2}
                     value={billing.notes}
                     onChange={(e) => setBilling((p) => ({ ...p, notes: e.target.value }))}
-                    placeholder="Share ceremony timings or coordination notes..."
+                    placeholder={t("cartCheckout.fields.notesPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 resize-none"
                   />
                 </div>
@@ -317,7 +321,7 @@ export default function CartCheckoutView() {
 
             <div className="bg-white rounded-3xl border border-brand-100 p-5 sm:p-7 shadow-2xs space-y-4">
               <h2 className="font-serif text-xl font-bold text-ink border-b border-brand-50 pb-3">
-                2. Selected Services ({cart.items.length})
+                {t("cartCheckout.sectionServices", { count: cart.items.length })}
               </h2>
               <div className="space-y-3">
                 {cart.items.map((item) => {
@@ -346,7 +350,7 @@ export default function CartCheckoutView() {
                             </span>
                             <span>•</span>
                             <span>{item.packageName}</span>
-                            <span>• Qty {item.quantity}</span>
+                            <span>• {t("cartCheckout.qtyCount", { count: item.quantity })}</span>
                           </div>
                           <div className="mt-1.5 flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-brand-600" />
@@ -358,7 +362,10 @@ export default function CartCheckoutView() {
                                 }
                                 className="px-2.5 py-1 rounded-lg border border-purple-200 bg-purple-50/60 hover:bg-purple-100/70 text-xs font-semibold text-purple-900 cursor-pointer"
                               >
-                                {activeDate || "Pick Available Date"} • {openCalendarId === item._id ? "Hide ▲" : "Calendar ▼"}
+                                {activeDate || t("cartCheckout.pickAvailableDate")} •{" "}
+                                {openCalendarId === item._id
+                                  ? t("cartCheckout.hideCalendar")
+                                  : t("cartCheckout.showCalendar")}
                               </button>
                             ) : (
                               <input
@@ -412,31 +419,31 @@ export default function CartCheckoutView() {
           <div className="lg:col-span-5 lg:sticky lg:top-24">
             <div className="bg-white rounded-3xl border border-brand-200 shadow-xl shadow-brand-500/5 p-6 space-y-5">
               <h2 className="font-serif text-xl font-bold text-ink border-b border-brand-100 pb-3">
-                Payment Breakdown
+                {t("cartCheckout.summary.title")}
               </h2>
 
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between text-muted">
-                  <span>Services Subtotal</span>
+                  <span>{t("cartCheckout.summary.servicesSubtotal")}</span>
                   <span className="font-semibold text-ink">
                     ₹{Number(cart.subtotal || 0).toLocaleString("en-IN")}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted">
-                  <span>Platform Fee</span>
+                  <span>{t("cartCheckout.summary.platformFee")}</span>
                   <span className="font-semibold text-emerald-700">
-                    {cart.platformFee > 0 ? `₹${cart.platformFee.toLocaleString("en-IN")}` : "FREE"}
+                    {cart.platformFee > 0 ? `₹${cart.platformFee.toLocaleString("en-IN")}` : t("cartCheckout.summary.free")}
                   </span>
                 </div>
                 {cart.discountAmount > 0 && (
                   <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Discount ({cart.couponCode})</span>
+                    <span>{t("cartCheckout.summary.discount", { code: cart.couponCode })}</span>
                     <span>-₹{Number(cart.discountAmount).toLocaleString("en-IN")}</span>
                   </div>
                 )}
 
                 <div className="flex justify-between items-baseline border-t border-brand-100 pt-3">
-                  <span className="font-serif text-base font-bold text-ink">Total Payable</span>
+                  <span className="font-serif text-base font-bold text-ink">{t("cartCheckout.summary.totalPayable")}</span>
                   <span className="font-serif text-3xl font-extrabold text-brand-700">
                     ₹{Number(cart.totalAmount || 0).toLocaleString("en-IN")}
                   </span>
@@ -451,15 +458,17 @@ export default function CartCheckoutView() {
                 <CreditCard className="w-5 h-5" />
                 <span>
                   {busy
-                    ? "Processing Razorpay Payment..."
-                    : `Pay ₹${Number(cart.totalAmount || 0).toLocaleString("en-IN")} Securely`}
+                    ? t("cartCheckout.summary.processingBtn")
+                    : t("cartCheckout.summary.payBtn", {
+                        amount: Number(cart.totalAmount || 0).toLocaleString("en-IN"),
+                      })}
                 </span>
               </button>
 
               <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-brand-50/50 border border-brand-100 text-xs text-ink/80">
                 <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
                 <span>
-                  Server-verified pricing &amp; availability checks run automatically before creating your Razorpay order. If payment fails, your cart stays intact for retry.
+                  {t("cartCheckout.summary.trustNote")}
                 </span>
               </div>
             </div>

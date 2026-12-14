@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useRouter } from "@/compat/navigation";
 import Image from "@/compat/Image";
 import api from "@/api/axios";
@@ -38,6 +39,7 @@ export const VENUE_FEATURE_OPTIONS = [
 ];
 
 export default function ItemForm({ onSaved, initialData = null, categories }) {
+  const { t } = useTranslation("dashboard");
   const router = useRouter();
   const isEdit = !!initialData?._id;
   const [form, setForm] = useState({
@@ -247,7 +249,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="border-b border-brand-100 pb-3">
         <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink">
-          {isEdit ? "Edit Item" : "Create New Item"}
+          {isEdit ? t("adminComponents.itemForm.editTitle") : t("adminComponents.itemForm.createTitle")}
         </h2>
       </div>
 
@@ -259,7 +261,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className={labelClass}>Title *</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.titleLabel")}</label>
           <input
             name="title"
             value={form.title}
@@ -270,7 +272,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         </div>
 
         <div>
-          <label className={labelClass}>Slug (optional)</label>
+          <label className={labelClass}>{t("adminComponents.itemForm.slugOptional")}</label>
           <input
             name="slug"
             value={form.slug}
@@ -280,7 +282,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         </div>
 
         <div>
-          <label className={labelClass}>Category *</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.categoryLabel")}</label>
           <select
             name="category"
             value={form.category}
@@ -288,7 +290,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
             required
             className={inputClass}
           >
-            <option value="">Select Category</option>
+            <option value="">{t("adminComponents.itemForm.selectCategory")}</option>
             {categories?.map((item, index) => (
               <option key={index} value={item?._id}>
                 {item?.name}
@@ -298,7 +300,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         </div>
 
         <div>
-          <label className={labelClass}>Price * (₹)</label>
+          <label className={labelClass}>{t("adminComponents.itemForm.priceLabel")}</label>
           <input
             name="price"
             type="number"
@@ -310,7 +312,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         </div>
 
         <div>
-          <label className={labelClass}>City</label>
+          <label className={labelClass}>{t("admin.items.cols.city")}</label>
           <input
             name="city"
             value={form.city}
@@ -320,7 +322,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         </div>
 
         <div>
-          <label className={labelClass}>Contact Phone</label>
+          <label className={labelClass}>{t("adminComponents.shared.contactPhone")}</label>
           <input
             name="contactPhone"
             value={form.contactPhone}
@@ -330,7 +332,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         </div>
 
         <div>
-          <label className={labelClass}>Contact Email</label>
+          <label className={labelClass}>{t("adminComponents.shared.contactEmail")}</label>
           <input
             name="contactEmail"
             type="email"
@@ -341,7 +343,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         </div>
 
         <div>
-          <label className={labelClass}>Capacity (guests)</label>
+          <label className={labelClass}>{t("adminComponents.itemForm.capacityLabel")}</label>
           <input
             name="capacity"
             type="number"
@@ -360,7 +362,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
               onChange={handleChange}
               className="w-4 h-4 accent-brand-600 rounded cursor-pointer"
             />
-            Active
+            {t("admin.common.active")}
           </label>
 
           <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-ink">
@@ -371,7 +373,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
               onChange={handleChange}
               className="w-4 h-4 accent-brand-600 rounded cursor-pointer"
             />
-            Featured
+            {t("admin.items.featuredTag")}
           </label>
         </div>
       </div>
@@ -381,16 +383,16 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
         <div className="bg-brand-50/50 p-5 rounded-2xl border border-brand-100 space-y-5 animate-in fade-in duration-200">
           <div className="border-b border-brand-200/70 pb-2">
             <h3 className="font-serif font-bold text-base text-ink flex items-center gap-2">
-              <span>🏛️</span> Venue Category, Pricing & Facilities
+              <span>🏛️</span> {t("adminComponents.itemForm.venueSectionTitle")}
             </h3>
             <p className="text-xs text-muted mt-0.5">
-              Select primary category (Banquet, Lawn, Resort, Party Hall), plate budget, rental tariff, stay rooms, and facilities.
+              {t("adminComponents.itemForm.venueSectionDesc")}
             </p>
           </div>
 
           {/* Primary Category Selector */}
           <div>
-            <label className={labelClass}>Step 1: Venue Primary Category *</label>
+            <label className={labelClass}>{t("adminComponents.itemForm.step1VenueCategory")}</label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {VENUE_PRIMARY_CATEGORIES.map((cat) => (
                 <button
@@ -413,7 +415,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
           {/* Locality & Stay Rooms Count */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Locality / Area / Landmark</label>
+              <label className={labelClass}>{t("adminComponents.itemForm.localityLabel")}</label>
               <input
                 name="locality"
                 value={form.locality || ""}
@@ -423,14 +425,14 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
               />
             </div>
             <div>
-              <label className={labelClass}>Stay Rooms Count (Room Count)</label>
+              <label className={labelClass}>{t("adminComponents.itemForm.stayRoomsCount")}</label>
               <input
                 type="number"
                 min="0"
                 name="roomCount"
                 value={form.roomCount || ""}
                 onChange={handleChange}
-                placeholder="e.g. 10 rooms available for stay"
+                placeholder={t("adminComponents.itemForm.stayRoomsPlaceholder")}
                 className={inputClass}
               />
             </div>
@@ -440,7 +442,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
               <label className="block text-xs font-bold text-amber-950 mb-1">
-                Venue Rental Cost (₹ / day)
+                {t("adminComponents.itemForm.rentalCostLabel")}
               </label>
               <input
                 type="number"
@@ -456,12 +458,12 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
                 placeholder="e.g. 75000"
                 className="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-ink text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
-              <span className="text-[10px] text-amber-800 mt-1 block">Full venue rental budget</span>
+              <span className="text-[10px] text-amber-800 mt-1 block">{t("adminComponents.itemForm.rentalCostHint")}</span>
             </div>
 
             <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
               <label className="block text-xs font-bold text-emerald-950 mb-1">
-                Veg Price per Plate (₹ / plate)
+                {t("adminComponents.itemForm.vegPlateLabel")}
               </label>
               <input
                 type="number"
@@ -472,12 +474,12 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
                 placeholder="e.g. 600"
                 className="w-full px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-ink text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
-              <span className="text-[10px] text-emerald-800 mt-1 block">Veg catering food budget</span>
+              <span className="text-[10px] text-emerald-800 mt-1 block">{t("adminComponents.itemForm.vegPlateHint")}</span>
             </div>
 
             <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200">
               <label className="block text-xs font-bold text-rose-950 mb-1">
-                Non-Veg Price per Plate (₹ / plate)
+                {t("adminComponents.itemForm.nonVegPlateLabel")}
               </label>
               <input
                 type="number"
@@ -488,13 +490,13 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
                 placeholder="e.g. 850"
                 className="w-full px-3 py-1.5 rounded-lg border border-rose-300 bg-white text-ink text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500"
               />
-              <span className="text-[10px] text-rose-800 mt-1 block">Non-Veg catering food budget</span>
+              <span className="text-[10px] text-rose-800 mt-1 block">{t("adminComponents.itemForm.nonVegPlateHint")}</span>
             </div>
           </div>
 
           {/* Space Types */}
           <div>
-            <label className={labelClass}>Spaces Available (Space Types)</label>
+            <label className={labelClass}>{t("adminComponents.itemForm.spacesAvailableLabel")}</label>
             <div className="flex flex-wrap gap-2">
               {VENUE_SPACE_OPTIONS.map((sp) => {
                 const isSelected = (form.spaceTypes || []).includes(sp.id);
@@ -520,7 +522,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
 
           {/* Features Checklist */}
           <div>
-            <label className={labelClass}>Venue Features, Catering & Facilities</label>
+            <label className={labelClass}>{t("adminComponents.itemForm.featuresChecklistLabel")}</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {VENUE_FEATURE_OPTIONS.map((feat) => {
                 const isChecked = (form.venueFeatures || []).includes(feat);
@@ -549,7 +551,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
       )}
 
       <div>
-        <label className={labelClass}>About (short description)</label>
+        <label className={labelClass}>{t("adminComponents.itemForm.aboutShort")}</label>
         <textarea
           name="about"
           rows="2"
@@ -560,7 +562,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
       </div>
 
       <div>
-        <label className={labelClass}>Full Description</label>
+        <label className={labelClass}>{t("adminComponents.itemForm.fullDescription")}</label>
         <textarea
           name="description"
           rows="4"
@@ -572,17 +574,17 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
 
       {/* Specifications */}
       <div className="space-y-3">
-        <label className={labelClass}>Specifications</label>
+        <label className={labelClass}>{t("adminComponents.itemForm.specifications")}</label>
         {form.specifications.map((spec, idx) => (
           <div key={idx} className="flex gap-2 items-center">
             <input
-              placeholder="Key (e.g. Area, Cuisine, AC)"
+              placeholder={t("adminComponents.itemForm.specKeyPlaceholder")}
               value={spec.key}
               onChange={(e) => handleSpecChange(idx, "key", e.target.value)}
               className={inputClass}
             />
             <input
-              placeholder="Value (e.g. 5000 sq ft, Vegetarian, Yes)"
+              placeholder={t("adminComponents.itemForm.specValPlaceholder")}
               value={spec.value}
               onChange={(e) => handleSpecChange(idx, "value", e.target.value)}
               className={inputClass}
@@ -601,13 +603,13 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
           onClick={addSpec}
           className="px-3 py-1.5 rounded-lg border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-semibold transition"
         >
-          + Add Specification
+          + {t("adminComponents.itemForm.addSpec")}
         </button>
       </div>
 
       {/* Images */}
       <div className="space-y-3">
-        <label className={labelClass}>Images</label>
+        <label className={labelClass}>{t("adminComponents.itemForm.imagesLabel")}</label>
         <div className="flex items-center gap-3">
           <input
             type="file"
@@ -616,7 +618,7 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
             disabled={uploading}
             className="text-xs text-muted file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100"
           />
-          {uploading && <span className="text-xs text-brand-600 font-medium">Uploading...</span>}
+          {uploading && <span className="text-xs text-brand-600 font-medium">{t("vendorComponents.coverImageField.uploading")}</span>}
         </div>
 
         <div className="space-y-2">
@@ -624,11 +626,11 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
             <div key={idx} className="flex items-center gap-3 bg-surface p-2 rounded-xl border border-brand-100">
               {url !== "" ? (
                 <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-brand-200 flex-shrink-0">
-                  <Image src={url} alt="Image" fill className="object-cover" />
+                  <Image src={url} alt={t("adminComponents.itemForm.imageAlt")} fill className="object-cover" />
                 </div>
               ) : (
                 <input
-                  placeholder="Or paste direct Image URL"
+                  placeholder={t("adminComponents.itemForm.pasteUrlPlaceholder")}
                   value={url}
                   onChange={(e) => handleImageChange(idx, e.target.value)}
                   className={inputClass}
@@ -650,10 +652,10 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
           onClick={addImage}
           className="px-3 py-1.5 rounded-lg border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-semibold transition"
         >
-          + Add URL field
+          + {t("adminComponents.itemForm.addUrlField")}
         </button>
         <p className="text-[11px] text-muted">
-          Tip: You can upload files directly to Cloudinary or paste web image URLs above.
+          {t("adminComponents.itemForm.cloudinaryTip")}
         </p>
       </div>
 
@@ -663,14 +665,14 @@ export default function ItemForm({ onSaved, initialData = null, categories }) {
           className="px-5 py-2.5 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-sm font-semibold transition"
           onClick={() => onSaved && onSaved(null)}
         >
-          Cancel
+          {t("admin.common.cancel")}
         </button>
         <button
           type="submit"
           disabled={loading}
           className="px-7 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition disabled:opacity-50"
         >
-          {loading ? "Saving..." : isEdit ? "Update Item" : "Create Item"}
+          {loading ? t("admin.eventForm.saving") : isEdit ? t("adminComponents.itemForm.updateBtn") : t("adminComponents.itemForm.createBtn")}
         </button>
       </div>
     </form>

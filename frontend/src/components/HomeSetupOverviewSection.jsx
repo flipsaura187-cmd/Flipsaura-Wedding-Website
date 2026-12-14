@@ -1,9 +1,11 @@
 "use client";
 import React, { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function HomeSetupOverviewSection({ item }) {
+  const { t } = useTranslation("listings");
   const [lightboxImage, setLightboxImage] = useState(null);
 
   if (!item) return null;
@@ -58,16 +60,16 @@ export default function HomeSetupOverviewSection({ item }) {
             </span>
             <div>
               <h3 className="font-serif font-bold text-lg sm:text-xl text-ink">
-                Event Services Catalogue & Equipment Setup
+                {t("homeSetupOverview.title")}
               </h3>
               <p className="text-xs text-muted">
-                Services, verified equipment setups & real work photos provided by this vendor
+                {t("homeSetupOverview.subtitle")}
               </p>
             </div>
           </div>
 
           <span className="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-full self-start sm:self-auto">
-            {groupedServices.length} Categories Provided
+            {t("homeSetupOverview.categoriesProvided", { count: groupedServices.length })}
           </span>
         </div>
 
@@ -88,11 +90,15 @@ export default function HomeSetupOverviewSection({ item }) {
                 <div className="flex items-center gap-2">
                   {group.photos.length > 0 && (
                     <span className="text-[11px] font-bold text-white bg-amber-600 px-2.5 py-0.5 rounded-full shadow-2xs">
-                      📸 {group.photos.length} {group.photos.length === 1 ? "Photo" : "Photos"}
+                      📸 {group.photos.length === 1
+                        ? t("homeSetupOverview.photoSingle", { count: group.photos.length })
+                        : t("homeSetupOverview.photoPlural", { count: group.photos.length })}
                     </span>
                   )}
                   <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
-                    {group.items.length} {group.items.length === 1 ? "Option" : "Options"}
+                    {group.items.length === 1
+                      ? t("homeSetupOverview.optionSingle", { count: group.items.length })
+                      : t("homeSetupOverview.optionPlural", { count: group.items.length })}
                   </span>
                 </div>
               </div>
@@ -119,7 +125,7 @@ export default function HomeSetupOverviewSection({ item }) {
               ) : (
                 <div className="text-xs text-emerald-700 font-medium flex items-center gap-1.5 pt-0.5">
                   <span>✓</span>
-                  <span>Full Setup Available on Request</span>
+                  <span>{t("homeSetupOverview.fullSetupOnRequest")}</span>
                 </div>
               )}
 
@@ -129,16 +135,16 @@ export default function HomeSetupOverviewSection({ item }) {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
                       <span>📸</span>
-                      <span>{group.name} Real Setup Gallery ({group.photos.length})</span>
+                      <span>{t("homeSetupOverview.realSetupGallery", { name: group.name, count: group.photos.length })}</span>
                     </span>
-                    <span className="text-[10px] text-muted">Click photo to zoom</span>
+                    <span className="text-[10px] text-muted">{t("homeSetupOverview.clickToZoom")}</span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     {group.photos.map((photoUrl, pIdx) => (
                       <div
                         key={pIdx}
-                        onClick={() => setLightboxImage({ url: photoUrl, title: `${group.name} - Setup Photo ${pIdx + 1}` })}
+                        onClick={() => setLightboxImage({ url: photoUrl, title: t("homeSetupOverview.setupPhotoTitle", { name: group.name, index: pIdx + 1 }) })}
                         className="relative aspect-video rounded-xl overflow-hidden border border-amber-100 bg-gray-100 shadow-2xs group cursor-pointer hover:shadow-md transition-all"
                       >
                         <img
@@ -152,7 +158,7 @@ export default function HomeSetupOverviewSection({ item }) {
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
                           <span className="text-white text-xs opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 px-2 py-0.5 rounded-md font-semibold flex items-center gap-1">
-                            <span>🔍</span> View
+                            <span>🔍</span> {t("common.view")}
                           </span>
                         </div>
                       </div>
@@ -168,7 +174,7 @@ export default function HomeSetupOverviewSection({ item }) {
         {subcats.length > 0 && groupedServices.length === 0 && (
           <div className="p-4 rounded-xl border border-amber-100 bg-white space-y-2">
             <h4 className="font-bold text-xs uppercase tracking-wider text-ink">
-              Included Services & Equipment
+              {t("homeSetupOverview.includedServices")}
             </h4>
             <div className="flex flex-wrap gap-1.5">
               {subcats.map((srv, idx) => (

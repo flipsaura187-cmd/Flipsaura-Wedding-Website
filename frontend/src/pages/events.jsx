@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function EventsPage() {
+  const { t, i18n } = useTranslation("marketplace");
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("ALL");
@@ -45,14 +47,13 @@ export default function EventsPage() {
 
         <div className="max-w-3xl mx-auto relative">
           <span className="inline-block bg-brand-500/20 text-brand-300 border border-brand-500/40 rounded-full px-4 py-1 text-xs font-semibold uppercase tracking-wider mb-4">
-            🏆 Premier Experience
+            {t("events.badge")}
           </span>
           <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4">
-            FlipsAura Events & Competitions
+            {t("events.title")}
           </h1>
           <p className="text-white/85 text-base sm:text-lg leading-relaxed">
-            Discover prestigious championships, student cups, exhibitions, and workshops.
-            Compete with the best, test your skills, and conquer the grand stage.
+            {t("events.subtitle")}
           </p>
         </div>
       </section>
@@ -61,17 +62,17 @@ export default function EventsPage() {
       {eventTypes.length > 2 && (
         <div className="max-w-container mx-auto px-4 mt-8 mb-4">
           <div className="flex gap-2 flex-wrap justify-center">
-            {eventTypes.map((t) => (
+            {eventTypes.map((typeVal) => (
               <button
-                key={t}
-                onClick={() => setFilter(t)}
+                key={typeVal}
+                onClick={() => setFilter(typeVal)}
                 className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                  filter === t
+                  filter === typeVal
                     ? "bg-brand-600 text-white shadow-md shadow-brand-500/25"
                     : "bg-white text-ink border border-brand-200 hover:bg-brand-50"
                 }`}
               >
-                {t === "ALL" ? "All Events" : t}
+                {typeVal === "ALL" ? t("events.allEvents") : typeVal}
               </button>
             ))}
           </div>
@@ -82,28 +83,28 @@ export default function EventsPage() {
       <div className="max-w-container mx-auto px-4 mt-8">
         {loading ? (
           <div className="py-20 text-center text-brand-600 font-semibold animate-pulse">
-            <p>Loading events...</p>
+            <p>{t("events.loading")}</p>
           </div>
         ) : filteredEvents.length === 0 ? (
           <div className="text-center py-16 px-6 bg-white rounded-2xl border border-brand-100 max-w-lg mx-auto shadow-sm">
             <div className="text-5xl mb-3">📅</div>
-            <h3 className="font-serif text-xl font-bold text-ink mb-2">No active events right now</h3>
+            <h3 className="font-serif text-xl font-bold text-ink mb-2">{t("events.emptyTitle")}</h3>
             <p className="text-muted text-sm mb-6">
-              New competitions and events are announced regularly. Check back soon!
+              {t("events.emptySubtitle")}
             </p>
             <Link
               href="/"
               to="/"
               className="inline-block px-6 py-2.5 rounded-xl border border-brand-200 bg-white hover:bg-brand-50 text-ink font-semibold text-sm transition-colors"
             >
-              Explore FlipsAura
+              {t("events.exploreCta")}
             </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredEvents.map((ev) => {
               const formattedDate = ev.date
-                ? new Date(ev.date).toLocaleDateString("en-IN", {
+                ? new Date(ev.date).toLocaleDateString(i18n.language === "hi" ? "hi-IN" : "en-IN", {
                     day: "numeric",
                     month: "short",
                     year: "numeric",
@@ -142,7 +143,7 @@ export default function EventsPage() {
                       )}
                       {ev.featured && (
                         <span className="bg-gradient-to-r from-brand-600 to-brand-700 text-white font-bold text-xs px-2.5 py-1 rounded-full shadow-sm">
-                          ⭐ Featured
+                          {t("events.featuredBadge")}
                         </span>
                       )}
                     </div>
@@ -150,14 +151,14 @@ export default function EventsPage() {
                     <div className="absolute bottom-3 right-3 bg-white/95 backdrop-blur-sm text-ink font-bold text-xs px-3 py-1 rounded-full shadow">
                       {ev.registrationFee > 0
                         ? `₹${Number(ev.registrationFee).toLocaleString("en-IN")}`
-                        : "Free"}
+                        : t("events.free")}
                     </div>
                   </div>
 
                   {/* Card Content */}
                   <div className="p-6 flex flex-col flex-1">
                     <div className="text-xs text-brand-600 font-semibold mb-1.5">
-                      Organized by {ev.organizer || "FlipsAura"}
+                      {t("events.organizedBy", { organizer: ev.organizer || "FlipsAura" })}
                     </div>
                     <h3 className="font-serif font-bold text-lg text-ink mb-2 line-clamp-1 group-hover:text-brand-600 transition-colors">
                       {ev.title}
@@ -169,22 +170,22 @@ export default function EventsPage() {
                     {/* Metadata strip */}
                     <div className="bg-brand-50/70 p-3.5 rounded-xl text-xs space-y-1.5 mb-5 border border-brand-100/60">
                       <div className="flex justify-between">
-                        <span className="text-muted">📍 Venue:</span>
+                        <span className="text-muted">{t("events.venueLabel")}</span>
                         <span className="font-semibold text-ink">
-                          {ev.city ? `${ev.city}${ev.venue ? ` • ${ev.venue}` : ""}` : ev.venue || "TBA"}
+                          {ev.city ? `${ev.city}${ev.venue ? ` • ${ev.venue}` : ""}` : ev.venue || t("events.tba")}
                         </span>
                       </div>
                       {formattedDate && (
                         <div className="flex justify-between">
-                          <span className="text-muted">📅 Date:</span>
+                          <span className="text-muted">{t("events.dateLabel")}</span>
                           <span className="font-semibold text-ink">{formattedDate}</span>
                         </div>
                       )}
                       {totalPrizeAmount > 0 && (
                         <div className="flex justify-between">
-                          <span className="text-muted">🎁 Prizes:</span>
+                          <span className="text-muted">{t("events.prizesLabel")}</span>
                           <span className="font-bold text-brand-700">
-                            Up to ₹{totalPrizeAmount.toLocaleString("en-IN")}
+                            {t("events.upToPrize", { amount: totalPrizeAmount.toLocaleString("en-IN") })}
                           </span>
                         </div>
                       )}
@@ -197,7 +198,7 @@ export default function EventsPage() {
                         to={`/events/${ev.slug}`}
                         className="flex-1 py-2.5 px-3 rounded-xl border border-brand-200 bg-white hover:bg-brand-50 text-ink text-center text-xs font-semibold transition-colors"
                       >
-                        View Event
+                        {t("events.viewEvent")}
                       </Link>
 
                       {ev.isRegistrationOpen !== false && ev.status === "PUBLISHED" ? (
@@ -206,11 +207,11 @@ export default function EventsPage() {
                           to={`/events/${ev.slug}/register`}
                           className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-center text-xs font-bold shadow-md shadow-brand-500/20 transition-all"
                         >
-                          Register Now
+                          {t("events.registerNow")}
                         </Link>
                       ) : (
                         <span className="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 text-slate-400 text-center text-xs font-semibold flex items-center justify-center">
-                          Closed
+                          {t("events.closed")}
                         </span>
                       )}
                     </div>

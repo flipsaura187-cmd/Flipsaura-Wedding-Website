@@ -28,6 +28,7 @@ import { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import { useTranslation } from "react-i18next";
 
 function slugifyHomeSetupCategory(cat) {
   return String(cat || "")
@@ -182,6 +183,7 @@ const SERVICE_KEYS = [
 const BOOKING_KEYS = ["bookings", "vehicleBookings"];
 
 export default function VendorItems() {
+  const { t } = useTranslation("dashboard");
   const dispatch = useDispatch();
   const { user } = useAuth();
   const userId = user?.id || user?._id || null;
@@ -435,7 +437,7 @@ export default function VendorItems() {
     const type = detectCategory(item);
     switch (type) {
       case "home-setup":
-        return { label: "Home Setup & Pandal", icon: "🎪", color: "bg-amber-50 text-amber-800 border-amber-200" };
+        return { label: t("vendor.items.badgeHomeSetup"), icon: "🎪", color: "bg-amber-50 text-amber-800 border-amber-200" };
       case "venue": {
         const vIcon =
           item.venueType === "Marriage Garden / Lawns"
@@ -446,50 +448,50 @@ export default function VendorItems() {
                 ? "🎉"
                 : "🏛️";
         return {
-          label: item.venueType || "Wedding Venue",
+          label: item.venueType || t("vendor.items.badgeVenue"),
           icon: vIcon,
           color: "bg-amber-50 text-amber-700 border-amber-200",
         };
       }
       case "hotel":
-        return { label: "Hotel & Stay", icon: "🏨", color: "bg-blue-50 text-blue-700 border-blue-200" };
+        return { label: t("vendor.items.badgeHotel"), icon: "🏨", color: "bg-blue-50 text-blue-700 border-blue-200" };
       case "photography":
-        return { label: "Photography & Video", icon: "📷", color: "bg-purple-50 text-purple-700 border-purple-200" };
+        return { label: t("vendor.items.badgePhotography"), icon: "📷", color: "bg-purple-50 text-purple-700 border-purple-200" };
       case "mehandi":
-        return { label: "Mehndi Services", icon: "🌿", color: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+        return { label: t("vendor.items.badgeMehandi"), icon: "🌿", color: "bg-emerald-50 text-emerald-700 border-emerald-200" };
       case "planning-decor":
-        return { label: "Planning & Decor", icon: "🎨", color: "bg-rose-50 text-rose-800 border-rose-200" };
+        return { label: t("vendor.items.badgePlanningDecor"), icon: "🎨", color: "bg-rose-50 text-rose-800 border-rose-200" };
       case "catering":
-        return { label: "Food / Catering", icon: "🍽️", color: "bg-orange-50 text-orange-800 border-orange-200" };
+        return { label: t("vendor.items.badgeCatering"), icon: "🍽️", color: "bg-orange-50 text-orange-800 border-orange-200" };
       case "makeup":
-        return { label: "Makeup & Grooming", icon: "💄", color: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200" };
+        return { label: t("vendor.items.badgeMakeup"), icon: "💄", color: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200" };
       case "pandit":
-        return { label: "Pandit & Vedic Rituals", icon: "🕉️", color: "bg-amber-50 text-amber-900 border-amber-300" };
+        return { label: t("vendor.items.badgePandit"), icon: "🕉️", color: "bg-amber-50 text-amber-900 border-amber-300" };
       case "music-singer":
-        return { label: "Music & Singers", icon: "🎵", color: "bg-purple-50 text-purple-800 border-purple-200" };
+        return { label: t("vendor.items.badgeMusicSinger", { defaultValue: "Music & Singers" }), icon: "🎵", color: "bg-purple-50 text-purple-800 border-purple-200" };
       default:
-        return { label: item.category?.name || "Service", icon: "✨", color: "bg-gray-100 text-gray-700 border-gray-200" };
+        return { label: item.category?.name || t("vendor.items.badgeService"), icon: "✨", color: "bg-gray-100 text-gray-700 border-gray-200" };
     }
   };
 
   const remove = async (id) => {
     if (!isApproved) {
-      alert("Feature locked until admin approval.");
+      alert(t("vendor.bookings.lockedAlert"));
       return;
     }
-    if (!confirm("Are you sure you want to delete this listing?")) return;
+    if (!confirm(t("vendor.items.deleteListingConfirm"))) return;
     try {
       await api.delete(`/api/items/${id}`);
       load();
     } catch (err) {
       console.error("Delete error:", err);
-      alert(err.response?.data?.error || "Failed to delete item.");
+      alert(err.response?.data?.error || t("vendor.items.deleteItemFailed"));
     }
   };
 
   const handleEdit = (item) => {
     if (!isApproved) {
-      alert("Feature locked until admin approval.");
+      alert(t("vendor.bookings.lockedAlert"));
       return;
     }
     const type = detectCategory(item);
@@ -502,7 +504,7 @@ export default function VendorItems() {
 
   const handleOpenCategoryPicker = () => {
     if (!isApproved) {
-      alert("Feature locked until admin approval.");
+      alert(t("vendor.bookings.lockedAlert"));
       return;
     }
     setEditingItem(null);
@@ -518,23 +520,23 @@ export default function VendorItems() {
 
   const updateBookingStatus = async (id, status) => {
     if (!isApproved) {
-      alert("Feature locked until admin approval.");
+      alert(t("vendor.bookings.lockedAlert"));
       return;
     }
     try {
       await api.put(`/api/bookings/${id}`, { status });
       load();
     } catch (err) {
-      alert(err.response?.data?.error || "Failed to update booking.");
+      alert(err.response?.data?.error || t("vendor.items.updateBookingFailed"));
     }
   };
 
   const removeUnifiedService = async (entry) => {
     if (!isApproved) {
-      alert("Feature locked until admin approval.");
+      alert(t("vendor.bookings.lockedAlert"));
       return;
     }
-    if (!confirm(`Are you sure you want to delete "${entry.title}"?`)) return;
+    if (!confirm(t("vendor.items.deleteUnifiedConfirm", { title: entry.title }))) return;
     try {
       if (entry.source === "item") {
         await api.delete(`/api/items/${entry.id}`);
@@ -559,7 +561,7 @@ export default function VendorItems() {
       load();
     } catch (err) {
       console.error("Delete error:", err);
-      alert(err.response?.data?.error || "Failed to delete service.");
+      alert(err.response?.data?.error || t("vendor.items.deleteServiceFailed"));
     }
   };
 
@@ -585,12 +587,12 @@ export default function VendorItems() {
         badge: getCategoryBadge(it),
         subtitle:
           it.subcategories?.length > 0
-            ? `${it.subcategories.length} equipment/options`
+            ? t("vendor.items.equipmentOptionsCount", { count: it.subcategories.length })
             : roomCount > 0
-              ? `${roomCount} ${roomCount === 1 ? "room" : "rooms"}`
+              ? t("vendor.items.roomsCount", { count: roomCount })
               : "",
         price: it.rentalPrice || it.price || 0,
-        city: it.city || "Pan India",
+        city: it.city || t("vendor.items.panIndia"),
         active: Boolean(it.active),
         image: it.images?.[0] || "",
         viewHref: catType === "venue" ? `/venue_details/${it._id}` : `/product/${it._id}`,
@@ -603,15 +605,15 @@ export default function VendorItems() {
         id: svc._id,
         source: "home-setup",
         raw: svc,
-        title: svc.name || svc.subcategory || "Home Setup Service",
+        title: svc.name || svc.subcategory || t("vendor.items.defaultHomeSetupTitle"),
         badge: {
-          label: svc.mainCategory ? `Home Setup · ${svc.mainCategory}` : "Home Setup",
+          label: svc.mainCategory ? `${t("vendor.homeSetupCategory.breadcrumbHomeSetup")} · ${svc.mainCategory}` : t("vendor.homeSetupCategory.breadcrumbHomeSetup"),
           icon: catMeta?.icon || "🎪",
           color: "bg-amber-50 text-amber-800 border-amber-200",
         },
         subtitle: svc.subcategory || "",
         price: svc.startingPrice || 0,
-        city: svc.serviceLocations?.[0] || "Home Setup",
+        city: svc.serviceLocations?.[0] || t("vendor.homeSetupCategory.breadcrumbHomeSetup"),
         active: svc.status === "published" && svc.active !== false,
         image: svc.images?.[0] || "",
         manageHref: `/vendor/home-setup/${slugifyHomeSetupCategory(svc.mainCategory)}`,
@@ -637,13 +639,13 @@ export default function VendorItems() {
           raw: { catName },
           title: catName,
           badge: {
-            label: "Home Setup",
+            label: t("vendor.homeSetupCategory.breadcrumbHomeSetup"),
             icon: catMeta?.icon || "🎪",
             color: "bg-amber-50 text-amber-800 border-amber-200",
           },
-          subtitle: "Setup active · Click Manage to add packages",
+          subtitle: t("vendor.items.homeSetupActiveHint"),
           price: 0,
-          city: cityList || "Home Setup",
+          city: cityList || t("vendor.homeSetupCategory.breadcrumbHomeSetup"),
           active: true,
           image: "",
           manageHref: `/vendor/home-setup/${slug}`,
@@ -655,15 +657,15 @@ export default function VendorItems() {
       id: v._id,
       source: "vehicle",
       raw: v,
-      title: v.name || [v.brand, v.model].filter(Boolean).join(" ") || "Wedding Vehicle",
+      title: v.name || [v.brand, v.model].filter(Boolean).join(" ") || t("vendor.items.defaultVehicleTitle"),
       badge: {
-        label: `Vehicle · ${String(v.vehicleType || "car").replace("_", " ")}`,
+        label: `${t("vendor.items.badgeVehiclePrefix")} · ${String(v.vehicleType || "car").replace("_", " ")}`,
         icon: "🚗",
         color: "bg-red-50 text-red-800 border-red-200",
       },
-      subtitle: `${[v.brand, v.model].filter(Boolean).join(" ")}${v.seatingCapacity ? ` · ${v.seatingCapacity} Seats` : ""}`,
+      subtitle: `${[v.brand, v.model].filter(Boolean).join(" ")}${v.seatingCapacity ? ` · ${t("vendor.vehicles.seatsCount", { count: v.seatingCapacity })}` : ""}`,
       price: v.rentalPricing?.pricePerDay || v.transportPricing?.baseTripPrice || 0,
-      city: v.city || v.pickupLocation || "Local",
+      city: v.city || v.pickupLocation || t("vendor.items.localCity"),
       active: v.availabilityStatus === "available" || v.availabilityStatus === undefined,
       image: v.images?.[0] || "",
       manageHref: "/vendor/vehicles",
@@ -674,15 +676,15 @@ export default function VendorItems() {
       id: r._id,
       source: "room",
       raw: r,
-      title: r.roomName || r.title || r.roomType || "Hotel Room",
+      title: r.roomName || r.title || r.roomType || t("vendor.items.defaultRoomTitle"),
       badge: {
-        label: "Hotel Room",
+        label: t("vendor.items.badgeHotelRoom"),
         icon: "🛏️",
         color: "bg-purple-50 text-purple-800 border-purple-200",
       },
       subtitle: [r.hotel?.title, r.roomType].filter(Boolean).join(" · "),
       price: r.pricePerNight || r.price || 0,
-      city: r.hotel?.city || "Hotel Stay",
+      city: r.hotel?.city || t("vendor.items.hotelStayCity"),
       active: r.isAvailable !== false,
       image: r.images?.[0] || "",
       manageHref: "/vendor/rooms",
@@ -694,7 +696,7 @@ export default function VendorItems() {
     return (
       <div className="py-24 text-center">
         <div className="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-        <p className="text-muted text-base font-medium">Loading all vendor services...</p>
+        <p className="text-muted text-base font-medium">{t("vendor.items.loading")}</p>
       </div>
     );
   }
@@ -705,10 +707,10 @@ export default function VendorItems() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-line">
         <div>
           <h1 className="font-serif text-xl sm:text-2xl md:text-3xl font-bold text-wine tracking-tight">
-            My Listed Services & Items
+            {t("vendor.items.title")}
           </h1>
           <p className="mt-0.5 sm:mt-1 text-xs md:text-sm text-muted">
-            All your listed services, home setups, hotel rooms, wedding vehicles, and bookings in one place.
+            {t("vendor.items.subtitle")}
           </p>
         </div>
 
@@ -718,15 +720,15 @@ export default function VendorItems() {
               onClick={handleOpenCategoryPicker}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs sm:text-sm transition-colors shadow-2xs cursor-pointer"
             >
-              <span className="text-base font-bold">+</span> New Service Item
+              <span className="text-base font-bold">+</span> {t("vendor.items.newServiceItemBtn")}
             </button>
           ) : (
             <button
               disabled
-              title="Locked until admin approval"
+              title={t("vendor.layout.lockedUntilApproval")}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gray-100 text-gray-400 font-medium text-xs sm:text-sm cursor-not-allowed border border-gray-200"
             >
-              <span>🔒</span> New Item (Locked)
+              <span>🔒</span> {t("vendor.items.newItemLocked")}
             </button>
           )}
         </div>
@@ -738,9 +740,9 @@ export default function VendorItems() {
           <div className="flex items-start gap-3">
             <span className="text-2xl mt-0.5">🔒</span>
             <div>
-              <h4 className="font-bold text-amber-950 text-sm">Service Management is Locked</h4>
+              <h4 className="font-bold text-amber-950 text-sm">{t("vendor.items.lockedTitle")}</h4>
               <p className="mt-0.5 text-xs sm:text-sm text-amber-900/80 max-w-xl">
-                Complete your profile and KYC verification to unlock this feature and publish wedding services to couples.
+                {t("vendor.items.lockedDesc")}
               </p>
             </div>
           </div>
@@ -748,7 +750,7 @@ export default function VendorItems() {
             href="/vendor/onboarding"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs flex-shrink-0"
           >
-            Complete Verification →
+            {t("vendor.layout.completeVerificationBtn")}
           </Link>
         </div>
       )}
@@ -759,18 +761,18 @@ export default function VendorItems() {
           <div className="w-14 h-14 mx-auto rounded-full bg-brand-50 text-brand-600 flex items-center justify-center text-2xl mb-4">
             📦
           </div>
-          <h3 className="font-serif text-lg font-bold text-ink mb-1">No services listed yet</h3>
+          <h3 className="font-serif text-lg font-bold text-ink mb-1">{t("vendor.items.emptyTitle")}</h3>
           <p className="text-muted text-xs sm:text-sm max-w-md mx-auto mb-6">
             {isApproved
-              ? "Click '+ New Service Item' to choose your category (Venues, Hotels, Photography, Mehndi, Home Setup, Transport/Vehicles, Decor, Catering) and showcase your services."
-              : "Services will appear here once your vendor account is verified by Beplanr administrators."}
+              ? t("vendor.items.emptyDescApproved")
+              : t("vendor.items.emptyDescPending")}
           </p>
           {isApproved && (
             <button
               onClick={handleOpenCategoryPicker}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm transition-colors shadow-2xs cursor-pointer"
             >
-              + Create First Item
+              {t("vendor.items.createFirstItemBtn")}
             </button>
           )}
         </div>
@@ -811,7 +813,7 @@ export default function VendorItems() {
                             : "bg-gray-100 text-gray-600 border border-gray-200"
                           }`}
                       >
-                        {svc.active ? "Active" : "Draft"}
+                        {svc.active ? t("common.active") : t("common.draft")}
                       </span>
                     </div>
 
@@ -821,7 +823,7 @@ export default function VendorItems() {
 
                     <div className="text-xs text-muted mt-0.5 flex items-center gap-1 truncate">
                       <span>📍</span>
-                      <span className="truncate">{svc.city || "Pan India"}</span>
+                      <span className="truncate">{svc.city || t("vendor.items.panIndia")}</span>
                       {svc.subtitle && <span className="truncate">· {svc.subtitle}</span>}
                     </div>
                   </div>
@@ -829,7 +831,7 @@ export default function VendorItems() {
 
                 <div className="pt-2 border-t border-line/70 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[10px] text-muted block leading-none mb-0.5">Tariff / Price</span>
+                    <span className="text-[10px] text-muted block leading-none mb-0.5">{t("vendor.items.tariffPriceLabel")}</span>
                     <span className="text-sm sm:text-base font-bold text-brand-700 truncate block">
                       ₹{Number(svc.price || 0).toLocaleString("en-IN")}
                     </span>
@@ -846,7 +848,7 @@ export default function VendorItems() {
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors disabled:opacity-50 cursor-pointer"
                       >
-                        + Add Rooms
+                        {t("vendor.items.addRoomsBtn")}
                       </button>
                     )}
                     {svc.isMusicSinger && (
@@ -863,7 +865,7 @@ export default function VendorItems() {
                       href={svc.viewHref}
                       className="px-2.5 py-1.5 rounded-lg border border-line text-xs font-semibold text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
                     >
-                      View ↗
+                      {t("common.viewArrow")}
                     </Link>
                     <button
                       disabled={!isApproved}
@@ -872,7 +874,7 @@ export default function VendorItems() {
                       }
                       className="px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-xs font-bold text-brand-700 hover:bg-brand-100 transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                      {svc.source === "item" ? "Edit" : "Manage"}
+                      {svc.source === "item" ? t("common.edit") : t("common.manage")}
                     </button>
                     <button
                       disabled={!isApproved}
@@ -893,11 +895,11 @@ export default function VendorItems() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-line bg-surface/60 text-xs font-semibold text-muted uppercase tracking-wider">
-                    <th className="py-3.5 px-4 md:px-6">Title & Category</th>
-                    <th className="py-3.5 px-4 md:px-6">Price</th>
-                    <th className="py-3.5 px-4 md:px-6">City</th>
-                    <th className="py-3.5 px-4 md:px-6">Active</th>
-                    <th className="py-3.5 px-4 md:px-6 text-right">Actions</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("vendor.items.colTitleCategory")}</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("common.price")}</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("common.city")}</th>
+                    <th className="py-3.5 px-4 md:px-6">{t("common.active")}</th>
+                    <th className="py-3.5 px-4 md:px-6 text-right">{t("common.actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line text-sm text-ink">
@@ -945,7 +947,7 @@ export default function VendorItems() {
                               : "bg-gray-100 text-gray-600 border border-gray-200"
                             }`}
                         >
-                          {svc.active ? "Yes" : "No"}
+                          {svc.active ? t("common.yes") : t("common.no")}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 md:px-6 text-right whitespace-nowrap">
@@ -960,7 +962,7 @@ export default function VendorItems() {
                               }}
                               className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                             >
-                              + Add Rooms
+                              {t("vendor.items.addRoomsBtn")}
                             </button>
                           )}
                           {svc.isMusicSinger && (
@@ -977,7 +979,7 @@ export default function VendorItems() {
                             href={svc.viewHref}
                             className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:text-brand-600 hover:border-brand-600 transition-colors"
                           >
-                            View ↗
+                            {t("common.viewArrow")}
                           </Link>
                           <button
                             disabled={!isApproved}
@@ -986,14 +988,14 @@ export default function VendorItems() {
                             }
                             className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:text-brand-600 hover:border-brand-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                           >
-                            {svc.source === "item" ? "Edit" : "Manage"}
+                            {svc.source === "item" ? t("common.edit") : t("common.manage")}
                           </button>
                           <button
                             disabled={!isApproved}
                             onClick={() => removeUnifiedService(svc)}
                             className="px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                           >
-                            Delete
+                            {t("common.delete")}
                           </button>
                         </div>
                       </td>
@@ -1011,10 +1013,10 @@ export default function VendorItems() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="font-serif text-lg sm:text-xl font-bold text-wine">
-              Bookings & Vehicle Enquiries ({bookings.length + vehicleBookings.length})
+              {t("vendor.items.bookingsEnquiriesTitle", { count: bookings.length + vehicleBookings.length })}
             </h2>
             <p className="text-xs text-muted">
-              Incoming customer bookings for your services and vehicles.
+              {t("vendor.items.bookingsEnquiriesSubtitle")}
             </p>
           </div>
           {vehicleBookings.length > 0 && (
@@ -1022,14 +1024,14 @@ export default function VendorItems() {
               href="/vendor/vehicle-bookings"
               className="text-xs font-semibold text-brand-700 hover:underline self-start sm:self-auto"
             >
-              Manage Vehicle Trips →
+              {t("vendor.items.manageVehicleTripsBtn")}
             </Link>
           )}
         </div>
 
         {bookings.length === 0 && vehicleBookings.length === 0 ? (
           <div className="bg-white p-6 rounded-2xl border border-line text-center text-xs sm:text-sm text-muted">
-            📅 No customer or vehicle bookings received yet.
+            📅 {t("vendor.items.noBookingsYet")}
           </div>
         ) : (
           <div className="space-y-3">
@@ -1040,7 +1042,7 @@ export default function VendorItems() {
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-sm text-ink">{b.item?.title || "Booked Service"}</span>
+                    <span className="font-bold text-sm text-ink">{b.item?.title || t("vendor.items.bookedServiceDefault")}</span>
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${b.status === "confirmed"
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
@@ -1051,12 +1053,12 @@ export default function VendorItems() {
                               : "bg-amber-50 text-amber-700 border border-amber-200"
                         }`}
                     >
-                      {b.status || "pending"}
+                      {t(`common.statusMap.${b.status || "pending"}`, { defaultValue: b.status || "pending" })}
                     </span>
                   </div>
                   <p className="text-xs text-muted">
-                    Customer: <b className="text-ink">{b.name}</b> ({b.phone}) · Event:{" "}
-                    {b.eventDate ? new Date(b.eventDate).toLocaleDateString("en-IN") : "TBD"} ·{" "}
+                    {t("vendor.bookings.customerLabel")} <b className="text-ink">{b.name}</b> ({b.phone}) · {t("vendor.items.eventLabel")}{" "}
+                    {b.eventDate ? new Date(b.eventDate).toLocaleDateString("en-IN") : t("vendor.items.tbd")} ·{" "}
                     <b className="text-brand-700">₹{Number(b.amount || 0).toLocaleString("en-IN")}</b>
                   </p>
                 </div>
@@ -1068,7 +1070,7 @@ export default function VendorItems() {
                     onClick={() => updateBookingStatus(b._id, "confirmed")}
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
                   >
-                    Confirm
+                    {t("common.confirm")}
                   </button>
                   <button
                     type="button"
@@ -1076,7 +1078,7 @@ export default function VendorItems() {
                     onClick={() => updateBookingStatus(b._id, "completed")}
                     className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
                   >
-                    Complete
+                    {t("common.complete")}
                   </button>
                   <button
                     type="button"
@@ -1084,7 +1086,7 @@ export default function VendorItems() {
                     onClick={() => updateBookingStatus(b._id, "cancelled")}
                     className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold disabled:opacity-40 cursor-pointer"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </button>
                 </div>
               </div>
@@ -1099,23 +1101,23 @@ export default function VendorItems() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm">🚗</span>
                     <span className="font-bold text-sm text-ink">
-                      {vb.vehicle?.name || "Vehicle Booking"}
+                      {vb.vehicle?.name || t("vendor.items.vehicleBookingDefault")}
                     </span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 capitalize">
-                      {String(vb.status || "pending").toLowerCase()}
+                      {t(`common.statusMap.${String(vb.status || "pending").toLowerCase()}`, { defaultValue: String(vb.status || "pending").toLowerCase() })}
                     </span>
                   </div>
                   <p className="text-xs text-muted">
-                    Customer: <b className="text-ink">{vb.customerName || vb.customer?.name || "Customer"}</b>
+                    {t("vendor.bookings.customerLabel")} <b className="text-ink">{vb.customerName || vb.customer?.name || t("vendor.bookings.colCustomer")}</b>
                     {vb.customerPhone ? ` (${vb.customerPhone})` : ""} ·{" "}
-                    {vb.pickupDate ? new Date(vb.pickupDate).toLocaleDateString("en-IN") : "Date TBD"}
+                    {vb.pickupDate ? new Date(vb.pickupDate).toLocaleDateString("en-IN") : t("vendor.items.dateTbd")}
                   </p>
                 </div>
                 <Link
                   href="/vendor/vehicle-bookings"
                   className="px-3 py-1.5 rounded-lg border border-line text-xs font-semibold text-ink hover:text-brand-600 hover:border-brand-600 transition-colors self-start sm:self-auto"
                 >
-                  Respond / Quote →
+                  {t("vendor.items.respondQuoteBtn")}
                 </Link>
               </div>
             ))}
@@ -1136,10 +1138,10 @@ export default function VendorItems() {
             <div className="flex items-start sm:items-center justify-between pb-3 sm:pb-4 border-b border-line mb-4 sm:mb-6 gap-3">
               <div className="min-w-0 flex-1">
                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-wine tracking-tight">
-                  Choose Service Category
+                  {t("vendor.items.categoryPickerTitle")}
                 </h3>
                 <p className="mt-1 text-xs sm:text-sm text-muted">
-                  Select your service category to open the specialized configuration form with equipment catalogues, room inventories, and package options.
+                  {t("vendor.items.categoryPickerSubtitle")}
                 </p>
               </div>
               <button
@@ -1151,7 +1153,11 @@ export default function VendorItems() {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-              {SERVICE_CATEGORY_CARDS.map((cat) => (
+              {SERVICE_CATEGORY_CARDS.map((cat) => {
+                const catTitle = t(`vendor.items.cards.${cat.type}.title`, { defaultValue: cat.title });
+                const catBadge = t(`vendor.items.cards.${cat.type}.badge`, { defaultValue: cat.badge });
+                const catDesc = t(`vendor.items.cards.${cat.type}.description`, { defaultValue: cat.description });
+                return (
                 <div
                   key={cat.title || cat.type}
                   onClick={() => {
@@ -1172,7 +1178,7 @@ export default function VendorItems() {
                       }
                     } else {
                       setPendingLocation(null);
-                      setPendingLocationCategory(cat);
+                      setPendingLocationCategory({ ...cat, title: catTitle });
                     }
                   }}
                   className={`text-left p-3 sm:p-5 rounded-xl sm:rounded-2xl border-2 border-line/80 bg-gradient-to-br ${cat.bgGradient} ${cat.borderColor} transition-all duration-200 hover:shadow-lg group flex flex-col justify-between cursor-pointer`}
@@ -1183,14 +1189,14 @@ export default function VendorItems() {
                         {cat.icon}
                       </span>
                       <span className={`hidden sm:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cat.badgeColor}`}>
-                        {cat.badge}
+                        {catBadge}
                       </span>
                     </div>
                     <h4 className="font-serif text-[13px] leading-snug sm:text-lg font-bold text-ink group-hover:text-brand-600 transition-colors line-clamp-2 sm:line-clamp-none">
-                      {cat.title}
+                      {catTitle}
                     </h4>
                     <p className="hidden sm:block mt-1 text-xs text-muted leading-relaxed">
-                      {cat.description}
+                      {catDesc}
                     </p>
                   </div>
 
@@ -1213,17 +1219,18 @@ export default function VendorItems() {
                               : ""
                             }`}
                         >
-                          ✓ {h}
+                          ✓ {t(`vendor.items.cards.${cat.type}.h${i}`, { defaultValue: h })}
                         </span>
                       ))}
                     </div>
                     <div className="sm:mt-3 text-[11px] sm:text-xs font-semibold text-brand-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                      <span className="sm:hidden">Add →</span>
-                      <span className="hidden sm:inline">Add {cat.title} →</span>
+                      <span className="sm:hidden">{t("vendor.items.addShortArrow")}</span>
+                      <span className="hidden sm:inline">{t("vendor.items.addCategoryArrow", { title: catTitle })}</span>
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1302,10 +1309,10 @@ export default function VendorItems() {
                 <span className="text-3xl">🚗</span>
                 <div>
                   <h3 className="font-serif text-lg font-bold text-red-950">
-                    Wedding Transportation & Vehicles
+                    {t("vendor.items.vehicleRoleTitle")}
                   </h3>
                   <p className="text-xs text-red-700 mt-0.5">
-                    Select your vehicle provider role to manage fleet & rentals
+                    {t("vendor.items.vehicleRoleSubtitle")}
                   </p>
                 </div>
               </div>
@@ -1314,7 +1321,7 @@ export default function VendorItems() {
             {/* Body */}
             <div className="p-6 space-y-4">
               <p className="text-xs sm:text-sm text-gray-600">
-                Choose how you operate your wedding vehicle & transport service:
+                {t("vendor.items.vehicleRolePrompt")}
               </p>
 
               <div className="space-y-3">
@@ -1329,7 +1336,7 @@ export default function VendorItems() {
                   <span className="text-2xl mt-0.5">🚗</span>
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-ink">Vehicle Owner</h4>
+                      <h4 className="text-sm font-bold text-ink">{t("vendor.items.vehicleOwnerTitle")}</h4>
                       <input
                         type="radio"
                         checked={selectedVehicleRole === "Vehicle Owner"}
@@ -1338,7 +1345,7 @@ export default function VendorItems() {
                       />
                     </div>
                     <p className="text-xs text-muted mt-1 leading-relaxed">
-                      I own personal or commercial vehicles (Luxury Cars, Thar, Wedding Autos, or Barat Buses) for self-drive rent or event transport.
+                      {t("vendor.items.vehicleOwnerDesc")}
                     </p>
                   </div>
                 </div>
@@ -1354,7 +1361,7 @@ export default function VendorItems() {
                   <span className="text-2xl mt-0.5">🏢</span>
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-ink">Vehicle Provider / Agency</h4>
+                      <h4 className="text-sm font-bold text-ink">{t("vendor.items.vehicleProviderTitle")}</h4>
                       <input
                         type="radio"
                         checked={selectedVehicleRole === "Vehicle Provider"}
@@ -1363,7 +1370,7 @@ export default function VendorItems() {
                       />
                     </div>
                     <p className="text-xs text-muted mt-1 leading-relaxed">
-                      We operate a fleet management agency or transport company offering multiple wedding cars, coaches, and chauffeur services.
+                      {t("vendor.items.vehicleProviderDesc")}
                     </p>
                   </div>
                 </div>
@@ -1375,7 +1382,7 @@ export default function VendorItems() {
                   onClick={() => setIsVehicleRoleModalOpen(false)}
                   className="px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-600 text-sm font-medium transition cursor-pointer"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -1383,7 +1390,7 @@ export default function VendorItems() {
                   onClick={handleConfirmVehicleRole}
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-sm font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <span>{settingVehicleRole ? "Setting Up..." : "Continue to Fleet Manager"}</span>
+                  <span>{settingVehicleRole ? t("vendor.items.settingUp") : t("vendor.items.continueFleetBtn")}</span>
                   <span>→</span>
                 </button>
               </div>
@@ -1448,16 +1455,16 @@ export default function VendorItems() {
           }
         }}
         icon={pendingLocationCategory?.icon || "📍"}
-        title={pendingLocationCategory ? `${pendingLocationCategory.title} Location` : "Service Location"}
-        subtitle="Set the operating location for your service"
-        step1Label="Service Location"
-        step2Label="Service Details"
+        title={pendingLocationCategory ? t("vendor.items.locationModalTitle", { title: pendingLocationCategory.title }) : t("vendor.items.locationModalTitleDefault")}
+        subtitle={t("vendor.items.locationModalSubtitle")}
+        step1Label={t("vendor.items.locationModalStep1")}
+        step2Label={t("vendor.items.locationModalStep2")}
         promptText={
           pendingLocationCategory
-            ? `Add the city and locality where you offer ${pendingLocationCategory.title} services.`
-            : "Add the city and locality where you provide this service."
+            ? t("vendor.items.locationModalPrompt", { title: pendingLocationCategory.title })
+            : t("vendor.items.locationModalPromptDefault")
         }
-        nextButtonLabel="Next: Enter Service Details"
+        nextButtonLabel={t("vendor.items.locationModalNextBtn")}
       />
 
       {/* 3. Photography Form Modal (4 Packages, Albums, Videos & Options) */}

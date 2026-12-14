@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
 import { useRouter } from "@/compat/navigation";
 import { ShoppingBag, Check } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -38,6 +39,7 @@ export default function AddToCartButton({
   className = "",
   label = "",
 }) {
+  const { t } = useTranslation("common");
   const dispatch = useDispatch();
   const router = useRouter();
   const { user } = useAuth();
@@ -62,7 +64,7 @@ export default function AddToCartButton({
     e.stopPropagation();
 
     if (!user) {
-      showToast("Please sign in to add wedding services to your cart.", "info");
+      showToast(t("cartBtn.signInRequired"), "info");
       const current =
         typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
       router.push(`/login?next=${encodeURIComponent(current)}`);
@@ -87,16 +89,14 @@ export default function AddToCartButton({
     );
 
     if (addToCart.fulfilled.match(res)) {
-      showToast(
-        `${packageName ? `${packageName} — ` : ""}${item?.title || "Service"} added to cart!`,
-        "success"
-      );
+      const displayName = `${packageName ? `${packageName} — ` : ""}${item?.title || t("cartBtn.defaultService")}`;
+      showToast(t("cartBtn.addedToast", { item: displayName }), "success");
     } else {
       const payload = res.payload;
       if (payload?.duplicate) {
-        showToast("Already in your cart! Opening cart...", "info");
+        showToast(t("cartBtn.alreadyInCartToast"), "info");
       } else {
-        showToast(payload?.error || "Could not add service to cart.", "error");
+        showToast(payload?.error || t("cartBtn.addError"), "error");
       }
     }
   };
@@ -107,7 +107,7 @@ export default function AddToCartButton({
         type="button"
         onClick={handleClick}
         disabled={mutating}
-        aria-label={alreadyInCart ? "View in Cart" : "Add to Cart"}
+        aria-label={alreadyInCart ? t("cartBtn.viewInCartAria") : t("cartBtn.addToCartAria")}
         className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer shrink-0 ${
           alreadyInCart
             ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
@@ -115,7 +115,7 @@ export default function AddToCartButton({
         } ${className}`}
       >
         {alreadyInCart ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
-        <span>{alreadyInCart ? "In Cart" : label || "Add"}</span>
+        <span>{alreadyInCart ? t("cartBtn.inCartShort") : label || t("cartBtn.addShort")}</span>
       </button>
     );
   }
@@ -133,7 +133,7 @@ export default function AddToCartButton({
         } ${className}`}
       >
         {alreadyInCart ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
-        <span>{alreadyInCart ? "Added to Cart" : label || "Add to Cart"}</span>
+        <span>{alreadyInCart ? t("cartBtn.addedToCart") : label || t("cartBtn.addToCart")}</span>
       </button>
     );
   }
@@ -150,7 +150,7 @@ export default function AddToCartButton({
       } ${className}`}
     >
       {alreadyInCart ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
-      <span>{alreadyInCart ? "In Cart — View & Checkout" : label || "Add to Cart"}</span>
+      <span>{alreadyInCart ? t("cartBtn.inCartCheckout") : label || t("cartBtn.addToCart")}</span>
     </button>
   );
 }

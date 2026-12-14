@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import {
   Calendar,
@@ -19,17 +20,32 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { fetchCustomerDashboard } from "@/store/customerSlice";
 import ServiceTrackingTimeline from "@/components/customer/ServiceTrackingTimeline";
 
-const STATUS_FILTERS = [
-  { id: "all", label: "All Bookings" },
-  { id: "active", label: "Upcoming / Active" },
-  { id: "pending", label: "Pending" },
-  { id: "completed", label: "Completed" },
-  { id: "cancelled", label: "Cancelled" },
-];
-
 export default function CustomerBookingsSection({ bookings = [], loading = false, onRefresh }) {
   const dispatch = useDispatch();
+  const { t } = useTranslation("marketplace");
   const { showToast, confirm } = useToast();
+
+  const statusFilters = [
+    { id: "all", label: t("customerPortal.bookings.filters.all") },
+    { id: "active", label: t("customerPortal.bookings.filters.active") },
+    { id: "pending", label: t("customerPortal.bookings.filters.pending") },
+    { id: "completed", label: t("customerPortal.bookings.filters.completed") },
+    { id: "cancelled", label: t("customerPortal.bookings.filters.cancelled") },
+  ];
+
+  const getStatusLabel = (statusValue) => {
+    const st = String(statusValue || "pending").toLowerCase();
+    if (st === "pending") return t("customerPortal.bookings.status.pending");
+    if (st === "paid") return t("customerPortal.bookings.status.paid");
+    if (st === "confirmed") return t("customerPortal.bookings.status.confirmed");
+    if (st === "scheduled") return t("customerPortal.bookings.status.scheduled");
+    if (st === "in_progress") return t("customerPortal.bookings.status.inProgress");
+    if (st === "completed") return t("customerPortal.bookings.status.completed");
+    if (st === "cancelled") return t("customerPortal.bookings.status.cancelled");
+    if (st === "rejected") return t("customerPortal.bookings.status.rejected");
+    if (st === "failed") return t("customerPortal.bookings.status.failed");
+    return st.replace("_", " ");
+  };
 
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -60,12 +76,14 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
 
   const handleCancel = async (b) => {
     const result = await confirm({
-      title: "Cancel This Booking?",
-      message: `Are you sure you want to cancel your booking for "${b.item?.title || "Service"}"?`,
-      confirmLabel: "Confirm Cancellation",
+      title: t("customerPortal.bookings.cancelModal.title"),
+      message: t("customerPortal.bookings.cancelModal.message", {
+        title: b.item?.title || t("customerPortal.bookings.serviceFallback"),
+      }),
+      confirmLabel: t("customerPortal.bookings.cancelModal.confirmLabel"),
       danger: true,
       showReasonInput: true,
-      reasonPlaceholder: "Reason for cancellation (e.g. date changed, plans updated)...",
+      reasonPlaceholder: t("customerPortal.bookings.cancelModal.reasonPlaceholder"),
     });
 
     if (!result?.confirmed) return;
@@ -76,14 +94,14 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
         reason: result.reason || "Cancelled by customer",
       });
       if (data?.ok) {
-        showToast("Booking cancelled successfully.", "info");
+        showToast(t("customerPortal.bookings.toasts.cancelSuccess"), "info");
         await dispatch(fetchCustomerDashboard());
         if (onRefresh) await onRefresh();
       } else {
-        showToast(data?.error || "Could not cancel booking.", "error");
+        showToast(data?.error || t("customerPortal.bookings.toasts.cancelError"), "error");
       }
     } catch (err) {
-      showToast(err?.response?.data?.error || "Cancellation failed.", "error");
+      showToast(err?.response?.data?.error || t("customerPortal.bookings.toasts.cancelFailed"), "error");
     } finally {
       setCancellingId(null);
     }
@@ -116,7 +134,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
       {/* Filter & Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
         <div className="flex flex-wrap gap-1.5">
-          {STATUS_FILTERS.map((f) => (
+          {statusFilters.map((f) => (
             <button
               key={f.id}
               type="button"
@@ -138,7 +156,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search service, vendor, ID..."
+            placeholder={t("customerPortal.bookings.searchPlaceholder")}
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-brand-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
@@ -146,17 +164,19 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
 
       {filteredBookings.length === 0 ? (
         <div className="bg-white rounded-3xl border border-brand-100 p-10 text-center space-y-3">
-          <h3 className="font-serif text-xl font-bold text-ink">No Bookings Match This Filter</h3>
+          <h3 className="font-serif text-xl font-bold text-ink">
+            {t("customerPortal.bookings.empty.title")}
+          </h3>
           <p className="text-sm text-muted">
             {bookings.length === 0
-              ? "You haven't booked any wedding services yet. Start exploring vendors!"
-              : "Try clearing the filter or search text."}
+              ? t("customerPortal.bookings.empty.noBookings")
+              : t("customerPortal.bookings.empty.noMatches")}
           </p>
           <Link
             href="/listings"
             className="inline-block px-5 py-2.5 rounded-xl bg-brand-600 text-white text-xs sm:text-sm font-bold"
           >
-            Explore Services →
+            {t("customerPortal.bookings.empty.exploreCta")}
           </Link>
         </div>
       ) : (
@@ -166,7 +186,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
             const vendorName =
               vendorObj?.vendorProfile?.businessName ||
               vendorObj?.name ||
-              "Verified Vendor";
+              t("customerPortal.bookings.verifiedVendor");
             const isPaid =
               b.paymentStatus === "paid" ||
               Boolean(b.payment?.paidAt) ||
@@ -197,7 +217,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                           ? cldUrl(b.item.images[0], "f_auto,q_auto,w_320")
                           : "/images/categories/venues.webp"
                       }
-                      alt={b.item?.title || "Service"}
+                      alt={b.item?.title || t("customerPortal.bookings.serviceFallback")}
                       className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border border-brand-100 shrink-0"
                     />
 
@@ -214,7 +234,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                       </div>
 
                       <h3 className="font-serif text-lg font-bold text-ink truncate">
-                        {b.item?.title || "Wedding Service"}
+                        {b.item?.title || t("customerPortal.bookings.weddingServiceFallback")}
                       </h3>
 
                       <div className="text-xs text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -222,11 +242,11 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                           <Store className="w-3.5 h-3.5 text-brand-600" /> {vendorName}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5 text-brand-600" /> {b.eventDate || "Date TBD"}
+                          <Calendar className="w-3.5 h-3.5 text-brand-600" /> {b.eventDate || t("customerPortal.bookings.dateTbd")}
                         </span>
                         {(b.packageName || b.room?.name) && (
                           <span className="text-brand-700 font-semibold">
-                            Package: {b.packageName || b.room?.name}
+                            {t("customerPortal.bookings.packageLabel", { name: b.packageName || b.room?.name })}
                           </span>
                         )}
                       </div>
@@ -248,12 +268,16 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                             : "bg-amber-50 text-amber-700 border-amber-200"
                         }`}
                       >
-                        {isPaid ? "Payment Paid" : b.status === "failed" ? "Payment Failed" : "Payment Pending"}
+                        {isPaid
+                          ? t("customerPortal.bookings.paymentPaid")
+                          : b.status === "failed"
+                          ? t("customerPortal.bookings.paymentFailed")
+                          : t("customerPortal.bookings.paymentPending")}
                       </span>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border capitalize ${statusColor}`}
                       >
-                        {String(b.status || "pending").replace("_", " ")}
+                        {getStatusLabel(b.status)}
                       </span>
                     </div>
                   </div>
@@ -271,14 +295,14 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                     onClick={() => openDetails(b)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-brand-200 text-ink text-xs font-bold hover:bg-brand-50 transition cursor-pointer"
                   >
-                    <Eye className="w-3.5 h-3.5 text-brand-600" /> View Details
+                    <Eye className="w-3.5 h-3.5 text-brand-600" /> {t("customerPortal.bookings.actions.viewDetails")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setContactVendorBooking(b)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition cursor-pointer"
                   >
-                    <Phone className="w-3.5 h-3.5" /> Contact Vendor
+                    <Phone className="w-3.5 h-3.5" /> {t("customerPortal.bookings.actions.contactVendor")}
                   </button>
                   {canCancel && (
                     <button
@@ -288,7 +312,9 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/60 text-rose-700 text-xs font-bold hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
                     >
                       <XCircle className="w-3.5 h-3.5" />
-                      {cancellingId === b._id ? "Cancelling..." : "Cancel Booking"}
+                      {cancellingId === b._id
+                        ? t("customerPortal.bookings.actions.cancelling")
+                        : t("customerPortal.bookings.actions.cancelBooking")}
                     </button>
                   )}
                 </div>
@@ -311,10 +337,12 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
             <div className="flex items-start justify-between gap-3 border-b border-brand-100 pb-4">
               <div>
                 <span className="font-mono text-xs text-muted">
-                  Booking #{String(selectedBooking._id).toUpperCase()}
+                  {t("customerPortal.bookings.modal.bookingNumber", {
+                    id: String(selectedBooking._id).toUpperCase(),
+                  })}
                 </span>
                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-ink">
-                  {selectedBooking.item?.title || "Service Booking"}
+                  {selectedBooking.item?.title || t("customerPortal.bookings.modal.serviceBookingFallback")}
                 </h3>
               </div>
               <button
@@ -330,36 +358,50 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm bg-surface p-4 rounded-2xl border border-brand-100">
               <div>
-                <span className="text-muted block text-[11px] font-bold uppercase">Event Date</span>
+                <span className="text-muted block text-[11px] font-bold uppercase">
+                  {t("customerPortal.bookings.modal.eventDate")}
+                </span>
                 <span className="font-semibold text-ink">{selectedBooking.eventDate || "—"}</span>
               </div>
               <div>
-                <span className="text-muted block text-[11px] font-bold uppercase">Total Paid</span>
+                <span className="text-muted block text-[11px] font-bold uppercase">
+                  {t("customerPortal.bookings.modal.totalPaid")}
+                </span>
                 <span className="font-extrabold text-brand-700">
                   ₹{Number(selectedBooking.amount || 0).toLocaleString("en-IN")}
                 </span>
               </div>
               <div>
-                <span className="text-muted block text-[11px] font-bold uppercase">Package</span>
+                <span className="text-muted block text-[11px] font-bold uppercase">
+                  {t("customerPortal.bookings.modal.package")}
+                </span>
                 <span className="font-semibold text-ink">
-                  {selectedBooking.packageName || selectedBooking.room?.name || "Standard Service"}
+                  {selectedBooking.packageName ||
+                    selectedBooking.room?.name ||
+                    t("customerPortal.bookings.modal.standardService")}
                 </span>
               </div>
               <div>
-                <span className="text-muted block text-[11px] font-bold uppercase">Transaction Ref</span>
+                <span className="text-muted block text-[11px] font-bold uppercase">
+                  {t("customerPortal.bookings.modal.transactionRef")}
+                </span>
                 <span className="font-mono text-xs text-ink">
                   {selectedBooking.payment?.paymentId || selectedBooking.payment?.orderId || "—"}
                 </span>
               </div>
               {selectedBooking.address && (
                 <div className="sm:col-span-2">
-                  <span className="text-muted block text-[11px] font-bold uppercase">Event Address</span>
+                  <span className="text-muted block text-[11px] font-bold uppercase">
+                    {t("customerPortal.bookings.modal.eventAddress")}
+                  </span>
                   <span className="font-medium text-ink">{selectedBooking.address}</span>
                 </div>
               )}
               {selectedBooking.notes && (
                 <div className="sm:col-span-2">
-                  <span className="text-muted block text-[11px] font-bold uppercase">Notes</span>
+                  <span className="text-muted block text-[11px] font-bold uppercase">
+                    {t("customerPortal.bookings.modal.notes")}
+                  </span>
                   <span className="text-ink/80">{selectedBooking.notes}</span>
                 </div>
               )}
@@ -384,7 +426,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                 vendorObj?.vendorProfile?.businessName ||
                 vendorObj?.name ||
                 contactVendorBooking.item?.title ||
-                "Verified Partner";
+                t("customerPortal.bookings.contactModal.verifiedPartner");
               const approvedPhone =
                 vendorObj?.vendorProfile?.whatsapp ||
                 vendorObj?.vendorProfile?.ownerPhone ||
@@ -402,7 +444,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                   <div className="flex items-start justify-between gap-2 border-b border-brand-100 pb-3">
                     <div>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                        Approved Vendor Contact
+                        {t("customerPortal.bookings.contactModal.title")}
                       </span>
                       <h3 className="font-serif text-xl font-bold text-ink">{businessName}</h3>
                       {city && (
@@ -429,23 +471,29 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                             href={`tel:${approvedPhone}`}
                             className="px-3 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-bold"
                           >
-                            Call
+                            {t("customerPortal.bookings.contactModal.call")}
                           </a>
                           <a
                             href={`https://wa.me/${approvedPhone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                              `Hello ${businessName}, regarding my Beplanr booking #${String(contactVendorBooking._id).slice(-8).toUpperCase()} for ${contactVendorBooking.item?.title || "service"}.`
+                              t("customerPortal.bookings.contactModal.whatsappPrefill", {
+                                businessName,
+                                bookingId: String(contactVendorBooking._id).slice(-8).toUpperCase(),
+                                serviceTitle:
+                                  contactVendorBooking.item?.title ||
+                                  t("customerPortal.bookings.contactModal.serviceLower"),
+                              })
                             )}`}
                             target="_blank"
                             rel="noreferrer"
                             className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                            <MessageCircle className="w-3.5 h-3.5" /> {t("customerPortal.bookings.contactModal.whatsapp")}
                           </a>
                         </div>
                       </div>
                     ) : (
                       <p className="text-xs text-muted">
-                        Direct vendor phone unavailable. Contact Beplanr Concierge for assistance.
+                        {t("customerPortal.bookings.contactModal.phoneUnavailable")}
                       </p>
                     )}
 

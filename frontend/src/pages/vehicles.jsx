@@ -1,11 +1,13 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { useSearchParams } from "@/compat/navigation";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function VehiclesPage() {
+  const { t } = useTranslation("listings");
   const sp = useSearchParams();
   const rawInitialService = (sp.get("service") || "").toLowerCase();
   const initialService =
@@ -65,11 +67,11 @@ export default function VehiclesPage() {
   };
 
   const getVehicleBadge = (v) => {
-    if (v.vehicleType === "bus") return "🚌 Luxury Bus / Coach";
-    if (v.vehicleType === "auto") return "🛺 Wedding Auto";
-    if (v.vehicleType === "four_wheeler") return "🚙 4x4 / SUV";
-    if (v.vehicleType === "car") return "🚗 Luxury Sedan / Car";
-    return `🚗 ${v.vehicleType || "Vehicle"}`;
+    if (v.vehicleType === "bus") return `🚌 ${t("vehicles.badges.bus")}`;
+    if (v.vehicleType === "auto") return `🛺 ${t("vehicles.badges.auto")}`;
+    if (v.vehicleType === "four_wheeler") return `🚙 ${t("vehicles.badges.fourWheeler")}`;
+    if (v.vehicleType === "car") return `🚗 ${t("vehicles.badges.car")}`;
+    return `🚗 ${v.vehicleType || t("vehicles.badges.fallback")}`;
   };
 
   const getSupportedCategories = (v) => {
@@ -92,29 +94,29 @@ export default function VehiclesPage() {
 
     if (serviceType === "normal") {
       return normalPrice > 0
-        ? { label: "Normal Trip from", amount: normalPrice, unit: "/ trip" }
-        : { label: "Normal Trip", amount: 0, unit: "Quote on Request" };
+        ? { label: t("vehicles.pricing.normalTripFrom"), amount: normalPrice, unit: t("vehicles.pricing.perTrip") }
+        : { label: t("vehicles.pricing.normalTrip"), amount: 0, unit: t("vehicles.pricing.quoteOnRequest") };
     }
     if (serviceType === "wedding") {
       return weddingPrice > 0
-        ? { label: "Wedding / Barat from", amount: weddingPrice, unit: "/ trip" }
-        : { label: "Wedding Transport", amount: 0, unit: "Quote on Request" };
+        ? { label: t("vehicles.pricing.weddingFrom"), amount: weddingPrice, unit: t("vehicles.pricing.perTrip") }
+        : { label: t("vehicles.pricing.weddingTransport"), amount: 0, unit: t("vehicles.pricing.quoteOnRequest") };
     }
     if (serviceType === "rental") {
       return rentalPrice > 0
-        ? { label: "Rental from", amount: rentalPrice, unit: "/ day" }
-        : { label: "Self-Drive Rental", amount: 0, unit: "Quote on Request" };
+        ? { label: t("vehicles.pricing.rentalFrom"), amount: rentalPrice, unit: t("vehicles.pricing.perDay") }
+        : { label: t("vehicles.pricing.selfDriveRental"), amount: 0, unit: t("vehicles.pricing.quoteOnRequest") };
     }
     if (cats.rental && rentalPrice > 0) {
-      return { label: "Rental from", amount: rentalPrice, unit: "/ day" };
+      return { label: t("vehicles.pricing.rentalFrom"), amount: rentalPrice, unit: t("vehicles.pricing.perDay") };
     }
     if (cats.wedding && weddingPrice > 0) {
-      return { label: "Trip from", amount: weddingPrice, unit: "/ trip" };
+      return { label: t("vehicles.pricing.tripFrom"), amount: weddingPrice, unit: t("vehicles.pricing.perTrip") };
     }
     if (cats.normal && normalPrice > 0) {
-      return { label: "Trip from", amount: normalPrice, unit: "/ trip" };
+      return { label: t("vehicles.pricing.tripFrom"), amount: normalPrice, unit: t("vehicles.pricing.perTrip") };
     }
-    return { label: "Custom Service", amount: 0, unit: "Quote on Request" };
+    return { label: t("vehicles.pricing.customService"), amount: 0, unit: t("vehicles.pricing.quoteOnRequest") };
   };
 
   return (
@@ -136,25 +138,25 @@ export default function VehiclesPage() {
               color: "#fff",
             }}
           >
-            FlipsAura Fleet & Mobility
+            {t("vehicles.hero.badge")}
           </span>
           <h1
             className="text-xl sm:text-[2.6rem] font-extrabold m-0 mb-2 sm:mb-4 tracking-tight leading-tight !text-white"
             style={{ color: "#ffffff" }}
           >
-            Normal Rides, Wedding Cars & Vehicle Rentals
+            {t("vehicles.hero.title")}
           </h1>
           <p className="hidden sm:block text-[1.08rem] text-white/85 max-w-[720px] mx-auto mb-7 leading-relaxed">
-            Book everyday normal trips & outstation cabs, royal Barat & wedding transport, or self-drive hourly/daily rentals — all in one place.
+            {t("vehicles.hero.subtitle")}
           </p>
 
           {/* Service Switcher Buttons: All / Normal / Wedding / Rental */}
           <div className="grid grid-cols-4 sm:inline-flex w-full sm:w-auto bg-white/12 backdrop-blur-md p-1 sm:p-1.5 rounded-xl sm:rounded-full border border-white/20 gap-1 sm:gap-1.5">
             {[
-              { id: "", label: "🌟 All Vehicles", shortLabel: "🌟 All" },
-              { id: "normal", label: "🚕 Normal Ride / Trip", shortLabel: "🚕 Normal" },
-              { id: "wedding", label: "💒 Wedding & Barat", shortLabel: "💒 Wedding" },
-              { id: "rental", label: "⏱️ Rental (Self-Drive)", shortLabel: "⏱️ Rental" },
+              { id: "", label: `🌟 ${t("vehicles.tabs.all")}`, shortLabel: `🌟 ${t("vehicles.tabs.allShort")}` },
+              { id: "normal", label: `🚕 ${t("vehicles.tabs.normal")}`, shortLabel: `🚕 ${t("vehicles.tabs.normalShort")}` },
+              { id: "wedding", label: `💒 ${t("vehicles.tabs.wedding")}`, shortLabel: `💒 ${t("vehicles.tabs.weddingShort")}` },
+              { id: "rental", label: `⏱️ ${t("vehicles.tabs.rental")}`, shortLabel: `⏱️ ${t("vehicles.tabs.rentalShort")}` },
             ].map((tab) => {
               const active = serviceType === tab.id;
               return (
@@ -188,11 +190,11 @@ export default function VehiclesPage() {
             <div className="grid grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5 sm:gap-3.5 items-end">
               <div>
                 <label className="block text-[10px] sm:text-xs font-bold text-[#666] uppercase mb-1 sm:mb-1.5">
-                  Search Vehicle
+                  {t("vehicles.filters.searchVehicle")}
                 </label>
                 <input
                   type="text"
-                  placeholder="Thar, Innova, Auto..."
+                  placeholder={t("vehicles.filters.searchPlaceholder")}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-lg border border-[#ddd] text-xs sm:text-sm"
@@ -201,11 +203,11 @@ export default function VehiclesPage() {
 
               <div>
                 <label className="block text-[10px] sm:text-xs font-bold text-[#666] uppercase mb-1 sm:mb-1.5">
-                  City / Location
+                  {t("vehicles.filters.cityLocation")}
                 </label>
                 <input
                   type="text"
-                  placeholder="Patna, Danapur..."
+                  placeholder={t("vehicles.filters.cityPlaceholder")}
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-lg border border-[#ddd] text-xs sm:text-sm"
@@ -214,36 +216,36 @@ export default function VehiclesPage() {
 
               <div>
                 <label className="block text-[10px] sm:text-xs font-bold text-[#666] uppercase mb-1 sm:mb-1.5">
-                  Min Seats
+                  {t("vehicles.filters.minSeats")}
                 </label>
                 <select
                   value={seating}
                   onChange={(e) => setSeating(e.target.value)}
                   className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-lg border border-[#ddd] text-xs sm:text-sm bg-white"
                 >
-                  <option value="">Any Capacity</option>
-                  <option value="3">3+ Seats (Auto / Compact)</option>
-                  <option value="4">4+ Seats (Sedan / SUV)</option>
-                  <option value="7">7+ Seats (MUV / Family)</option>
-                  <option value="20">20+ Seats (Mini Bus)</option>
-                  <option value="40">40+ Seats (Large Coach)</option>
+                  <option value="">{t("vehicles.filters.anyCapacity")}</option>
+                  <option value="3">{t("vehicles.filters.seats3")}</option>
+                  <option value="4">{t("vehicles.filters.seats4")}</option>
+                  <option value="7">{t("vehicles.filters.seats7")}</option>
+                  <option value="20">{t("vehicles.filters.seats20")}</option>
+                  <option value="40">{t("vehicles.filters.seats40")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-[10px] sm:text-xs font-bold text-[#666] uppercase mb-1 sm:mb-1.5">
-                  Sort Order
+                  {t("vehicles.filters.sortOrder")}
                 </label>
                 <select
                   value={sort}
                   onChange={(e) => setSort(e.target.value)}
                   className="w-full px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-lg border border-[#ddd] text-xs sm:text-sm bg-white"
                 >
-                  <option value="featured">Featured First</option>
-                  <option value="priceAsc">Price: Low to High</option>
-                  <option value="priceDesc">Price: High to Low</option>
-                  <option value="seating">Seating Capacity</option>
-                  <option value="newest">Recently Added</option>
+                  <option value="featured">{t("vehicles.filters.featuredFirst")}</option>
+                  <option value="priceAsc">{t("common.priceLowToHigh")}</option>
+                  <option value="priceDesc">{t("common.priceHighToLow")}</option>
+                  <option value="seating">{t("vehicles.filters.seatingCapacity")}</option>
+                  <option value="newest">{t("vehicles.filters.recentlyAdded")}</option>
                 </select>
               </div>
 
@@ -252,7 +254,7 @@ export default function VehiclesPage() {
                   type="submit"
                   className="btn btn-primary flex-1 py-2.5 px-4 rounded-lg font-semibold text-xs sm:text-sm"
                 >
-                  🔍 Find Vehicles
+                  🔍 {t("vehicles.filters.findVehicles")}
                 </button>
               </div>
             </div>
@@ -260,13 +262,13 @@ export default function VehiclesPage() {
 
           {/* Quick Vehicle Type Pill Filters */}
           <div className="flex gap-1.5 sm:gap-2 flex-wrap mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-[#f0f0f0] items-center">
-            <span className="hidden sm:inline text-[13px] text-[#777] font-semibold mr-1.5">Vehicle Category:</span>
+            <span className="hidden sm:inline text-[13px] text-[#777] font-semibold mr-1.5">{t("vehicles.filters.vehicleCategory")}</span>
             {[
-              { id: "", label: "All Vehicles" },
-              { id: "car", label: "🚗 Cars & Sedans" },
-              { id: "four_wheeler", label: "🚙 4-Wheelers & SUVs" },
-              { id: "auto", label: "🛺 Auto Rickshaws" },
-              { id: "bus", label: "🚌 Buses & Coaches" },
+              { id: "", label: t("vehicles.filters.allVehicles") },
+              { id: "car", label: `🚗 ${t("vehicles.filters.carsSedans")}` },
+              { id: "four_wheeler", label: `🚙 ${t("vehicles.filters.fourWheelersSuvs")}` },
+              { id: "auto", label: `🛺 ${t("vehicles.filters.autoRickshaws")}` },
+              { id: "bus", label: `🚌 ${t("vehicles.filters.busesCoaches")}` },
             ].map((btn) => (
               <button
                 key={btn.id}
@@ -291,9 +293,9 @@ export default function VehiclesPage() {
             {
               id: "normal",
               icon: "🚕",
-              title: "Normal Ride",
-              fullTitle: "Normal Travel & Outstation",
-              desc: "City rides, airport pickup/drop & family trips with driver.",
+              title: t("vehicles.modes.normalShort"),
+              fullTitle: t("vehicles.modes.normalFull"),
+              desc: t("vehicles.modes.normalDesc"),
               activeBorder: "border-sky-500 bg-sky-50/70 ring-2 ring-sky-100",
               idleBorder: "border-gray-200 bg-white hover:border-sky-300",
               titleColor: "text-sky-900",
@@ -301,9 +303,9 @@ export default function VehiclesPage() {
             {
               id: "wedding",
               icon: "💒",
-              title: "Wedding",
-              fullTitle: "Wedding & Barat Transport",
-              desc: "Dulha cars, decorated luxury SUVs & Barat guest coaches.",
+              title: t("vehicles.modes.weddingShort"),
+              fullTitle: t("vehicles.modes.weddingFull"),
+              desc: t("vehicles.modes.weddingDesc"),
               activeBorder: "border-brand-600 bg-rose-50/70 ring-2 ring-rose-100",
               idleBorder: "border-gray-200 bg-white hover:border-brand-300",
               titleColor: "text-brand-800",
@@ -311,9 +313,9 @@ export default function VehiclesPage() {
             {
               id: "rental",
               icon: "⏱️",
-              title: "Rental",
-              fullTitle: "Self-Drive Vehicle Rental",
-              desc: "Hourly or daily rentals with included KMs & deposit.",
+              title: t("vehicles.modes.rentalShort"),
+              fullTitle: t("vehicles.modes.rentalFull"),
+              desc: t("vehicles.modes.rentalDesc"),
               activeBorder: "border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-100",
               idleBorder: "border-gray-200 bg-white hover:border-emerald-300",
               titleColor: "text-emerald-900",
@@ -353,15 +355,15 @@ export default function VehiclesPage() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
           <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0, color: "#1f2937" }}>
             {serviceType === "normal"
-              ? `Normal Travel Vehicles (${total})`
+              ? t("vehicles.results.normalHeading", { count: total })
               : serviceType === "wedding"
-              ? `Wedding & Barat Vehicles (${total})`
+              ? t("vehicles.results.weddingHeading", { count: total })
               : serviceType === "rental"
-              ? `Self-Drive Rental Vehicles (${total})`
-              : `Available Fleet (${total})`}
+              ? t("vehicles.results.rentalHeading", { count: total })
+              : t("vehicles.results.allHeading", { count: total })}
           </h2>
           <div style={{ fontSize: 13, color: "#6b7280" }}>
-            Showing verified vehicle listings with direct booking & quotes
+            {t("vehicles.results.subtitle")}
           </div>
         </div>
 
@@ -369,7 +371,7 @@ export default function VehiclesPage() {
         {loading ? (
           <div style={{ padding: "80px 20px", textAlign: "center", color: "#888" }}>
             <div style={{ fontSize: 28, marginBottom: 12 }}>🚗</div>
-            Loading available vehicles...
+            {t("vehicles.results.loading")}
           </div>
         ) : vehicles.length === 0 ? (
           <div
@@ -382,9 +384,9 @@ export default function VehiclesPage() {
             }}
           >
             <div style={{ fontSize: 44, marginBottom: 12 }}>🚘</div>
-            <h3 style={{ margin: "0 0 8px", color: "#374151" }}>No vehicles match your criteria</h3>
+            <h3 style={{ margin: "0 0 8px", color: "#374151" }}>{t("vehicles.results.emptyTitle")}</h3>
             <p style={{ color: "#6b7280", margin: "0 0 20px" }}>
-              Try adjusting your filters, location, or selecting another vehicle type.
+              {t("vehicles.results.emptyDesc")}
             </p>
             <button
               type="button"
@@ -398,7 +400,7 @@ export default function VehiclesPage() {
               }}
               className="btn btn-primary"
             >
-              Reset All Filters
+              {t("common.resetAllFilters")}
             </button>
           </div>
         ) : (
@@ -438,7 +440,7 @@ export default function VehiclesPage() {
 
                     {v.featured && (
                       <div className="hidden sm:block absolute top-3 right-3 bg-[#EAB308] text-[#713F12] px-2 py-[3px] rounded-xl text-[11px] font-bold">
-                        ⭐ Featured
+                        ⭐ {t("common.featured")}
                       </div>
                     )}
                   </div>
@@ -461,13 +463,13 @@ export default function VehiclesPage() {
 
                     <p className="hidden sm:block text-[13px] text-[#6b7280] m-0 mb-4 leading-relaxed">
                       <span className="line-clamp-2">
-                        {v.description || "Well-maintained vehicle for weddings, parties, and personal rentals."}
+                        {v.description || t("vehicles.card.defaultDesc")}
                       </span>
                     </p>
 
                     {/* Compact mobile spec line */}
                     <div className="sm:hidden text-[10px] text-gray-500 mb-1.5 truncate">
-                      👥 {v.seatingCapacity} Seats · {v.fuelType}
+                      👥 {t("vehicles.card.seats", { count: v.seatingCapacity })} · {v.fuelType}
                     </div>
 
                     {/* Supported Category Tags: Normal / Wedding / Rental */}
@@ -477,17 +479,17 @@ export default function VehiclesPage() {
                         <div className="flex flex-wrap gap-1 mb-2 sm:mb-3">
                           {cats.normal && (
                             <span className="text-[9px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
-                              🚕 Normal
+                              🚕 {t("vehicles.card.tagNormal")}
                             </span>
                           )}
                           {cats.wedding && (
                             <span className="text-[9px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
-                              💒 Wedding
+                              💒 {t("vehicles.card.tagWedding")}
                             </span>
                           )}
                           {cats.rental && (
                             <span className="text-[9px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                              ⏱️ Rental
+                              ⏱️ {t("vehicles.card.tagRental")}
                             </span>
                           )}
                         </div>
@@ -497,7 +499,7 @@ export default function VehiclesPage() {
                     {/* Quick Specs Chips (Tablet/Desktop) */}
                     <div className="hidden sm:flex gap-2 flex-wrap mb-[18px]">
                       <span style={{ fontSize: 12, background: "#f3f4f6", padding: "4px 8px", borderRadius: 6, color: "#4b5563" }}>
-                        👥 {v.seatingCapacity} Seats
+                        👥 {t("vehicles.card.seats", { count: v.seatingCapacity })}
                       </span>
                       <span style={{ fontSize: 12, background: "#f3f4f6", padding: "4px 8px", borderRadius: 6, color: "#4b5563", textTransform: "capitalize" }}>
                         ⛽ {v.fuelType}
@@ -548,8 +550,8 @@ export default function VehiclesPage() {
                             to={detailHref}
                             className="btn btn-primary w-full sm:w-auto text-center py-1.5 sm:py-2 px-2.5 sm:px-[18px] rounded-lg text-[11px] sm:text-[13px] font-semibold no-underline"
                           >
-                            <span className="sm:hidden">Book →</span>
-                            <span className="hidden sm:inline">View & Book →</span>
+                            <span className="sm:hidden">{t("vehicles.card.bookShort")}</span>
+                            <span className="hidden sm:inline">{t("vehicles.card.viewAndBook")}</span>
                           </Link>
                         </div>
                       );
@@ -574,10 +576,10 @@ export default function VehiclesPage() {
         >
           <div style={{ textAlign: "center", maxWidth: 700, margin: "0 auto 36px" }}>
             <h2 style={{ fontSize: 26, fontWeight: 800, color: "#111827", margin: "0 0 10px" }}>
-              Three Vehicle Services: Normal, Wedding & Rental
+              {t("vehicles.explainer.title")}
             </h2>
             <p style={{ color: "#6b7280", margin: 0, fontSize: 15 }}>
-              Whether you need a daily normal ride, grand wedding Barat transport, or a self-drive rental, book directly with verified partners.
+              {t("vehicles.explainer.subtitle")}
             </p>
           </div>
 
@@ -585,30 +587,30 @@ export default function VehiclesPage() {
             <div style={{ background: "#F0F9FF", padding: 24, borderRadius: 14, border: "1px solid rgba(2,132,199,0.15)" }}>
               <div style={{ fontSize: 32, marginBottom: 12 }}>🚕</div>
               <h3 style={{ fontSize: 18, fontWeight: 700, color: "#075985", margin: "0 0 8px" }}>
-                1. Normal Travel & Outstation
+                {t("vehicles.explainer.card1Title")}
               </h3>
               <p style={{ fontSize: 14, color: "#4b5563", lineHeight: 1.6, margin: 0 }}>
-                Book verified cars, SUVs, and autos for everyday city travel, airport transfers, railway station pickups, and outstation family trips with driver.
+                {t("vehicles.explainer.card1Desc")}
               </p>
             </div>
 
             <div style={{ background: "var(--pink-50, #FDF2F4)", padding: 24, borderRadius: 14, border: "1px solid rgba(139,30,63,0.12)" }}>
               <div style={{ fontSize: 32, marginBottom: 12 }}>💒</div>
               <h3 style={{ fontSize: 18, fontWeight: 700, color: "var(--pink-700, #8B1E3F)", margin: "0 0 8px" }}>
-                2. Wedding & Barat Transport
+                {t("vehicles.explainer.card2Title")}
               </h3>
               <p style={{ fontSize: 14, color: "#4b5563", lineHeight: 1.6, margin: 0 }}>
-                Royal Dulha & bridal cars, vintage entries, VIP family transit, and large AC Volvo buses for Barat & guest movement with verified chauffeurs.
+                {t("vehicles.explainer.card2Desc")}
               </p>
             </div>
 
             <div style={{ background: "#F0FDF4", padding: 24, borderRadius: 14, border: "1px solid rgba(22,101,52,0.12)" }}>
               <div style={{ fontSize: 32, marginBottom: 12 }}>⏱️</div>
               <h3 style={{ fontSize: 18, fontWeight: 700, color: "#166534", margin: "0 0 8px" }}>
-                3. Rent a Vehicle (Self-Drive)
+                {t("vehicles.explainer.card3Title")}
               </h3>
               <p style={{ fontSize: 14, color: "#4b5563", lineHeight: 1.6, margin: 0 }}>
-                Rent cars, four-wheelers, or autos for hours or days with live availability checks, clear KM limits, and upfront security deposit details.
+                {t("vehicles.explainer.card3Desc")}
               </p>
             </div>
           </div>

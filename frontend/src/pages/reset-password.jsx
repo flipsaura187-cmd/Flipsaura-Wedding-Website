@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams, useParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 
 export default function ResetPasswordPage() {
+  const { t } = useTranslation("auth");
   const searchParamsResult = useSearchParams();
   const searchParams = Array.isArray(searchParamsResult) ? searchParamsResult[0] : searchParamsResult;
   const routeParams = useParams();
@@ -27,26 +29,26 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     if (!token) {
-      setError("Missing reset token. Please use the complete link provided in your email.");
+      setError(t("resetPassword.errors.missingToken"));
     }
-  }, [token]);
+  }, [token, t]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
     if (!token) {
-      setError("No valid reset token found. Please request a new link.");
+      setError(t("resetPassword.errors.noValidToken"));
       return;
     }
 
     if (newPassword.length < 6) {
-      setError("Password must be at least 6 characters long.");
+      setError(t("resetPassword.errors.passwordMinLength"));
       return;
     }
 
     if (newPassword !== confirm) {
-      setError("Passwords do not match. Please re-enter.");
+      setError(t("resetPassword.errors.passwordMismatch"));
       return;
     }
 
@@ -56,10 +58,10 @@ export default function ResetPasswordPage() {
     try {
       const { data } = await api.post("/api/auth/reset-password", { token, newPassword });
       if (!data.ok) {
-        throw new Error(data.error || "Password reset failed. The link may be invalid.");
+        throw new Error(data.error || t("resetPassword.errors.resetFailed"));
       }
 
-      setMessage("Password updated successfully! You can now log in with your new password.");
+      setMessage(t("resetPassword.successMessage"));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -73,10 +75,10 @@ export default function ResetPasswordPage() {
         <div className="text-center mb-6">
           <span className="text-4xl">🔑</span>
           <h1 className="font-serif text-2xl md:text-3xl font-bold text-ink mt-3 mb-1">
-            Create New Password
+            {t("resetPassword.title")}
           </h1>
           <p className="text-muted text-sm">
-            Choose a strong, secure password for your account.
+            {t("resetPassword.subtitle")}
           </p>
         </div>
 
@@ -90,7 +92,7 @@ export default function ResetPasswordPage() {
               href="/login"
               className="inline-block w-full py-3 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 transition-all text-center"
             >
-              Log In Now →
+              {t("resetPassword.logInNow")}
             </Link>
           </div>
         ) : (
@@ -98,13 +100,19 @@ export default function ResetPasswordPage() {
             {error && (
               <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl font-medium mb-5">
                 <p className="m-0">{error}</p>
-                {(error.includes("expired") || error.includes("Missing") || error.includes("Invalid")) && (
+                {(!token ||
+                  error.toLowerCase().includes("expired") ||
+                  error.toLowerCase().includes("missing") ||
+                  error.toLowerCase().includes("invalid") ||
+                  error === t("resetPassword.errors.missingToken") ||
+                  error === t("resetPassword.errors.noValidToken") ||
+                  error === t("resetPassword.errors.resetFailed")) && (
                   <div className="mt-2">
                     <Link
                       href="/forgot-password"
                       className="text-xs text-rose-800 font-bold underline"
                     >
-                      Request a new password reset link →
+                      {t("resetPassword.requestNewLink")}
                     </Link>
                   </div>
                 )}
@@ -114,7 +122,7 @@ export default function ResetPasswordPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  New Password (min 6 characters)
+                  {t("resetPassword.newPasswordLabel")}
                 </label>
                 <input
                   type="password"
@@ -130,7 +138,7 @@ export default function ResetPasswordPage() {
 
               <div>
                 <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                  Confirm New Password
+                  {t("resetPassword.confirmPasswordLabel")}
                 </label>
                 <input
                   type="password"
@@ -149,14 +157,14 @@ export default function ResetPasswordPage() {
                 disabled={loading || !token}
                 className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all cursor-pointer"
               >
-                {loading ? "Updating password…" : "Reset Password"}
+                {loading ? t("resetPassword.updating") : t("resetPassword.submitButton")}
               </button>
             </form>
 
             <p className="mt-6 text-center text-muted text-sm">
-              Remembered your password?{" "}
+              {t("resetPassword.remembered")}{" "}
               <Link href="/login" className="text-brand-700 font-bold hover:underline">
-                Back to login
+                {t("resetPassword.backToLogin")}
               </Link>
             </p>
           </>

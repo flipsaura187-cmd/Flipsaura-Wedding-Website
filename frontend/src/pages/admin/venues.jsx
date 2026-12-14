@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
@@ -7,6 +8,7 @@ import AdminVenueFormModal, { VENUE_PRIMARY_CATEGORIES } from "@/components/admi
 import AdminVenueDetailsModal from "@/components/admin/AdminVenueDetailsModal";
 
 export default function AdminVenuesPage() {
+  const { t } = useTranslation("dashboard");
   const [venues, setVenues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedTypeTab, setSelectedTypeTab] = useState("all");
@@ -36,7 +38,7 @@ export default function AdminVenuesPage() {
       }
     } catch (err) {
       console.error("Failed to load admin venues:", err);
-      const msg = err.response?.data?.error || err.message || "Failed to load admin venues";
+      const msg = err.response?.data?.error || err.message || t("admin.venues.errors.loadFailed");
       setLoadError(msg);
     } finally {
       setLoading(false);
@@ -127,21 +129,21 @@ export default function AdminVenuesPage() {
   };
 
   const handleDelete = async (id, title) => {
-    if (!window.confirm(`Are you sure you want to delete venue "${title}"? This cannot be undone.`)) {
+    if (!window.confirm(t("admin.venues.confirmDelete", { title }))) {
       return;
     }
     try {
       const { data } = await api.delete(`/api/admin/venues/${id}`);
       if (data?.ok) {
-        setActionMsg(`Venue "${title}" deleted successfully.`);
+        setActionMsg(t("admin.venues.deletedMsg", { title }));
         setTimeout(() => setActionMsg(""), 4000);
         loadVenues();
       } else {
-        alert(data?.error || "Failed to delete venue");
+        alert(data?.error || t("admin.venues.errors.deleteFailed"));
       }
     } catch (err) {
       console.error("Delete venue error:", err);
-      alert(err.response?.data?.error || err.message || "Failed to delete venue");
+      alert(err.response?.data?.error || err.message || t("admin.venues.errors.deleteFailed"));
     }
   };
 
@@ -153,12 +155,12 @@ export default function AdminVenuesPage() {
         setVenues((prev) =>
           prev.map((v) => (v._id === venue._id ? { ...v, active: nextActive } : v))
         );
-        setActionMsg(`Venue marked as ${nextActive ? "Active" : "Inactive"}.`);
+        setActionMsg(nextActive ? t("admin.venues.markedActive") : t("admin.venues.markedInactive"));
         setTimeout(() => setActionMsg(""), 3000);
       }
     } catch (err) {
       console.error("Toggle active error:", err);
-      alert(err.response?.data?.error || err.message || "Failed to update status");
+      alert(err.response?.data?.error || err.message || t("admin.venues.errors.updateStatusFailed"));
     }
   };
 
@@ -170,11 +172,11 @@ export default function AdminVenuesPage() {
           <div className="flex items-center gap-2">
             <span className="text-3xl">🏛️</span>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-              Venue Management
+              {t("admin.venues.title")}
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted mt-1 max-w-2xl">
-            Add & manage wedding venues, banquet halls, marriage lawns, resorts, rental tariffs, guest capacities, and event services.
+            {t("admin.venues.subtitle")}
           </p>
         </div>
 
@@ -183,7 +185,7 @@ export default function AdminVenuesPage() {
           onClick={handleAdd}
           className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white font-bold text-sm shadow-md shadow-brand-600/25 transition-all cursor-pointer shrink-0"
         >
-          <span>+ Add Venue (Manual Entry)</span>
+          <span>+ {t("admin.venues.addBtn")}</span>
         </button>
       </div>
 
@@ -200,7 +202,7 @@ export default function AdminVenuesPage() {
         <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold flex items-center justify-between">
           <span>⚠️ {loadError}</span>
           <button type="button" onClick={loadVenues} className="underline text-xs ml-2 cursor-pointer">
-            Retry
+            {t("admin.common.retry")}
           </button>
         </div>
       )}
@@ -210,7 +212,7 @@ export default function AdminVenuesPage() {
         <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xl">🏛️</span>
-            <span className="text-xs text-muted font-medium">Total Venues</span>
+            <span className="text-xs text-muted font-medium">{t("admin.venues.stats.total")}</span>
           </div>
           <p className="text-2xl font-bold text-ink">{stats.total}</p>
         </div>
@@ -218,7 +220,7 @@ export default function AdminVenuesPage() {
         <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xl">🏢</span>
-            <span className="text-xs text-muted font-medium">Banquet Halls</span>
+            <span className="text-xs text-muted font-medium">{t("admin.venues.stats.banquets")}</span>
           </div>
           <p className="text-2xl font-bold text-brand-700">{stats.banquets}</p>
         </div>
@@ -226,7 +228,7 @@ export default function AdminVenuesPage() {
         <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xl">🌿</span>
-            <span className="text-xs text-muted font-medium">Marriage Lawns</span>
+            <span className="text-xs text-muted font-medium">{t("admin.venues.stats.lawns")}</span>
           </div>
           <p className="text-2xl font-bold text-emerald-700">{stats.lawns}</p>
         </div>
@@ -234,7 +236,7 @@ export default function AdminVenuesPage() {
         <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xl">🏰</span>
-            <span className="text-xs text-muted font-medium">Wedding Resorts</span>
+            <span className="text-xs text-muted font-medium">{t("admin.venues.stats.resorts")}</span>
           </div>
           <p className="text-2xl font-bold text-indigo-700">{stats.resorts}</p>
         </div>
@@ -242,7 +244,7 @@ export default function AdminVenuesPage() {
         <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xl">🎉</span>
-            <span className="text-xs text-muted font-medium">Party Halls</span>
+            <span className="text-xs text-muted font-medium">{t("admin.venues.stats.partyHalls")}</span>
           </div>
           <p className="text-2xl font-bold text-amber-700">{stats.partyHalls}</p>
         </div>
@@ -250,7 +252,7 @@ export default function AdminVenuesPage() {
         <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xl">📍</span>
-            <span className="text-xs text-muted font-medium">Cities / Districts</span>
+            <span className="text-xs text-muted font-medium">{t("admin.venues.stats.cities")}</span>
           </div>
           <p className="text-2xl font-bold text-purple-700">{cityList.length}</p>
         </div>
@@ -267,7 +269,7 @@ export default function AdminVenuesPage() {
               : "text-ink/70 hover:bg-brand-50"
           }`}
         >
-          All Venues ({venues.length})
+          {t("admin.venues.tabs.all", { count: venues.length })}
         </button>
 
         <button
@@ -279,7 +281,7 @@ export default function AdminVenuesPage() {
               : "text-ink/70 hover:bg-brand-50"
           }`}
         >
-          🏛️ Banquet Halls ({stats.banquets})
+          🏛️ {t("admin.venues.tabs.banquet", { count: stats.banquets })}
         </button>
 
         <button
@@ -291,7 +293,7 @@ export default function AdminVenuesPage() {
               : "text-ink/70 hover:bg-brand-50"
           }`}
         >
-          🌿 Marriage Garden / Lawns ({stats.lawns})
+          🌿 {t("admin.venues.tabs.lawn", { count: stats.lawns })}
         </button>
 
         <button
@@ -303,7 +305,7 @@ export default function AdminVenuesPage() {
               : "text-ink/70 hover:bg-brand-50"
           }`}
         >
-          🏰 Wedding Resorts ({stats.resorts})
+          🏰 {t("admin.venues.tabs.resort", { count: stats.resorts })}
         </button>
 
         <button
@@ -315,7 +317,7 @@ export default function AdminVenuesPage() {
               : "text-ink/70 hover:bg-brand-50"
           }`}
         >
-          🎉 Small Function / Party Halls ({stats.partyHalls})
+          🎉 {t("admin.venues.tabs.party", { count: stats.partyHalls })}
         </button>
       </div>
 
@@ -327,7 +329,7 @@ export default function AdminVenuesPage() {
             type="text"
             value={searchVenue}
             onChange={(e) => setSearchVenue(e.target.value)}
-            placeholder="Search venues by name, locality, city, vendor name, or phone..."
+            placeholder={t("admin.venues.searchPlaceholder")}
             className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-brand-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
           {searchVenue && (
@@ -342,13 +344,13 @@ export default function AdminVenuesPage() {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <label className="text-xs font-bold text-ink whitespace-nowrap">City:</label>
+          <label className="text-xs font-bold text-ink whitespace-nowrap">{t("admin.common.cityLabel")}</label>
           <select
             value={selectedCity}
             onChange={(e) => setSelectedCity(e.target.value)}
             className="w-full sm:w-48 px-3 py-2.5 rounded-xl border border-brand-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
           >
-            <option value="all">All Cities ({cityList.length})</option>
+            <option value="all">{t("admin.common.allCities", { count: cityList.length })}</option>
             {cityList.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -362,23 +364,23 @@ export default function AdminVenuesPage() {
       {loading ? (
         <div className="py-24 text-center bg-white rounded-3xl border border-brand-100">
           <div className="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-semibold text-brand-600">Loading wedding venues...</p>
+          <p className="text-sm font-semibold text-brand-600">{t("admin.venues.loading")}</p>
         </div>
       ) : filteredVenues.length === 0 ? (
         <div className="py-20 text-center bg-white rounded-3xl border border-brand-100 p-8">
           <div className="text-4xl mb-3">🏛️</div>
-          <h3 className="font-serif text-xl font-bold text-ink mb-1.5">No Venues Found</h3>
+          <h3 className="font-serif text-xl font-bold text-ink mb-1.5">{t("admin.venues.emptyTitle")}</h3>
           <p className="text-xs text-muted max-w-md mx-auto mb-6">
             {searchVenue || selectedCity !== "all" || selectedTypeTab !== "all"
-              ? "No venues match the current search or filters. Try adjusting your query or resetting filters."
-              : "No wedding venues have been added yet. Click '+ Add Venue' to create your first venue listing."}
+              ? t("admin.venues.emptyFiltered")
+              : t("admin.venues.emptyInitial")}
           </p>
           <button
             type="button"
             onClick={handleAdd}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
           >
-            + Add First Venue
+            + {t("admin.venues.addFirst")}
           </button>
         </div>
       ) : (
@@ -411,7 +413,7 @@ export default function AdminVenuesPage() {
                     />
                     {v.featured && (
                       <span className="absolute top-2 left-2 bg-gradient-to-r from-amber-500 to-amber-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
-                        ★ Featured
+                        ★ {t("admin.common.featured")}
                       </span>
                     )}
                     <span
@@ -419,7 +421,7 @@ export default function AdminVenuesPage() {
                         v.active ? "bg-emerald-600 text-white" : "bg-slate-700 text-white"
                       }`}
                     >
-                      {v.active ? "Active" : "Inactive"}
+                      {v.active ? t("admin.common.active") : t("admin.common.inactive")}
                     </span>
                   </div>
 
@@ -428,7 +430,7 @@ export default function AdminVenuesPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200 mb-1">
-                          {v.venueType || "Banquet Hall"}
+                          {v.venueType || t("admin.venues.defaultType")}
                         </span>
                         <h3 className="font-serif font-bold text-base sm:text-lg text-ink line-clamp-1">
                           {v.title}
@@ -449,7 +451,7 @@ export default function AdminVenuesPage() {
                     </div>
 
                     <div className="text-[11px] text-muted mt-1 truncate">
-                      <span>Vendor: </span>
+                      <span>{t("admin.venues.vendorLabel")} </span>
                       <span className="font-semibold text-ink">{v.vendorName}</span>
                       {v.vendorContact && v.vendorContact !== "—" && (
                         <span> • {v.vendorContact}</span>
@@ -460,13 +462,13 @@ export default function AdminVenuesPage() {
                     <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                       {guestCap > 0 && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-brand-50 text-brand-800 px-2 py-0.5 rounded-md border border-brand-100">
-                          <span>👥</span> {guestCap} Guests
+                          <span>👥</span> {t("admin.venues.guestsCount", { count: guestCap })}
                         </span>
                       )}
 
                       {v.roomCount > 0 && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-md border border-indigo-100">
-                          <span>🛏️</span> {v.roomCount} Rooms
+                          <span>🛏️</span> {t("admin.venues.roomsCount", { count: v.roomCount })}
                         </span>
                       )}
 
@@ -488,10 +490,10 @@ export default function AdminVenuesPage() {
                   <div className="flex items-baseline gap-3 text-xs">
                     {rental > 0 && (
                       <div>
-                        <span className="text-[10px] text-muted block leading-none">Rental Cost</span>
+                        <span className="text-[10px] text-muted block leading-none">{t("admin.venues.rentalCost")}</span>
                         <span className="font-bold text-ink text-sm sm:text-base">
                           ₹{rental.toLocaleString("en-IN")}
-                          <span className="text-[10px] text-muted font-normal"> / day</span>
+                          <span className="text-[10px] text-muted font-normal"> {t("admin.venues.perDay")}</span>
                         </span>
                       </div>
                     )}
@@ -499,7 +501,7 @@ export default function AdminVenuesPage() {
                     {v.pricePerPlateVeg > 0 && (
                       <div className="border-l border-brand-100 pl-3">
                         <span className="text-[10px] text-emerald-700 block leading-none font-medium">
-                          Veg Plate
+                          {t("admin.venues.vegPlate")}
                         </span>
                         <span className="font-bold text-emerald-800 text-xs sm:text-sm">
                           ₹{v.pricePerPlateVeg}
@@ -510,7 +512,7 @@ export default function AdminVenuesPage() {
                     {v.pricePerPlateNonVeg > 0 && (
                       <div className="border-l border-brand-100 pl-3">
                         <span className="text-[10px] text-rose-700 block leading-none font-medium">
-                          Non-Veg Plate
+                          {t("admin.venues.nonVegPlate")}
                         </span>
                         <span className="font-bold text-rose-800 text-xs sm:text-sm">
                           ₹{v.pricePerPlateNonVeg}
@@ -527,9 +529,9 @@ export default function AdminVenuesPage() {
                         setDetailsModalOpen(true);
                       }}
                       className="px-3 py-1.5 rounded-xl border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
-                      title="View full details directly here"
+                      title={t("admin.venues.fullDetailTitle")}
                     >
-                      <span>👁️</span> Full Detail
+                      <span>👁️</span> {t("admin.venues.fullDetail")}
                     </button>
 
                     <button
@@ -541,14 +543,14 @@ export default function AdminVenuesPage() {
                           : "border-slate-200 text-slate-600 hover:bg-slate-50"
                       }`}
                     >
-                      {v.active ? "Active" : "Hidden"}
+                      {v.active ? t("admin.common.active") : t("admin.venues.hidden")}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleEdit(v)}
                       className="p-1.5 rounded-xl border border-brand-200 text-brand-700 hover:bg-brand-50 text-sm transition-colors cursor-pointer"
-                      title="Edit venue details"
+                      title={t("admin.venues.editTitle")}
                     >
                       ✏️
                     </button>
@@ -557,7 +559,7 @@ export default function AdminVenuesPage() {
                       type="button"
                       onClick={() => handleDelete(v._id, v.title)}
                       className="p-1.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-sm transition-colors cursor-pointer"
-                      title="Delete venue"
+                      title={t("admin.venues.deleteTitle")}
                     >
                       🗑️
                     </button>

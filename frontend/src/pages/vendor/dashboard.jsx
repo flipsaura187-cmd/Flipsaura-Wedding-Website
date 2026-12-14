@@ -8,10 +8,12 @@ import {
   hasFreshVendorKeys,
   selectVendorSlice,
 } from "@/store/vendorSlice";
+import { useTranslation } from "react-i18next";
 
 const DASHBOARD_KEYS = ["stats", "profile", "items"];
 
 export default function VendorDashboard() {
+  const { t } = useTranslation("dashboard");
   const { user: authUser } = useAuth();
   const dispatch = useDispatch();
   const vendorState = useSelector(selectVendorSlice);
@@ -39,7 +41,7 @@ export default function VendorDashboard() {
     return (
       <div className="py-24 text-center">
         <div className="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-        <p className="text-muted text-base font-medium">Loading your vendor services & dashboard...</p>
+        <p className="text-muted text-base font-medium">{t("vendor.dashboard.loading")}</p>
       </div>
     );
   }
@@ -75,7 +77,7 @@ export default function VendorDashboard() {
     profile?.businessName ||
     (vendorItems[0]?.title) ||
     authUser?.name ||
-    "Vendor Partner";
+    t("vendor.dashboard.defaultVendorName");
 
   return (
     <div className="space-y-8">
@@ -94,8 +96,8 @@ export default function VendorDashboard() {
           </div>
           <p className="mt-1.5 text-sm text-muted">
             {isApproved
-              ? "Your services are active and visible to couples on Beplanr. Manage listings, rooms, and bookings below."
-              : "Welcome to Beplanr! Review your services and complete profile verification to unlock more features."}
+              ? t("vendor.dashboard.subtitleApproved")
+              : t("vendor.dashboard.subtitlePending")}
           </p>
         </div>
 
@@ -115,12 +117,12 @@ export default function VendorDashboard() {
               {isApproved ? "🟢" : status === "under_review" ? "🔵" : status === "rejected" ? "🔴" : "🟡"}
             </span>
             {isApproved
-              ? "Verified Vendor"
+              ? t("vendor.dashboard.badgeVerified")
               : status === "under_review"
-              ? "Under Review"
+              ? t("common.underReview")
               : status === "rejected"
-              ? "Action Required"
-              : "Incomplete Profile"}
+              ? t("vendor.dashboard.badgeActionRequired")
+              : t("vendor.dashboard.badgeIncompleteProfile")}
           </span>
         </div>
       </div>
@@ -132,10 +134,10 @@ export default function VendorDashboard() {
             <span className="text-xl sm:text-2xl mt-0.5 shrink-0">🎉</span>
             <div>
               <h3 className="font-bold text-xs sm:text-base text-emerald-900 leading-snug">
-                {vendorItems.length} {vendorItems.length === 1 ? "Service Listing" : "Service Listings"} Linked to Your Mobile Number
+                {t("vendor.dashboard.linkedBannerTitle", { count: vendorItems.length })}
               </h3>
               <p className="text-[11px] sm:text-sm text-emerald-800/90 mt-0.5">
-                All venues and services matching <b className="font-bold">+91 {cleanPhone || "your phone"}</b> are automatically synced with your vendor portal.
+                {t("vendor.dashboard.linkedBannerDesc", { phone: cleanPhone || t("vendor.dashboard.yourPhone") })}
               </p>
             </div>
           </div>
@@ -143,7 +145,7 @@ export default function VendorDashboard() {
             href="/vendor/items"
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors shadow-2xs flex-shrink-0 w-full sm:w-auto text-center"
           >
-            Manage Services →
+            {t("vendor.dashboard.manageServicesBtn")}
           </Link>
         </div>
       )}
@@ -153,42 +155,42 @@ export default function VendorDashboard() {
         <div className="bg-white p-3 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl border border-line shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
           <div>
             <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider block mb-0.5 sm:mb-1 truncate">
-              Listed Services
+              {t("vendor.dashboard.kpiListedServices")}
             </span>
             <b className="text-lg sm:text-2xl md:text-3xl font-serif font-bold text-wine block">
               {vendorItems.length || stats?.items || 0}
             </b>
           </div>
           <p className="mt-1 sm:mt-2 text-[10px] sm:text-xs text-muted hidden sm:block">
-            Active items and wedding packages
+            {t("vendor.dashboard.kpiListedServicesDesc")}
           </p>
         </div>
 
         <div className="bg-white p-3 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl border border-line shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
           <div>
             <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider block mb-0.5 sm:mb-1 truncate">
-              Client Bookings
+              {t("vendor.dashboard.kpiClientBookings")}
             </span>
             <b className="text-lg sm:text-2xl md:text-3xl font-serif font-bold text-wine block">
               {stats?.bookings || 0}
             </b>
           </div>
           <p className="mt-1 sm:mt-2 text-[10px] sm:text-xs text-muted hidden sm:block">
-            Total inquiries and confirmed dates
+            {t("vendor.dashboard.kpiClientBookingsDesc")}
           </p>
         </div>
 
         <div className="bg-white p-3 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl border border-line shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
           <div>
             <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider block mb-0.5 sm:mb-1 truncate">
-              Total Revenue
+              {t("vendor.dashboard.kpiTotalRevenue")}
             </span>
             <b className="text-base sm:text-2xl md:text-3xl font-serif font-bold text-wine block truncate">
               ₹{(stats?.revenue || 0).toLocaleString("en-IN")}
             </b>
           </div>
           <p className="mt-1 sm:mt-2 text-[10px] sm:text-xs text-muted hidden sm:block">
-            Cumulative gross revenue earned
+            {t("vendor.dashboard.kpiTotalRevenueDesc")}
           </p>
         </div>
       </div>
@@ -202,31 +204,31 @@ export default function VendorDashboard() {
             <div className="flex items-center gap-2">
               <span className="text-lg sm:text-xl">🏪</span>
               <h2 className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-wine">
-                My Listed Services & Venues
+                {t("vendor.dashboard.myServicesTitle")}
               </h2>
             </div>
             <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-muted">
               {cleanPhone
-                ? `Services and listings linked to your mobile number +91 ${cleanPhone}`
-                : "All services and venue listings managed under your vendor account."}
+                ? t("vendor.dashboard.myServicesSubtitlePhone", { phone: cleanPhone })
+                : t("vendor.dashboard.myServicesSubtitleDefault")}
             </p>
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 flex-wrap">
             <span className="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
-              {vendorItems.length} {vendorItems.length === 1 ? "Service" : "Services"} Listed
+              {t("vendor.dashboard.servicesListedCount", { count: vendorItems.length })}
             </span>
             <Link
               href="/vendor/items"
               className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white border border-line hover:border-brand-600 text-ink text-xs font-semibold transition-colors shadow-2xs"
             >
-              <span>📦</span> Manage
+              <span>📦</span> {t("common.manage")}
             </Link>
             <Link
               href="/vendor/items?add=true"
               className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors shadow-2xs"
             >
-              <span className="text-sm font-bold leading-none">+</span> Add Service
+              <span className="text-sm font-bold leading-none">+</span> {t("vendor.layout.addService")}
             </Link>
           </div>
         </div>
@@ -237,27 +239,27 @@ export default function VendorDashboard() {
               📦
             </div>
             <h3 className="font-semibold text-ink text-base mb-1">
-              No services found for your mobile number yet
+              {t("vendor.dashboard.emptyServicesTitle")}
             </h3>
             <p className="text-muted text-xs sm:text-sm max-w-md mx-auto mb-5">
               {cleanPhone
-                ? `When Beplanr Admin adds a venue, hotel, or photography service with contact number +91 ${cleanPhone}, it will automatically appear here.`
-                : "You have not listed any services yet."}
+                ? t("vendor.dashboard.emptyServicesDescPhone", { phone: cleanPhone })
+                : t("vendor.dashboard.emptyServicesDescDefault")}
             </p>
             <Link
               href="/vendor/items"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
             >
-              + Create Service Item
+              {t("vendor.dashboard.createServiceItemBtn")}
             </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
             {vendorItems.map((item) => {
-              const categoryName = item.category?.name || "Wedding Service";
+              const categoryName = item.category?.name || t("vendor.dashboard.defaultCategory");
               const locationStr = [item.villageLocality || item.locality, item.city, item.state]
                 .filter(Boolean)
-                .join(", ") || item.city || "Location not specified";
+                .join(", ") || item.city || t("vendor.dashboard.locationNotSpecified");
               const isHotel =
                 item.roomCount > 0 ||
                 categoryName.toLowerCase().includes("hotel") ||
@@ -282,7 +284,7 @@ export default function VendorDashboard() {
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center text-gray-400 bg-gray-50">
                           <span className="text-3xl">🏛️</span>
-                          <span className="text-xs mt-1 font-medium">No Image Uploaded</span>
+                          <span className="text-xs mt-1 font-medium">{t("vendor.dashboard.noImageUploaded")}</span>
                         </div>
                       )}
 
@@ -302,7 +304,7 @@ export default function VendorDashboard() {
                               : "bg-gray-700 text-white"
                           }`}
                         >
-                          {item.active !== false && item.status !== "inactive" ? "● Live" : "○ Draft"}
+                          {item.active !== false && item.status !== "inactive" ? t("vendor.dashboard.statusLive") : t("vendor.dashboard.statusDraft")}
                         </span>
                       </div>
                     </div>
@@ -323,12 +325,12 @@ export default function VendorDashboard() {
                       <div className="flex flex-wrap gap-1.5 text-[11px]">
                         {item.guestCapacity > 0 && (
                           <span className="bg-surface px-2 py-0.5 rounded-md text-ink/80 border border-line font-medium">
-                            👥 Up to {item.guestCapacity} Guests
+                            👥 {t("vendor.dashboard.upToGuests", { count: item.guestCapacity })}
                           </span>
                         )}
                         {item.roomCount > 0 && (
                           <span className="bg-surface px-2 py-0.5 rounded-md text-ink/80 border border-line font-medium">
-                            🛏️ {item.roomCount} Stay Rooms
+                            🛏️ {t("vendor.dashboard.stayRoomsCount", { count: item.roomCount })}
                           </span>
                         )}
                         {item.contactPhone && (
@@ -340,9 +342,9 @@ export default function VendorDashboard() {
 
                       {/* Pricing */}
                       <div className="pt-2 border-t border-line flex items-baseline justify-between">
-                        <span className="text-xs text-muted">Tariff / Price:</span>
+                        <span className="text-xs text-muted">{t("vendor.dashboard.tariffPrice")}</span>
                         <span className="font-bold text-sm text-wine">
-                          {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : "Price on Request"}
+                          {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : t("vendor.dashboard.priceOnRequest")}
                         </span>
                       </div>
                     </div>
@@ -354,21 +356,21 @@ export default function VendorDashboard() {
                       href={`/venues/${item._id}`}
                       className="flex-1 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl bg-white border border-line hover:border-brand-600 text-ink hover:text-brand-600 text-[11px] sm:text-xs font-semibold text-center transition-colors shadow-2xs truncate"
                     >
-                      View Live ↗
+                      {t("common.viewLive")}
                     </Link>
                     <Link
                       href="/vendor/items"
                       className="py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] sm:text-xs font-semibold text-center transition-colors shadow-2xs shrink-0"
                     >
-                      Manage ✏️
+                      {t("common.manage")} ✏️
                     </Link>
                     {isHotel && (
                       <Link
                         href="/vendor/rooms"
                         className="py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-[11px] sm:text-xs font-semibold text-center transition-colors shadow-2xs shrink-0"
-                        title="Manage Stay Rooms"
+                        title={t("vendor.dashboard.manageStayRoomsTitle")}
                       >
-                        Rooms 🛏️
+                        {t("vendor.dashboard.roomsShort")} 🛏️
                       </Link>
                     )}
                   </div>
@@ -382,7 +384,7 @@ export default function VendorDashboard() {
       {/* Quick Action Cards */}
       <div>
         <h3 className="font-serif text-lg md:text-xl font-bold text-ink mb-4">
-          Quick Management Actions
+          {t("vendor.dashboard.quickActionsTitle")}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -391,16 +393,16 @@ export default function VendorDashboard() {
               <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl mb-3">
                 📦
               </div>
-              <h4 className="font-semibold text-ink text-base mb-1.5">Manage Services</h4>
+              <h4 className="font-semibold text-ink text-base mb-1.5">{t("vendor.dashboard.quickManageServicesTitle")}</h4>
               <p className="text-xs md:text-sm text-muted mb-4">
-                Add new wedding packages, update prices, and edit service descriptions.
+                {t("vendor.dashboard.quickManageServicesDesc")}
               </p>
             </div>
             <Link
               href="/vendor/items"
               className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
             >
-              Open My Items →
+              {t("vendor.dashboard.openMyItemsBtn")}
             </Link>
           </div>
 
@@ -410,16 +412,16 @@ export default function VendorDashboard() {
                 <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center text-xl mb-3">
                   🛏️
                 </div>
-                <h4 className="font-semibold text-ink text-base mb-1.5">Manage Rooms</h4>
+                <h4 className="font-semibold text-ink text-base mb-1.5">{t("vendor.dashboard.quickManageRoomsTitle")}</h4>
                 <p className="text-xs md:text-sm text-muted mb-4">
-                  Add Deluxe, Suite, AC rooms with per-night tariffs, guest capacities and amenities.
+                  {t("vendor.dashboard.quickManageRoomsDesc")}
                 </p>
               </div>
               <Link
                 href="/vendor/rooms"
                 className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
               >
-                Manage Rooms →
+                {t("vendor.dashboard.manageRoomsBtn")}
               </Link>
             </div>
           )}
@@ -429,16 +431,16 @@ export default function VendorDashboard() {
               <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-xl mb-3">
                 📅
               </div>
-              <h4 className="font-semibold text-ink text-base mb-1.5">Client Bookings</h4>
+              <h4 className="font-semibold text-ink text-base mb-1.5">{t("vendor.dashboard.quickBookingsTitle")}</h4>
               <p className="text-xs md:text-sm text-muted mb-4">
-                Review booking dates, customer contact information, and order statuses.
+                {t("vendor.dashboard.quickBookingsDesc")}
               </p>
             </div>
             <Link
               href="/vendor/bookings"
               className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
             >
-              View Bookings →
+              {t("vendor.dashboard.viewBookingsBtn")}
             </Link>
           </div>
 
@@ -447,16 +449,16 @@ export default function VendorDashboard() {
               <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-xl mb-3">
                 🚗
               </div>
-              <h4 className="font-semibold text-ink text-base mb-1.5">Vehicles & Fleet</h4>
+              <h4 className="font-semibold text-ink text-base mb-1.5">{t("vendor.dashboard.quickVehiclesTitle")}</h4>
               <p className="text-xs md:text-sm text-muted mb-4">
-                List wedding cars, Thar, auto, and barat buses with rental and per-km pricing.
+                {t("vendor.dashboard.quickVehiclesDesc")}
               </p>
             </div>
             <Link
               href="/vendor/vehicles"
               className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
             >
-              Manage Fleet →
+              {t("vendor.dashboard.manageFleetBtn")}
             </Link>
           </div>
 
@@ -465,16 +467,16 @@ export default function VendorDashboard() {
               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-3">
                 🎨
               </div>
-              <h4 className="font-semibold text-ink text-base mb-1.5">Portfolio Showcase</h4>
+              <h4 className="font-semibold text-ink text-base mb-1.5">{t("vendor.dashboard.quickPortfolioTitle")}</h4>
               <p className="text-xs md:text-sm text-muted mb-4">
-                Upload new photos and reels from recent weddings to attract couples.
+                {t("vendor.dashboard.quickPortfolioDesc")}
               </p>
             </div>
             <Link
               href="/vendor/onboarding?tab=portfolio"
               className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-line hover:border-brand-600 text-ink hover:text-brand-600 font-medium text-xs transition-colors"
             >
-              Manage Portfolio →
+              {t("vendor.dashboard.managePortfolioBtn")}
             </Link>
           </div>
         </div>
@@ -494,17 +496,17 @@ export default function VendorDashboard() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <div>
               <h3 className="font-serif text-lg md:text-xl font-bold text-ink">
-                Vendor Verification Progress
+                {t("vendor.dashboard.verificationProgressTitle")}
               </h3>
               <p className="mt-1 text-xs md:text-sm text-muted">
-                Follow the verification milestones to complete onboarding.
+                {t("vendor.dashboard.verificationProgressDesc")}
               </p>
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold text-brand-600">
                 {completion?.percentage || 0}%
               </span>
-              <span className="text-xs text-muted font-medium">Completed</span>
+              <span className="text-xs text-muted font-medium">{t("common.completed")}</span>
             </div>
           </div>
 
@@ -519,7 +521,7 @@ export default function VendorDashboard() {
             href="/vendor/onboarding"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition-colors shadow-sm"
           >
-            Complete Profile & KYC →
+            {t("vendor.dashboard.completeProfileKycBtn")}
           </Link>
         </div>
       )}

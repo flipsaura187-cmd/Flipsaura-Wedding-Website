@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Pagination from "@/components/Pagination";
@@ -89,6 +90,7 @@ export const FEATURE_FILTER_OPTIONS = [
 ];
 
 export default function VenueListingView() {
+  const { t } = useTranslation("listings");
   const router = useRouter();
   const sp = useSearchParams();
   const dispatch = useDispatch();
@@ -258,17 +260,19 @@ export default function VenueListingView() {
           <div>
             <div className="flex items-center justify-between sm:justify-start gap-2 mb-1 sm:mb-1.5 flex-wrap">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200 whitespace-nowrap">
-                Beplanr Curated Venues
+                {t("venueList.curatedBadge")}
               </span>
               <span className="text-[11px] sm:text-xs text-muted font-medium whitespace-nowrap">
-                • {totalCount} {totalCount === 1 ? "venue" : "venues"} available
+                • {totalCount === 1
+                    ? t("venueList.venuesAvailableSingle", { count: totalCount })
+                    : t("venueList.venuesAvailablePlural", { count: totalCount })}
               </span>
             </div>
             <h1 className="font-serif text-xl sm:text-4xl font-bold text-ink leading-tight">
-              Wedding Venues & Resorts
+              {t("venueList.title")}
             </h1>
             <p className="hidden sm:block text-xs sm:text-sm text-muted mt-1.5 max-w-2xl">
-              Discover verified banquet halls, marriage lawns, luxury wedding resorts, and party halls in Bihar. Filter by guest capacity, room count, rental cost, per-plate price, and spaces.
+              {t("venueList.subtitle")}
             </p>
           </div>
 
@@ -279,7 +283,7 @@ export default function VenueListingView() {
               onClick={() => setMobileFilterOpen(true)}
               className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 text-white font-bold text-xs shadow-md shadow-brand-600/20"
             >
-              <span>⚡ Filters</span>
+              <span>⚡ {t("venueList.filtersBtn")}</span>
               {activeFilterCount > 0 && (
                 <span className="w-5 h-5 rounded-full bg-white text-brand-700 text-[10px] font-bold flex items-center justify-center">
                   {activeFilterCount}
@@ -293,7 +297,7 @@ export default function VenueListingView() {
                 onClick={resetAllFilters}
                 className="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-brand-200 text-ink/80 hover:bg-brand-50 text-xs font-bold transition-colors cursor-pointer"
               >
-                Reset Filters ↺
+                {t("venueList.resetFiltersBtn")}
               </button>
             )}
           </div>
@@ -315,7 +319,7 @@ export default function VenueListingView() {
                 }`}
               >
                 <span className="text-xs sm:text-base">{tab.icon}</span>
-                <span>{tab.label}</span>
+                <span>{t(`venueList.tabs.${tab.id}`, { defaultValue: tab.label })}</span>
               </button>
             );
           })}
@@ -325,12 +329,12 @@ export default function VenueListingView() {
         {hasActiveFilters && (
           <div className="mb-6 flex flex-wrap items-center gap-2 bg-white p-3 rounded-2xl border border-brand-100 shadow-2xs">
             <span className="text-xs font-bold text-brand-900 mr-1 flex items-center gap-1">
-              <span>⚡</span> Active Filters ({activeFilterCount}):
+              <span>⚡</span> {t("venueList.activeFilters", { count: activeFilterCount })}
             </span>
 
             {filters.q && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                Keyword: "{filters.q}"
+                {t("venueList.chipKeyword", { val: filters.q })}
                 <button type="button" onClick={() => updateFilter({ q: "" })} className="hover:text-red-600 ml-0.5">
                   ×
                 </button>
@@ -339,7 +343,7 @@ export default function VenueListingView() {
 
             {filters.district && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                City: {filters.district}
+                {t("venueList.chipCity", { val: filters.district })}
                 <button type="button" onClick={() => updateFilter({ district: "" })} className="hover:text-red-600 ml-0.5">
                   ×
                 </button>
@@ -348,7 +352,7 @@ export default function VenueListingView() {
 
             {filters.locality && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                Locality: {filters.locality}
+                {t("venueList.chipLocality", { val: filters.locality })}
                 <button type="button" onClick={() => updateFilter({ locality: "" })} className="hover:text-red-600 ml-0.5">
                   ×
                 </button>
@@ -357,7 +361,7 @@ export default function VenueListingView() {
 
             {(filters.minGuests || filters.maxGuests) && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                👥 Guests: {filters.minGuests || "0"} - {filters.maxGuests || "Any"}
+                👥 {t("venueList.chipGuests", { min: filters.minGuests || "0", max: filters.maxGuests || t("venueList.anyLabel") })}
                 <button
                   type="button"
                   onClick={() => updateFilter({ minGuests: "", maxGuests: "" })}
@@ -370,7 +374,7 @@ export default function VenueListingView() {
 
             {filters.minRooms && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium">
-                🛏️ Rooms: {filters.minRooms}+ Rooms
+                🛏️ {t("venueList.chipRooms", { min: filters.minRooms })}
                 <button type="button" onClick={() => updateFilter({ minRooms: "" })} className="hover:text-red-600 ml-0.5">
                   ×
                 </button>
@@ -379,7 +383,7 @@ export default function VenueListingView() {
 
             {filters.maxPricePerPlate && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium">
-                🍽️ Plate: Up to ₹{Number(filters.maxPricePerPlate).toLocaleString("en-IN")}
+                🍽️ {t("venueList.chipPlate", { max: Number(filters.maxPricePerPlate).toLocaleString("en-IN") })}
                 <button type="button" onClick={() => updateFilter({ maxPricePerPlate: "" })} className="hover:text-red-600 ml-0.5">
                   ×
                 </button>
@@ -388,7 +392,10 @@ export default function VenueListingView() {
 
             {(filters.minRental || filters.maxRental) && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium">
-                💰 Rent: {filters.minRental ? `₹${Number(filters.minRental).toLocaleString("en-IN")}` : "₹0"} - {filters.maxRental ? `₹${Number(filters.maxRental).toLocaleString("en-IN")}` : "Any"}
+                💰 {t("venueList.chipRent", {
+                  min: filters.minRental ? `₹${Number(filters.minRental).toLocaleString("en-IN")}` : "₹0",
+                  max: filters.maxRental ? `₹${Number(filters.maxRental).toLocaleString("en-IN")}` : t("venueList.anyLabel"),
+                })}
                 <button
                   type="button"
                   onClick={() => updateFilter({ minRental: "", maxRental: "" })}
@@ -401,7 +408,7 @@ export default function VenueListingView() {
 
             {filters.venueType && filters.venueType !== "all" && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-medium">
-                Type: {filters.venueType}
+                {t("venueList.chipType", { val: t(`venueList.tabs.${filters.venueType}`, { defaultValue: filters.venueType }) })}
                 <button type="button" onClick={() => updateFilter({ venueType: "all" })} className="hover:text-red-600 ml-0.5">
                   ×
                 </button>
@@ -410,7 +417,7 @@ export default function VenueListingView() {
 
             {filters.space && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-xs font-medium">
-                Space: {filters.space}
+                {t("venueList.chipSpace", { val: t(`venueList.spaces.${filters.space}`, { defaultValue: filters.space }) })}
                 <button type="button" onClick={() => updateFilter({ space: "" })} className="hover:text-red-600 ml-0.5">
                   ×
                 </button>
@@ -419,7 +426,7 @@ export default function VenueListingView() {
 
             {filters.minRating && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium">
-                ★ {filters.minRating}+ Rating
+                ★ {t("venueList.chipRating", { min: filters.minRating })}
                 <button type="button" onClick={() => updateFilter({ minRating: "" })} className="hover:text-red-600 ml-0.5">
                   ×
                 </button>
@@ -432,7 +439,7 @@ export default function VenueListingView() {
                   key={f}
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200 text-xs font-medium"
                 >
-                  ✓ {f}
+                  ✓ {t(`venueList.features.${f}`, { defaultValue: f })}
                   <button type="button" onClick={() => toggleFeature(f)} className="hover:text-red-600 ml-0.5">
                     ×
                   </button>
@@ -444,7 +451,7 @@ export default function VenueListingView() {
               onClick={resetAllFilters}
               className="text-xs text-brand-600 hover:text-brand-800 font-bold underline ml-2 cursor-pointer"
             >
-              Clear All
+              {t("venueList.clearAllBtn")}
             </button>
           </div>
         )}
@@ -455,7 +462,7 @@ export default function VenueListingView() {
           <aside className="hidden lg:block lg:col-span-1 bg-white p-5 rounded-3xl border border-brand-100 shadow-xs space-y-6 sticky top-24 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-brand-100">
               <h2 className="font-serif font-bold text-base text-ink flex items-center gap-1.5">
-                <span>⚡</span> Narrow Down Venues
+                <span>⚡</span> {t("venueList.narrowDown")}
               </h2>
               {hasActiveFilters && (
                 <button
@@ -463,7 +470,7 @@ export default function VenueListingView() {
                   onClick={resetAllFilters}
                   className="text-xs text-brand-600 hover:text-brand-800 font-bold"
                 >
-                  Reset
+                  {t("venueList.resetShort")}
                 </button>
               )}
             </div>
@@ -471,14 +478,14 @@ export default function VenueListingView() {
             {/* 1. City / Locality Filter */}
             <div className="space-y-3">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider">
-                📍 City / Locality
+                📍 {t("venueList.cityLocalityLabel")}
               </label>
               <select
                 value={filters.district}
                 onChange={(e) => updateFilter({ district: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-brand-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
               >
-                <option value="">All Bihar Districts</option>
+                <option value="">{t("venueList.allDistricts")}</option>
                 {ALL_BIHAR_DISTRICTS.map((d) => (
                   <option key={d} value={d}>
                     {d}
@@ -490,7 +497,7 @@ export default function VenueListingView() {
                 type="text"
                 value={filters.locality}
                 onChange={(e) => updateFilter({ locality: e.target.value })}
-                placeholder="Locality / Area (e.g. Kankarbagh)"
+                placeholder={t("venueList.localityPlaceholder")}
                 className="w-full px-3 py-2 rounded-xl border border-brand-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
@@ -498,7 +505,7 @@ export default function VenueListingView() {
             {/* 2. No. of Guests (Capacity) */}
             <div className="space-y-2 pt-3 border-t border-brand-50">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider">
-                👥 No. of Guests
+                👥 {t("venueList.guestsCountLabel")}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -553,7 +560,7 @@ export default function VenueListingView() {
                   min="0"
                   value={filters.minGuests}
                   onChange={(e) => updateFilter({ minGuests: e.target.value })}
-                  placeholder="Min Guests"
+                  placeholder={t("venueList.minGuestsPlaceholder")}
                   className="w-1/2 px-2.5 py-1.5 rounded-lg border border-brand-200 text-xs"
                 />
                 <span className="text-xs text-muted">-</span>
@@ -562,7 +569,7 @@ export default function VenueListingView() {
                   min="0"
                   value={filters.maxGuests}
                   onChange={(e) => updateFilter({ maxGuests: e.target.value })}
-                  placeholder="Max Guests"
+                  placeholder={t("venueList.maxGuestsPlaceholder")}
                   className="w-1/2 px-2.5 py-1.5 rounded-lg border border-brand-200 text-xs"
                 />
               </div>
@@ -571,18 +578,18 @@ export default function VenueListingView() {
             {/* 3. Room Count Filter */}
             <div className="space-y-2 pt-3 border-t border-brand-50">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider">
-                🛏️ Room Count (Stay Rooms)
+                🛏️ {t("venueList.roomCountLabel")}
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { label: "Any", val: "" },
+                  { label: t("venueList.anyLabel"), val: "" },
                   { label: "5+", val: "5" },
                   { label: "10+", val: "10" },
                   { label: "20+", val: "20" },
                   { label: "30+", val: "30" },
                 ].map((rm) => (
                   <button
-                    key={rm.label}
+                    key={rm.val || "any"}
                     type="button"
                     onClick={() => updateFilter({ minRooms: rm.val })}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
@@ -600,14 +607,14 @@ export default function VenueListingView() {
             {/* 4. Price per Plate (Food Budget) */}
             <div className="space-y-2 pt-3 border-t border-brand-50">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider">
-                🍽️ Price per Plate (Food Budget)
+                🍽️ {t("venueList.pricePerPlateLabel")}
               </label>
               <div className="space-y-1.5">
                 {[
-                  { label: "Under ₹600 / plate", max: "600" },
-                  { label: "Under ₹850 / plate", max: "850" },
-                  { label: "Under ₹1,200 / plate", max: "1200" },
-                  { label: "Under ₹1,800 / plate", max: "1800" },
+                  { key: "p600", max: "600" },
+                  { key: "p850", max: "850" },
+                  { key: "p1200", max: "1200" },
+                  { key: "p1800", max: "1800" },
                 ].map((p) => (
                   <label key={p.max} className="flex items-center gap-2 text-xs text-ink cursor-pointer">
                     <input
@@ -617,7 +624,7 @@ export default function VenueListingView() {
                       onChange={() => updateFilter({ maxPricePerPlate: p.max })}
                       className="text-emerald-600 focus:ring-emerald-500"
                     />
-                    <span>{p.label}</span>
+                    <span>{t(`venueList.plateOptions.${p.key}`)}</span>
                   </label>
                 ))}
                 {filters.maxPricePerPlate && (
@@ -626,7 +633,7 @@ export default function VenueListingView() {
                     onClick={() => updateFilter({ maxPricePerPlate: "" })}
                     className="text-[11px] text-emerald-700 underline font-semibold mt-1"
                   >
-                    Clear food budget
+                    {t("venueList.clearFoodBudget")}
                   </button>
                 )}
               </div>
@@ -635,14 +642,14 @@ export default function VenueListingView() {
             {/* 5. Rental Cost Budget */}
             <div className="space-y-2 pt-3 border-t border-brand-50">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider">
-                💰 Venue Rental Cost
+                💰 {t("venueList.rentalCostLabel")}
               </label>
               <div className="space-y-1.5">
                 {[
-                  { label: "Under ₹50,000", max: "50000" },
-                  { label: "₹50k - ₹1 Lakh", min: "50000", max: "100000" },
-                  { label: "₹1 Lakh - ₹2 Lakh", min: "100000", max: "200000" },
-                  { label: "Above ₹2 Lakh", min: "200000", max: "" },
+                  { key: "r1", max: "50000" },
+                  { key: "r2", min: "50000", max: "100000" },
+                  { key: "r3", min: "100000", max: "200000" },
+                  { key: "r4", min: "200000", max: "" },
                 ].map((r, idx) => {
                   const isMatch =
                     (r.min ? filters.minRental === r.min : !filters.minRental) &&
@@ -656,7 +663,7 @@ export default function VenueListingView() {
                         onChange={() => updateFilter({ minRental: r.min || "", maxRental: r.max || "" })}
                         className="text-amber-600 focus:ring-amber-500"
                       />
-                      <span>{r.label}</span>
+                      <span>{t(`venueList.rentalOptions.${r.key}`)}</span>
                     </label>
                   );
                 })}
@@ -666,7 +673,7 @@ export default function VenueListingView() {
                     onClick={() => updateFilter({ minRental: "", maxRental: "" })}
                     className="text-[11px] text-amber-700 underline font-semibold mt-1"
                   >
-                    Clear rental budget
+                    {t("venueList.clearRentalBudget")}
                   </button>
                 )}
               </div>
@@ -675,7 +682,7 @@ export default function VenueListingView() {
             {/* 6. Space Filter */}
             <div className="space-y-2 pt-3 border-t border-brand-50">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider">
-                🏛️ Space Type
+                🏛️ {t("venueList.spaceTypeLabel")}
               </label>
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs text-ink cursor-pointer">
@@ -686,7 +693,7 @@ export default function VenueListingView() {
                     onChange={() => updateFilter({ space: "" })}
                     className="text-brand-600"
                   />
-                  <span>All Spaces</span>
+                  <span>{t("venueList.allSpaces")}</span>
                 </label>
                 {SPACE_FILTER_OPTIONS.map((sp) => (
                   <label key={sp.id} className="flex items-center gap-2 text-xs text-ink cursor-pointer">
@@ -698,7 +705,7 @@ export default function VenueListingView() {
                       className="text-brand-600"
                     />
                     <span>
-                      {sp.icon} {sp.label}
+                      {sp.icon} {t(`venueList.spaces.${sp.id}`, { defaultValue: sp.label })}
                     </span>
                   </label>
                 ))}
@@ -708,7 +715,7 @@ export default function VenueListingView() {
             {/* 8. Features & Facilities Filter */}
             <div className="space-y-2 pt-3 border-t border-brand-50">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider">
-                ✨ Catering, Decor & Features
+                ✨ {t("venueList.featuresTitle")}
               </label>
               <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                 {FEATURE_FILTER_OPTIONS.map((feat) => {
@@ -721,7 +728,7 @@ export default function VenueListingView() {
                         onChange={() => toggleFeature(feat)}
                         className="rounded text-brand-600 focus:ring-brand-500 mt-0.5"
                       />
-                      <span>{feat}</span>
+                      <span>{t(`venueList.features.${feat}`, { defaultValue: feat })}</span>
                     </label>
                   );
                 })}
@@ -739,7 +746,7 @@ export default function VenueListingView() {
                   type="text"
                   value={filters.q}
                   onChange={(e) => updateFilter({ q: e.target.value })}
-                  placeholder="Search venue, city..."
+                  placeholder={t("venueList.searchPlaceholder")}
                   className="w-full pl-8 sm:pl-9 pr-6 sm:pr-7 py-2 rounded-xl border border-brand-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {filters.q && (
@@ -754,16 +761,16 @@ export default function VenueListingView() {
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                <span className="hidden sm:inline text-xs text-muted font-medium whitespace-nowrap">Sort by:</span>
+                <span className="hidden sm:inline text-xs text-muted font-medium whitespace-nowrap">{t("venueList.sortByLabel")}</span>
                 <select
                   value={filters.sort}
                   onChange={(e) => updateFilter({ sort: e.target.value })}
                   className="w-full sm:w-auto px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
                 >
-                  <option value="newest">Featured & Newest</option>
-                  <option value="priceAsc">Tariff: Low to High</option>
-                  <option value="priceDesc">Tariff: High to Low</option>
-                  <option value="rating">Top Rated (Stars)</option>
+                  <option value="newest">{t("venueList.sortNewest")}</option>
+                  <option value="priceAsc">{t("venueList.sortPriceAsc")}</option>
+                  <option value="priceDesc">{t("venueList.sortPriceDesc")}</option>
+                  <option value="rating">{t("venueList.sortRating")}</option>
                 </select>
               </div>
             </div>
@@ -773,17 +780,17 @@ export default function VenueListingView() {
               <div className="py-28 text-center bg-white rounded-3xl border border-brand-100 shadow-xs">
                 <div className="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-3" />
                 <p className="text-sm font-semibold text-brand-600 animate-pulse">
-                  Finding wedding venues matching your filters...
+                  {t("venueList.loading")}
                 </p>
               </div>
             ) : venues.length === 0 ? (
               <div className="py-20 text-center bg-white rounded-3xl border border-brand-100 p-8 shadow-xs">
                 <div className="text-5xl mb-3">🔍</div>
-                <h3 className="font-serif text-xl font-bold text-ink mb-2">No Matching Venues Found</h3>
+                <h3 className="font-serif text-xl font-bold text-ink mb-2">{t("venueList.emptyTitle")}</h3>
                 <p className="text-xs sm:text-sm text-muted max-w-md mx-auto mb-6">
                   {hasActiveFilters
-                    ? "No wedding venues match all your selected filters (guests, rooms, rental budget, or spaces). Try widening your criteria."
-                    : "No wedding venues are listed yet in this section."}
+                    ? t("venueList.emptyFiltered")
+                    : t("venueList.emptyDefault")}
                 </p>
                 {hasActiveFilters && (
                   <button
@@ -791,7 +798,7 @@ export default function VenueListingView() {
                     onClick={resetAllFilters}
                     className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
                   >
-                    Reset All Filters
+                    {t("venueList.resetAllBtn")}
                   </button>
                 )}
               </div>
@@ -832,7 +839,7 @@ export default function VenueListingView() {
 
                         {venue.featured && (
                           <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">
-                            ★ Featured
+                            ★ {t("venueList.featuredBadge")}
                           </span>
                         )}
 
@@ -841,7 +848,7 @@ export default function VenueListingView() {
                         </div>
 
                         <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-ink/80 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md shadow-xs max-w-[85%] truncate">
-                          {venue.venueType || "Banquet Hall"}
+                          {venue.venueType || t("venueList.defaultVenueType")}
                         </span>
                       </Link>
 
@@ -865,7 +872,7 @@ export default function VenueListingView() {
                           {/* Compact guest badge on mobile */}
                           {effectiveGuestCap > 0 && (
                             <div className="sm:hidden mt-1.5 text-[10px] font-semibold text-brand-800 bg-brand-50 inline-flex flex-wrap items-center gap-1 px-1.5 py-0.5 rounded border border-brand-100">
-                              <span>👥 {effectiveGuestCap} Guests</span>
+                              <span>👥 {t("venueList.guestsShort", { count: effectiveGuestCap })}</span>
                               {allSpaces.length > 0 && (
                                 <span className="text-muted">· {allSpaces.map((s) => s.areaName).join(", ")}</span>
                               )}
@@ -876,7 +883,7 @@ export default function VenueListingView() {
                           <div className="hidden sm:flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-brand-50">
                             {effectiveGuestCap > 0 && (
                               <span className="inline-flex items-center gap-1 text-xs font-semibold bg-brand-50 text-brand-800 px-2 py-0.5 rounded-md border border-brand-100">
-                                <span>👥</span> Up to {effectiveGuestCap} Guests
+                                <span>👥</span> {t("venueList.upToGuests", { count: effectiveGuestCap })}
                               </span>
                             )}
 
@@ -884,8 +891,8 @@ export default function VenueListingView() {
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-900 px-2 py-0.5 rounded-md border border-amber-200">
                                 <span>🪑</span>
                                 {[
-                                  seatingCap > 0 ? `${seatingCap} Seat` : "",
-                                  floatingCap > 0 ? `${floatingCap} Float` : "",
+                                  seatingCap > 0 ? t("venueList.seatShort", { count: seatingCap }) : "",
+                                  floatingCap > 0 ? t("venueList.floatShort", { count: floatingCap }) : "",
                                 ]
                                   .filter(Boolean)
                                   .join(" / ")}
@@ -894,7 +901,7 @@ export default function VenueListingView() {
 
                             {venue.roomCount > 0 && (
                               <span className="inline-flex items-center gap-1 text-xs font-semibold bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-md border border-indigo-100">
-                                <span>🛏️</span> {venue.roomCount} Stay Rooms
+                                <span>🛏️</span> {t("venueList.stayRooms", { count: venue.roomCount })}
                               </span>
                             )}
 
@@ -902,8 +909,8 @@ export default function VenueListingView() {
                               const capSuffix =
                                 sp.seating > 0 || sp.floating > 0
                                   ? `: ${[
-                                      sp.seating > 0 ? `${sp.seating} Seat` : "",
-                                      sp.floating > 0 ? `${sp.floating} Float` : "",
+                                      sp.seating > 0 ? t("venueList.seatShort", { count: sp.seating }) : "",
+                                      sp.floating > 0 ? t("venueList.floatShort", { count: sp.floating }) : "",
                                     ]
                                       .filter(Boolean)
                                       .join(" / ")}`
@@ -944,7 +951,7 @@ export default function VenueListingView() {
                               ))}
                               {venue.mainCategories.length > 3 && (
                                 <span className="text-[10px] text-muted font-medium">
-                                  +{venue.mainCategories.length - 3} more
+                                  {t("venueList.moreCount", { count: venue.mainCategories.length - 3 })}
                                 </span>
                               )}
                             </div>
@@ -953,7 +960,7 @@ export default function VenueListingView() {
                           {Array.isArray(venue.subcategories) && venue.subcategories.length > 0 && (
                             <div className="hidden sm:flex text-[11px] text-brand-700 font-semibold mt-1 items-center gap-1">
                               <span>✨</span>
-                              <span>{venue.subcategories.length} Event Services & Setups Included</span>
+                              <span>{t("venueList.setupsIncluded", { count: venue.subcategories.length })}</span>
                             </div>
                           )}
                         </div>
@@ -963,23 +970,23 @@ export default function VenueListingView() {
                           <div className="leading-tight">
                             {rental > 0 ? (
                               <>
-                                <span className="hidden sm:block text-[10px] text-muted font-medium">Rental Tariff</span>
+                                <span className="hidden sm:block text-[10px] text-muted font-medium">{t("venueList.rentalTariff")}</span>
                                 <span className="text-xs sm:text-base font-bold text-brand-700">
                                   ₹{rental.toLocaleString("en-IN")}
-                                  <span className="text-[10px] text-muted font-normal"> / day</span>
+                                  <span className="text-[10px] text-muted font-normal"> {t("venueList.perDayUnit")}</span>
                                 </span>
                               </>
                             ) : venue.pricePerPlateVeg > 0 ? (
                               <>
-                                <span className="hidden sm:block text-[10px] text-emerald-700 font-medium">Food per plate</span>
+                                <span className="hidden sm:block text-[10px] text-emerald-700 font-medium">{t("venueList.foodPerPlate")}</span>
                                 <span className="text-xs sm:text-sm font-bold text-emerald-800">
                                   ₹{venue.pricePerPlateVeg}
-                                  <span className="text-[10px] text-muted font-normal"> / plate</span>
+                                  <span className="text-[10px] text-muted font-normal"> {t("venueList.perPlateUnit")}</span>
                                 </span>
                               </>
                             ) : (
                               <span className="text-[11px] sm:text-xs font-semibold text-brand-600 bg-brand-50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full">
-                                Price on Request
+                                {t("venueList.priceOnRequest")}
                               </span>
                             )}
                           </div>
@@ -1001,7 +1008,7 @@ export default function VenueListingView() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="hidden sm:flex w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 items-center justify-center text-sm hover:bg-emerald-100 transition-colors"
-                                title="Chat on WhatsApp"
+                                title={t("venueList.chatWhatsappTitle")}
                               >
                                 💬
                               </a>
@@ -1010,8 +1017,8 @@ export default function VenueListingView() {
                               href={`/venue_details/${venue._id}`}
                               className="w-full sm:w-auto text-center px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] sm:text-xs shadow-xs transition-colors"
                             >
-                              <span className="sm:hidden">View →</span>
-                              <span className="hidden sm:inline">View Details →</span>
+                              <span className="sm:hidden">{t("venueList.viewShortBtn")}</span>
+                              <span className="hidden sm:inline">{t("venueList.viewDetailsBtn")}</span>
                             </Link>
                           </div>
                         </div>
@@ -1036,7 +1043,7 @@ export default function VenueListingView() {
               <div className="flex items-center justify-between pb-3 border-b border-brand-100 mb-4">
                 <div className="flex items-center gap-2">
                   <span className="text-lg">⚡</span>
-                  <h3 className="font-serif font-bold text-lg text-ink">Venue Filters</h3>
+                  <h3 className="font-serif font-bold text-lg text-ink">{t("venueList.mobileFiltersTitle")}</h3>
                 </div>
                 <button
                   type="button"
@@ -1052,14 +1059,14 @@ export default function VenueListingView() {
                 {/* City */}
                 <div>
                   <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1">
-                    📍 City / District
+                    📍 {t("venueList.cityDistrictLabel")}
                   </label>
                   <select
                     value={filters.district}
                     onChange={(e) => updateFilter({ district: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-brand-200 text-xs bg-white"
                   >
-                    <option value="">All Bihar Districts</option>
+                    <option value="">{t("venueList.allDistricts")}</option>
                     {ALL_BIHAR_DISTRICTS.map((d) => (
                       <option key={d} value={d}>
                         {d}
@@ -1071,21 +1078,21 @@ export default function VenueListingView() {
                 {/* Guests */}
                 <div>
                   <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1">
-                    👥 Guests
+                    👥 {t("venueList.guestsLabel")}
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="number"
                       value={filters.minGuests}
                       onChange={(e) => updateFilter({ minGuests: e.target.value })}
-                      placeholder="Min Guests"
+                      placeholder={t("venueList.minGuestsPlaceholder")}
                       className="w-1/2 px-3 py-2 rounded-xl border border-brand-200 text-xs"
                     />
                     <input
                       type="number"
                       value={filters.maxGuests}
                       onChange={(e) => updateFilter({ maxGuests: e.target.value })}
-                      placeholder="Max Guests"
+                      placeholder={t("venueList.maxGuestsPlaceholder")}
                       className="w-1/2 px-3 py-2 rounded-xl border border-brand-200 text-xs"
                     />
                   </div>
@@ -1094,7 +1101,7 @@ export default function VenueListingView() {
                 {/* Rooms */}
                 <div>
                   <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1">
-                    🛏️ Rooms Count
+                    🛏️ {t("venueList.roomsShortLabel")}
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     {["", "5", "10", "20", "30"].map((rm) => (
@@ -1106,7 +1113,7 @@ export default function VenueListingView() {
                           filters.minRooms === rm ? "bg-indigo-600 text-white" : "bg-slate-50 text-ink"
                         }`}
                       >
-                        {rm ? `${rm}+` : "Any"}
+                        {rm ? `${rm}+` : t("venueList.anyLabel")}
                       </button>
                     ))}
                   </div>
@@ -1115,7 +1122,7 @@ export default function VenueListingView() {
                 {/* Spaces */}
                 <div>
                   <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1">
-                    🏛️ Space
+                    🏛️ {t("venueList.spaceShortLabel")}
                   </label>
                   <div className="space-y-1.5">
                     {SPACE_FILTER_OPTIONS.map((sp) => (
@@ -1128,7 +1135,7 @@ export default function VenueListingView() {
                           className="text-brand-600"
                         />
                         <span>
-                          {sp.icon} {sp.label}
+                          {sp.icon} {t(`venueList.spaces.${sp.id}`, { defaultValue: sp.label })}
                         </span>
                       </label>
                     ))}
@@ -1143,14 +1150,14 @@ export default function VenueListingView() {
                 onClick={resetAllFilters}
                 className="w-1/2 py-2.5 rounded-xl border border-brand-200 text-xs font-bold text-ink"
               >
-                Reset
+                {t("venueList.resetShort")}
               </button>
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
                 className="w-1/2 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold shadow-md"
               >
-                Apply Filters
+                {t("venueList.applyFiltersBtn")}
               </button>
             </div>
           </div>

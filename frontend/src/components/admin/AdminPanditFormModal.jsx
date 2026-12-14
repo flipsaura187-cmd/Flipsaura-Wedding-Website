@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -72,6 +73,7 @@ export default function AdminPanditFormModal({
   isVendor = false,
   initialLocation = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
 
   const [form, setForm] = useState({
@@ -277,13 +279,13 @@ export default function AdminPanditFormModal({
     if (!files.length) return;
 
     setUploadingImage(true);
-    setUploadProgress(`Uploading ${files.length} photo(s)...`);
+    setUploadProgress(t("adminComponents.shared.uploadingPhotos", { count: files.length }));
     setError("");
 
     try {
       const uploadedUrls = [];
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: i + 1, total: files.length }));
         const url = await uploadFile(files[i], "flipsaura/pandit");
         if (url) uploadedUrls.push(url);
       }
@@ -293,7 +295,7 @@ export default function AdminPanditFormModal({
       }));
     } catch (err) {
       console.error("Pandit upload error:", err);
-      setError(err.message || "Failed to upload images");
+      setError(err.message || t("adminComponents.shared.errUploadImages"));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -310,7 +312,7 @@ export default function AdminPanditFormModal({
       .filter((u) => u.startsWith("http://") || u.startsWith("https://") || u.startsWith("/"));
 
     if (!splitUrls.length) {
-      setError("Please enter a valid image URL starting with http:// or https://");
+      setError(t("adminComponents.shared.errInvalidHttpUrl"));
       return;
     }
 
@@ -329,7 +331,7 @@ export default function AdminPanditFormModal({
       videos: [
         ...prev.videos,
         {
-          title: newVideoTitle.trim() || "Vedic Chanting & Pooja Video",
+          title: newVideoTitle.trim() || t("adminComponents.panditForm.defaultVideoTitle"),
           url,
         },
       ],
@@ -344,11 +346,11 @@ export default function AdminPanditFormModal({
     setSuccessMsg("");
 
     if (!form.title.trim()) {
-      setError("Please enter Pandit / Acharya / Mandali Name.");
+      setError(t("adminComponents.panditForm.errTitleRequired"));
       return;
     }
     if (!form.city.trim()) {
-      setError("City / District is required.");
+      setError(t("adminComponents.shared.errCityRequired"));
       return;
     }
 
@@ -431,17 +433,17 @@ export default function AdminPanditFormModal({
       }
 
       if (res.data?.ok) {
-        setSuccessMsg("✓ Pandit & Vedic Rituals listing saved and published successfully!");
+        setSuccessMsg(`✓ ${t("adminComponents.panditForm.savedSuccess")}`);
         setTimeout(() => {
           if (onSaved) onSaved(res.data.data?.item || res.data.data);
           onClose();
         }, 800);
       } else {
-        setError(res.data?.error || "Failed to save pandit listing.");
+        setError(res.data?.error || t("adminComponents.panditForm.errSave"));
       }
     } catch (err) {
       console.error("Save pandit error:", err);
-      setError(err.response?.data?.error || err.message || "Failed to save listing.");
+      setError(err.response?.data?.error || err.message || t("adminComponents.shared.errSaveListing"));
     } finally {
       setSubmitting(false);
     }
@@ -464,15 +466,16 @@ export default function AdminPanditFormModal({
             </span>
             <div className="min-w-0">
               <h2 className="font-serif text-base sm:text-xl font-bold text-amber-950 truncate">
-                {isEdit ? "Edit Pandit & Vedic Rituals Listing" : "Add Pandit & Vedic Rituals Listing"}
+                {isEdit ? t("adminComponents.panditForm.editTitle") : t("adminComponents.panditForm.createTitle")}
               </h2>
               <p className="text-[11px] sm:text-xs text-amber-800/80 line-clamp-1">
-                Configure Vedic Vivah Vidhi, Havans, Samagri options, Traditions, Languages, and Dakshina packages.
+                {t("adminComponents.panditForm.subtitle")}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-ink hover:bg-white/80 transition cursor-pointer shrink-0"
           >
             ✕
@@ -495,27 +498,27 @@ export default function AdminPanditFormModal({
           {/* Section 1: Pandit & Contact Info */}
           <div className="space-y-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-amber-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-amber-950 border-b border-amber-100 pb-2 flex items-center gap-2">
-              <span>📿</span> Acharya / Pandit / Mandali Details
+              <span>📿</span> {t("adminComponents.panditForm.sec1Title")}
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Pandit / Acharya / Mandali Name <span className="text-rose-500">*</span>
+                  {t("adminComponents.panditForm.nameLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. Acharya Pt. Rameshwar Shastri (Vedic Vivah Mandali)"
+                  placeholder={t("adminComponents.panditForm.namePlaceholder")}
                   className="w-full px-3.5 py-2 rounded-xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs sm:text-sm"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Lead Acharya / Contact Person
+                  {t("adminComponents.panditForm.leadAcharyaLabel")}
                 </label>
                 <input
                   type="text"
@@ -528,7 +531,7 @@ export default function AdminPanditFormModal({
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Contact Phone / WhatsApp <span className="text-rose-500">*</span>
+                  {t("adminComponents.shared.contactPhoneWhatsApp")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="tel"
@@ -541,7 +544,9 @@ export default function AdminPanditFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Contact Email</label>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  {t("adminComponents.shared.contactEmail")}
+                </label>
                 <input
                   type="email"
                   value={form.contactEmail}
@@ -555,6 +560,7 @@ export default function AdminPanditFormModal({
                 value={form.city}
                 onChange={(city) => setForm((prev) => ({ ...prev, city }))}
                 presetCities={BIHAR_CITIES}
+                label={t("adminComponents.shared.cityDistrict")}
                 focusRingClass="border-amber-200 focus:ring-amber-500"
                 buttonClass="bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
                 addButtonClass="bg-amber-600 hover:bg-amber-700 text-white"
@@ -562,13 +568,13 @@ export default function AdminPanditFormModal({
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Locality / Temple / Ashram Address
+                  {t("adminComponents.panditForm.localityLabel")}
                 </label>
                 <input
                   type="text"
                   value={form.locality}
                   onChange={(e) => setForm({ ...form, locality: e.target.value })}
-                  placeholder="e.g. Shiv Mandir Parisar, Main Road"
+                  placeholder={t("adminComponents.panditForm.localityPlaceholder")}
                   className="w-full px-3.5 py-2 rounded-xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs sm:text-sm"
                 />
               </div>
@@ -578,8 +584,8 @@ export default function AdminPanditFormModal({
                   images={form.images}
                   onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                   uploadFolder="flipsaura/pandit"
-                  label="Cover Page / Main Pandit Photo"
-                  subtitle="Shown as the main card photo on Pandit & Vedic Rituals listings"
+                  label={t("adminComponents.panditForm.coverPhotoLabel")}
+                  subtitle={t("adminComponents.panditForm.coverPhotoSubtitle")}
                 />
               </div>
             </div>
@@ -588,7 +594,7 @@ export default function AdminPanditFormModal({
           {/* Section 2: Ceremonies & Pooja Vidhi Catalogue */}
           <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-amber-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-amber-950 border-b border-amber-100 pb-2 flex items-center gap-2">
-              <span>🔥</span> Vedic Rituals & Ceremonies Conducted
+              <span>🔥</span> {t("adminComponents.panditForm.sec2Title")}
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -622,7 +628,7 @@ export default function AdminPanditFormModal({
                 type="text"
                 value={customCeremony}
                 onChange={(e) => setCustomCeremony(e.target.value)}
-                placeholder="Add custom pooja / anushthan (e.g. Sundarkand Paath, Shanti Hawan)"
+                placeholder={t("adminComponents.panditForm.customCeremonyPlaceholder")}
                 className="flex-1 px-3.5 py-2 rounded-xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs"
               />
               <button
@@ -630,7 +636,7 @@ export default function AdminPanditFormModal({
                 onClick={addCustomCeremony}
                 className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition cursor-pointer text-center"
               >
-                + Add Custom
+                + {t("adminComponents.shared.addCustom")}
               </button>
             </div>
           </div>
@@ -639,21 +645,21 @@ export default function AdminPanditFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
             <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-amber-100 space-y-2.5">
               <h5 className="font-serif font-bold text-xs text-amber-950 border-b border-amber-100 pb-1.5 flex items-center gap-1.5">
-                <span>🚩</span> Traditions / Sampraday
+                <span>🚩</span> {t("adminComponents.panditForm.traditionsTitle")}
               </h5>
               <div className="space-y-1.5">
-                {DEFAULT_TRADITIONS.map((t) => {
-                  const sel = form.selectedTraditions.includes(t);
+                {DEFAULT_TRADITIONS.map((tradition) => {
+                  const sel = form.selectedTraditions.includes(tradition);
                   return (
                     <button
-                      key={t}
+                      key={tradition}
                       type="button"
-                      onClick={() => toggleTradition(t)}
+                      onClick={() => toggleTradition(tradition)}
                       className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-medium transition text-left cursor-pointer truncate ${
                         sel ? "bg-amber-50 text-amber-900 border-amber-400 font-semibold" : "bg-white text-gray-600 border-gray-200"
                       }`}
                     >
-                      {sel ? "✓ " : ""}{t}
+                      {sel ? "✓ " : ""}{tradition}
                     </button>
                   );
                 })}
@@ -662,7 +668,7 @@ export default function AdminPanditFormModal({
 
             <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-amber-100 space-y-2.5">
               <h5 className="font-serif font-bold text-xs text-amber-950 border-b border-amber-100 pb-1.5 flex items-center gap-1.5">
-                <span>🗣️</span> Languages Spoken
+                <span>🗣️</span> {t("adminComponents.panditForm.languagesTitle")}
               </h5>
               <div className="space-y-1.5">
                 {DEFAULT_LANGUAGES.map((l) => {
@@ -685,7 +691,7 @@ export default function AdminPanditFormModal({
 
             <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-amber-100 space-y-2.5 sm:col-span-2 md:col-span-1">
               <h5 className="font-serif font-bold text-xs text-amber-950 border-b border-amber-100 pb-1.5 flex items-center gap-1.5">
-                <span>🌿</span> Samagri & Travel Policy
+                <span>🌿</span> {t("adminComponents.panditForm.samagriTitle")}
               </h5>
               <div className="space-y-1.5">
                 {DEFAULT_PANDIT_AMENITIES.map((a) => {
@@ -710,7 +716,7 @@ export default function AdminPanditFormModal({
           {/* Section 4: 4-Tier Dakshina & Ceremony Packages */}
           <div className="space-y-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-amber-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-amber-950 border-b border-amber-100 pb-2 flex items-center gap-2">
-              <span>💰</span> Dakshina & Pooja Packages
+              <span>💰</span> {t("adminComponents.panditForm.sec4Title")}
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
@@ -718,7 +724,7 @@ export default function AdminPanditFormModal({
                 <div key={tierKey} className="p-4 rounded-xl border border-amber-200 bg-amber-50/30 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                      {tierKey} Package
+                      {t("adminComponents.shared.tierPackageLabel", { tier: t(`admin.photography.tiers.${tierKey}`, { defaultValue: tierKey }) })}
                     </span>
                     <div className="flex items-center gap-1">
                       <span className="text-xs font-bold text-amber-950">₹</span>
@@ -734,7 +740,7 @@ export default function AdminPanditFormModal({
                             },
                           }))
                         }
-                        placeholder="Price"
+                        placeholder={t("adminComponents.shared.pricePlaceholder")}
                         className="w-24 px-2 py-1 rounded-lg border border-amber-300 text-xs font-bold text-amber-900 bg-white"
                       />
                     </div>
@@ -752,7 +758,7 @@ export default function AdminPanditFormModal({
                         },
                       }))
                     }
-                    placeholder="Package Title"
+                    placeholder={t("adminComponents.shared.pkgTitlePlaceholder")}
                     className="w-full px-3 py-1.5 rounded-lg border border-amber-200 text-xs font-semibold bg-white"
                   />
 
@@ -768,7 +774,7 @@ export default function AdminPanditFormModal({
                         },
                       }))
                     }
-                    placeholder="Short description of rituals and sacred vidhi..."
+                    placeholder={t("adminComponents.panditForm.pkgDescPlaceholder")}
                     className="w-full px-3 py-1.5 rounded-lg border border-amber-200 text-xs bg-white"
                   />
 
@@ -784,7 +790,7 @@ export default function AdminPanditFormModal({
                         },
                       }))
                     }
-                    placeholder="Deliverables (e.g. Vivah Vidhi, Kanyadaan, Saat Phere, Havan)"
+                    placeholder={t("adminComponents.panditForm.pkgDeliverablesPlaceholder")}
                     className="w-full px-3 py-1.5 rounded-lg border border-amber-200 text-xs bg-white"
                   />
                 </div>
@@ -795,16 +801,16 @@ export default function AdminPanditFormModal({
           {/* Section 5: Photos & Videos */}
           <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-amber-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-amber-950 border-b border-amber-100 pb-2 flex items-center gap-2">
-              <span>📸</span> Ceremony Photos & Chanting Videos
+              <span>📸</span> {t("adminComponents.panditForm.sec5Title")}
             </h4>
 
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">
-                Upload Mandap / Pooja Photos
+                {t("adminComponents.panditForm.uploadPhotosLabel")}
               </label>
               <div className="flex items-center gap-3">
                 <label className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition cursor-pointer">
-                  <span>📷 Choose Photos</span>
+                  <span>📷 {t("adminComponents.shared.choosePhotos")}</span>
                   <input
                     type="file"
                     multiple
@@ -822,7 +828,7 @@ export default function AdminPanditFormModal({
                   type="text"
                   value={directImageUrl}
                   onChange={(e) => setDirectImageUrl(e.target.value)}
-                  placeholder="Or paste direct image URL (https://...)"
+                  placeholder={t("adminComponents.shared.pasteDirectImageUrl")}
                   className="flex-1 px-3.5 py-2 rounded-xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs"
                 />
                 <button
@@ -830,7 +836,7 @@ export default function AdminPanditFormModal({
                   onClick={handleAddDirectImage}
                   className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold cursor-pointer text-center shrink-0"
                 >
-                  + Add URL
+                  + {t("adminComponents.shared.addUrl")}
                 </button>
               </div>
 
@@ -842,7 +848,7 @@ export default function AdminPanditFormModal({
                     onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                     aspectClass="aspect-square"
                     gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5"
-                    altPrefix="Pooja"
+                    altPrefix={t("adminComponents.panditForm.altPrefix")}
                   />
                 </div>
               )}
@@ -851,14 +857,14 @@ export default function AdminPanditFormModal({
             {/* Video links */}
             <div className="pt-3 border-t border-amber-100 space-y-2">
               <label className="text-xs font-bold text-ink flex items-center gap-1.5">
-                <span className="text-rose-600">▶</span> YouTube Chanting / Mandap Hawan Video
+                <span className="text-rose-600">▶</span> {t("adminComponents.panditForm.videoLabel")}
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={newVideoTitle}
                   onChange={(e) => setNewVideoTitle(e.target.value)}
-                  placeholder="Video Title (e.g. Vedic Vivah Mantra Uccharan)"
+                  placeholder={t("adminComponents.panditForm.videoTitlePlaceholder")}
                   className="w-full sm:w-1/3 px-3.5 py-2 rounded-xl border border-amber-200 text-xs"
                 />
                 <div className="flex-1 flex flex-col sm:flex-row gap-2">
@@ -874,7 +880,7 @@ export default function AdminPanditFormModal({
                     onClick={handleAddVideo}
                     className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition cursor-pointer text-center shrink-0"
                   >
-                    + Add Video
+                    + {t("adminComponents.shared.addVideo")}
                   </button>
                 </div>
               </div>
@@ -901,25 +907,29 @@ export default function AdminPanditFormModal({
           {/* Section 6: About & Experience */}
           <div className="space-y-3 bg-white p-3.5 sm:p-5 rounded-2xl border border-amber-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-amber-950 border-b border-amber-100 pb-2 flex items-center gap-2">
-              <span>📜</span> Acharya Credentials, Sampraday Background & Terms
+              <span>📜</span> {t("adminComponents.panditForm.sec6Title")}
             </h4>
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Short Overview</label>
+              <label className="block text-xs font-semibold text-ink mb-1">
+                {t("adminComponents.shared.shortOverview")}
+              </label>
               <textarea
                 rows={2}
                 value={form.about}
                 onChange={(e) => setForm({ ...form, about: e.target.value })}
-                placeholder="e.g. Acharya in Sanskrit & Veda from Varanasi, with 15+ years of experience conducting authentic Sanatan Vivah Sanskar."
+                placeholder={t("adminComponents.panditForm.aboutPlaceholder")}
                 className="w-full px-3.5 py-2 rounded-xl border border-amber-200 text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Detailed Pooja Policies & Samagri Notes</label>
+              <label className="block text-xs font-semibold text-ink mb-1">
+                {t("adminComponents.panditForm.policiesLabel")}
+              </label>
               <textarea
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="Details on advance booking, muhurat timings, samagri arrangements, outstation dakshina, and ritual guidelines."
+                placeholder={t("adminComponents.panditForm.policiesPlaceholder")}
                 className="w-full px-3.5 py-2 rounded-xl border border-amber-200 text-xs"
               />
             </div>
@@ -932,14 +942,14 @@ export default function AdminPanditFormModal({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-muted hover:text-ink cursor-pointer text-center"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-600/20 disabled:opacity-50 transition cursor-pointer text-center"
             >
-              {submitting ? "Saving..." : isEdit ? "Update Pandit Listing ✓" : "Publish Pandit Listing ✓"}
+              {submitting ? t("admin.eventForm.saving") : isEdit ? `${t("adminComponents.panditForm.updateBtn")} ✓` : `${t("adminComponents.panditForm.publishBtn")} ✓`}
             </button>
           </div>
         </form>

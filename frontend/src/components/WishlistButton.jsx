@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
 import { useRouter } from "@/compat/navigation";
 import { Heart } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -13,6 +14,7 @@ export default function WishlistButton({
   variant = "icon", // "icon" | "pill" | "button"
   className = "",
 }) {
+  const { t } = useTranslation("common");
   const dispatch = useDispatch();
   const router = useRouter();
   const { user } = useAuth();
@@ -28,7 +30,7 @@ export default function WishlistButton({
     e.stopPropagation();
 
     if (!user) {
-      showToast("Sign in to save your favorite wedding services.", "info");
+      showToast(t("wishlistBtn.signInRequired"), "info");
       const current =
         typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
       router.push(`/login?next=${encodeURIComponent(current)}`);
@@ -38,11 +40,11 @@ export default function WishlistButton({
     const res = await dispatch(toggleWishlistItem({ itemId, packageKey, packageName }));
     if (toggleWishlistItem.fulfilled.match(res)) {
       showToast(
-        res.payload?.saved ? "Saved to your wedding shortlist!" : "Removed from saved services.",
+        res.payload?.saved ? t("wishlistBtn.savedToast") : t("wishlistBtn.removedToast"),
         res.payload?.saved ? "success" : "info"
       );
     } else {
-      showToast("Could not update saved services.", "error");
+      showToast(t("wishlistBtn.updateError"), "error");
     }
   };
 
@@ -51,7 +53,7 @@ export default function WishlistButton({
       <button
         type="button"
         onClick={handleToggle}
-        aria-label={isSaved ? "Remove from saved services" : "Save service"}
+        aria-label={isSaved ? t("wishlistBtn.removeAria") : t("wishlistBtn.saveAria")}
         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
           isSaved
             ? "bg-rose-50 text-rose-700 border-rose-200 shadow-2xs"
@@ -59,7 +61,7 @@ export default function WishlistButton({
         } ${className}`}
       >
         <Heart className={`w-3.5 h-3.5 ${isSaved ? "fill-rose-500 text-rose-500" : ""}`} />
-        <span>{isSaved ? "Saved" : "Save"}</span>
+        <span>{isSaved ? t("wishlistBtn.saved") : t("wishlistBtn.save")}</span>
       </button>
     );
   }
@@ -68,8 +70,8 @@ export default function WishlistButton({
     <button
       type="button"
       onClick={handleToggle}
-      aria-label={isSaved ? "Remove from saved services" : "Save service"}
-      title={isSaved ? "Saved to Wishlist" : "Save for later"}
+      aria-label={isSaved ? t("wishlistBtn.removeAria") : t("wishlistBtn.saveAria")}
+      title={isSaved ? t("wishlistBtn.savedTitle") : t("wishlistBtn.saveTitle")}
       className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border transition-all cursor-pointer ${
         isSaved
           ? "bg-rose-500/95 border-rose-400 text-white shadow-md scale-105"

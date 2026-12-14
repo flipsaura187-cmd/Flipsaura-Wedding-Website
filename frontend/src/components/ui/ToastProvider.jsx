@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CheckCircle2, AlertCircle, Info, X, AlertTriangle } from "lucide-react";
 
 const ToastContext = createContext({
@@ -7,6 +8,7 @@ const ToastContext = createContext({
 });
 
 export function ToastProvider({ children }) {
+  const { t: tCommon } = useTranslation("common");
   const [toasts, setToasts] = useState([]);
   const [confirmState, setConfirmState] = useState(null);
   const confirmResolveRef = useRef(null);
@@ -28,13 +30,13 @@ export function ToastProvider({ children }) {
 
   const confirm = useCallback(
     ({
-      title = "Confirm Action",
-      message = "Are you sure you want to proceed?",
-      confirmLabel = "Confirm",
-      cancelLabel = "Cancel",
+      title = tCommon("toastDialog.confirmTitle"),
+      message = tCommon("toastDialog.confirmMessage"),
+      confirmLabel = tCommon("toastDialog.confirmBtn"),
+      cancelLabel = tCommon("toastDialog.cancelBtn"),
       danger = false,
       showReasonInput = false,
-      reasonPlaceholder = "Reason (optional)",
+      reasonPlaceholder = tCommon("toastDialog.reasonPlaceholder"),
     } = {}) => {
       return new Promise((resolve) => {
         confirmResolveRef.current = resolve;
@@ -111,7 +113,7 @@ export function ToastProvider({ children }) {
               <button
                 type="button"
                 onClick={() => dismissToast(t.id)}
-                aria-label="Close notification"
+                aria-label={tCommon("toastDialog.closeAria")}
                 className="text-white/60 hover:text-white cursor-pointer shrink-0 p-0.5"
               >
                 <X className="w-3.5 h-3.5" />

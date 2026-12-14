@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import api from "@/api/axios";
 
 export default function AdminVendors() {
+  const { t } = useTranslation("dashboard");
   const [vendors, setVendors] = useState([]);
   const [counts, setCounts] = useState({ total: 0, underReview: 0, approved: 0, incomplete: 0, rejected: 0 });
   const [filterStatus, setFilterStatus] = useState("all");
@@ -66,7 +68,7 @@ export default function AdminVendors() {
         setVendorDetail(data.data);
       }
     } catch (err) {
-      alert("Failed to load vendor details: " + err.message);
+      alert(t("admin.vendors.errors.loadDetailFailed") + err.message);
     } finally {
       setLoadingDetail(false);
     }
@@ -95,7 +97,7 @@ export default function AdminVendors() {
 
       setRejectPrompt({ open: false, type: "", docType: "", title: "", reason: "" });
     } catch (err) {
-      alert("Action failed: " + err.message);
+      alert(t("admin.vendors.errors.actionFailed") + err.message);
     } finally {
       setActionBusy(false);
     }
@@ -117,7 +119,7 @@ export default function AdminVendors() {
 
       setRejectPrompt({ open: false, type: "", docType: "", title: "", reason: "" });
     } catch (err) {
-      alert("Action failed: " + err.message);
+      alert(t("admin.vendors.errors.actionFailed") + err.message);
     } finally {
       setActionBusy(false);
     }
@@ -141,9 +143,9 @@ export default function AdminVendors() {
       loadVendors();
 
       setRejectPrompt({ open: false, type: "", docType: "", title: "", reason: "" });
-      alert(`Vendor status updated to ${status.toUpperCase()} successfully.`);
+      alert(t("admin.vendors.feedback.statusUpdated", { status: status.toUpperCase() }));
     } catch (err) {
-      alert("Status update failed: " + err.message);
+      alert(t("admin.vendors.errors.statusUpdateFailed") + err.message);
     } finally {
       setActionBusy(false);
     }
@@ -152,9 +154,9 @@ export default function AdminVendors() {
   const handleSendLoginMail = async (vendorId, vendor = {}) => {
     if (!vendorId || sendingLoginId) return;
     const emailHint = vendor?.email || "";
-    const label = vendor.businessName || vendor.ownerName || vendor.name || "this vendor";
+    const label = vendor.businessName || vendor.ownerName || vendor.name || t("admin.vendors.thisVendor");
     const confirmed = window.confirm(
-      `A new password will be generated and emailed to ${emailHint || "this vendor"}. Continue for ${label}?`
+      t("admin.vendors.confirmSendLogin", { email: emailHint || t("admin.vendors.thisVendor"), label })
     );
     if (!confirmed) return;
 
@@ -163,14 +165,14 @@ export default function AdminVendors() {
     try {
       const { data } = await api.post(`/api/admin/vendors/${vendorId}/send-login`);
       if (!data.ok) throw new Error(data.error);
-      alert(data.message || `Login credentials sent to ${emailHint}.`);
+      alert(data.message || t("admin.vendors.feedback.loginSent", { email: emailHint }));
       await loadVendors();
       if (selectedVendorId === vendorId) {
         const res = await api.get(`/api/admin/vendors/${vendorId}`);
         if (res.data.ok) setVendorDetail(res.data.data);
       }
     } catch (err) {
-      alert("Failed to send login mail: " + err.message);
+      alert(t("admin.vendors.errors.sendLoginFailed") + err.message);
     } finally {
       setSendingLoginId(null);
       setActionBusy(false);
@@ -186,9 +188,9 @@ export default function AdminVendors() {
       });
       if (!data.ok) throw new Error(data.error);
       await loadVendors();
-      alert(`Vendor ${businessName ? `"${businessName}"` : ""} approved and dashboard unlocked successfully.`);
+      alert(t("admin.vendors.feedback.approvedUnlocked", { name: businessName ? `"${businessName}"` : "" }));
     } catch (err) {
-      alert("Approval failed: " + err.message);
+      alert(t("admin.vendors.errors.approvalFailed") + err.message);
     } finally {
       setActionBusy(false);
     }
@@ -220,16 +222,16 @@ export default function AdminVendors() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">Vendor Management</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">{t("admin.vendors.title")}</h1>
           <p className="text-sm text-muted mt-0.5">
-            Review vendor registrations, verify KYC & bank documents, and approve vendor dashboard access.
+            {t("admin.vendors.subtitle")}
           </p>
         </div>
         <Link
           to="/admin/hotels"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white font-bold text-xs sm:text-sm shadow-md shadow-brand-500/20 transition self-start sm:self-auto shrink-0"
         >
-          <span>🏨 Manage Hotels & Add Rooms</span>
+          <span>🏨 {t("admin.vendors.manageHotelsBtn")}</span>
           <span>→</span>
         </Link>
       </div>
@@ -237,23 +239,23 @@ export default function AdminVendors() {
       {/* High-level status cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5 sm:gap-4">
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-brand-100 shadow-sm flex flex-col justify-between">
-          <div className="text-xs text-muted font-semibold uppercase tracking-wider">Total Vendors</div>
+          <div className="text-xs text-muted font-semibold uppercase tracking-wider">{t("admin.vendors.stats.total")}</div>
           <b className="text-2xl sm:text-3xl font-extrabold text-ink mt-2 font-sans">{counts.total}</b>
         </div>
         <div className="bg-blue-50/70 p-4 sm:p-5 rounded-2xl border border-blue-200 shadow-sm flex flex-col justify-between">
-          <div className="text-xs text-blue-800 font-semibold uppercase tracking-wider">Under Review</div>
+          <div className="text-xs text-blue-800 font-semibold uppercase tracking-wider">{t("admin.vendors.stats.underReview")}</div>
           <b className="text-2xl sm:text-3xl font-extrabold text-blue-700 mt-2 font-sans">{counts.underReview}</b>
         </div>
         <div className="bg-emerald-50/70 p-4 sm:p-5 rounded-2xl border border-emerald-200 shadow-sm flex flex-col justify-between">
-          <div className="text-xs text-emerald-800 font-semibold uppercase tracking-wider">Approved</div>
+          <div className="text-xs text-emerald-800 font-semibold uppercase tracking-wider">{t("admin.vendors.stats.approved")}</div>
           <b className="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-2 font-sans">{counts.approved}</b>
         </div>
         <div className="bg-amber-50/70 p-4 sm:p-5 rounded-2xl border border-amber-200 shadow-sm flex flex-col justify-between">
-          <div className="text-xs text-amber-800 font-semibold uppercase tracking-wider">Incomplete</div>
+          <div className="text-xs text-amber-800 font-semibold uppercase tracking-wider">{t("admin.vendors.stats.incomplete")}</div>
           <b className="text-2xl sm:text-3xl font-extrabold text-amber-700 mt-2 font-sans">{counts.incomplete}</b>
         </div>
         <div className="bg-rose-50/70 p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm flex flex-col justify-between">
-          <div className="text-xs text-rose-800 font-semibold uppercase tracking-wider">Rejected</div>
+          <div className="text-xs text-rose-800 font-semibold uppercase tracking-wider">{t("admin.vendors.stats.rejected")}</div>
           <b className="text-2xl sm:text-3xl font-extrabold text-rose-700 mt-2 font-sans">{counts.rejected}</b>
         </div>
       </div>
@@ -262,11 +264,11 @@ export default function AdminVendors() {
       <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { id: "all", label: "All Vendors" },
-            { id: "under_review", label: `Under Review (${counts.underReview})` },
-            { id: "approved", label: `Approved (${counts.approved})` },
-            { id: "profile_incomplete", label: "Incomplete" },
-            { id: "rejected", label: "Rejected" },
+            { id: "all", label: t("admin.vendors.tabs.all") },
+            { id: "under_review", label: t("admin.vendors.tabs.underReview", { count: counts.underReview }) },
+            { id: "approved", label: t("admin.vendors.tabs.approved", { count: counts.approved }) },
+            { id: "profile_incomplete", label: t("admin.vendors.stats.incomplete") },
+            { id: "rejected", label: t("admin.vendors.stats.rejected") },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -284,7 +286,7 @@ export default function AdminVendors() {
 
         <form onSubmit={handleSearchSubmit} className="flex gap-2 w-full lg:w-auto">
           <input
-            placeholder="Search vendor, city, phone..."
+            placeholder={t("admin.vendors.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="flex-1 lg:w-64 px-3.5 py-1.5 rounded-xl border border-brand-200 text-xs text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -293,7 +295,7 @@ export default function AdminVendors() {
             type="submit"
             className="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition"
           >
-            Search
+            {t("admin.common.search")}
           </button>
         </form>
       </div>
@@ -302,11 +304,11 @@ export default function AdminVendors() {
       {loading ? (
         <div className="bg-white rounded-2xl border border-brand-100 p-12 text-center text-muted">
           <div className="w-8 h-8 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-sm">Loading vendors...</p>
+          <p className="text-sm">{t("admin.vendors.loading")}</p>
         </div>
       ) : vendors.length === 0 ? (
         <div className="bg-white p-12 text-center rounded-2xl border border-dashed border-brand-200">
-          <p className="text-muted text-sm">No vendors match the current filter.</p>
+          <p className="text-muted text-sm">{t("admin.vendors.empty")}</p>
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-brand-100 shadow-sm overflow-hidden">
@@ -314,15 +316,15 @@ export default function AdminVendors() {
             <table className="w-full text-left text-xs sm:text-sm text-ink/80">
               <thead className="bg-surface text-[11px] font-bold text-muted uppercase tracking-wider border-b border-brand-100">
                 <tr>
-                  <th className="px-4 py-3.5">Vendor / Business</th>
-                  <th className="px-4 py-3.5">Type</th>
-                  <th className="px-4 py-3.5">City</th>
-                  <th className="px-4 py-3.5">Categories</th>
-                  <th className="px-4 py-3.5">Completion</th>
-                  <th className="px-4 py-3.5">KYC Status</th>
-                  <th className="px-4 py-3.5">Bank Status</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  <th className="px-4 py-3.5">{t("admin.vendors.cols.vendorBusiness")}</th>
+                  <th className="px-4 py-3.5">{t("admin.vendors.cols.type")}</th>
+                  <th className="px-4 py-3.5">{t("admin.items.cols.city")}</th>
+                  <th className="px-4 py-3.5">{t("admin.vendors.cols.categories")}</th>
+                  <th className="px-4 py-3.5">{t("admin.vendors.cols.completion")}</th>
+                  <th className="px-4 py-3.5">{t("admin.users.modal.kycStatus")}</th>
+                  <th className="px-4 py-3.5">{t("admin.vendors.cols.bankStatus")}</th>
+                  <th className="px-4 py-3.5">{t("admin.bookings.cols.status")}</th>
+                  <th className="px-4 py-3.5 text-right">{t("admin.bookings.cols.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-100/70">
@@ -358,17 +360,17 @@ export default function AdminVendors() {
                     </td>
                     <td className="px-4 py-3.5">
                       <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${getBadgeStyle(v.kycStatus)}`}>
-                        {v.kycStatus === "verified" ? "🟢 Verified" : v.kycStatus === "rejected" ? "🔴 Rejected" : v.kycStatus === "under_review" ? "🔵 Review" : "🟡 Pending"}
+                        {v.kycStatus === "verified" ? t("admin.vendors.badges.verified") : v.kycStatus === "rejected" ? t("admin.vendors.badges.rejected") : v.kycStatus === "under_review" ? t("admin.vendors.badges.review") : t("admin.vendors.badges.pending")}
                       </span>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${getBadgeStyle(v.bankStatus)}`}>
-                        {v.bankStatus === "verified" ? "🟢 Verified" : v.bankStatus === "rejected" ? "🔴 Rejected" : v.bankStatus === "under_review" ? "🔵 Review" : "🟡 Pending"}
+                        {v.bankStatus === "verified" ? t("admin.vendors.badges.verified") : v.bankStatus === "rejected" ? t("admin.vendors.badges.rejected") : v.bankStatus === "under_review" ? t("admin.vendors.badges.review") : t("admin.vendors.badges.pending")}
                       </span>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border capitalize ${getBadgeStyle(v.approved ? "approved" : v.verificationStatus)}`}>
-                        {v.approved ? "🟢 Approved" : v.verificationStatus?.replace("_", " ")}
+                        {v.approved ? t("admin.vendors.badges.approved") : v.verificationStatus?.replace("_", " ")}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
@@ -378,30 +380,30 @@ export default function AdminVendors() {
                           onClick={() => handleSendLoginMail(v._id, v)}
                           disabled={actionBusy || sendingLoginId === v._id}
                           className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-brand-50 text-brand-800 border border-brand-200 text-xs font-bold shadow-sm transition disabled:opacity-50 whitespace-nowrap"
-                          title="Generate a password and email login credentials"
+                          title={t("admin.vendors.actions.sendLoginTitle")}
                         >
-                          {sendingLoginId === v._id ? "Sending..." : "Send Login Mail"}
+                          {sendingLoginId === v._id ? t("admin.vendors.actions.sending") : t("admin.vendors.actions.sendLoginMail")}
                         </button>
                         <button
                           type="button"
                           onClick={() => openVendorDetail(v._id)}
                           className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition"
                         >
-                          Review
+                          {t("admin.vendors.actions.review")}
                         </button>
                         {!v.approved && (
                           <button
                             type="button"
                             onClick={() => {
-                              if (confirm(`Approve ${v.businessName || v.ownerName}? This will verify all documents and immediately unlock their dashboard.`)) {
+                              if (confirm(t("admin.vendors.confirmApproveQuick", { name: v.businessName || v.ownerName }))) {
                                 handleQuickApprove(v._id, v.businessName || v.ownerName);
                               }
                             }}
                             disabled={actionBusy}
                             className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition disabled:opacity-50 whitespace-nowrap"
-                            title="1-Click Approve Vendor & Unlock Dashboard"
+                            title={t("admin.vendors.actions.quickApproveTitle")}
                           >
-                            ✓ Approve
+                            ✓ {t("admin.vehicles.actions.approve")}
                           </button>
                         )}
                       </div>
@@ -425,7 +427,7 @@ export default function AdminVendors() {
             onClick={(e) => e.stopPropagation()}
           >
             {loadingDetail || !vendorDetail ? (
-              <div className="py-16 text-center text-muted">Loading vendor verification file...</div>
+              <div className="py-16 text-center text-muted">{t("admin.vendors.modal.loadingDetail")}</div>
             ) : (
               <div>
                 {/* Modal Header */}
@@ -441,12 +443,17 @@ export default function AdminVendors() {
                         )}`}
                       >
                         {vendorDetail.vendor.vendorProfile?.approved
-                          ? "🟢 APPROVED"
+                          ? t("admin.vendors.badges.approvedUpper")
                           : vendorDetail.vendor.vendorProfile?.verificationStatus?.replace("_", " ")}
                       </span>
                     </div>
                     <p className="text-xs text-muted mt-1">
-                      Contact: {vendorDetail.vendor.name} • {vendorDetail.vendor.email} • {vendorDetail.vendor.phone || "No phone"} • Registered on {new Date(vendorDetail.vendor.createdAt).toLocaleDateString()}
+                      {t("admin.vendors.modal.contactSummary", {
+                        name: vendorDetail.vendor.name,
+                        email: vendorDetail.vendor.email,
+                        phone: vendorDetail.vendor.phone || t("admin.vehicles.inspectModal.noPhone"),
+                        date: new Date(vendorDetail.vendor.createdAt).toLocaleDateString()
+                      })}
                     </p>
                   </div>
 
@@ -457,16 +464,16 @@ export default function AdminVendors() {
                         className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition disabled:opacity-50 flex items-center gap-1.5"
                         disabled={actionBusy}
                         onClick={() => {
-                          if (confirm(`Approve ${vendorDetail.vendor.vendorProfile?.businessName || vendorDetail.vendor.name}? This will mark all documents as verified and unlock their dashboard immediately.`)) {
+                          if (confirm(t("admin.vendors.confirmApproveModal", { name: vendorDetail.vendor.vendorProfile?.businessName || vendorDetail.vendor.name }))) {
                             handleUpdateVendorStatus("approved");
                           }
                         }}
                       >
-                        <span>✓</span> Approve Vendor & Unlock Dashboard
+                        <span>✓</span> {t("admin.vendors.modal.approveUnlock")}
                       </button>
                     ) : (
                       <span className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                        ✓ Dashboard Unlocked
+                        ✓ {t("admin.vendors.modal.dashboardUnlocked")}
                       </span>
                     )}
 
@@ -483,9 +490,12 @@ export default function AdminVendors() {
                 {/* Progress bar inside modal */}
                 <div className="bg-brand-50/60 p-4 rounded-xl border border-brand-100 mb-6">
                   <div className="flex justify-between text-xs text-ink mb-1.5">
-                    <b>Profile Completion: {vendorDetail.completion?.percentage}%</b>
+                    <b>{t("admin.vendors.modal.profileCompletion", { pct: vendorDetail.completion?.percentage })}</b>
                     <span className="text-muted">
-                      Mandatory KYC: {vendorDetail.completion?.mandatoryUploaded} / {vendorDetail.completion?.mandatoryTotal} uploaded
+                      {t("admin.vendors.modal.mandatoryKyc", {
+                        uploaded: vendorDetail.completion?.mandatoryUploaded,
+                        total: vendorDetail.completion?.mandatoryTotal
+                      })}
                     </span>
                   </div>
                   <div className="w-full h-2 bg-brand-100 rounded-full overflow-hidden">
@@ -499,12 +509,12 @@ export default function AdminVendors() {
                 {/* Modal Navigation Tabs */}
                 <div className="flex flex-wrap gap-1.5 border-b border-brand-100 pb-2 mb-6">
                   {[
-                    { id: "profile", label: "👤 Profile & Business" },
-                    { id: "services", label: `✨ Services (${vendorDetail.vendor.vendorProfile?.categories?.length || 0})` },
-                    { id: "documents", label: `📄 KYC Documents (${vendorDetail.vendor.vendorProfile?.documents?.length || 0})` },
-                    { id: "bank", label: "🏦 Bank Details" },
-                    { id: "portfolio", label: `🎨 Portfolio (${vendorDetail.vendor.vendorProfile?.portfolio?.length || 0})` },
-                    { id: "activity", label: `📦 Items & Bookings (${vendorDetail.items?.length || 0})` },
+                    { id: "profile", label: t("admin.vendors.detailTabs.profile") },
+                    { id: "services", label: t("admin.vendors.detailTabs.services", { count: vendorDetail.vendor.vendorProfile?.categories?.length || 0 }) },
+                    { id: "documents", label: t("admin.vendors.detailTabs.documents", { count: vendorDetail.vendor.vendorProfile?.documents?.length || 0 }) },
+                    { id: "bank", label: t("admin.vendors.detailTabs.bank") },
+                    { id: "portfolio", label: t("admin.vendors.detailTabs.portfolio", { count: vendorDetail.vendor.vendorProfile?.portfolio?.length || 0 }) },
+                    { id: "activity", label: t("admin.vendors.detailTabs.activity", { count: vendorDetail.items?.length || 0 }) },
                   ].map((tab) => (
                     <button
                       key={tab.id}
@@ -525,20 +535,20 @@ export default function AdminVendors() {
                 {detailTab === "profile" && (
                   <div className="space-y-4 text-xs sm:text-sm">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-surface p-4 rounded-2xl border border-brand-100">
-                      <div><b>Business Name:</b> {vendorDetail.vendor.vendorProfile?.businessName || "—"}</div>
-                      <div><b>Owner / Contact:</b> {vendorDetail.vendor.vendorProfile?.ownerName || vendorDetail.vendor.name}</div>
-                      <div><b>Vendor Type:</b> {vendorDetail.vendor.vendorProfile?.vendorType || "Individual"}</div>
-                      <div><b>Mobile Phone:</b> {vendorDetail.vendor.phone || "—"}</div>
-                      <div><b>Email:</b> {vendorDetail.vendor.email}</div>
-                      <div><b>Address:</b> {vendorDetail.vendor.vendorProfile?.address || "—"}</div>
-                      <div><b>City, State:</b> {vendorDetail.vendor.vendorProfile?.city || "—"}, {vendorDetail.vendor.vendorProfile?.state || "—"}</div>
-                      <div><b>PIN Code:</b> {vendorDetail.vendor.vendorProfile?.pincode || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.businessName")}</b> {vendorDetail.vendor.vendorProfile?.businessName || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.ownerContact")}</b> {vendorDetail.vendor.vendorProfile?.ownerName || vendorDetail.vendor.name}</div>
+                      <div><b>{t("admin.vendors.modal.fields.vendorType")}</b> {vendorDetail.vendor.vendorProfile?.vendorType || t("admin.vendors.modal.individual")}</div>
+                      <div><b>{t("admin.vendors.modal.fields.mobilePhone")}</b> {vendorDetail.vendor.phone || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.email")}</b> {vendorDetail.vendor.email}</div>
+                      <div><b>{t("admin.vendors.modal.fields.address")}</b> {vendorDetail.vendor.vendorProfile?.address || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.cityState")}</b> {vendorDetail.vendor.vendorProfile?.city || "—"}, {vendorDetail.vendor.vendorProfile?.state || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.pinCode")}</b> {vendorDetail.vendor.vendorProfile?.pincode || "—"}</div>
                     </div>
 
                     <div>
-                      <b className="block text-ink mb-1">About / Bio:</b>
+                      <b className="block text-ink mb-1">{t("admin.vendors.modal.fields.aboutBio")}</b>
                       <p className="text-muted bg-surface p-4 rounded-xl border border-brand-100 leading-relaxed">
-                        {vendorDetail.vendor.vendorProfile?.about || "No bio provided."}
+                        {vendorDetail.vendor.vendorProfile?.about || t("admin.vendors.modal.noBio")}
                       </p>
                     </div>
 
@@ -546,7 +556,7 @@ export default function AdminVendors() {
                       <div className="flex gap-4 pt-2">
                         {vendorDetail.vendor.vendorProfile?.profilePhoto && (
                           <div>
-                            <div className="text-xs font-bold text-ink mb-1">Logo / Profile Photo</div>
+                            <div className="text-xs font-bold text-ink mb-1">{t("admin.vendors.modal.logoProfilePhoto")}</div>
                             <img
                               src={vendorDetail.vendor.vendorProfile.profilePhoto}
                               alt="Logo"
@@ -556,7 +566,7 @@ export default function AdminVendors() {
                         )}
                         {vendorDetail.vendor.vendorProfile?.coverPhoto && (
                           <div>
-                            <div className="text-xs font-bold text-ink mb-1">Cover Photo</div>
+                            <div className="text-xs font-bold text-ink mb-1">{t("admin.vendors.modal.coverPhoto")}</div>
                             <img
                               src={vendorDetail.vendor.vendorProfile.coverPhoto}
                               alt="Cover"
@@ -573,7 +583,7 @@ export default function AdminVendors() {
                 {detailTab === "services" && (
                   <div className="space-y-4 text-xs sm:text-sm">
                     <div>
-                      <b className="block text-ink mb-2">Selected Wedding Categories:</b>
+                      <b className="block text-ink mb-2">{t("admin.vendors.modal.selectedCategories")}</b>
                       <div className="flex gap-2 flex-wrap">
                         {(vendorDetail.vendor.vendorProfile?.categories || []).map((cat) => (
                           <span key={cat._id || cat} className="px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
@@ -584,14 +594,14 @@ export default function AdminVendors() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-surface p-4 rounded-2xl border border-brand-100">
-                      <div><b>Starting Price:</b> ₹{Number(vendorDetail.vendor.vendorProfile?.startingPrice || 0).toLocaleString("en-IN")}</div>
-                      <div><b>Price Range:</b> {vendorDetail.vendor.vendorProfile?.priceRange || "—"}</div>
-                      <div><b>Service Location:</b> {vendorDetail.vendor.vendorProfile?.serviceLocation || "—"}</div>
-                      <div><b>Experience:</b> {vendorDetail.vendor.vendorProfile?.experience || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.startingPrice")}</b> ₹{Number(vendorDetail.vendor.vendorProfile?.startingPrice || 0).toLocaleString("en-IN")}</div>
+                      <div><b>{t("admin.vendors.modal.fields.priceRange")}</b> {vendorDetail.vendor.vendorProfile?.priceRange || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.serviceLocation")}</b> {vendorDetail.vendor.vendorProfile?.serviceLocation || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.experience")}</b> {vendorDetail.vendor.vendorProfile?.experience || "—"}</div>
                     </div>
 
                     <div>
-                      <b className="block text-ink mb-1">Service Description:</b>
+                      <b className="block text-ink mb-1">{t("admin.vendors.modal.fields.serviceDesc")}</b>
                       <p className="text-muted bg-surface p-4 rounded-xl border border-brand-100 leading-relaxed">
                         {vendorDetail.vendor.vendorProfile?.serviceDescription || "—"}
                       </p>
@@ -599,7 +609,7 @@ export default function AdminVendors() {
 
                     {vendorDetail.vendor.vendorProfile?.additionalServices?.length > 0 && (
                       <div>
-                        <b className="block text-ink mb-2">Additional Services / Inclusions:</b>
+                        <b className="block text-ink mb-2">{t("admin.vendors.modal.additionalServices")}</b>
                         <div className="flex gap-2 flex-wrap">
                           {vendorDetail.vendor.vendorProfile.additionalServices.map((s, idx) => (
                             <span key={idx} className="px-2.5 py-1 rounded-lg text-xs bg-surface text-ink border border-brand-100">
@@ -618,10 +628,10 @@ export default function AdminVendors() {
                     <div className="bg-emerald-50/70 border border-emerald-200 text-emerald-950 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3">
                       <div className="space-y-0.5">
                         <p className="font-bold text-xs flex items-center gap-1.5">
-                          <span>📋</span> Document Verification Overview
+                          <span>📋</span> {t("admin.vendors.modal.docOverviewTitle")}
                         </p>
                         <p className="text-[12px] text-emerald-800">
-                          Inspect the uploaded documents below. You do <b>not</b> need to verify documents one by one — click <b>"Approve Vendor & Unlock Dashboard"</b> to approve all documents and grant dashboard access at once.
+                          {t("admin.vendors.modal.docOverviewDesc")}
                         </p>
                       </div>
                       {!vendorDetail.vendor.vendorProfile?.approved && (
@@ -630,18 +640,18 @@ export default function AdminVendors() {
                           className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition disabled:opacity-50 shrink-0"
                           disabled={actionBusy}
                           onClick={() => {
-                            if (confirm(`Approve ${vendorDetail.vendor.vendorProfile?.businessName || vendorDetail.vendor.name}? This will mark all documents as verified and unlock their dashboard immediately.`)) {
+                            if (confirm(t("admin.vendors.confirmApproveModal", { name: vendorDetail.vendor.vendorProfile?.businessName || vendorDetail.vendor.name }))) {
                               handleUpdateVendorStatus("approved");
                             }
                           }}
                         >
-                          ✓ Approve Vendor & Unlock Dashboard
+                          ✓ {t("admin.vendors.modal.approveUnlock")}
                         </button>
                       )}
                     </div>
 
                     {(!vendorDetail.vendor.vendorProfile?.documents || vendorDetail.vendor.vendorProfile.documents.length === 0) ? (
-                      <p className="text-muted py-6 text-center">No documents have been uploaded yet.</p>
+                      <p className="text-muted py-6 text-center">{t("admin.vendors.modal.noDocs")}</p>
                     ) : (
                       vendorDetail.vendor.vendorProfile.documents.map((doc) => (
                         <div key={doc.docType} className="bg-surface p-4 sm:p-5 rounded-2xl border border-brand-100 space-y-3">
@@ -649,17 +659,17 @@ export default function AdminVendors() {
                             <div>
                               <h4 className="font-bold text-sm text-ink">{doc.name} ({doc.docType?.toUpperCase()})</h4>
                               <span className="text-[11px] text-muted">
-                                Uploaded on {new Date(doc.uploadedAt).toLocaleDateString()}
+                                {t("admin.vendors.modal.uploadedOn", { date: new Date(doc.uploadedAt).toLocaleDateString() })}
                               </span>
                             </div>
                             <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${getBadgeStyle(doc.status)}`}>
-                              {doc.status === "verified" ? "🟢 Verified" : doc.status === "rejected" ? "🔴 Rejected" : "🔵 Under Review"}
+                              {doc.status === "verified" ? t("admin.vendors.badges.verified") : doc.status === "rejected" ? t("admin.vendors.badges.rejected") : t("admin.vendors.badges.underReview")}
                             </span>
                           </div>
 
                           {doc.rejectionReason && (
                             <div className="bg-rose-50 border border-rose-200 text-rose-800 p-2.5 rounded-xl text-xs">
-                              <b>Rejection Reason:</b> {doc.rejectionReason}
+                              <b>{t("admin.vendors.modal.rejectionReasonLabel")}</b> {doc.rejectionReason}
                             </div>
                           )}
 
@@ -672,7 +682,7 @@ export default function AdminVendors() {
                                   rel="noreferrer"
                                   className="px-3 py-1 rounded-lg border border-brand-200 text-ink hover:bg-brand-50 text-xs font-semibold transition"
                                 >
-                                  👁️ View File
+                                  👁️ {t("admin.vendors.modal.viewFile")}
                                 </a>
                               )}
                               {doc.frontUrl && doc.frontUrl !== doc.fileUrl && (
@@ -682,7 +692,7 @@ export default function AdminVendors() {
                                   rel="noreferrer"
                                   className="px-3 py-1 rounded-lg border border-brand-200 text-ink hover:bg-brand-50 text-xs font-semibold transition"
                                 >
-                                  Front Image
+                                  {t("admin.vendors.modal.frontImage")}
                                 </a>
                               )}
                               {doc.backUrl && (
@@ -692,7 +702,7 @@ export default function AdminVendors() {
                                   rel="noreferrer"
                                   className="px-3 py-1 rounded-lg border border-brand-200 text-ink hover:bg-brand-50 text-xs font-semibold transition"
                                 >
-                                  Back Image
+                                  {t("admin.vendors.modal.backImage")}
                                 </a>
                               )}
                             </div>
@@ -708,12 +718,12 @@ export default function AdminVendors() {
                                       open: true,
                                       type: "document",
                                       docType: doc.docType,
-                                      title: `Reject Document: ${doc.name}`,
+                                      title: t("admin.vendors.modal.rejectDocTitle", { name: doc.name }),
                                       reason: "",
                                     })
                                   }
                                 >
-                                  ✕ Reject with Reason
+                                  ✕ {t("admin.vendors.modal.rejectWithReason")}
                                 </button>
                               )}
                             </div>
@@ -728,51 +738,51 @@ export default function AdminVendors() {
                 {detailTab === "bank" && (
                   <div className="bg-surface p-5 rounded-2xl border border-brand-100 space-y-4 text-xs sm:text-sm">
                     <div className="flex justify-between items-center">
-                      <h4 className="font-bold text-sm text-ink">Vendor Settlement Bank Account</h4>
+                      <h4 className="font-bold text-sm text-ink">{t("admin.vendors.modal.bankHeading")}</h4>
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border capitalize ${getBadgeStyle(vendorDetail.vendor.vendorProfile?.bankDetails?.status)}`}>
-                        {vendorDetail.vendor.vendorProfile?.bankDetails?.status || "Pending"}
+                        {vendorDetail.vendor.vendorProfile?.bankDetails?.status || t("admin.bookings.statuses.pending")}
                       </span>
                     </div>
 
                     {vendorDetail.vendor.vendorProfile?.bankDetails?.rejectionReason && (
                       <div className="bg-rose-50 border border-rose-200 text-rose-800 p-2.5 rounded-xl text-xs">
-                        <b>Bank Rejection Reason:</b> {vendorDetail.vendor.vendorProfile.bankDetails.rejectionReason}
+                        <b>{t("admin.vendors.modal.bankRejectLabel")}</b> {vendorDetail.vendor.vendorProfile.bankDetails.rejectionReason}
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-4 rounded-xl border border-brand-100">
-                      <div><b>Account Holder:</b> {vendorDetail.vendor.vendorProfile?.bankDetails?.accountHolderName || "—"}</div>
-                      <div><b>Bank Name:</b> {vendorDetail.vendor.vendorProfile?.bankDetails?.bankName || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.accountHolder")}</b> {vendorDetail.vendor.vendorProfile?.bankDetails?.accountHolderName || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.bankName")}</b> {vendorDetail.vendor.vendorProfile?.bankDetails?.bankName || "—"}</div>
                       <div className="flex items-center gap-2">
-                        <b>Account No:</b> {formatAccountNumber(vendorDetail.vendor.vendorProfile?.bankDetails?.accountNumber)}
+                        <b>{t("admin.vendors.modal.fields.accountNo")}</b> {formatAccountNumber(vendorDetail.vendor.vendorProfile?.bankDetails?.accountNumber)}
                         <button
                           type="button"
                           className="px-2 py-0.5 rounded border border-brand-200 text-[10px] font-semibold text-muted hover:text-ink"
                           onClick={() => setShowMaskedAccount(!showMaskedAccount)}
                         >
-                          {showMaskedAccount ? "👁️ Reveal" : "🔒 Mask"}
+                          {showMaskedAccount ? `👁️ ${t("admin.vendors.modal.reveal")}` : `🔒 ${t("admin.vendors.modal.mask")}`}
                         </button>
                       </div>
-                      <div><b>IFSC Code:</b> {vendorDetail.vendor.vendorProfile?.bankDetails?.ifscCode || "—"}</div>
+                      <div><b>{t("admin.vendors.modal.fields.ifscCode")}</b> {vendorDetail.vendor.vendorProfile?.bankDetails?.ifscCode || "—"}</div>
                     </div>
 
                     {vendorDetail.vendor.vendorProfile?.bankDetails?.chequeUrl && (
                       <div>
-                        <b>Cancelled Cheque / Bank Proof: </b>
+                        <b>{t("admin.vendors.modal.chequeProofLabel")} </b>
                         <a
                           href={vendorDetail.vendor.vendorProfile.bankDetails.chequeUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="px-3 py-1 rounded-lg border border-brand-200 text-ink hover:bg-brand-50 text-xs font-semibold ml-2 transition"
                         >
-                          👁️ View Cheque Proof
+                          👁️ {t("admin.vendors.modal.viewCheque")}
                         </a>
                       </div>
                     )}
 
                     <div className="flex justify-between items-center flex-wrap gap-2 pt-2 border-t border-brand-100">
                       <p className="text-xs text-muted">
-                        Bank details are verified automatically when you click <b>"Approve Vendor & Unlock Dashboard"</b>.
+                        {t("admin.vendors.modal.bankAutoVerifyNote")}
                       </p>
                       <div className="flex gap-2">
                         {vendorDetail.vendor.vendorProfile?.bankDetails?.status !== "rejected" && (
@@ -785,12 +795,12 @@ export default function AdminVendors() {
                                 open: true,
                                 type: "bank",
                                 docType: "",
-                                title: "Reject Bank Details",
+                                title: t("admin.vendors.modal.rejectBankTitle"),
                                 reason: "",
                               })
                             }
                           >
-                            ✕ Reject Bank Details
+                            ✕ {t("admin.vendors.modal.rejectBankBtn")}
                           </button>
                         )}
                       </div>
@@ -802,7 +812,7 @@ export default function AdminVendors() {
                 {detailTab === "portfolio" && (
                   <div>
                     {(!vendorDetail.vendor.vendorProfile?.portfolio || vendorDetail.vendor.vendorProfile.portfolio.length === 0) ? (
-                      <p className="text-muted py-6 text-center text-sm">No portfolio projects uploaded by this vendor.</p>
+                      <p className="text-muted py-6 text-center text-sm">{t("admin.vendors.modal.noPortfolio")}</p>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
                         {vendorDetail.vendor.vendorProfile.portfolio.map((item) => (
@@ -811,7 +821,7 @@ export default function AdminVendors() {
                               <img src={item.images[0]} alt={item.title} className="w-full h-32 object-cover" />
                             ) : (
                               <div className="h-32 bg-surface flex items-center justify-center text-muted text-sm">
-                                🎬 Video
+                                🎬 {t("admin.vendors.modal.video")}
                               </div>
                             )}
                             <div className="p-3">
@@ -830,13 +840,13 @@ export default function AdminVendors() {
                 {detailTab === "activity" && (
                   <div className="space-y-6">
                     <div>
-                      <h4 className="font-bold text-sm text-ink mb-2">Listed Items / Services ({vendorDetail.items?.length || 0})</h4>
+                      <h4 className="font-bold text-sm text-ink mb-2">{t("admin.vendors.modal.listedItemsHeading", { count: vendorDetail.items?.length || 0 })}</h4>
                       {vendorDetail.items?.length === 0 ? (
-                        <p className="text-muted text-xs">No items created yet.</p>
+                        <p className="text-muted text-xs">{t("admin.vendors.modal.noItemsYet")}</p>
                       ) : (
                         <table className="w-full text-left text-xs border border-brand-100 rounded-xl overflow-hidden">
                           <thead className="bg-surface text-muted font-bold border-b border-brand-100">
-                            <tr><th className="p-2.5">Title</th><th className="p-2.5">Category</th><th className="p-2.5">Price</th><th className="p-2.5">City</th><th className="p-2.5">Active</th></tr>
+                            <tr><th className="p-2.5">{t("admin.items.cols.title")}</th><th className="p-2.5">{t("admin.blogs.cols.category")}</th><th className="p-2.5">{t("admin.items.cols.price")}</th><th className="p-2.5">{t("admin.items.cols.city")}</th><th className="p-2.5">{t("admin.items.cols.active")}</th></tr>
                           </thead>
                           <tbody className="divide-y divide-brand-100">
                             {vendorDetail.items.map((it) => (
@@ -845,7 +855,7 @@ export default function AdminVendors() {
                                 <td className="p-2.5">{it.category?.name || "—"}</td>
                                 <td className="p-2.5 font-bold">₹{it.price?.toLocaleString("en-IN")}</td>
                                 <td className="p-2.5">{it.city}</td>
-                                <td className="p-2.5">{it.active ? "Yes" : "No"}</td>
+                                <td className="p-2.5">{it.active ? t("admin.common.yes") : t("admin.common.no")}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -854,13 +864,13 @@ export default function AdminVendors() {
                     </div>
 
                     <div>
-                      <h4 className="font-bold text-sm text-ink mb-2">Recent Bookings ({vendorDetail.bookings?.length || 0})</h4>
+                      <h4 className="font-bold text-sm text-ink mb-2">{t("admin.vendors.modal.recentBookingsHeading", { count: vendorDetail.bookings?.length || 0 })}</h4>
                       {vendorDetail.bookings?.length === 0 ? (
-                        <p className="text-muted text-xs">No bookings recorded yet.</p>
+                        <p className="text-muted text-xs">{t("admin.vendors.modal.noBookingsYet")}</p>
                       ) : (
                         <table className="w-full text-left text-xs border border-brand-100 rounded-xl overflow-hidden">
                           <thead className="bg-surface text-muted font-bold border-b border-brand-100">
-                            <tr><th className="p-2.5">Customer</th><th className="p-2.5">Event Date</th><th className="p-2.5">Amount</th><th className="p-2.5">Status</th></tr>
+                            <tr><th className="p-2.5">{t("admin.bookings.cols.customer")}</th><th className="p-2.5">{t("admin.bookings.cols.eventDate")}</th><th className="p-2.5">{t("admin.bookings.cols.amount")}</th><th className="p-2.5">{t("admin.bookings.cols.status")}</th></tr>
                           </thead>
                           <tbody className="divide-y divide-brand-100">
                             {vendorDetail.bookings.map((b) => (
@@ -881,7 +891,7 @@ export default function AdminVendors() {
                 {/* FINAL ADMIN APPROVAL / DECISION ACTION BAR */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-brand-100 bg-surface/50 p-4 rounded-2xl">
                   <div className="text-xs text-muted">
-                    Vendor Status: <b className="text-ink capitalize">{vendorDetail.vendor.vendorProfile?.approved ? "Approved" : vendorDetail.vendor.vendorProfile?.verificationStatus?.replace("_", " ")}</b>
+                    {t("admin.vendors.modal.vendorStatusLabel")} <b className="text-ink capitalize">{vendorDetail.vendor.vendorProfile?.approved ? t("admin.vendors.stats.approved") : vendorDetail.vendor.vendorProfile?.verificationStatus?.replace("_", " ")}</b>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -891,12 +901,12 @@ export default function AdminVendors() {
                         className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition disabled:opacity-50 flex items-center gap-2"
                         disabled={actionBusy}
                         onClick={() => {
-                          if (confirm(`Approve ${vendorDetail.vendor.vendorProfile?.businessName || vendorDetail.vendor.name}? This will immediately verify all documents and unlock all vendor dashboard features.`)) {
+                          if (confirm(t("admin.vendors.confirmApproveModal", { name: vendorDetail.vendor.vendorProfile?.businessName || vendorDetail.vendor.name }))) {
                             handleUpdateVendorStatus("approved");
                           }
                         }}
                       >
-                        <span>✓</span> Approve Vendor & Unlock Dashboard
+                        <span>✓</span> {t("admin.vendors.modal.approveUnlock")}
                       </button>
                     ) : (
                       <button
@@ -905,7 +915,7 @@ export default function AdminVendors() {
                         disabled={actionBusy}
                         onClick={() => handleUpdateVendorStatus("suspended")}
                       >
-                        Suspend Vendor
+                        {t("admin.vendors.modal.suspendVendor")}
                       </button>
                     )}
 
@@ -918,12 +928,12 @@ export default function AdminVendors() {
                           open: true,
                           type: "vendor",
                           docType: "",
-                          title: "Reject Vendor Application",
+                          title: t("admin.vendors.modal.rejectAppTitle"),
                           reason: "",
                         })
                       }
                     >
-                      ✕ Reject Application
+                      ✕ {t("admin.vendors.modal.rejectAppBtn")}
                     </button>
                   </div>
                 </div>
@@ -945,15 +955,15 @@ export default function AdminVendors() {
           >
             <h3 className="font-serif text-lg font-bold text-rose-700">{rejectPrompt.title}</h3>
             <p className="text-xs text-muted leading-relaxed">
-              Please state clearly why this item is being rejected. The vendor will see this exact message on their dashboard to re-upload.
+              {t("admin.vendors.modal.rejectPromptDesc")}
             </p>
 
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Rejection Reason *</label>
+              <label className="block text-xs font-semibold text-ink mb-1">{t("admin.vehicles.rejectModal.reasonLabel")}</label>
               <textarea
                 required
                 rows={3}
-                placeholder="e.g. Uploaded document is blurred. Please upload a clear original copy."
+                placeholder={t("admin.vendors.modal.rejectPromptPlaceholder")}
                 value={rejectPrompt.reason}
                 onChange={(e) => setRejectPrompt({ ...rejectPrompt, reason: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
@@ -966,7 +976,7 @@ export default function AdminVendors() {
                 className="px-4 py-2 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-xs font-semibold"
                 onClick={() => setRejectPrompt({ open: false, type: "", docType: "", title: "", reason: "" })}
               >
-                Cancel
+                {t("admin.common.cancel")}
               </button>
 
               <button
@@ -983,7 +993,7 @@ export default function AdminVendors() {
                   }
                 }}
               >
-                Confirm Rejection
+                {t("admin.vehicles.rejectModal.confirmBtn")}
               </button>
             </div>
           </div>

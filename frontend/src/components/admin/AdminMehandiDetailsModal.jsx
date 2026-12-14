@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 
 export default function AdminMehandiDetailsModal({
@@ -8,6 +9,7 @@ export default function AdminMehandiDetailsModal({
   item,
   onEdit,
 }) {
+  const { t } = useTranslation("dashboard");
   if (!isOpen || !item) return null;
 
   const pkg = item.mehandiPackages || {};
@@ -29,13 +31,14 @@ export default function AdminMehandiDetailsModal({
                 <span>📍 {item.locality ? `${item.locality}, ` : ""}{item.city || "Bihar"}</span>
                 <span>•</span>
                 <span className={item.active ? "text-emerald-600 font-semibold" : "text-rose-600 font-semibold"}>
-                  {item.active ? "● Active Listing" : "○ Inactive"}
+                  {item.active ? t("adminComponents.shared.activeListingDot") : t("adminComponents.shared.inactiveDot")}
                 </span>
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-9 h-9 rounded-xl bg-white border border-brand-200 text-muted hover:text-ink flex items-center justify-center transition-all cursor-pointer"
           >
             ✕
@@ -48,7 +51,7 @@ export default function AdminMehandiDetailsModal({
           {item.images?.length > 0 && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-2">
-                Showcase Photos ({item.images.length})
+                {t("adminComponents.mehandiDetails.showcasePhotos", { count: item.images.length })}
               </h4>
               <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-none">
                 {item.images.map((src, i) => (
@@ -66,17 +69,23 @@ export default function AdminMehandiDetailsModal({
           {/* Quick Info Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-emerald-50/50 rounded-xl border border-emerald-100">
             <div>
-              <span className="text-[11px] font-bold text-muted uppercase block">Contact Phone</span>
+              <span className="text-[11px] font-bold text-muted uppercase block">
+                {t("adminComponents.shared.contactPhone")}
+              </span>
               <span className="text-sm font-semibold text-ink">{item.contactPhone || item.vendor?.phone || "—"}</span>
             </div>
             <div>
-              <span className="text-[11px] font-bold text-muted uppercase block">Lead Artist</span>
+              <span className="text-[11px] font-bold text-muted uppercase block">
+                {t("adminComponents.mehandiDetails.leadArtist")}
+              </span>
               <span className="text-sm font-semibold text-ink truncate block">{item.contactPerson || item.vendor?.name || "—"}</span>
             </div>
             <div>
-              <span className="text-[11px] font-bold text-muted uppercase block">Starting Price</span>
+              <span className="text-[11px] font-bold text-muted uppercase block">
+                {t("adminComponents.shared.startingPrice")}
+              </span>
               <span className="text-sm font-bold text-wine">
-                {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : "Price on Request"}
+                {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : t("adminComponents.shared.priceOnRequest")}
               </span>
             </div>
           </div>
@@ -85,7 +94,7 @@ export default function AdminMehandiDetailsModal({
           {item.subcategories?.length > 0 && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-2 flex items-center gap-1.5">
-                <span>✨</span> Included Designs & Service Options ({item.subcategories.length})
+                <span>✨</span> {t("adminComponents.mehandiDetails.includedDesigns", { count: item.subcategories.length })}
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {item.subcategories.map((sub, sIdx) => (
@@ -103,7 +112,7 @@ export default function AdminMehandiDetailsModal({
           {/* 4 Packages */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-3">
-              Pricing Packages
+              {t("adminComponents.mehandiDetails.pricingPackages")}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {["basic", "standard", "premium", "luxury"].map((k) => {
@@ -113,10 +122,10 @@ export default function AdminMehandiDetailsModal({
                   <div key={k} className="p-3.5 rounded-xl border border-brand-100 bg-surface/50 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wider text-brand-700">
-                        {p.title || `${k.toUpperCase()} PACKAGE`}
+                        {p.title || t("adminComponents.shared.tierPackageFallback", { tier: t(`admin.photography.tiers.${k}`) })}
                       </span>
                       <span className="text-sm font-bold text-wine">
-                        {hasPrice ? `₹${Number(p.price).toLocaleString("en-IN")}` : "Not Set"}
+                        {hasPrice ? `₹${Number(p.price).toLocaleString("en-IN")}` : t("adminComponents.shared.notSet")}
                       </span>
                     </div>
                     {p.description && <p className="text-xs text-muted">{p.description}</p>}
@@ -140,7 +149,7 @@ export default function AdminMehandiDetailsModal({
           {item.about && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-1">
-                About & Bio
+                {t("adminComponents.mehandiDetails.aboutBio")}
               </h4>
               <p className="text-xs text-muted whitespace-pre-line bg-surface/30 p-3 rounded-xl border border-line">
                 {item.about}
@@ -155,7 +164,7 @@ export default function AdminMehandiDetailsModal({
             href={`/venues/${item._id}`}
             className="text-xs text-brand-600 hover:underline font-semibold"
           >
-            View Customer Page ↗
+            {t("adminComponents.shared.viewCustomerPage")} ↗
           </Link>
           <div className="flex items-center gap-2">
             <button
@@ -165,13 +174,13 @@ export default function AdminMehandiDetailsModal({
               }}
               className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition shadow-2xs"
             >
-              Edit Listing ✏️
+              {t("adminComponents.shared.editListing")} ✏️
             </button>
             <button
               onClick={onClose}
               className="px-4 py-2 rounded-xl border border-line text-ink hover:bg-surface text-xs font-medium transition"
             >
-              Close
+              {t("admin.users.modal.closeBtn")}
             </button>
           </div>
         </div>
@@ -179,4 +188,3 @@ export default function AdminMehandiDetailsModal({
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import axios from "axios";
 
@@ -28,6 +29,7 @@ function slugify(text) {
 }
 
 export default function BlogForm({ initialData, onSuccess, onCancel }) {
+  const { t } = useTranslation("dashboard");
   const [form, setForm] = useState({
     title: initialData?.title || "",
     slug: initialData?.slug || "",
@@ -86,23 +88,21 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
   };
 
   const handleInsertLink = () => {
-    const url = prompt("Enter URL (e.g. https://flipsaura.com):", "https://");
+    const url = prompt(t("adminComponents.blogForm.promptLinkUrl"), "https://");
     if (!url) return;
-    const text = prompt("Enter link display text:", "Click here") || url;
+    const text = prompt(t("adminComponents.blogForm.promptLinkText"), t("adminComponents.blogForm.promptLinkTextDefault")) || url;
     insertText(`<a href="${url}" target="_blank" rel="noopener noreferrer">`, "</a>", text);
   };
 
   const handleInsertImage = () => {
-    const url = prompt("Enter image URL:", "https://");
+    const url = prompt(t("adminComponents.blogForm.promptImgUrl"), "https://");
     if (!url) return;
-    const alt = prompt("Enter image description (alt text):", "Wedding image") || "Image";
+    const alt = prompt(t("adminComponents.blogForm.promptImgAlt"), t("adminComponents.blogForm.promptImgAltDefault")) || "Image";
     insertText(`\n<figure class="blog-img">\n  <img src="${url}" alt="${alt}" style="max-width:100%;border-radius:12px;margin:16px 0;" />\n  <figcaption style="font-size:13px;color:#888;text-align:center;">${alt}</figcaption>\n</figure>\n`);
   };
 
   const handleInsertVideo = () => {
-    const input = prompt(
-      "Enter YouTube, Vimeo, or Video URL:\n(e.g., https://www.youtube.com/watch?v=VIDEO_ID or direct MP4 link)"
-    );
+    const input = prompt(t("adminComponents.blogForm.promptVideoUrl"));
     if (!input) return;
 
     const ytMatch = input.match(
@@ -143,7 +143,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
         folder: "flipsaura/blogs",
       });
       if (!sigData.ok) {
-        throw new Error(sigData.error || "Failed to obtain upload authorization");
+        throw new Error(sigData.error || t("adminComponents.blogForm.errUploadAuth"));
       }
 
       const { signature, timestamp, apiKey, cloudName } = sigData.data;
@@ -161,7 +161,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
       );
 
       if (!uploadData.secure_url) {
-        throw new Error(uploadData.error?.message || "Cloudinary upload failed");
+        throw new Error(uploadData.error?.message || t("adminComponents.blogForm.errUploadCloud"));
       }
 
       setForm((prev) => ({
@@ -169,7 +169,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
         coverImage: uploadData.secure_url,
       }));
     } catch (err) {
-      setError(`Image upload error: ${err.message}`);
+      setError(`${t("adminComponents.blogForm.errUploadPrefix")} ${err.message}`);
     } finally {
       setUploading(false);
     }
@@ -193,7 +193,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
       status: targetStatus,
       tags: form.tags
         .split(",")
-        .map((t) => t.trim())
+        .map((tag) => tag.trim())
         .filter(Boolean),
     };
 
@@ -207,7 +207,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
         method === "PUT" ? await api.put(url, payload) : await api.post(url, payload);
 
       if (!data.ok) {
-        throw new Error(data.error || "Failed to save blog post");
+        throw new Error(data.error || t("adminComponents.blogForm.errSave"));
       }
 
       if (onSuccess) onSuccess(data.blog || data.data);
@@ -227,10 +227,10 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-100 pb-4">
         <div>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink">
-            {initialData ? "Edit Wedding Article" : "Create New Wedding Article"}
+            {initialData ? t("adminComponents.blogForm.editHeading") : t("adminComponents.blogForm.createHeading")}
           </h2>
           <p className="text-xs text-muted mt-0.5">
-            Publish inspiring guides, vendor stories, and trends for FlipsAura couples.
+            {t("adminComponents.blogForm.subtitle")}
           </p>
         </div>
 
@@ -239,7 +239,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
           onClick={() => setActiveTab(activeTab === "editor" ? "preview" : "editor")}
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-xs font-semibold transition"
         >
-          {activeTab === "editor" ? "👁️ Live Preview" : "✏️ Back to Editor"}
+          {activeTab === "editor" ? `👁️ ${t("adminComponents.blogForm.livePreview")}` : `✏️ ${t("adminComponents.blogForm.backToEditor")}`}
         </button>
       </div>
 
@@ -254,9 +254,12 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
           <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-brand-600 text-white">
             {form.category}
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">{form.title || "Untitled Article"}</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+            {form.title || t("adminComponents.blogForm.untitled")}
+          </h1>
           <p className="text-xs text-muted">
-            By {form.author} • Status:{" "}
+            {t("adminComponents.blogForm.byAuthor", { author: form.author })} •{" "}
+            {t("adminComponents.blogForm.statusPrefix")}{" "}
             <strong className="capitalize text-ink">{form.status}</strong>
           </p>
 
@@ -276,14 +279,14 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
 
           <div
             className="prose max-w-none text-ink/80 leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: form.content || "<p><em>No content written yet.</em></p>" }}
+            dangerouslySetInnerHTML={{ __html: form.content || `<p><em>${t("adminComponents.blogForm.noContentYet")}</em></p>` }}
           />
 
           {form.tags && (
             <div className="pt-4 border-t border-brand-100 flex gap-2 flex-wrap">
-              {form.tags.split(",").map((t, idx) => (
+              {form.tags.split(",").map((tag, idx) => (
                 <span key={idx} className="bg-purple-50 text-purple-700 px-2.5 py-1 rounded-full text-xs font-medium">
-                  #{t.trim()}
+                  #{tag.trim()}
                 </span>
               ))}
             </div>
@@ -294,21 +297,21 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Title */}
             <div className="sm:col-span-2">
-              <label className={labelClass}>Article Title *</label>
+              <label className={labelClass}>{t("adminComponents.blogForm.titleLabel")}</label>
               <input
                 type="text"
                 required
                 name="title"
                 value={form.title}
                 onChange={handleTitleChange}
-                placeholder="e.g. 10 Breathtaking Wedding Mandap Ideas for 2026"
+                placeholder={t("adminComponents.blogForm.titlePlaceholder")}
                 className={inputClass}
               />
             </div>
 
             {/* Slug */}
             <div>
-              <label className={labelClass}>URL Slug (/blogs/slug)</label>
+              <label className={labelClass}>{t("adminComponents.blogForm.slugLabel")}</label>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -316,7 +319,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                   name="slug"
                   value={form.slug}
                   onChange={handleChange}
-                  placeholder="auto-generated-from-title"
+                  placeholder={t("adminComponents.blogForm.slugPlaceholder")}
                   className={inputClass}
                 />
                 <button
@@ -325,7 +328,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                     const s = slugify(form.title);
                     setForm((p) => ({ ...p, slug: s }));
                   }}
-                  title="Regenerate slug from title"
+                  title={t("adminComponents.blogForm.regenerateSlug")}
                   className="px-3 rounded-xl border border-brand-200 bg-surface hover:bg-brand-50 text-xs"
                 >
                   🔄
@@ -335,7 +338,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
 
             {/* Category */}
             <div>
-              <label className={labelClass}>Category</label>
+              <label className={labelClass}>{t("adminComponents.blogForm.categoryLabel")}</label>
               <select
                 name="category"
                 value={form.category}
@@ -352,7 +355,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
 
             {/* Author */}
             <div>
-              <label className={labelClass}>Author</label>
+              <label className={labelClass}>{t("adminComponents.blogForm.authorLabel")}</label>
               <input
                 type="text"
                 name="author"
@@ -365,33 +368,37 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
 
             {/* Status */}
             <div>
-              <label className={labelClass}>Status</label>
+              <label className={labelClass}>{t("adminComponents.blogForm.statusLabel")}</label>
               <select
                 name="status"
                 value={form.status}
                 onChange={handleChange}
                 className={inputClass}
               >
-                <option value="draft">Draft (Private)</option>
-                <option value="published">Published (Visible to Customers)</option>
+                <option value="draft">{t("adminComponents.blogForm.statusDraft")}</option>
+                <option value="published">{t("adminComponents.blogForm.statusPublished")}</option>
               </select>
             </div>
           </div>
 
           {/* Cover Image Upload */}
           <div className="bg-brand-50/40 p-5 rounded-2xl border border-dashed border-brand-200 space-y-3">
-            <label className={labelClass}>Cover Image</label>
+            <label className={labelClass}>{t("adminComponents.blogForm.coverImageLabel")}</label>
             <div className="flex flex-col sm:flex-row gap-3">
               <input
                 type="text"
                 name="coverImage"
                 value={form.coverImage}
                 onChange={handleChange}
-                placeholder="https://res.cloudinary.com/... or paste image link"
+                placeholder={t("adminComponents.blogForm.coverUrlPlaceholder")}
                 className={inputClass}
               />
               <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap transition">
-                <span>{uploading ? "Uploading…" : "📁 Upload Image"}</span>
+                <span>
+                  {uploading
+                    ? t("vendorComponents.coverImageField.uploading")
+                    : `📁 ${t("adminComponents.blogForm.uploadImage")}`}
+                </span>
                 <input
                   type="file"
                   accept="image/*"
@@ -406,23 +413,25 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
               <div className="flex items-center gap-3 pt-1">
                 <img
                   src={form.coverImage}
-                  alt="Cover Preview"
+                  alt={t("adminComponents.blogForm.coverPreviewAlt")}
                   className="w-24 h-16 object-cover rounded-xl border border-brand-200"
                 />
-                <span className="text-xs text-muted">Preview: Cover will display on blog card & detail hero.</span>
+                <span className="text-xs text-muted">
+                  {t("adminComponents.blogForm.coverPreviewHint")}
+                </span>
               </div>
             )}
           </div>
 
           {/* Excerpt */}
           <div>
-            <label className={labelClass}>Short Excerpt (Displayed on blog cards)</label>
+            <label className={labelClass}>{t("adminComponents.blogForm.excerptLabel")}</label>
             <textarea
               name="excerpt"
               rows={2}
               value={form.excerpt}
               onChange={handleChange}
-              placeholder="A brief 1-2 sentence preview for search results and cards..."
+              placeholder={t("adminComponents.blogForm.excerptPlaceholder")}
               className={inputClass}
             />
           </div>
@@ -430,7 +439,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
           {/* Rich Content Editor Toolbar */}
           <div className="space-y-1.5">
             <label className={labelClass}>
-              Article Content (Supports Rich HTML, Headings, Lists, Links, Images & Video) *
+              {t("adminComponents.blogForm.contentLabel")}
             </label>
 
             {/* Quick Action Toolbar */}
@@ -439,7 +448,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                 type="button"
                 onClick={() => insertText("<h2>", "</h2>", "Subheading")}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs font-bold hover:bg-brand-50"
-                title="Heading 2"
+                title={t("adminComponents.blogForm.toolbar.h2Title")}
               >
                 H2
               </button>
@@ -447,7 +456,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                 type="button"
                 onClick={() => insertText("<h3>", "</h3>", "Section Title")}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs font-bold hover:bg-brand-50"
-                title="Heading 3"
+                title={t("adminComponents.blogForm.toolbar.h3Title")}
               >
                 H3
               </button>
@@ -455,15 +464,15 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                 type="button"
                 onClick={() => insertText("<p>", "</p>", "Write paragraph text here...")}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs hover:bg-brand-50"
-                title="Paragraph"
+                title={t("adminComponents.blogForm.toolbar.paragraph")}
               >
-                ¶ Paragraph
+                ¶ {t("adminComponents.blogForm.toolbar.paragraph")}
               </button>
               <button
                 type="button"
                 onClick={() => insertText("<strong>", "</strong>", "bold text")}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs font-bold hover:bg-brand-50"
-                title="Bold"
+                title={t("adminComponents.blogForm.toolbar.bold")}
               >
                 B
               </button>
@@ -471,7 +480,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                 type="button"
                 onClick={() => insertText("<em>", "</em>", "italic text")}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs italic hover:bg-brand-50"
-                title="Italic"
+                title={t("adminComponents.blogForm.toolbar.italic")}
               >
                 I
               </button>
@@ -479,49 +488,49 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                 type="button"
                 onClick={() => insertText("<ul>\n  <li>", "</li>\n  <li>Item 2</li>\n</ul>", "Item 1")}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs hover:bg-brand-50"
-                title="Bullet List"
+                title={t("adminComponents.blogForm.toolbar.bulletList")}
               >
-                • List
+                • {t("adminComponents.blogForm.toolbar.listLabel")}
               </button>
               <button
                 type="button"
                 onClick={() => insertText("<ol>\n  <li>", "</li>\n  <li>Step 2</li>\n</ol>", "Step 1")}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs hover:bg-brand-50"
-                title="Numbered List"
+                title={t("adminComponents.blogForm.toolbar.numberedList")}
               >
-                1. List
+                1. {t("adminComponents.blogForm.toolbar.listLabel")}
               </button>
               <button
                 type="button"
                 onClick={() => insertText("<blockquote style=\"border-left:4px solid #8B1E3F;padding-left:14px;color:#555;margin:16px 0;\">", "</blockquote>", "Inspiring wedding quote...")}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs hover:bg-brand-50"
-                title="Blockquote"
+                title={t("adminComponents.blogForm.toolbar.blockquote")}
               >
-                “ Quote
+                “ {t("adminComponents.blogForm.toolbar.quoteLabel")}
               </button>
               <button
                 type="button"
                 onClick={handleInsertLink}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs hover:bg-brand-50"
-                title="Insert Link"
+                title={t("adminComponents.blogForm.toolbar.insertLink")}
               >
-                🔗 Link
+                🔗 {t("adminComponents.blogForm.toolbar.linkLabel")}
               </button>
               <button
                 type="button"
                 onClick={handleInsertImage}
                 className="px-2 py-1 rounded bg-white border border-brand-200 text-xs hover:bg-brand-50"
-                title="Insert Image"
+                title={t("adminComponents.blogForm.toolbar.insertImage")}
               >
-                🖼️ Image
+                🖼️ {t("adminComponents.blogForm.toolbar.imageLabel")}
               </button>
               <button
                 type="button"
                 onClick={handleInsertVideo}
                 className="px-2.5 py-1 rounded bg-gold/15 border border-gold/40 text-gold-dark text-xs font-semibold hover:bg-gold/25"
-                title="Embed Video"
+                title={t("adminComponents.blogForm.toolbar.embedVideo")}
               >
-                🎬 Video Embed
+                🎬 {t("adminComponents.blogForm.toolbar.videoLabel")}
               </button>
             </div>
 
@@ -532,14 +541,14 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
               required
               value={form.content}
               onChange={handleChange}
-              placeholder="<p>Begin writing your inspiring wedding article...</p>"
+              placeholder={t("adminComponents.blogForm.contentPlaceholder")}
               className="w-full p-4 rounded-b-2xl border border-brand-200 font-mono text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
             />
           </div>
 
           {/* Tags */}
           <div>
-            <label className={labelClass}>Tags (Comma separated)</label>
+            <label className={labelClass}>{t("adminComponents.blogForm.tagsLabel")}</label>
             <input
               type="text"
               name="tags"
@@ -559,7 +568,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                 disabled={loading}
                 className="px-5 py-2.5 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-sm font-semibold transition"
               >
-                Cancel
+                {t("admin.common.cancel")}
               </button>
             )}
 
@@ -569,7 +578,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
               disabled={loading}
               className="px-5 py-2.5 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-sm font-semibold transition disabled:opacity-50"
             >
-              {loading ? "Saving…" : "Save as Draft"}
+              {loading ? t("admin.eventForm.saving") : t("adminComponents.blogForm.saveDraft")}
             </button>
 
             <button
@@ -578,7 +587,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
               disabled={loading}
               className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-sm transition disabled:opacity-50"
             >
-              {loading ? "Publishing…" : "Publish Live 🚀"}
+              {loading ? t("adminComponents.blogForm.publishing") : `${t("adminComponents.blogForm.publishLive")} 🚀`}
             </button>
           </div>
         </form>

@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -84,6 +85,7 @@ export default function AdminPhotographyFormModal({
   isVendor = false,
   initialLocation = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const [activeTab, setActiveTab] = useState("basic"); // basic | options | packages | photos | albums | videos | about
 
   const [form, setForm] = useState({
@@ -397,13 +399,13 @@ export default function AdminPhotographyFormModal({
     if (!files.length) return;
 
     setUploadingImage(true);
-    setUploadProgress(`Uploading 1 of ${files.length}...`);
+    setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: 1, total: files.length }));
     setError("");
 
     try {
       const uploadedUrls = [];
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: i + 1, total: files.length }));
         const file = files[i];
         const url = await uploadFile(file, "flipsaura/photography");
         if (url) {
@@ -419,7 +421,7 @@ export default function AdminPhotographyFormModal({
       }
     } catch (err) {
       console.error("Upload error:", err);
-      setError("Image upload failed. You can paste direct image URLs instead.");
+      setError(t("adminComponents.mehandiForm.errImageUploadFallback"));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -448,7 +450,7 @@ export default function AdminPhotographyFormModal({
       }
     } catch (err) {
       console.error("Album cover upload error:", err);
-      setError("Failed to upload album cover image.");
+      setError(t("adminComponents.mehandiForm.errAlbumCoverUpload"));
     } finally {
       setUploadingAlbumCover(false);
       e.target.value = "";
@@ -476,7 +478,7 @@ export default function AdminPhotographyFormModal({
       }
     } catch (err) {
       console.error("Album photos upload error:", err);
-      setError("Failed to upload album photos.");
+      setError(t("adminComponents.mehandiForm.errAlbumPhotosUpload"));
     } finally {
       setUploadingAlbumPhotos(false);
       e.target.value = "";
@@ -489,7 +491,7 @@ export default function AdminPhotographyFormModal({
 
   const handleAddAlbum = () => {
     if (!newAlbum.title.trim()) {
-      setError("Please enter an Album Title");
+      setError(t("adminComponents.mehandiForm.errAlbumTitleRequired"));
       return;
     }
 
@@ -528,7 +530,7 @@ export default function AdminPhotographyFormModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      setError("Studio or Photographer Name is required");
+      setError(t("adminComponents.photoForm.errNameRequired"));
       setActiveTab("basic");
       return;
     }
@@ -596,28 +598,28 @@ export default function AdminPhotographyFormModal({
       }
 
       if (res.data?.ok) {
-        setSuccessMsg(initialData?._id ? "Photography listing updated successfully!" : "Photography listing created successfully!");
+        setSuccessMsg(initialData?._id ? t("adminComponents.photoForm.updatedSuccess") : t("adminComponents.photoForm.createdSuccess"));
         if (onSaved) onSaved(res.data.data.item);
         setTimeout(() => {
           onClose();
         }, 800);
       } else {
-        throw new Error(res.data?.error || "Failed to save photography listing");
+        throw new Error(res.data?.error || t("adminComponents.photoForm.errSave"));
       }
     } catch (err) {
       console.error("Save photography error:", err);
-      setError(err.response?.data?.error || err.message || "Failed to save photography listing");
+      setError(err.response?.data?.error || err.message || t("adminComponents.photoForm.errSave"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const tabs = [
-    { id: "basic", label: "Basic & Contact", icon: "📋" },
-    { id: "options", label: `Services & Options (${form.subcategories.length})`, icon: "✨" },
-    { id: "packages", label: "Package Pricing (4)", icon: "💰" },
-    { id: "media", label: `Photos, Albums & Videos (${form.photos.length + form.albums.length + form.videos.length})`, icon: "🎬" },
-    { id: "about", label: "About & Bio", icon: "📝" },
+    { id: "basic", label: t("adminComponents.mehandiForm.tabs.basic"), icon: "📋" },
+    { id: "options", label: t("adminComponents.photoForm.tabs.options", { count: form.subcategories.length }), icon: "✨" },
+    { id: "packages", label: t("adminComponents.photoForm.tabs.packages"), icon: "💰" },
+    { id: "media", label: t("adminComponents.photographyForm.v2.tabMedia", { count: form.photos.length + form.albums.length + form.videos.length }), icon: "🎬" },
+    { id: "about", label: t("adminComponents.mehandiForm.tabs.about"), icon: "📝" },
   ];
 
   return (
@@ -631,10 +633,10 @@ export default function AdminPhotographyFormModal({
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="font-serif font-bold text-base sm:text-xl text-ink truncate">
-                {initialData ? "Edit Photography Listing" : "Add Photography Listing"}
+                {initialData ? t("adminComponents.photoForm.editTitle") : t("adminComponents.photoForm.createTitle")}
               </h2>
               <p className="text-[11px] sm:text-xs text-muted truncate">
-                Catalogue management for wedding photographers & studios
+                {t("adminComponents.photoForm.subtitle")}
               </p>
             </div>
           </div>
@@ -686,7 +688,7 @@ export default function AdminPhotographyFormModal({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                  Studio / Photographer Name *
+                  {t("adminComponents.photoForm.studioNameLabel")} *
                 </label>
                 <input
                   type="text"
@@ -701,7 +703,7 @@ export default function AdminPhotographyFormModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    Contact Mobile Number *
+                    {t("adminComponents.mehandiForm.contactMobileLabel")} *
                   </label>
                   <input
                     type="text"
@@ -712,12 +714,12 @@ export default function AdminPhotographyFormModal({
                     className="w-full px-4 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
                   />
                   <p className="text-[11px] text-muted mt-1">
-                    Vendor can log in directly with this mobile number to manage their services.
+                    {t("adminComponents.mehandiForm.vendorLoginMobileHint")}
                   </p>
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                    Contact Email Address
+                    {t("adminComponents.mehandiForm.contactEmailLabel")}
                   </label>
                   <input
                     type="email"
@@ -731,7 +733,7 @@ export default function AdminPhotographyFormModal({
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                  Complete Studio Address
+                  {t("adminComponents.photoForm.addressLabel")}
                 </label>
                 <input
                   type="text"
@@ -744,7 +746,7 @@ export default function AdminPhotographyFormModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Locality / Area</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.mehandiForm.localityLabel")}</label>
                   <input
                     type="text"
                     placeholder="e.g. Rapid Colony"
@@ -754,7 +756,7 @@ export default function AdminPhotographyFormModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">City *</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("admin.items.cols.city")} *</label>
                   <input
                     type="text"
                     required
@@ -765,7 +767,7 @@ export default function AdminPhotographyFormModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">State *</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.shared.state")} *</label>
                   <input
                     type="text"
                     required
@@ -776,7 +778,7 @@ export default function AdminPhotographyFormModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">PIN Code</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.shared.pincode")}</label>
                   <input
                     type="text"
                     placeholder="e.g. 824143"
@@ -797,7 +799,7 @@ export default function AdminPhotographyFormModal({
                     className="w-4 h-4 text-brand-600 rounded border-brand-300 focus:ring-brand-500"
                   />
                   <label htmlFor="photoActive" className="text-xs font-semibold text-ink">
-                    Active (Visible to customers on Beplanr)
+                    {t("adminComponents.photoForm.activeCheckbox")}
                   </label>
                 </div>
                 <div className="flex items-center gap-3">
@@ -809,7 +811,7 @@ export default function AdminPhotographyFormModal({
                     className="w-4 h-4 text-brand-600 rounded border-brand-300 focus:ring-brand-500"
                   />
                   <label htmlFor="photoFeatured" className="text-xs font-semibold text-ink">
-                    Featured Studio (Highlight on top of listings)
+                    {t("adminComponents.photoForm.featuredCheckbox")}
                   </label>
                 </div>
               </div>
@@ -818,8 +820,8 @@ export default function AdminPhotographyFormModal({
                 images={form.photos}
                 onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
                 uploadFolder="flipsaura/photography"
-                label="Cover Page / Main Studio Photo"
-                subtitle="Shown as the main card photo on Photography listings"
+                label={t("adminComponents.photoForm.coverPhotoLabel")}
+                subtitle={t("adminComponents.photoForm.coverPhotoSubtitle")}
               />
             </div>
           )}
@@ -828,7 +830,7 @@ export default function AdminPhotographyFormModal({
           {activeTab === "options" && (
             <div className="space-y-6">
               <div className="p-4 rounded-xl bg-brand-50 border border-brand-200 text-brand-900 text-xs">
-                <b>💡 Photography Services, Equipment & Add-on Options:</b> Select the coverage styles, cinema equipment, and album deliverables provided by this studio. You can also add custom categories and custom options below.
+                <b>💡 {t("adminComponents.photoForm.optionsIntroTitle")}</b> {t("adminComponents.photoForm.optionsIntroBody")}
               </div>
 
               {/* Standard Catalogue Sections */}
@@ -848,7 +850,7 @@ export default function AdminPhotographyFormModal({
                         </div>
                       </div>
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-800 border border-brand-200">
-                        {selectedCount} selected
+                        {t("adminComponents.shared.selectedCount", { count: selectedCount })}
                       </span>
                     </div>
 
@@ -878,7 +880,7 @@ export default function AdminPhotographyFormModal({
                     <div className="pt-2 flex items-center gap-2">
                       <input
                         type="text"
-                        placeholder={`+ Add custom option to ${cat.name}...`}
+                        placeholder={t("adminComponents.mehandiForm.addCustomOptionToPlaceholder", { category: cat.name })}
                         value={customOptionInputs[cat.name] || ""}
                         onChange={(e) =>
                           setCustomOptionInputs({ ...customOptionInputs, [cat.name]: e.target.value })
@@ -896,7 +898,7 @@ export default function AdminPhotographyFormModal({
                         onClick={() => handleAddCustomOption(cat.name)}
                         className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"
                       >
-                        Add Option
+                        {t("adminComponents.mehandiForm.addOptionBtn")}
                       </button>
                     </div>
                   </div>
@@ -915,7 +917,7 @@ export default function AdminPhotographyFormModal({
                           <span className="text-xl">🌟</span>
                           <div>
                             <h4 className="font-bold text-sm text-ink">{customCatName}</h4>
-                            <span className="text-[11px] text-brand-800 font-semibold">Custom Category</span>
+                            <span className="text-[11px] text-brand-800 font-semibold">{t("adminComponents.mehandiForm.customCategoryBadge")}</span>
                           </div>
                         </div>
                       </div>
@@ -944,7 +946,7 @@ export default function AdminPhotographyFormModal({
                       <div className="pt-2 flex items-center gap-2">
                         <input
                           type="text"
-                          placeholder={`+ Add option to ${customCatName}...`}
+                          placeholder={t("adminComponents.mehandiForm.addOptionToPlaceholder", { category: customCatName })}
                           value={customOptionInputs[customCatName] || ""}
                           onChange={(e) =>
                             setCustomOptionInputs({ ...customOptionInputs, [customCatName]: e.target.value })
@@ -962,7 +964,7 @@ export default function AdminPhotographyFormModal({
                           onClick={() => handleAddCustomOption(customCatName)}
                           className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"
                         >
-                          Add Option
+                          {t("adminComponents.mehandiForm.addOptionBtn")}
                         </button>
                       </div>
                     </div>
@@ -973,7 +975,7 @@ export default function AdminPhotographyFormModal({
               <div className="p-4 rounded-xl border border-dashed border-brand-300 bg-brand-50/20 flex flex-col sm:flex-row items-center gap-3">
                 <input
                   type="text"
-                  placeholder="+ Create completely new custom category (e.g. Specialty Drones & VFX)..."
+                  placeholder={t("adminComponents.photoForm.newCustomCategoryPlaceholder")}
                   value={customCategoryName}
                   onChange={(e) => setCustomCategoryName(e.target.value)}
                   className="flex-1 w-full px-3.5 py-2 rounded-xl border border-line text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
@@ -983,7 +985,7 @@ export default function AdminPhotographyFormModal({
                   onClick={handleAddNewCategory}
                   className="w-full sm:w-auto px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-xs shadow-2xs whitespace-nowrap"
                 >
-                  + Add Custom Category
+                  + {t("adminComponents.mehandiForm.addCustomCategoryBtn")}
                 </button>
               </div>
             </div>
@@ -993,7 +995,7 @@ export default function AdminPhotographyFormModal({
           {activeTab === "packages" && (
             <div className="space-y-6">
               <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 text-xs text-brand-800">
-                💡 <b>Beplanr Tiered Packages:</b> Configure pricing and deliverables for <b>Basic</b>, <b>Standard</b>, <b>Premium</b>, and <b>Luxury</b> tiers. Use quick-add chips or add custom deliverables to each package.
+                💡 <b>{t("adminComponents.photoForm.packagesIntroTitle")}</b> {t("adminComponents.photoForm.packagesIntroBody")}
               </div>
 
               {["basic", "standard", "premium", "luxury"].map((pkgKey) => {
@@ -1019,7 +1021,7 @@ export default function AdminPhotographyFormModal({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-brand-50 pb-2">
                       <div className="flex items-center gap-2">
                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${badgeColors}`}>
-                          {pkgKey}
+                          {t(`admin.photography.tiers.${pkgKey}`)}
                         </span>
                         <input
                           type="text"
@@ -1037,7 +1039,7 @@ export default function AdminPhotographyFormModal({
                         />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-muted">Price (₹):</span>
+                        <span className="text-xs font-semibold text-muted">{t("adminComponents.mehandiForm.priceLabel")}</span>
                         <input
                           type="number"
                           placeholder="e.g. 25000"
@@ -1057,10 +1059,10 @@ export default function AdminPhotographyFormModal({
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-muted mb-1">Package Summary</label>
+                      <label className="block text-[11px] font-semibold text-muted mb-1">{t("adminComponents.photoForm.packageSummaryLabel")}</label>
                       <input
                         type="text"
-                        placeholder="e.g. Coverage scope, days, and major deliverables"
+                        placeholder={t("adminComponents.photoForm.packageSummaryPlaceholder")}
                         value={pkg.description}
                         onChange={(e) =>
                           setForm((prev) => ({
@@ -1078,7 +1080,7 @@ export default function AdminPhotographyFormModal({
                     {/* Quick Add Chips */}
                     <div>
                       <span className="text-[11px] font-bold text-muted uppercase tracking-wider block mb-1.5">
-                        ⚡ Quick Add Deliverable Option:
+                        ⚡ {t("adminComponents.mehandiForm.quickAddDeliverableLabel")}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {suggestedDeliverables.map((chip) => {
@@ -1105,7 +1107,7 @@ export default function AdminPhotographyFormModal({
                     {/* Deliverables List */}
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-ink mb-1.5">
-                        Deliverables & Features Included ({pkg.deliverables.length})
+                        {t("adminComponents.photoForm.deliverablesFeaturesIncluded", { count: pkg.deliverables.length })}
                       </label>
                       <div className="flex flex-wrap gap-2 mb-2">
                         {pkg.deliverables.map((item, dIdx) => (
@@ -1130,7 +1132,7 @@ export default function AdminPhotographyFormModal({
                       <div className="flex gap-2">
                         <input
                           type="text"
-                          placeholder="Type custom deliverable & press Add..."
+                          placeholder={t("adminComponents.photoForm.customDeliverablePlaceholder")}
                           value={newDeliverable[pkgKey]}
                           onChange={(e) =>
                             setNewDeliverable((prev) => ({ ...prev, [pkgKey]: e.target.value }))
@@ -1148,7 +1150,7 @@ export default function AdminPhotographyFormModal({
                           onClick={() => handleAddDeliverable(pkgKey)}
                           className="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-xs font-semibold hover:bg-brand-700 cursor-pointer shadow-xs"
                         >
-                          + Add
+                          + {t("vendorComponents.shared.add")}
                         </button>
                       </div>
                     </div>
@@ -1163,25 +1165,25 @@ export default function AdminPhotographyFormModal({
             <div className="space-y-8">
               <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-brand-50/70 border border-brand-100 text-xs text-brand-900">
                 <span>
-                  🎬 <b>Unified Studio Media:</b> Manage portfolio photos, couple albums, and wedding films in one place.
+                  🎬 <b>{t("adminComponents.photographyForm.v2.unifiedMediaTitle")}</b> {t("adminComponents.photographyForm.v2.unifiedMediaDesc")}
                 </span>
                 <div className="flex items-center gap-1.5 font-semibold">
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">📸 {form.photos.length} Photos</span>
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">📖 {form.albums.length} Albums</span>
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">🎥 {form.videos.length} Videos</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">📸 {t("adminComponents.photographyForm.v2.photosCountBadge", { count: form.photos.length })}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">📖 {t("adminComponents.photographyForm.v2.albumsCountBadge", { count: form.albums.length })}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-brand-200">🎥 {t("adminComponents.photographyForm.v2.videosCountBadge", { count: form.videos.length })}</span>
                 </div>
               </div>
 
               {/* 1. PHOTOS SECTION */}
               <div className="space-y-4">
                 <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 text-xs text-brand-800">
-                  📸 <b>Studio Photos & Portfolio Showcase ({form.photos.length}):</b> Upload multiple high-res photos or paste direct image links.
+                  📸 <b>{t("adminComponents.photoForm.photosIntroTitle")}</b> {t("adminComponents.photoForm.photosIntroBody")}
                 </div>
 
                 {/* Upload Controls */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-brand-50/50 rounded-xl border border-brand-100">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-ink">Upload Image Files</label>
+                    <label className="block text-xs font-bold text-ink">{t("adminComponents.photoForm.uploadImageFiles")}</label>
                     <input
                       type="file"
                       multiple
@@ -1196,7 +1198,7 @@ export default function AdminPhotographyFormModal({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-ink">Or Paste Direct Image URL</label>
+                    <label className="block text-xs font-bold text-ink">{t("adminComponents.photoForm.orPasteImageUrl")}</label>
                     <div className="flex gap-2">
                       <input
                         type="url"
@@ -1210,7 +1212,7 @@ export default function AdminPhotographyFormModal({
                         onClick={handleAddDirectPhoto}
                         className="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-xs font-semibold hover:bg-brand-700 cursor-pointer shrink-0"
                       >
-                        Add URL
+                        {t("adminComponents.shared.addUrl")}
                       </button>
                     </div>
                   </div>
@@ -1219,7 +1221,7 @@ export default function AdminPhotographyFormModal({
                 {/* Photos Grid */}
                 {form.photos.length === 0 ? (
                   <div className="py-6 border border-dashed border-brand-200 rounded-xl text-center text-muted text-xs">
-                    No photos added yet. Upload files or paste image URLs above.
+                    {t("adminComponents.photoForm.noPhotosAdded")}
                   </div>
                 ) : (
                   <CoverPhotoGrid
@@ -1227,7 +1229,7 @@ export default function AdminPhotographyFormModal({
                     onChange={(nextPhotos) => setForm((prev) => ({ ...prev, photos: nextPhotos }))}
                     aspectClass="aspect-[4/3]"
                     gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
-                    altPrefix="Studio Photo"
+                    altPrefix={t("adminComponents.photoForm.altPrefix")}
                   />
                 )}
               </div>
@@ -1235,23 +1237,23 @@ export default function AdminPhotographyFormModal({
               {/* 2. ALBUMS SECTION */}
               <div className="pt-6 border-t border-brand-100 space-y-4">
                 <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 text-xs text-brand-800">
-                  📖 <b>Previous Work Albums ({form.albums.length}):</b> Add wedding stories, couple names, cover photos, and external gallery links.
+                  📖 <b>{t("adminComponents.photoForm.albumsIntroTitle")}</b> {t("adminComponents.photoForm.albumsIntroBody")}
                 </div>
 
               {/* New Album Form */}
               <div className="p-4 bg-brand-50/50 rounded-xl border border-brand-100 space-y-3.5">
                 <h4 className="font-bold text-xs uppercase tracking-wider text-ink flex items-center justify-between">
-                  <span>+ Add New Album</span>
+                  <span>+ {t("adminComponents.photoForm.addNewAlbumTitle")}</span>
                   {(uploadingAlbumCover || uploadingAlbumPhotos) && (
                     <span className="text-xs text-brand-600 font-semibold animate-pulse">
-                      Uploading image(s)...
+                      {t("adminComponents.mehandiForm.uploadingImagesPulse")}
                     </span>
                   )}
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">Album Title *</label>
+                    <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.mehandiForm.albumTitleLabel")} *</label>
                     <input
                       type="text"
                       placeholder="e.g. Rahul & Priya — Royal Heritage Sangeet"
@@ -1261,7 +1263,7 @@ export default function AdminPhotographyFormModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">Short Description</label>
+                    <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.mehandiForm.shortDescLabel")}</label>
                     <input
                       type="text"
                       placeholder="e.g. 2-Day Destination wedding in Rajgir"
@@ -1275,7 +1277,7 @@ export default function AdminPhotographyFormModal({
                 {/* Album Cover Section */}
                 <div className="p-3 bg-white rounded-xl border border-brand-200/70 space-y-2">
                   <label className="block text-xs font-bold text-ink">
-                    1. Album Cover Image
+                    {t("adminComponents.mehandiForm.albumCoverLabel")}
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                     <div>
@@ -1290,7 +1292,7 @@ export default function AdminPhotographyFormModal({
                     <div>
                       <input
                         type="url"
-                        placeholder="Or paste direct cover image URL"
+                        placeholder={t("adminComponents.mehandiForm.pasteCoverUrlPlaceholder")}
                         value={newAlbum.coverImage}
                         onChange={(e) => setNewAlbum({ ...newAlbum, coverImage: e.target.value })}
                         className="w-full px-3 py-1.5 rounded-lg border border-brand-200 text-xs focus:ring-2 focus:ring-brand-500 bg-white"
@@ -1302,17 +1304,17 @@ export default function AdminPhotographyFormModal({
                     <div className="flex items-center gap-2 pt-1">
                       <img
                         src={newAlbum.coverImage}
-                        alt="Album Cover Preview"
+                        alt={t("adminComponents.mehandiForm.albumCoverPreviewAlt")}
                         className="w-14 h-14 object-cover rounded-lg border border-brand-200"
                       />
                       <div className="text-xs">
-                        <span className="font-semibold text-emerald-700 block">✓ Cover Selected</span>
+                        <span className="font-semibold text-emerald-700 block">✓ {t("adminComponents.mehandiForm.coverSelected")}</span>
                         <button
                           type="button"
                           onClick={() => setNewAlbum({ ...newAlbum, coverImage: "" })}
                           className="text-rose-600 hover:underline font-medium text-[11px]"
                         >
-                          ✕ Remove Cover
+                          ✕ {t("adminComponents.mehandiForm.removeCover")}
                         </button>
                       </div>
                     </div>
@@ -1323,7 +1325,7 @@ export default function AdminPhotographyFormModal({
                 <div className="p-3 bg-white rounded-xl border border-brand-200/70 space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="block text-xs font-bold text-ink">
-                      2. Album Photos ({albumPhotosList.length})
+                      {t("adminComponents.mehandiForm.albumPhotosLabel", { count: albumPhotosList.length })}
                     </label>
                     {albumPhotosList.length > 0 && (
                       <button
@@ -1331,14 +1333,14 @@ export default function AdminPhotographyFormModal({
                         onClick={() => setAlbumPhotosList([])}
                         className="text-[11px] text-rose-600 hover:underline font-semibold"
                       >
-                        Clear Uploaded ({albumPhotosList.length})
+                        {t("adminComponents.mehandiForm.clearUploadedCount", { count: albumPhotosList.length })}
                       </button>
                     )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-muted mb-1">Choose Files from Device</label>
+                      <label className="block text-[11px] text-muted mb-1">{t("adminComponents.mehandiForm.chooseFilesDevice")}</label>
                       <input
                         type="file"
                         multiple
@@ -1349,7 +1351,7 @@ export default function AdminPhotographyFormModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-muted mb-1">Or Paste Direct URLs (comma separated)</label>
+                      <label className="block text-[11px] text-muted mb-1">{t("adminComponents.mehandiForm.orPasteCommaUrls")}</label>
                       <input
                         type="text"
                         placeholder="https://.../img1.jpg, https://.../img2.jpg"
@@ -1364,7 +1366,7 @@ export default function AdminPhotographyFormModal({
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1 max-h-36 overflow-y-auto p-1 bg-brand-50/50 rounded-lg border border-brand-100">
                       {albumPhotosList.map((photoUrl, pIdx) => (
                         <div key={pIdx} className="relative aspect-square rounded-md overflow-hidden border border-brand-200 group">
-                          <img src={photoUrl} alt={`Album photo ${pIdx + 1}`} className="w-full h-full object-cover" />
+                          <img src={photoUrl} alt={`${t("adminComponents.mehandiForm.albumPhotoAlt")} ${pIdx + 1}`} className="w-full h-full object-cover" />
                           <button
                             type="button"
                             onClick={() => handleRemoveAlbumDraftPhoto(pIdx)}
@@ -1380,10 +1382,10 @@ export default function AdminPhotographyFormModal({
 
                 <div className="grid grid-cols-1 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">External Gallery Link (Optional)</label>
+                    <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.mehandiForm.externalGalleryLink")}</label>
                     <input
                       type="url"
-                      placeholder="e.g. Google Drive, WedMeGood, or Web Link"
+                      placeholder={t("adminComponents.photoForm.externalGalleryPlaceholder")}
                       value={newAlbum.link}
                       onChange={(e) => setNewAlbum({ ...newAlbum, link: e.target.value })}
                       className="w-full px-3 py-1.5 rounded-lg border border-brand-200 text-xs focus:ring-2 focus:ring-brand-500 bg-white"
@@ -1397,7 +1399,7 @@ export default function AdminPhotographyFormModal({
                     onClick={handleAddAlbum}
                     className="px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-semibold hover:bg-brand-700 cursor-pointer shadow-xs"
                   >
-                    + Add Album to Portfolio
+                    + {t("adminComponents.mehandiForm.addAlbumBtn")}
                   </button>
                 </div>
               </div>
@@ -1405,7 +1407,7 @@ export default function AdminPhotographyFormModal({
               {/* Albums List */}
               {form.albums.length === 0 ? (
                 <div className="py-8 border border-dashed border-brand-200 rounded-xl text-center text-muted text-xs">
-                  No sample albums added yet. Use the form above to add an album.
+                  {t("adminComponents.mehandiForm.noAlbumsAdded")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1430,7 +1432,7 @@ export default function AdminPhotographyFormModal({
                           <h4 className="font-bold text-xs sm:text-sm text-ink truncate">{alb.title}</h4>
                           {alb.description && <p className="text-[11px] text-muted truncate">{alb.description}</p>}
                           <span className="text-[10px] text-brand-600 font-semibold block mt-1">
-                            {alb.images?.length || 0} Photos Included
+                            {t("adminComponents.mehandiForm.photosIncluded", { count: alb.images?.length || 0 })}
                           </span>
                           {Array.isArray(alb.images) && alb.images.length > 0 && (
                             <div className="flex items-center gap-1 mt-1.5 overflow-hidden">
@@ -1464,11 +1466,11 @@ export default function AdminPhotographyFormModal({
                   onChange={(nextVideos) => setForm((prev) => ({ ...prev, videos: nextVideos }))}
                   uploadFolder="flipsaura/photography-videos"
                   accent="brand"
-                  heading={`Showcase Videos & Wedding Films (${form.videos.length})`}
-                  subtitle="Upload short highlight clips or add YouTube trailers, Instagram reels, or MP4 links."
-                  titlePlaceholder="e.g. Cinematic Wedding Teaser 4K"
-                  defaultVideoTitle="Wedding Film"
-                  emptyText="No showcase videos added yet. Upload a clip or paste YouTube/Vimeo/Drive links above."
+                  heading={t("adminComponents.photographyForm.v2.videoHeading", { count: form.videos.length })}
+                  subtitle={t("adminComponents.photographyForm.v2.videoSubtitle")}
+                  titlePlaceholder={t("adminComponents.photographyForm.v2.videoTitlePlaceholder")}
+                  defaultVideoTitle={t("adminComponents.photographyForm.v2.videoDefaultTitle")}
+                  emptyText={t("adminComponents.photographyForm.v2.videoEmptyText")}
                 />
               </div>
             </div>
@@ -1479,12 +1481,12 @@ export default function AdminPhotographyFormModal({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                  About Section (Short Summary / Bio) *
+                  {t("adminComponents.photoForm.aboutSummaryLabel")} *
                 </label>
                 <textarea
                   rows={3}
                   required
-                  placeholder="e.g. Award-winning wedding photography studio specializing in candid bridal portraits, cinematic sangeet teasers, and royal pre-wedding shoots with 7+ years of experience."
+                  placeholder={t("adminComponents.photoForm.aboutSummaryPlaceholder")}
                   value={form.about}
                   onChange={(e) => setForm({ ...form, about: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm leading-relaxed"
@@ -1493,11 +1495,11 @@ export default function AdminPhotographyFormModal({
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
-                  Detailed Service Description
+                  {t("adminComponents.photoForm.detailedServiceDescLabel")}
                 </label>
                 <textarea
                   rows={6}
-                  placeholder="Describe photography philosophy, team size, cameras and cinema lenses used (e.g. Sony FX3 / A7IV, G-Master lenses, DJI Ronin gimbals, Mavic 3 Pro drones), editing turnaround time, album delivery timeline, and travel availability across Bihar & India."
+                  placeholder={t("adminComponents.photoForm.detailedServiceDescPlaceholder")}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm leading-relaxed"
@@ -1506,7 +1508,7 @@ export default function AdminPhotographyFormModal({
 
               <div className="grid grid-cols-2 gap-4 pt-2 border-t border-brand-100">
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Customer Rating (0-5)</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.photoForm.customerRatingLabel")}</label>
                   <input
                     type="number"
                     step="0.1"
@@ -1518,7 +1520,7 @@ export default function AdminPhotographyFormModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Reviews Count</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.photoForm.reviewsCountLabel")}</label>
                   <input
                     type="number"
                     min="0"
@@ -1543,7 +1545,7 @@ export default function AdminPhotographyFormModal({
                   }}
                   className="px-3 py-2 text-xs font-semibold text-ink bg-white border border-brand-200 rounded-xl hover:bg-brand-50 cursor-pointer"
                 >
-                  ← Previous
+                  {t("adminComponents.photoForm.previousBtn")}
                 </button>
               )}
               {activeTab !== "about" && (
@@ -1555,7 +1557,7 @@ export default function AdminPhotographyFormModal({
                   }}
                   className="px-3 py-2 text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-200 rounded-xl hover:bg-brand-100 ml-auto sm:ml-0 cursor-pointer"
                 >
-                  Next →
+                  {t("adminComponents.photoForm.nextBtn")}
                 </button>
               )}
             </div>
@@ -1566,14 +1568,14 @@ export default function AdminPhotographyFormModal({
                 onClick={onClose}
                 className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-semibold text-muted hover:text-ink border border-line hover:border-brand-200 text-center cursor-pointer"
               >
-                Cancel
+                {t("admin.common.cancel")}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
                 className="flex-1 sm:flex-initial px-6 py-2.5 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20 disabled:opacity-60 cursor-pointer transition-all text-center"
               >
-                {submitting ? "Saving..." : initialData ? "Save Changes" : "Save Listing"}
+                {submitting ? t("admin.eventForm.saving") : initialData ? t("adminComponents.shared.saveChanges") : t("adminComponents.photoForm.saveBtn")}
               </button>
             </div>
           </div>

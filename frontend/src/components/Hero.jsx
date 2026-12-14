@@ -1,32 +1,35 @@
 'use client'
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import Link from '@/compat/Link';
 import Image from '@/compat/Image';
 
 const AUTOPLAY_INTERVAL = 5000;
 
-const slidesData = [
+const slidesMeta = [
     {
         id: 1,
-        alt: "Beplanr is now Live in Bihar — Find and Book Trusted Wedding & Event Services across all Bihar Districts",
+        altKey: "hero.slide1Alt",
         link: "/categories/venues",
         image: "/images/hero/Beplanr%20Goes%20Live%20in%20Bihar.png",
     },
     {
         id: 2,
-        alt: "Shaadi Hai? Search Karo. Book Karo. — 20+ Wedding & Events Services Category on Beplanr",
+        altKey: "hero.slide2Alt",
         link: "/#categories",
         image: "/images/hero/BEPLANR_billboard_6x4ft_phone_purple.jpg.jpeg",
     },
     {
         id: 3,
-        alt: "Plan Your Dream Wedding in Bihar — Wedding Venues, Photography, Catering, Decor & More on Beplanr",
+        altKey: "hero.slide3Alt",
         link: "/categories/planning-decor",
         image: "/images/hero/Beplanr%20Bihar%20Wedding%20Celebration.png",
     },
 ];
 
 const HeroSlideshow = () => {
+    const { t } = useTranslation("home");
+    const slidesData = slidesMeta;
     const [currentIndex, setCurrentIndex] = useState(0);
     const autoplayRef = useRef(null);
     const touchStartX = useRef(null);
@@ -115,11 +118,12 @@ const HeroSlideshow = () => {
                 <div className="relative w-full aspect-[2/1] sm:aspect-[1920/700] md:aspect-auto md:h-[80vh]">
                     {slidesData.map((slide, idx) => {
                         const isActive = idx === currentIndex;
+                        const slideAlt = t(slide.altKey);
                         return (
                             <Link
                                 key={slide.id}
                                 href={slide.link}
-                                aria-label={slide.alt}
+                                aria-label={slideAlt}
                                 aria-hidden={!isActive}
                                 tabIndex={isActive ? 0 : -1}
                                 className={`block absolute inset-0 w-full h-full transition-opacity duration-500 ease-in-out ${isActive
@@ -130,7 +134,7 @@ const HeroSlideshow = () => {
                                 {/* Full-width image filling the entire banner edge-to-edge without cutting text */}
                                 <Image
                                     src={slide.image}
-                                    alt={slide.alt}
+                                    alt={slideAlt}
                                     width={1920}
                                     height={700}
                                     loading={slide.id === 1 ? "eager" : "lazy"}
@@ -150,7 +154,7 @@ const HeroSlideshow = () => {
                     type="button"
                     className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
                     onClick={goToPrev}
-                    aria-label="Previous slide"
+                    aria-label={t("hero.previousSlide")}
                 >
                     &#x2039;
                 </button>
@@ -158,7 +162,7 @@ const HeroSlideshow = () => {
                     type="button"
                     className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white text-2xl items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
                     onClick={goToNext}
-                    aria-label="Next slide"
+                    aria-label={t("hero.nextSlide")}
                 >
                     &#x203A;
                 </button>
@@ -172,7 +176,7 @@ const HeroSlideshow = () => {
                             className={`h-1.5 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-6 sm:w-8 bg-gold' : 'w-1.5 sm:w-2.5 bg-white/50 hover:bg-white/80'
                                 }`}
                             onClick={() => goToSlide(idx)}
-                            aria-label={`Go to slide ${idx + 1}`}
+                            aria-label={t("hero.goToSlide", { index: idx + 1 })}
                         />
                     ))}
                 </div>

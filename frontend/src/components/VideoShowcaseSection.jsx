@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { PlayCircle, ExternalLink } from "lucide-react";
 
 function getVideoEmbedInfo(rawUrl = "") {
@@ -50,11 +51,16 @@ function getVideoEmbedInfo(rawUrl = "") {
  */
 export default function VideoShowcaseSection({
   videos = [],
-  title = "Event Videos & Walkthroughs",
-  subtitle = "Watch real event highlights, venue setups, and previous client work",
+  title,
+  subtitle,
 }) {
+  const { t } = useTranslation("listings");
   const validVideos = (Array.isArray(videos) ? videos : []).filter((v) => v && v.url);
   if (validVideos.length === 0) return null;
+
+  const resolvedTitle = title === undefined ? t("videoShowcase.defaultTitle") : title;
+  const resolvedSubtitle =
+    subtitle === undefined ? t("videoShowcase.defaultSubtitle") : subtitle;
 
   return (
     <section className="bg-white p-5 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-4">
@@ -62,19 +68,21 @@ export default function VideoShowcaseSection({
         <div>
           <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
             <PlayCircle className="w-5 h-5 text-brand-600 shrink-0" />
-            <span>{title}</span>
+            <span>{resolvedTitle}</span>
           </h3>
-          {subtitle && <p className="text-xs text-muted mt-0.5">{subtitle}</p>}
+          {resolvedSubtitle && <p className="text-xs text-muted mt-0.5">{resolvedSubtitle}</p>}
         </div>
         <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-100">
-          {validVideos.length} {validVideos.length === 1 ? "Video" : "Videos"}
+          {validVideos.length === 1
+            ? t("videoShowcase.videoSingle", { count: validVideos.length })
+            : t("videoShowcase.videoPlural", { count: validVideos.length })}
         </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {validVideos.map((vid, idx) => {
           const info = getVideoEmbedInfo(vid.url);
-          const videoLabel = vid.title || `Showcase Video ${idx + 1}`;
+          const videoLabel = vid.title || t("videoShowcase.fallbackTitle", { number: idx + 1 });
 
           if (info.type === "iframe") {
             return (
@@ -100,7 +108,7 @@ export default function VideoShowcaseSection({
                     rel="noreferrer"
                     className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1 shrink-0"
                   >
-                    Open <ExternalLink className="w-3 h-3" />
+                    {t("videoShowcase.open")} <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               </div>
@@ -130,7 +138,7 @@ export default function VideoShowcaseSection({
                     rel="noreferrer"
                     className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1 shrink-0"
                   >
-                    Watch <ExternalLink className="w-3 h-3" />
+                    {t("videoShowcase.watch")} <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               </div>
@@ -155,7 +163,7 @@ export default function VideoShowcaseSection({
                 </div>
               </div>
               <span className="text-xs font-bold text-brand-700 shrink-0 inline-flex items-center gap-1">
-                Watch <ExternalLink className="w-3.5 h-3.5" />
+                {t("videoShowcase.watch")} <ExternalLink className="w-3.5 h-3.5" />
               </span>
             </a>
           );

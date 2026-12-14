@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import Link from "@/compat/Link";
 import { useRouter, useSearchParams } from "@/compat/navigation";
@@ -150,6 +151,7 @@ export const HOME_SETUP_SUBCATEGORIES = [
 ];
 
 export default function HomeSetupListingView() {
+  const { t } = useTranslation("listings");
   const router = useRouter();
   const sp = useSearchParams();
   const dispatch = useDispatch();
@@ -383,29 +385,29 @@ export default function HomeSetupListingView() {
         <div className="w-full px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 text-xs text-muted mb-3 flex-wrap">
-            <Link href="/" className="hover:text-amber-800 transition">Home</Link>
+            <Link href="/" className="hover:text-amber-800 transition">{t("homeSetupList.home")}</Link>
             <span>/</span>
-            <span className="text-amber-800 font-semibold">Home Setup – Pandal, Tent & DJ</span>
+            <span className="text-amber-800 font-semibold">{t("homeSetupList.breadcrumbCurrent")}</span>
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100/80 border border-amber-300 text-amber-900 text-xs font-bold uppercase tracking-wider mb-2">
                 <span>🎪</span>
-                <span>Event Services Catalogue & Equipment Setup</span>
+                <span>{t("homeSetupList.eyebrow")}</span>
               </div>
               <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-ink">
-                Home Setup – Pandal, Tent, DJ & Ghar Setup
+                {t("homeSetupList.title")}
               </h1>
               <p className="text-muted text-xs sm:text-sm md:text-base mt-1.5 max-w-2xl leading-relaxed">
-                Book verified home wedding & event setups: waterproof tents, royal shamianas, stages, sound systems, generators, and dining furniture across Bihar.
+                {t("homeSetupList.subtitle")}
               </p>
             </div>
 
             <div className="shrink-0 flex items-center gap-3">
               <div className="bg-white px-4 py-2.5 rounded-2xl border border-amber-200 shadow-xs text-center">
                 <span className="text-xl font-bold text-amber-900 block">{totalCount}</span>
-                <span className="text-[11px] text-muted font-medium">Available Setups</span>
+                <span className="text-[11px] text-muted font-medium">{t("homeSetupList.availableSetups")}</span>
               </div>
             </div>
           </div>
@@ -430,7 +432,7 @@ export default function HomeSetupListingView() {
                   }`}
                 >
                   <span className="text-base">{tab.icon}</span>
-                  <span>{tab.name}</span>
+                  <span>{t(`homeSetupList.subcategories.${tab.id}.name`, { defaultValue: tab.name })}</span>
                 </button>
               );
             })}
@@ -444,14 +446,18 @@ export default function HomeSetupListingView() {
         {currentSubcatData.items.length > 0 && (
           <div className="p-4 bg-amber-50/50 rounded-2xl border border-amber-100 space-y-2">
             <div className="flex items-center justify-between text-xs text-amber-900 font-bold uppercase tracking-wider">
-              <span>Included Equipment & Options in {currentSubcatData.name}:</span>
+              <span>
+                {t("homeSetupList.includedEquipmentHeading", {
+                  name: t(`homeSetupList.subcategories.${currentSubcatData.id}.name`, { defaultValue: currentSubcatData.name }),
+                })}
+              </span>
               {selectedItemPill && (
                 <button
                   type="button"
                   onClick={() => setSelectedItemPill("")}
                   className="text-[11px] text-amber-800 hover:underline font-semibold"
                 >
-                  Clear Item Filter
+                  {t("homeSetupList.clearItemFilter")}
                 </button>
               )}
             </div>
@@ -470,7 +476,7 @@ export default function HomeSetupListingView() {
                     }`}
                   >
                     <span>{isSelected ? "✓" : "+"}</span>
-                    <span>{itemName}</span>
+                    <span>{t(`homeSetupList.items.${itemName}`, { defaultValue: itemName })}</span>
                   </button>
                 );
               })}
@@ -485,7 +491,7 @@ export default function HomeSetupListingView() {
             <div className="flex-1 relative">
               <input
                 type="text"
-                placeholder="Search tent, pandal, DJ, generator..."
+                placeholder={t("homeSetupList.searchPlaceholder")}
                 value={filters.q}
                 onChange={(e) => updateFilter({ q: e.target.value })}
                 className="w-full pl-8 sm:pl-9 pr-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs"
@@ -500,7 +506,7 @@ export default function HomeSetupListingView() {
                 onChange={(e) => updateFilter({ district: e.target.value })}
                 className="w-full sm:w-52 px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-xs truncate"
               >
-                <option value="">All Districts</option>
+                <option value="">{t("homeSetupList.allDistricts")}</option>
                 {ALL_BIHAR_DISTRICTS.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
@@ -511,10 +517,10 @@ export default function HomeSetupListingView() {
                 onChange={(e) => updateFilter({ sort: e.target.value })}
                 className="w-full sm:w-auto px-2.5 sm:px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-xs"
               >
-                <option value="newest">Newest First</option>
-                <option value="priceAsc">Price: Low to High</option>
-                <option value="priceDesc">Price: High to Low</option>
-                <option value="rating">Top Rated</option>
+                <option value="newest">{t("homeSetupList.sortNewest")}</option>
+                <option value="priceAsc">{t("homeSetupList.sortPriceAsc")}</option>
+                <option value="priceDesc">{t("homeSetupList.sortPriceDesc")}</option>
+                <option value="rating">{t("homeSetupList.sortRating")}</option>
               </select>
             </div>
           </div>
@@ -526,7 +532,7 @@ export default function HomeSetupListingView() {
                 onClick={resetAllFilters}
                 className="w-full md:w-auto px-3 py-2 rounded-xl bg-white hover:bg-gray-100 text-muted hover:text-ink text-xs font-semibold border border-line transition cursor-pointer shadow-xs"
               >
-                ↺ Reset
+                {t("homeSetupList.resetShortBtn")}
               </button>
             </div>
           )}
@@ -542,22 +548,22 @@ export default function HomeSetupListingView() {
         {/* Active Filter Badges */}
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-muted mr-1">Active:</span>
+            <span className="text-xs font-bold text-muted mr-1">{t("homeSetupList.activeLabel")}</span>
             {activeSubcat !== "all" && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold">
-                Category: {activeSubcat}
+                {t("homeSetupList.chipCategory", { val: t(`homeSetupList.subcategories.${activeSubcat}.name`, { defaultValue: activeSubcat }) })}
                 <button type="button" onClick={() => updateSubcatTab("all")} className="hover:text-red-600">×</button>
               </span>
             )}
             {selectedItemPill && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold">
-                Equipment: {selectedItemPill}
+                {t("homeSetupList.chipEquipment", { val: t(`homeSetupList.items.${selectedItemPill}`, { defaultValue: selectedItemPill }) })}
                 <button type="button" onClick={() => setSelectedItemPill("")} className="hover:text-red-600">×</button>
               </span>
             )}
             {filters.district && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold">
-                District: {filters.district}
+                {t("homeSetupList.chipDistrict", { val: filters.district })}
                 <button type="button" onClick={() => updateFilter({ district: "" })} className="hover:text-red-600">×</button>
               </span>
             )}
@@ -586,17 +592,17 @@ export default function HomeSetupListingView() {
           <div className="py-16 text-center border-2 border-dashed border-amber-200 rounded-2xl bg-amber-50/30 p-8 space-y-3">
             <span className="text-4xl">🎪</span>
             <h3 className="font-serif font-bold text-lg sm:text-xl text-ink">
-              No Home Setup services found matching your criteria
+              {t("homeSetupList.emptyTitle")}
             </h3>
             <p className="text-muted text-xs sm:text-sm max-w-md mx-auto">
-              Try selecting a different category tab, clearing filters, or choosing "All Bihar Districts".
+              {t("homeSetupList.emptySubtitle")}
             </p>
             <button
               type="button"
               onClick={resetAllFilters}
               className="mt-2 px-4 py-2 bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-amber-700 transition"
             >
-              Reset Filters
+              {t("homeSetupList.resetFiltersBtn")}
             </button>
           </div>
         ) : (
@@ -642,7 +648,7 @@ export default function HomeSetupListingView() {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                       <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-xs">
-                          Home Setup
+                          {t("homeSetupList.homeSetupBadge")}
                         </span>
                       </div>
                       <div className="absolute bottom-2.5 left-3 right-3 text-white">
@@ -668,7 +674,7 @@ export default function HomeSetupListingView() {
                       {/* Verified & Featured Badges */}
                       <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-xs">
-                          Home Setup
+                          {t("homeSetupList.homeSetupBadge")}
                         </span>
                         {activeCatPhoto && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-600 text-white shadow-xs">
@@ -677,7 +683,7 @@ export default function HomeSetupListingView() {
                         )}
                         {item.featured && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-600 text-white shadow-xs">
-                            ⭐ Featured
+                            ⭐ {t("homeSetupList.featuredBadge")}
                           </span>
                         )}
                       </div>
@@ -739,7 +745,7 @@ export default function HomeSetupListingView() {
                           ))}
                           {mainCats.length > 4 && (
                             <span className="text-[10px] font-semibold text-muted px-1 self-center">
-                              +{mainCats.length - 4} more
+                              {t("homeSetupList.moreCount", { count: mainCats.length - 4 })}
                             </span>
                           )}
                         </div>
@@ -758,7 +764,7 @@ export default function HomeSetupListingView() {
                           ))}
                           {subcats.length > 3 && (
                             <span className="text-[10px] text-muted self-center">
-                              +{subcats.length - 3} items
+                              {t("homeSetupList.moreItemsCount", { count: subcats.length - 3 })}
                             </span>
                           )}
                         </div>
@@ -772,7 +778,7 @@ export default function HomeSetupListingView() {
                           return (
                             <div className="mt-2.5 flex items-center gap-1.5 text-[10px] font-bold text-amber-900 bg-amber-50/90 border border-amber-200/90 px-2 py-1 rounded-lg">
                               <span>📸</span>
-                              <span>{totalImgs} Real Photos across {catEntries.length} Categories</span>
+                              <span>{t("homeSetupList.realPhotosAcrossCats", { photos: totalImgs, categories: catEntries.length })}</span>
                             </div>
                           );
                         }
@@ -785,15 +791,15 @@ export default function HomeSetupListingView() {
                       <div className="flex items-baseline justify-between">
                         <div>
                           <span className="text-[10px] text-muted uppercase font-bold tracking-wider block">
-                            Setup Package Price
+                            {t("homeSetupList.setupPackagePrice")}
                           </span>
                           <span className="text-xl font-bold text-amber-900">
-                            {priceVal > 0 ? `₹${priceVal.toLocaleString("en-IN")}` : "On Request"}
+                            {priceVal > 0 ? `₹${priceVal.toLocaleString("en-IN")}` : t("homeSetupList.onRequest")}
                           </span>
                         </div>
 
                         <span className="text-[11px] text-muted font-medium bg-amber-50 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200">
-                          Complete Setup
+                          {t("homeSetupList.completeSetupBadge")}
                         </span>
                       </div>
 
@@ -805,7 +811,7 @@ export default function HomeSetupListingView() {
                             className="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100/80 text-amber-900 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                           >
                             <span>📞</span>
-                            <span>Call</span>
+                            <span>{t("homeSetupList.callBtn")}</span>
                           </a>
                         ) : (
                           <a
@@ -813,7 +819,7 @@ export default function HomeSetupListingView() {
                             className="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100/80 text-amber-900 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                           >
                             <span>📞</span>
-                            <span>Enquire</span>
+                            <span>{t("homeSetupList.enquireBtn")}</span>
                           </a>
                         )}
 
@@ -823,7 +829,7 @@ export default function HomeSetupListingView() {
                             onClick={() => setSelectedV2Service(item.v2Raw)}
                             className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-xs"
                           >
-                            <span>View Setup</span>
+                            <span>{t("homeSetupList.viewSetupBtn")}</span>
                             <span>→</span>
                           </button>
                         ) : (
@@ -831,7 +837,7 @@ export default function HomeSetupListingView() {
                             href={`/product/${item._id}`}
                             className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-xs"
                           >
-                            <span>View Setup</span>
+                            <span>{t("homeSetupList.viewSetupBtn")}</span>
                             <span>→</span>
                           </Link>
                         )}
@@ -877,8 +883,9 @@ export default function HomeSetupListingView() {
                     {selectedV2Service.name}
                   </h2>
                   <p className="text-xs text-muted mt-1">
-                    Provided by <b className="text-ink">{selectedV2Service.vendor?.name || "Verified Partner"}</b>
-                    {selectedV2Service.serviceLocations?.length > 0 && ` • Locations: ${selectedV2Service.serviceLocations.join(", ")}`}
+                    {t("homeSetupList.providedBy")}{" "}
+                    <b className="text-ink">{selectedV2Service.vendor?.name || t("homeSetupList.verifiedPartner")}</b>
+                    {selectedV2Service.serviceLocations?.length > 0 && ` • ${t("homeSetupList.locationsLabel")} ${selectedV2Service.serviceLocations.join(", ")}`}
                   </p>
                 </div>
                 <button
@@ -908,11 +915,11 @@ export default function HomeSetupListingView() {
 
               <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between flex-wrap gap-3">
                 <div>
-                  <span className="text-xs text-muted font-semibold block">Starting Price</span>
+                  <span className="text-xs text-muted font-semibold block">{t("homeSetupList.startingPrice")}</span>
                   <span className="text-2xl font-bold text-amber-900">
                     {Number(selectedV2Service.startingPrice) > 0
                       ? `₹${Number(selectedV2Service.startingPrice).toLocaleString("en-IN")}`
-                      : "Custom Quote"}
+                      : t("homeSetupList.customQuote")}
                   </span>
                   <span className="text-xs text-muted ml-1.5">
                     ({String(selectedV2Service.pricingModel || "per_event").replace(/_/g, " ")})
@@ -924,7 +931,7 @@ export default function HomeSetupListingView() {
                       href={`tel:${selectedV2Service.vendor.phone}`}
                       className="px-4 py-2.5 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-bold"
                     >
-                      📞 Call Partner
+                      📞 {t("homeSetupList.callPartnerBtn")}
                     </a>
                   )}
                   <a
@@ -935,7 +942,7 @@ export default function HomeSetupListingView() {
                     rel="noreferrer"
                     className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
                   >
-                    💬 Book / Inquire on WhatsApp
+                    💬 {t("homeSetupList.whatsappBookBtn")}
                   </a>
                 </div>
               </div>

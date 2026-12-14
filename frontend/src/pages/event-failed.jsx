@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams, useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
@@ -20,18 +21,19 @@ const loadRazorpayScript = () => {
 };
 
 export default function EventFailedPage() {
+  const { t } = useTranslation("marketplace");
   const sp = useSearchParams();
   const router = useRouter();
 
   const regDocId = sp.get("regDocId");
-  const initialError = sp.get("error") || "The payment transaction could not be completed.";
+  const initialError = sp.get("error") || t("eventFailed.defaultError");
 
   const [retrying, setRetrying] = useState(false);
   const [errorMessage, setErrorMessage] = useState(initialError);
 
   const handleRetryPayment = async () => {
     if (!regDocId) {
-      setErrorMessage("No pending registration session found to retry. Please start a new registration.");
+      setErrorMessage(t("eventFailed.errors.noSession"));
       return;
     }
 
@@ -41,7 +43,7 @@ export default function EventFailedPage() {
     try {
       const isRzpReady = await loadRazorpayScript();
       if (!isRzpReady) {
-        throw new Error("Unable to load Razorpay SDK. Please check your connection.");
+        throw new Error(t("eventFailed.errors.razorpayLoadFailed"));
       }
 
       // Call retry endpoint to get fresh order for the same registration
@@ -50,7 +52,7 @@ export default function EventFailedPage() {
       });
 
       if (!res.data?.ok) {
-        throw new Error(res.data?.error || "Could not re-initiate payment.");
+        throw new Error(res.data?.error || t("eventFailed.errors.reinitiateFailed"));
       }
 
       if (res.data?.alreadyPaid) {
@@ -88,31 +90,31 @@ export default function EventFailedPage() {
               const regId = verifyRes.data.data.registrationId;
               router.push(`/events/registration/success?id=${encodeURIComponent(regId)}`);
             } else {
-              setErrorMessage(verifyRes.data?.message || "Signature verification failed.");
+              setErrorMessage(verifyRes.data?.message || t("eventFailed.errors.signatureFailed"));
               setRetrying(false);
             }
           } catch (verErr) {
-            setErrorMessage(verErr.response?.data?.error || verErr.message || "Verification failed.");
+            setErrorMessage(verErr.response?.data?.error || verErr.message || t("eventFailed.errors.verificationFailed"));
             setRetrying(false);
           }
         },
         modal: {
           ondismiss: function () {
             setRetrying(false);
-            setErrorMessage("Payment checkout window was closed before completing.");
+            setErrorMessage(t("eventFailed.errors.windowClosed"));
           },
         },
       };
 
       const rzpInstance = new window.Razorpay(options);
       rzpInstance.on("payment.failed", function (failResp) {
-        setErrorMessage(failResp.error?.description || "Payment attempt failed.");
+        setErrorMessage(failResp.error?.description || t("eventFailed.errors.attemptFailed"));
         setRetrying(false);
       });
 
       rzpInstance.open();
     } catch (err) {
-      setErrorMessage(err.response?.data?.error || err.message || "Failed to retry payment.");
+      setErrorMessage(err.response?.data?.error || err.message || t("eventFailed.errors.retryFailed"));
       setRetrying(false);
     }
   };
@@ -127,21 +129,20 @@ export default function EventFailedPage() {
           </div>
 
           <h1 className="font-serif text-2xl sm:text-3xl text-ink font-bold mb-2">
-            Payment Was Not Completed
+            {t("eventFailed.title")}
           </h1>
 
           <p className="text-sm sm:text-base text-rose-600 font-semibold mb-3">
-            Your registration is still pending payment.
+            {t("eventFailed.subtitle")}
           </p>
 
           <p className="text-sm text-muted leading-relaxed mb-6">
-            Don't worry, your registration form data is safely saved. You can retry payment below
-            without having to re-enter your details.
+            {t("eventFailed.description")}
           </p>
 
           {errorMessage && (
             <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3.5 rounded-xl text-xs sm:text-sm text-left mb-6 leading-relaxed">
-              <strong>Reason: </strong> {errorMessage}
+              <strong>{t("eventFailed.reasonLabel")} </strong> {errorMessage}
             </div>
           )}
 
@@ -154,7 +155,7 @@ export default function EventFailedPage() {
                 disabled={retrying}
                 className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white font-bold text-sm sm:text-base shadow-lg shadow-brand-600/30 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {retrying ? "Opening Razorpay..." : "🔄 Retry Payment"}
+                {retrying ? t("eventFailed.openingRazorpay") : t("eventFailed.retryPayment")}
               </button>
             )}
 
@@ -163,7 +164,7 @@ export default function EventFailedPage() {
               to="/events"
               className="w-full block py-3 px-6 rounded-xl border border-brand-200 hover:bg-brand-50 text-ink font-semibold text-sm transition"
             >
-              Browse Events
+              {t("eventFailed.browseEvents")}
             </Link>
           </div>
         </div>

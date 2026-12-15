@@ -104,7 +104,7 @@ export default function ItemCard({ item }) {
       ).length
     : 0;
 
-  const packageStartingPrice = isPhotography || isMusicSinger
+  const packageStartingPrice = isPhotography || isMusicSinger || isMakeup
     ? getMinPackagePrice(item.photographyPackages) || Number(item.startingPrice) || Number(item.price) || 0
     : isMehandi
     ? getMinPackagePrice(item.mehandiPackages) || Number(item.price) || 0
@@ -375,7 +375,7 @@ export default function ItemCard({ item }) {
                 </span>
               )}
             </div>
-          ) : isPhotography || isMehandi || isMusicSinger ? (
+          ) : isPhotography || isMehandi || isMusicSinger || isMakeup ? (
             <div className="leading-tight">
               {packageStartingPrice > 0 ? (
                 <>

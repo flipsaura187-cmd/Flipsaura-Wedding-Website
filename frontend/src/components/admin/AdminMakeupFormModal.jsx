@@ -61,6 +61,63 @@ const BIHAR_CITIES = [
   "Delhi NCR",
 ];
 
+const getInitialMakeupForm = () => ({
+  title: "",
+  contactPerson: "",
+  contactPhone: "",
+  contactEmail: "",
+  city: "Daudnagar",
+  state: "Bihar",
+  locality: "",
+  address: "",
+  price: "",
+  about: "",
+  description: "",
+  selectedServices: [
+    "Bridal HD Makeup",
+    "Bridal Airbrush Makeup",
+    "Engagement & Roka Makeover",
+    "Saree & Dupatta Draping",
+    "Hair Styling (Bridal Bun & Flowers)",
+  ],
+  selectedBrands: ["MAC Cosmetics", "Huda Beauty", "Kryolan Professional", "PAC Cosmetics"],
+  selectedAmenities: [
+    "At-Venue / Home Service Available",
+    "Paid Trial Session Available",
+    "Premium Mink Eyelashes Included",
+  ],
+  packages: {
+    basic: {
+      title: "Party / Sangeet Makeup",
+      price: "2500",
+      description: "Elegant glam look for family, sangeet, or engagement with hairstyling & basic draping.",
+      deliverables: "HD Party Makeup, Hairstyling, Saree/Dupatta Draping, False Lashes",
+    },
+    standard: {
+      title: "Bridal HD Makeover",
+      price: "8500",
+      description: "Flawless HD bridal makeup using international brands, waterproof finish & royal styling.",
+      deliverables: "Bridal HD Makeup, Complex Bun / Floral Hair, Saree & Lehenga Draping, Premium Lashes, Lenses",
+    },
+    premium: {
+      title: "Airbrush Luxury Bridal",
+      price: "15000",
+      description: "Ultra-high-definition silicon-based airbrush finish that lasts 18+ hours without creasing.",
+      deliverables: "Full Airbrush Bridal Makeup, Luxury Hair Art, Double Dupatta Draping, Pre-Bridal Touchup, Nails",
+    },
+    luxury: {
+      title: "Complete 3-Event Bridal Combo",
+      price: "28000",
+      description: "All-inclusive royal bridal experience covering Engagement, Haldi/Sangeet, and Wedding Day.",
+      deliverables: "3 Complete Makeovers (Haldi + Sangeet + Wedding), Airbrush Bridal, Groom Touchup, Free Trial",
+    },
+  },
+  images: [],
+  videos: [],
+  active: true,
+  featured: false,
+});
+
 export default function AdminMakeupFormModal({
   isOpen,
   onClose,
@@ -71,62 +128,7 @@ export default function AdminMakeupFormModal({
 }) {
   const isEdit = Boolean(initialData?._id);
 
-  const [form, setForm] = useState({
-    title: "",
-    contactPerson: "",
-    contactPhone: "",
-    contactEmail: "",
-    city: "Daudnagar",
-    state: "Bihar",
-    locality: "",
-    address: "",
-    price: "",
-    about: "",
-    description: "",
-    selectedServices: [
-      "Bridal HD Makeup",
-      "Bridal Airbrush Makeup",
-      "Engagement & Roka Makeover",
-      "Saree & Dupatta Draping",
-      "Hair Styling (Bridal Bun & Flowers)",
-    ],
-    selectedBrands: ["MAC Cosmetics", "Huda Beauty", "Kryolan Professional", "PAC Cosmetics"],
-    selectedAmenities: [
-      "At-Venue / Home Service Available",
-      "Paid Trial Session Available",
-      "Premium Mink Eyelashes Included",
-    ],
-    packages: {
-      basic: {
-        title: "Party / Sangeet Makeup",
-        price: "2500",
-        description: "Elegant glam look for family, sangeet, or engagement with hairstyling & basic draping.",
-        deliverables: "HD Party Makeup, Hairstyling, Saree/Dupatta Draping, False Lashes",
-      },
-      standard: {
-        title: "Bridal HD Makeover",
-        price: "8500",
-        description: "Flawless HD bridal makeup using international brands, waterproof finish & royal styling.",
-        deliverables: "Bridal HD Makeup, Complex Bun / Floral Hair, Saree & Lehenga Draping, Premium Lashes, Lenses",
-      },
-      premium: {
-        title: "Airbrush Luxury Bridal",
-        price: "15000",
-        description: "Ultra-high-definition silicon-based airbrush finish that lasts 18+ hours without creasing.",
-        deliverables: "Full Airbrush Bridal Makeup, Luxury Hair Art, Double Dupatta Draping, Pre-Bridal Touchup, Nails",
-      },
-      luxury: {
-        title: "Complete 3-Event Bridal Combo",
-        price: "28000",
-        description: "All-inclusive royal bridal experience covering Engagement, Haldi/Sangeet, and Wedding Day.",
-        deliverables: "3 Complete Makeovers (Haldi + Sangeet + Wedding), Airbrush Bridal, Groom Touchup, Free Trial",
-      },
-    },
-    images: [],
-    videos: [],
-    active: true,
-    featured: false,
-  });
+  const [form, setForm] = useState(getInitialMakeupForm);
 
   const [customService, setCustomService] = useState("");
   const [directImageUrl, setDirectImageUrl] = useState("");
@@ -173,25 +175,25 @@ export default function AdminMakeupFormModal({
         packages: {
           basic: {
             title: initialData.photographyPackages?.basic?.title || "Party / Sangeet Makeup",
-            price: initialData.photographyPackages?.basic?.price || "2500",
+            price: initialData.photographyPackages?.basic?.price ?? "",
             description: initialData.photographyPackages?.basic?.description || "Elegant glam look with hair & draping.",
             deliverables: (initialData.photographyPackages?.basic?.deliverables || []).join(", ") || "HD Makeup, Hair, Draping",
           },
           standard: {
             title: initialData.photographyPackages?.standard?.title || "Bridal HD Makeover",
-            price: initialData.photographyPackages?.standard?.price || "8500",
+            price: initialData.photographyPackages?.standard?.price ?? "",
             description: initialData.photographyPackages?.standard?.description || "Flawless HD bridal makeup.",
             deliverables: (initialData.photographyPackages?.standard?.deliverables || []).join(", ") || "Bridal HD Makeup, Royal Hair, Draping",
           },
           premium: {
             title: initialData.photographyPackages?.premium?.title || "Airbrush Luxury Bridal",
-            price: initialData.photographyPackages?.premium?.price || "15000",
+            price: initialData.photographyPackages?.premium?.price ?? "",
             description: initialData.photographyPackages?.premium?.description || "Silicon-based airbrush finish.",
             deliverables: (initialData.photographyPackages?.premium?.deliverables || []).join(", ") || "Airbrush Makeup, Hair Art, Dupatta Draping",
           },
           luxury: {
             title: initialData.photographyPackages?.luxury?.title || "Complete 3-Event Bridal Combo",
-            price: initialData.photographyPackages?.luxury?.price || "28000",
+            price: initialData.photographyPackages?.luxury?.price ?? "",
             description: initialData.photographyPackages?.luxury?.description || "All-inclusive 3-event bridal makeover.",
             deliverables: (initialData.photographyPackages?.luxury?.deliverables || []).join(", ") || "3 Complete Makeovers, Groom Touchup",
           },
@@ -201,13 +203,14 @@ export default function AdminMakeupFormModal({
         active: initialData.active !== undefined ? initialData.active : true,
         featured: Boolean(initialData.featured),
       });
-    } else if (initialLocation) {
-      setForm((prev) => ({
-        ...prev,
-        city: initialLocation.city || prev.city || "Daudnagar",
-        state: initialLocation.state || prev.state || "Bihar",
-        locality: initialLocation.localities || prev.locality || "",
-      }));
+    } else {
+      const fresh = getInitialMakeupForm();
+      if (initialLocation) {
+        fresh.city = initialLocation.city || fresh.city;
+        fresh.state = initialLocation.state || fresh.state;
+        fresh.locality = initialLocation.localities || fresh.locality;
+      }
+      setForm(fresh);
     }
   }, [isOpen, initialData, initialLocation]);
 
@@ -348,11 +351,17 @@ export default function AdminMakeupFormModal({
         console.warn("Category fetch fallback:", catErr);
       }
 
+      const basicPrice = Math.max(0, Number(form.packages.basic.price) || 0);
+      const stdPrice = Math.max(0, Number(form.packages.standard.price) || 0);
+      const premPrice = Math.max(0, Number(form.packages.premium.price) || 0);
+      const luxPrice = Math.max(0, Number(form.packages.luxury.price) || 0);
+      const positivePkgPrices = [basicPrice, stdPrice, premPrice, luxPrice].filter((p) => p > 0);
       const startingPrice =
-        Number(form.price) ||
-        Number(form.packages.standard.price) ||
-        Number(form.packages.basic.price) ||
-        8500;
+        basicPrice > 0
+          ? basicPrice
+          : positivePkgPrices.length > 0
+          ? Math.min(...positivePkgPrices)
+          : Math.max(0, Number(form.price) || 0);
 
       const payload = {
         title: form.title.trim(),
@@ -374,25 +383,25 @@ export default function AdminMakeupFormModal({
         photographyPackages: {
           basic: {
             title: form.packages.basic.title,
-            price: Number(form.packages.basic.price) || 2500,
+            price: basicPrice,
             description: form.packages.basic.description,
             deliverables: form.packages.basic.deliverables.split(",").map((s) => s.trim()).filter(Boolean),
           },
           standard: {
             title: form.packages.standard.title,
-            price: Number(form.packages.standard.price) || 8500,
+            price: stdPrice,
             description: form.packages.standard.description,
             deliverables: form.packages.standard.deliverables.split(",").map((s) => s.trim()).filter(Boolean),
           },
           premium: {
             title: form.packages.premium.title,
-            price: Number(form.packages.premium.price) || 15000,
+            price: premPrice,
             description: form.packages.premium.description,
             deliverables: form.packages.premium.deliverables.split(",").map((s) => s.trim()).filter(Boolean),
           },
           luxury: {
             title: form.packages.luxury.title,
-            price: Number(form.packages.luxury.price) || 28000,
+            price: luxPrice,
             description: form.packages.luxury.description,
             deliverables: form.packages.luxury.deliverables.split(",").map((s) => s.trim()).filter(Boolean),
           },
@@ -670,9 +679,22 @@ export default function AdminMakeupFormModal({
 
           {/* Section 4: 4-Tier Bridal Packages */}
           <div className="space-y-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-fuchsia-100 shadow-2xs">
-            <h4 className="font-serif font-bold text-sm text-fuchsia-950 border-b border-fuchsia-100 pb-2 flex items-center gap-2">
-              <span>💼</span> Bridal & Party Makeover Packages
-            </h4>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fuchsia-100 pb-2">
+              <h4 className="font-serif font-bold text-sm text-fuchsia-950 flex items-center gap-2">
+                <span>💼</span> Bridal &amp; Party Makeover Packages
+              </h4>
+              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-200">
+                Starting Tariff:{" "}
+                {(() => {
+                  const basic = Number(form.packages.basic.price) || 0;
+                  const all = ["basic", "standard", "premium", "luxury"]
+                    .map((k) => Number(form.packages[k]?.price) || 0)
+                    .filter((p) => p > 0);
+                  const preview = basic > 0 ? basic : all.length > 0 ? Math.min(...all) : 0;
+                  return preview > 0 ? `₹${preview.toLocaleString("en-IN")}` : "Price on Request";
+                })()}
+              </span>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
               {Object.entries(form.packages).map(([tierKey, pkg]) => (

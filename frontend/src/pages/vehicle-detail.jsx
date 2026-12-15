@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams, useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
@@ -7,6 +8,7 @@ import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function VehicleDetailPage() {
+  const { t } = useTranslation("listings");
   const { id } = useParams();
   const sp = useSearchParams();
   const router = useRouter();
@@ -99,10 +101,10 @@ export default function VehicleDetailPage() {
           else if (hasWedding) setActiveTab("wedding");
           else if (hasRental) setActiveTab("rental");
         } else {
-          setError("Vehicle not found.");
+          setError(t("vehicleDetail.notFoundTitle"));
         }
       } catch (err) {
-        setError(err.response?.data?.error || err.message || "Failed to load vehicle details.");
+        setError(err.response?.data?.error || err.message || t("vehicleDetail.loadFailed"));
       } finally {
         setLoading(false);
       }
@@ -122,7 +124,7 @@ export default function VehicleDetailPage() {
     const endIso = `${rentalForm.endDate}T${rentalForm.endTime || "00:00"}:00`;
 
     if (new Date(startIso) >= new Date(endIso)) {
-      setAvailResult({ available: false, error: "End date/time must be strictly after start date/time." });
+      setAvailResult({ available: false, error: t("vehicleDetail.errors.endAfterStart") });
       return;
     }
 
@@ -138,7 +140,7 @@ export default function VehicleDetailPage() {
         }
       } catch (err) {
         if (!isCancelled) {
-          setAvailResult({ available: false, error: err.response?.data?.error || "Availability check failed." });
+          setAvailResult({ available: false, error: err.response?.data?.error || t("vehicleDetail.errors.availCheckFailed") });
         }
       } finally {
         if (!isCancelled) setCheckingAvail(false);
@@ -163,7 +165,7 @@ export default function VehicleDetailPage() {
     }
 
     if (!contact.name || !contact.email || !contact.phone) {
-      setError("Please provide your full contact name, email, and phone number.");
+      setError(t("vehicleDetail.errors.contactRequired"));
       return;
     }
 
@@ -179,7 +181,7 @@ export default function VehicleDetailPage() {
 
       if (activeTab === "rental") {
         if (!rentalForm.startDate || !rentalForm.endDate) {
-          setError("Please select both start and end date/time.");
+          setError(t("vehicleDetail.errors.rentalDatesRequired"));
           setBookingBusy(false);
           return;
         }
@@ -196,7 +198,7 @@ export default function VehicleDetailPage() {
         };
       } else {
         if (!transportForm.travelDate || !transportForm.pickupAddress || !transportForm.destinationAddress) {
-          setError("Please enter the travel date, pickup address, and destination address.");
+          setError(t("vehicleDetail.errors.transportFieldsRequired"));
           setBookingBusy(false);
           return;
         }
@@ -222,10 +224,10 @@ export default function VehicleDetailPage() {
       if (data.ok && data.data?.booking) {
         setBookingSuccess(data.data.booking);
       } else {
-        setError(data.error || "Booking request failed. Please verify dates and details.");
+        setError(data.error || t("vehicleDetail.errors.bookingFailed"));
       }
     } catch (err) {
-      setError(err.response?.data?.error || err.message || "Failed to submit booking.");
+      setError(err.response?.data?.error || err.message || t("vehicleDetail.errors.submitFailed"));
     } finally {
       setBookingBusy(false);
     }
@@ -235,7 +237,7 @@ export default function VehicleDetailPage() {
     return (
       <div className="container" style={{ padding: "100px 20px", textAlign: "center" }}>
         <div style={{ fontSize: 32, marginBottom: 12 }}>🚗</div>
-        <p style={{ color: "#666", fontSize: 16 }}>Loading vehicle specifications & availability...</p>
+        <p style={{ color: "#666", fontSize: 16 }}>{t("vehicleDetail.loading")}</p>
       </div>
     );
   }
@@ -243,10 +245,10 @@ export default function VehicleDetailPage() {
   if (!vehicle) {
     return (
       <div className="container" style={{ padding: "80px 20px", textAlign: "center" }}>
-        <h2>Vehicle Not Found</h2>
-        <p style={{ color: "#888" }}>{error || "The requested vehicle is unavailable or does not exist."}</p>
+        <h2>{t("vehicleDetail.notFoundTitle")}</h2>
+        <p style={{ color: "#888" }}>{error || t("vehicleDetail.notFoundDesc")}</p>
         <Link href="/vehicles" to="/vehicles" className="btn btn-primary" style={{ marginTop: 20 }}>
-          ← Back to Vehicle Fleet
+          ← {t("vehicleDetail.backToFleet")}
         </Link>
       </div>
     );
@@ -274,9 +276,9 @@ export default function VehicleDetailPage() {
       <div className="container" style={{ maxWidth: 1240, margin: "0 auto", padding: "0 16px" }}>
         {/* Breadcrumb Navigation */}
         <nav style={{ fontSize: 13, color: "#6B7280", marginBottom: 20, display: "flex", gap: 8, alignItems: "center" }}>
-          <Link href="/" to="/" style={{ color: "#6B7280", textDecoration: "none" }}>Home</Link>
+          <Link href="/" to="/" style={{ color: "#6B7280", textDecoration: "none" }}>{t("common.home")}</Link>
           <span>/</span>
-          <Link href="/vehicles" to="/vehicles" style={{ color: "#6B7280", textDecoration: "none" }}>Vehicles</Link>
+          <Link href="/vehicles" to="/vehicles" style={{ color: "#6B7280", textDecoration: "none" }}>{t("vehicleDetail.vehiclesBreadcrumb")}</Link>
           <span>/</span>
           <span style={{ color: "var(--pink-700, #8B1E3F)", fontWeight: 600 }}>{vehicle.name}</span>
         </nav>
@@ -296,20 +298,20 @@ export default function VehicleDetailPage() {
           >
             <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
             <h2 style={{ color: "#065F46", margin: "0 0 8px", fontSize: 24, fontWeight: 800 }}>
-              Booking Request Received!
+              {t("vehicleDetail.success.title")}
             </h2>
             <p style={{ color: "#047857", fontSize: 16, maxWidth: 600, margin: "0 auto 16px" }}>
-              Your request for <b>{vehicle.name}</b> has been placed successfully under reference{" "}
+              {t("vehicleDetail.success.bodyPrefix")} <b>{vehicle.name}</b> {t("vehicleDetail.success.bodyMiddle")}{" "}
               <b style={{ background: "#D1FAE5", padding: "3px 8px", borderRadius: 6 }}>
                 {bookingSuccess.bookingRef}
               </b>.
             </p>
             <p style={{ color: "#065F46", fontSize: 14, margin: "0 0 24px" }}>
-              The vehicle provider has been notified. You can track this request and accept provider quotes directly from your FlipsAura account.
+              {t("vehicleDetail.success.subtext")}
             </p>
             <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
               <Link href="/account" to="/account" className="btn btn-primary" style={{ padding: "10px 24px" }}>
-                View In My Bookings →
+                {t("vehicleDetail.success.viewBookings")}
               </Link>
               <button
                 type="button"
@@ -317,7 +319,7 @@ export default function VehicleDetailPage() {
                 onClick={() => setBookingSuccess(null)}
                 style={{ padding: "10px 20px" }}
               >
-                Close & View Vehicle
+                {t("vehicleDetail.success.closeAndView")}
               </button>
             </div>
           </div>
@@ -337,7 +339,7 @@ export default function VehicleDetailPage() {
                   📍 {vehicle.city}
                 </span>
                 <span style={{ color: "#D97706", fontWeight: 700, fontSize: 13 }}>
-                  ★ {vehicle.rating || "5.0"} ({vehicle.reviewsCount || 12} reviews)
+                  ★ {vehicle.rating || "5.0"} {t("vehicleDetail.reviewsCount", { count: vehicle.reviewsCount || 12 })}
                 </span>
               </div>
               <h1 style={{ fontSize: "2.2rem", fontWeight: 800, margin: 0, color: "#111827", lineHeight: 1.2 }}>
@@ -402,46 +404,46 @@ export default function VehicleDetailPage() {
               }}
             >
               <h3 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 16px", color: "#111827" }}>
-                Vehicle Specifications
+                {t("vehicleDetail.specs.title")}
               </h3>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 16 }}>
                 <div style={{ background: "#F9FAFB", padding: 12, borderRadius: 10 }}>
-                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>Category</div>
+                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>{t("vehicleDetail.specs.category")}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: "#111827", textTransform: "capitalize" }}>
                     {vehicle.vehicleType.replace("_", " ")}
                   </div>
                 </div>
 
                 <div style={{ background: "#F9FAFB", padding: 12, borderRadius: 10 }}>
-                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>Seating</div>
+                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>{t("vehicleDetail.specs.seating")}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: "#111827" }}>
-                    👥 {vehicle.seatingCapacity} Passengers
+                    👥 {t("vehicleDetail.specs.passengers", { count: vehicle.seatingCapacity })}
                   </div>
                 </div>
 
                 <div style={{ background: "#F9FAFB", padding: 12, borderRadius: 10 }}>
-                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>Fuel Type</div>
+                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>{t("vehicleDetail.specs.fuelType")}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: "#111827", textTransform: "capitalize" }}>
                     ⛽ {vehicle.fuelType}
                   </div>
                 </div>
 
                 <div style={{ background: "#F9FAFB", padding: 12, borderRadius: 10 }}>
-                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>Transmission</div>
+                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>{t("vehicleDetail.specs.transmission")}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: "#111827", textTransform: "capitalize" }}>
                     ⚙️ {vehicle.transmission}
                   </div>
                 </div>
 
                 <div style={{ background: "#F9FAFB", padding: 12, borderRadius: 10 }}>
-                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>Registration</div>
+                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>{t("vehicleDetail.specs.registration")}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: "#111827" }}>
                     🔒 {vehicle.registrationNumber}
                   </div>
                 </div>
 
                 <div style={{ background: "#F9FAFB", padding: 12, borderRadius: 10 }}>
-                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>Location</div>
+                  <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 600, textTransform: "uppercase" }}>{t("vehicleDetail.specs.location")}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: "#111827" }}>
                     📍 {vehicle.city}
                   </div>
@@ -452,7 +454,7 @@ export default function VehicleDetailPage() {
               {vehicle.features && vehicle.features.length > 0 && (
                 <div style={{ marginTop: 20 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: "#6B7280", textTransform: "uppercase", marginBottom: 10 }}>
-                    Comfort & Convenience Highlights
+                    {t("vehicleDetail.specs.highlights")}
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {vehicle.features.map((feat, idx) => (
@@ -486,15 +488,15 @@ export default function VehicleDetailPage() {
               }}
             >
               <h3 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 12px", color: "#111827" }}>
-                About This Vehicle
+                {t("vehicleDetail.about.title")}
               </h3>
               <p style={{ fontSize: 15, color: "#4B5563", lineHeight: 1.7, margin: 0 }}>
-                {vehicle.description || "Premium verified vehicle available for FlipsAura wedding rentals and transportation."}
+                {vehicle.description || t("vehicleDetail.about.defaultDesc")}
               </p>
 
               {vehicle.serviceArea && (
                 <div style={{ marginTop: 16, padding: "12px 16px", background: "#F9FAFB", borderRadius: 8, fontSize: 13, color: "#4B5563" }}>
-                  <b>Service Area:</b> {vehicle.serviceArea}
+                  <b>{t("vehicleDetail.about.serviceArea")}</b> {vehicle.serviceArea}
                 </div>
               )}
             </div>
@@ -533,20 +535,20 @@ export default function VehicleDetailPage() {
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <h4 style={{ margin: 0, fontSize: 16, color: "#111827" }}>
-                      {vehicle.owner?.vendorProfile?.businessName || vehicle.owner?.name || "Verified FlipsAura Partner"}
+                      {vehicle.owner?.vendorProfile?.businessName || vehicle.owner?.name || t("vehicleDetail.provider.partnerFallback")}
                     </h4>
                     <span style={{ fontSize: 12, background: "#ECFDF5", color: "#065F46", padding: "2px 8px", borderRadius: 12, fontWeight: 600 }}>
-                      ✓ Verified Fleet Owner
+                      ✓ {t("vehicleDetail.provider.verifiedOwner")}
                     </span>
                   </div>
                   <p style={{ margin: "4px 0 0", fontSize: 13, color: "#6B7280" }}>
-                    Pickup: {vehicle.pickupLocation || vehicle.city} · 100% Verified Documents
+                    {t("vehicleDetail.provider.pickupAndDocs", { location: vehicle.pickupLocation || vehicle.city })}
                   </p>
                 </div>
               </div>
 
               <div style={{ fontSize: 13, color: "#6B7280" }}>
-                Direct Platform Guarantee
+                {t("vehicleDetail.provider.guarantee")}
               </div>
             </div>
           </div>
@@ -581,7 +583,7 @@ export default function VehicleDetailPage() {
                       transition: "all 0.15s ease",
                     }}
                   >
-                    🚕 Normal
+                    🚕 {t("vehicleDetail.booking.tabNormal")}
                   </button>
                 )}
 
@@ -602,7 +604,7 @@ export default function VehicleDetailPage() {
                       transition: "all 0.15s ease",
                     }}
                   >
-                    💒 Wedding
+                    💒 {t("vehicleDetail.booking.tabWedding")}
                   </button>
                 )}
 
@@ -623,7 +625,7 @@ export default function VehicleDetailPage() {
                       transition: "all 0.15s ease",
                     }}
                   >
-                    ⏱️ Rental
+                    ⏱️ {t("vehicleDetail.booking.tabRental")}
                   </button>
                 )}
               </div>
@@ -656,15 +658,18 @@ export default function VehicleDetailPage() {
                           <span style={{ fontSize: 26, fontWeight: 800, color: "var(--pink-700, #8B1E3F)" }}>
                             ₹{vehicle.rentalPricing?.pricePerDay?.toLocaleString("en-IN") || 0}
                           </span>
-                          <span style={{ color: "#6B7280", fontSize: 14 }}>/ day</span>
+                          <span style={{ color: "#6B7280", fontSize: 14 }}>{t("common.perDay")}</span>
                           {vehicle.rentalPricing?.pricePerHour > 0 && (
                             <span style={{ color: "#9CA3AF", fontSize: 13 }}>
-                              (or ₹{vehicle.rentalPricing.pricePerHour}/hr)
+                              {t("vehicleDetail.booking.orPerHour", { price: vehicle.rentalPricing.pricePerHour })}
                             </span>
                           )}
                         </div>
                         <div style={{ fontSize: 12, color: "#6B7280", marginTop: 4 }}>
-                          Included {vehicle.rentalPricing?.includedKmPerDay || 200} km/day · Extra ₹{vehicle.rentalPricing?.extraKmRate || 15}/km
+                          {t("vehicleDetail.booking.includedKm", {
+                            km: vehicle.rentalPricing?.includedKmPerDay || 200,
+                            rate: vehicle.rentalPricing?.extraKmRate || 15,
+                          })}
                         </div>
                       </div>
 
@@ -672,7 +677,7 @@ export default function VehicleDetailPage() {
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
                         <div>
                           <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                            Start Date *
+                            {t("vehicleDetail.booking.startDate")}
                           </label>
                           <input
                             type="date"
@@ -685,7 +690,7 @@ export default function VehicleDetailPage() {
                         </div>
                         <div>
                           <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                            Start Time
+                            {t("vehicleDetail.booking.startTime")}
                           </label>
                           <input
                             type="time"
@@ -699,7 +704,7 @@ export default function VehicleDetailPage() {
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
                         <div>
                           <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                            End Date *
+                            {t("vehicleDetail.booking.endDate")}
                           </label>
                           <input
                             type="date"
@@ -712,7 +717,7 @@ export default function VehicleDetailPage() {
                         </div>
                         <div>
                           <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                            End Time
+                            {t("vehicleDetail.booking.endTime")}
                           </label>
                           <input
                             type="time"
@@ -726,13 +731,13 @@ export default function VehicleDetailPage() {
                       {/* Pickup & Return */}
                       <div style={{ marginBottom: 12 }}>
                         <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                          Pickup / Delivery Location
+                          {t("vehicleDetail.booking.pickupDelivery")}
                         </label>
                         <input
                           type="text"
                           value={rentalForm.pickupLocation}
                           onChange={(e) => setRentalForm({ ...rentalForm, pickupLocation: e.target.value })}
-                          placeholder="e.g. Airport, Hotel, or Home Address"
+                          placeholder={t("vehicleDetail.booking.pickupDeliveryPlaceholder")}
                           style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
                         />
                       </div>
@@ -747,14 +752,14 @@ export default function VehicleDetailPage() {
                           style={{ width: 16, height: 16, accentColor: "var(--pink-700, #8B1E3F)" }}
                         />
                         <label htmlFor="selfDrive" style={{ fontSize: 13, color: "#374151", cursor: "pointer" }}>
-                          I want self-drive rental (valid driving license required)
+                          {t("vehicleDetail.booking.selfDriveLabel")}
                         </label>
                       </div>
 
                       {/* Availability Check Feedback */}
                       {checkingAvail && (
                         <div style={{ fontSize: 12, color: "#6B7280", marginBottom: 12, textAlign: "center" }}>
-                          Checking dates availability...
+                          {t("vehicleDetail.booking.checkingAvailability")}
                         </div>
                       )}
 
@@ -772,20 +777,20 @@ export default function VehicleDetailPage() {
                           {availResult.available ? (
                             <div>
                               <div style={{ color: "#166534", fontWeight: 700, marginBottom: 6 }}>
-                                ✓ Vehicle is Available for this Period!
+                                ✓ {t("vehicleDetail.booking.availableMsg")}
                               </div>
                               {availResult.pricing && (
                                 <div style={{ fontSize: 12, color: "#374151", lineHeight: 1.6 }}>
                                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                    <span>Duration:</span>
-                                    <b>{availResult.pricing.durationDays} day(s) ({availResult.pricing.durationHours} hrs)</b>
+                                    <span>{t("vehicleDetail.booking.duration")}</span>
+                                    <b>{t("vehicleDetail.booking.durationValue", { days: availResult.pricing.durationDays, hours: availResult.pricing.durationHours })}</b>
                                   </div>
                                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                    <span>Base Rental:</span>
+                                    <span>{t("vehicleDetail.booking.baseRental")}</span>
                                     <span>₹{availResult.pricing.basePrice?.toLocaleString("en-IN")}</span>
                                   </div>
                                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                    <span>Refundable Deposit:</span>
+                                    <span>{t("vehicleDetail.booking.refundableDeposit")}</span>
                                     <span>₹{availResult.pricing.securityDeposit?.toLocaleString("en-IN")}</span>
                                   </div>
                                   <div
@@ -800,7 +805,7 @@ export default function VehicleDetailPage() {
                                       fontSize: 14,
                                     }}
                                   >
-                                    <span>Total Estimate:</span>
+                                    <span>{t("vehicleDetail.booking.totalEstimate")}</span>
                                     <span>₹{availResult.pricing.totalAmount?.toLocaleString("en-IN")}</span>
                                   </div>
                                 </div>
@@ -808,7 +813,7 @@ export default function VehicleDetailPage() {
                             </div>
                           ) : (
                             <div style={{ color: "#991B1B" }}>
-                              ✕ {availResult.reason || availResult.error || "Unavailable for selected dates."}
+                              ✕ {availResult.reason || availResult.error || t("vehicleDetail.booking.unavailableDefault")}
                             </div>
                           )}
                         </div>
@@ -822,24 +827,24 @@ export default function VehicleDetailPage() {
                       {/* Price header */}
                       <div style={{ marginBottom: 18, paddingBottom: 14, borderBottom: "1px solid #F3F4F6" }}>
                         <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: activeTab === "normal" ? "#0284C7" : "#8B1E3F", marginBottom: 4 }}>
-                          {activeTab === "normal" ? "🚕 Normal Ride / Outstation Trip" : "💒 Wedding & Barat Transport"}
+                          {activeTab === "normal" ? `🚕 ${t("vehicleDetail.booking.normalRideHeader")}` : `💒 ${t("vehicleDetail.booking.weddingTransportHeader")}`}
                         </div>
                         <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
                           {activeTripPricing?.pricingType === "quote" ? (
                             <span style={{ fontSize: 22, fontWeight: 800, color: "var(--pink-700, #8B1E3F)" }}>
-                              Custom Quote Trip
+                              {t("vehicleDetail.booking.customQuoteTrip")}
                             </span>
                           ) : (
                             <>
                               <span style={{ fontSize: 26, fontWeight: 800, color: "var(--pink-700, #8B1E3F)" }}>
                                 ₹{activeTripPricing?.baseTripPrice?.toLocaleString("en-IN") || 0}
                               </span>
-                              <span style={{ color: "#6B7280", fontSize: 14 }}>/ fixed trip</span>
+                              <span style={{ color: "#6B7280", fontSize: 14 }}>{t("vehicleDetail.booking.perFixedTrip")}</span>
                             </>
                           )}
                         </div>
                         <div style={{ fontSize: 12, color: "#6B7280", marginTop: 4 }}>
-                          Includes professional chauffeur · Capacity up to {vehicle.seatingCapacity} passengers
+                          {t("vehicleDetail.booking.includesChauffeur", { count: vehicle.seatingCapacity })}
                         </div>
                       </div>
 
@@ -859,7 +864,7 @@ export default function VehicleDetailPage() {
                             cursor: "pointer",
                           }}
                         >
-                          One-Way Trip
+                          {t("vehicleDetail.booking.oneWayTrip")}
                         </button>
                         <button
                           type="button"
@@ -875,7 +880,7 @@ export default function VehicleDetailPage() {
                             cursor: "pointer",
                           }}
                         >
-                          Round-Trip
+                          {t("vehicleDetail.booking.roundTrip")}
                         </button>
                       </div>
 
@@ -883,7 +888,7 @@ export default function VehicleDetailPage() {
                       <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 10, marginBottom: 12 }}>
                         <div>
                           <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                            Travel Date *
+                            {t("vehicleDetail.booking.travelDate")}
                           </label>
                           <input
                             type="date"
@@ -896,7 +901,7 @@ export default function VehicleDetailPage() {
                         </div>
                         <div>
                           <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                            Pickup Time
+                            {t("vehicleDetail.booking.pickupTime")}
                           </label>
                           <input
                             type="time"
@@ -912,7 +917,7 @@ export default function VehicleDetailPage() {
                         <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 10, marginBottom: 12 }}>
                           <div>
                             <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                              Return Date
+                              {t("vehicleDetail.booking.returnDate")}
                             </label>
                             <input
                               type="date"
@@ -924,7 +929,7 @@ export default function VehicleDetailPage() {
                           </div>
                           <div>
                             <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                              Return Time
+                              {t("vehicleDetail.booking.returnTime")}
                             </label>
                             <input
                               type="time"
@@ -939,14 +944,14 @@ export default function VehicleDetailPage() {
                       {/* Pickup Address */}
                       <div style={{ marginBottom: 12 }}>
                         <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                          Pickup Address / Landmark *
+                          {t("vehicleDetail.booking.pickupAddress")}
                         </label>
                         <input
                           type="text"
                           required
                           value={transportForm.pickupAddress}
                           onChange={(e) => setTransportForm({ ...transportForm, pickupAddress: e.target.value })}
-                          placeholder="e.g. Hotel Maurya, Fraser Road, Patna"
+                          placeholder={t("vehicleDetail.booking.pickupAddressPlaceholder")}
                           style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
                         />
                       </div>
@@ -954,14 +959,14 @@ export default function VehicleDetailPage() {
                       {/* Destination Address */}
                       <div style={{ marginBottom: 12 }}>
                         <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                          {activeTab === "normal" ? "Destination Address / Drop Point *" : "Destination Address / Wedding Venue *"}
+                          {activeTab === "normal" ? t("vehicleDetail.booking.destNormalLabel") : t("vehicleDetail.booking.destWeddingLabel")}
                         </label>
                         <input
                           type="text"
                           required
                           value={transportForm.destinationAddress}
                           onChange={(e) => setTransportForm({ ...transportForm, destinationAddress: e.target.value })}
-                          placeholder={activeTab === "normal" ? "e.g. Patna Airport / Railway Station" : "e.g. Gyan Bhawan, Patna / Wedding Venue"}
+                          placeholder={activeTab === "normal" ? t("vehicleDetail.booking.destNormalPlaceholder") : t("vehicleDetail.booking.destWeddingPlaceholder")}
                           style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
                         />
                       </div>
@@ -969,7 +974,7 @@ export default function VehicleDetailPage() {
                       {/* Passenger count */}
                       <div style={{ marginBottom: 12 }}>
                         <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                          Passenger Count (Max {vehicle.seatingCapacity})
+                          {t("vehicleDetail.booking.passengerCount", { max: vehicle.seatingCapacity })}
                         </label>
                         <input
                           type="number"
@@ -984,13 +989,13 @@ export default function VehicleDetailPage() {
                       {/* Special notes */}
                       <div style={{ marginBottom: 16 }}>
                         <label style={{ fontSize: 11, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", display: "block", marginBottom: 4 }}>
-                          Special Notes (e.g. Barat Entry, Groom floral car, Guest luggage)
+                          {t("vehicleDetail.booking.specialNotes")}
                         </label>
                         <textarea
                           rows={2}
                           value={transportForm.specialNotes}
                           onChange={(e) => setTransportForm({ ...transportForm, specialNotes: e.target.value })}
-                          placeholder="Any specific requests or timing instructions..."
+                          placeholder={t("vehicleDetail.booking.specialNotesPlaceholder")}
                           style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13, resize: "none" }}
                         />
                       </div>
@@ -1000,13 +1005,13 @@ export default function VehicleDetailPage() {
                   {/* Customer Contact Details */}
                   <div style={{ padding: "14px 0", borderTop: "1px solid #F3F4F6", marginBottom: 16 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", textTransform: "uppercase", marginBottom: 10 }}>
-                      Customer Contact Details
+                      {t("vehicleDetail.booking.contactDetails")}
                     </div>
                     <div style={{ display: "grid", gap: 10 }}>
                       <input
                         type="text"
                         required
-                        placeholder="Your Full Name *"
+                        placeholder={t("vehicleDetail.booking.fullNamePlaceholder")}
                         value={contact.name}
                         onChange={(e) => setContact({ ...contact, name: e.target.value })}
                         style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
@@ -1015,7 +1020,7 @@ export default function VehicleDetailPage() {
                         <input
                           type="tel"
                           required
-                          placeholder="Phone / WhatsApp *"
+                          placeholder={t("vehicleDetail.booking.phonePlaceholder")}
                           value={contact.phone}
                           onChange={(e) => setContact({ ...contact, phone: e.target.value })}
                           style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
@@ -1023,7 +1028,7 @@ export default function VehicleDetailPage() {
                         <input
                           type="email"
                           required
-                          placeholder="Email Address *"
+                          placeholder={t("vehicleDetail.booking.emailPlaceholder")}
                           value={contact.email}
                           onChange={(e) => setContact({ ...contact, email: e.target.value })}
                           style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
@@ -1049,16 +1054,16 @@ export default function VehicleDetailPage() {
                     }}
                   >
                     {bookingBusy
-                      ? "Submitting Request..."
+                      ? t("vehicleDetail.booking.submitting")
                       : activeTab === "rental"
-                      ? "Reserve / Request Rental"
+                      ? t("vehicleDetail.booking.submitRental")
                       : activeTab === "normal"
-                      ? "Request Normal Trip Booking"
-                      : "Request Wedding Transport Booking"}
+                      ? t("vehicleDetail.booking.submitNormal")
+                      : t("vehicleDetail.booking.submitWedding")}
                   </button>
 
                   <p style={{ fontSize: 11, color: "#9CA3AF", textAlign: "center", margin: "12px 0 0", lineHeight: 1.4 }}>
-                    🔒 Zero immediate charges. The provider will review your request and confirm availability directly.
+                    🔒 {t("vehicleDetail.booking.zeroChargesNote")}
                   </p>
                 </form>
               </div>

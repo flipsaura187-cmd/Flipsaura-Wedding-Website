@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 
 export default function AdminBookings() {
+  const { t } = useTranslation("dashboard");
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -48,8 +50,8 @@ export default function AdminBookings() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">Bookings Management</h1>
-          <p className="text-sm text-muted mt-0.5">View and update customer booking statuses</p>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">{t("admin.bookings.title")}</h1>
+          <p className="text-sm text-muted mt-0.5">{t("admin.bookings.subtitle")}</p>
         </div>
       </div>
 
@@ -58,26 +60,26 @@ export default function AdminBookings() {
           <table className="w-full text-left text-sm text-ink/80">
             <thead className="bg-surface text-xs font-semibold text-muted uppercase tracking-wider border-b border-brand-100">
               <tr>
-                <th className="px-5 py-4">ID</th>
-                <th className="px-5 py-4">Item</th>
-                <th className="px-5 py-4">Customer</th>
-                <th className="px-5 py-4">Event Date</th>
-                <th className="px-5 py-4">Amount</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4 text-right">Actions</th>
+                <th className="px-5 py-4">{t("admin.bookings.cols.id")}</th>
+                <th className="px-5 py-4">{t("admin.bookings.cols.item")}</th>
+                <th className="px-5 py-4">{t("admin.bookings.cols.customer")}</th>
+                <th className="px-5 py-4">{t("admin.bookings.cols.eventDate")}</th>
+                <th className="px-5 py-4">{t("admin.bookings.cols.amount")}</th>
+                <th className="px-5 py-4">{t("admin.bookings.cols.status")}</th>
+                <th className="px-5 py-4 text-right">{t("admin.bookings.cols.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-brand-100/70">
               {loading && list.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="px-5 py-10 text-center text-muted">
-                    Loading bookings...
+                    {t("admin.bookings.loading")}
                   </td>
                 </tr>
               ) : list.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="px-5 py-10 text-center text-muted">
-                    No bookings found.
+                    {t("admin.bookings.empty")}
                   </td>
                 </tr>
               ) : (
@@ -105,7 +107,7 @@ export default function AdminBookings() {
                           b.status
                         )}`}
                       >
-                        {b.status}
+                        {t(`admin.bookings.statuses.${b.status}`, { defaultValue: b.status })}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-right">
@@ -114,14 +116,14 @@ export default function AdminBookings() {
                         onChange={(e) => setStatus(b._id, e.target.value)}
                         className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-brand-200 bg-white text-ink hover:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-500 transition capitalize"
                       >
-                        <option value="pending">Pending</option>
-                        <option value="paid">Paid</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="scheduled">Scheduled</option>
-                        <option value="in_progress">In Progress</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
-                        <option value="rejected">Rejected</option>
+                        <option value="pending">{t("admin.bookings.statuses.pending")}</option>
+                        <option value="paid">{t("admin.bookings.statuses.paid")}</option>
+                        <option value="confirmed">{t("admin.bookings.statuses.confirmed")}</option>
+                        <option value="scheduled">{t("admin.bookings.statuses.scheduled", { defaultValue: "Scheduled" })}</option>
+                        <option value="in_progress">{t("admin.bookings.statuses.in_progress", { defaultValue: "In Progress" })}</option>
+                        <option value="completed">{t("admin.bookings.statuses.completed")}</option>
+                        <option value="cancelled">{t("admin.bookings.statuses.cancelled")}</option>
+                        <option value="rejected">{t("admin.bookings.statuses.rejected", { defaultValue: "Rejected" })}</option>
                       </select>
                     </td>
                   </tr>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/context/AuthContext";
 import { useSearchParams, useRouter } from "@/compat/navigation";
 import Link from "@/compat/Link";
@@ -37,12 +38,12 @@ import PaymentHistorySection from "@/components/customer/PaymentHistorySection";
 import SavedServicesSection from "@/components/customer/SavedServicesSection";
 
 const DASHBOARD_TABS = [
-  { id: "bookings", label: "My Bookings", icon: CalendarCheck2 },
-  { id: "profile", label: "My Profile", icon: User },
-  { id: "wishlist", label: "Saved Services", icon: Heart },
-  { id: "payments", label: "Payment History", icon: CreditCard },
-  { id: "vehicles", label: "Vehicles & Fleet", icon: Car },
-  { id: "invitations", label: "My Invitations", icon: MailOpen },
+  { id: "bookings", labelKey: "account.portal.tabs.bookings", icon: CalendarCheck2 },
+  { id: "profile", labelKey: "account.portal.tabs.profile", icon: User },
+  { id: "wishlist", labelKey: "account.portal.tabs.wishlist", icon: Heart },
+  { id: "payments", labelKey: "account.portal.tabs.payments", icon: CreditCard },
+  { id: "vehicles", labelKey: "account.portal.tabs.vehicles", icon: Car },
+  { id: "invitations", labelKey: "account.portal.tabs.invitations", icon: MailOpen },
 ];
 
 function resolveTabFromQuery(rawTab) {
@@ -53,6 +54,7 @@ function resolveTabFromQuery(rawTab) {
 }
 
 export default function AccountPage() {
+  const { t } = useTranslation("marketplace");
   const dispatch = useDispatch();
   const router = useRouter();
   const { user, loading: authLoading, logout } = useAuth();
@@ -114,7 +116,7 @@ export default function AccountPage() {
 
   if (authLoading) {
     return (
-      <div className="max-w-container mx-auto px-4 py-14 space-y-6">
+      <div className="max-w-container mx-auto px-4 py-14 space-y-6" aria-label={t("account.loadingDetails")}>
         <div className="h-32 rounded-3xl bg-brand-100/40 animate-pulse" />
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           {[1, 2, 3, 4, 5].map((i) => (
@@ -129,15 +131,15 @@ export default function AccountPage() {
     return (
       <div className="max-w-container mx-auto px-4 py-20 text-center">
         <div className="max-w-md mx-auto bg-white p-8 rounded-3xl border border-brand-100 shadow-sm space-y-4">
-          <h2 className="font-serif text-2xl font-bold text-ink">Customer Account Dashboard</h2>
+          <h2 className="font-serif text-2xl font-bold text-ink">{t("account.portal.guestTitle")}</h2>
           <p className="text-sm text-muted">
-            Sign in to view your wedding bookings, live service tracking, saved services, and payment receipts.
+            {t("account.portal.guestDesc")}
           </p>
           <Link
             href="/login?next=/account"
             className="inline-block px-6 py-3 rounded-xl bg-brand-600 text-white font-bold text-sm"
           >
-            Sign In to Continue →
+            {t("account.portal.guestSignInBtn")}
           </Link>
         </div>
       </div>
@@ -147,38 +149,38 @@ export default function AccountPage() {
   const summary = dashboard?.summary || {};
   const statsCards = [
     {
-      label: "Total Booked",
+      label: t("account.portal.stats.totalBooked"),
       value: summary.totalBookedServices ?? bookings.length,
       icon: PackageCheck,
       tone: "bg-brand-50 text-brand-700 border-brand-200",
     },
     {
-      label: "Upcoming",
+      label: t("account.portal.stats.upcoming"),
       value: summary.upcomingServices ?? 0,
       icon: CalendarCheck2,
       tone: "bg-emerald-50 text-emerald-700 border-emerald-200",
     },
     {
-      label: "Completed",
+      label: t("account.portal.stats.completed"),
       value: summary.completedServices ?? 0,
       icon: CheckCircle2,
       tone: "bg-sky-50 text-sky-700 border-sky-200",
     },
     {
-      label: "Pending",
+      label: t("account.portal.stats.pending"),
       value: summary.pendingBookings ?? 0,
       icon: Clock,
       tone: "bg-amber-50 text-amber-700 border-amber-200",
     },
     {
-      label: "Total Spent",
+      label: t("account.portal.stats.totalSpent"),
       value: `₹${Number(summary.totalAmountSpent || 0).toLocaleString("en-IN")}`,
       icon: IndianRupee,
       tone: "bg-purple-50 text-purple-700 border-purple-200",
     },
   ];
 
-  const displayName = profile?.fullName || user.name || "Guest";
+  const displayName = profile?.fullName || user.name || t("account.portal.guestFallback");
   const displayAvatar = profile?.avatar || user.avatar || "";
 
   return (
@@ -189,10 +191,10 @@ export default function AccountPage() {
             <span className="text-2xl">🎉</span>
             <div>
               <h3 className="font-serif font-bold text-emerald-950 text-base">
-                Booking Confirmed! Payment Verified Successfully.
+                {t("account.portal.bookingConfirmedTitle")}
               </h3>
               <p className="text-xs sm:text-sm text-emerald-800 mt-0.5">
-                Thank you for booking <strong>{confirmedBooking.item?.title}</strong> with Beplanr!
+                {t("account.portal.thankYouBefore")} <strong>{confirmedBooking.item?.title}</strong> {t("account.portal.thankYouAfter")}
               </p>
             </div>
           </div>
@@ -203,10 +205,10 @@ export default function AccountPage() {
             <span className="text-2xl">✅</span>
             <div>
               <h3 className="font-serif font-bold text-emerald-950 text-base">
-                WhatsApp Number Verified Successfully!
+                {t("account.whatsappVerifiedTitle")}
               </h3>
               <p className="text-xs sm:text-sm text-emerald-800 mt-0.5">
-                Welcome to Beplanr, <strong>{displayName}</strong>! Your account is active.
+                {t("account.welcomeBefore")} <strong>{displayName}</strong>{t("account.welcomeAfter")}
               </p>
             </div>
           </div>
@@ -230,10 +232,10 @@ export default function AccountPage() {
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink truncate">
-                  Hi, {displayName}
+                  {t("account.greeting", { name: displayName })}
                 </h1>
                 <span className="capitalize font-bold text-[11px] px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-                  {user.role || "Customer"}
+                  {user.role || t("account.portal.customerFallback")}
                 </span>
               </div>
               <div className="text-xs sm:text-sm text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -241,7 +243,7 @@ export default function AccountPage() {
                 {(profile?.phone || user.phone) && <span>📞 {profile?.phone || user.phone}</span>}
                 {profile?.upcomingEventDate && (
                   <span className="inline-flex items-center gap-1 font-semibold text-brand-700">
-                    <CalendarHeart className="w-3.5 h-3.5" /> Event: {profile.upcomingEventDate}
+                    <CalendarHeart className="w-3.5 h-3.5" /> {t("account.portal.eventDateLabel", { date: profile.upcomingEventDate })}
                   </span>
                 )}
               </div>
@@ -254,7 +256,7 @@ export default function AccountPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold transition"
             >
               <ShoppingBag className="w-4 h-4 text-brand-600" />
-              <span>My Cart</span>
+              <span>{t("account.portal.myCart")}</span>
               {cartCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px]">
                   {cartCount}
@@ -267,7 +269,7 @@ export default function AccountPage() {
               onClick={logout}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 text-xs font-bold transition cursor-pointer"
             >
-              <LogOut className="w-4 h-4" /> Logout
+              <LogOut className="w-4 h-4" /> {t("account.signOut")}
             </button>
           </div>
         </div>
@@ -325,7 +327,7 @@ export default function AccountPage() {
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
+                <span>{t(tab.labelKey)}</span>
                 {badge > 0 && (
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
@@ -356,12 +358,12 @@ export default function AccountPage() {
         {activeTab === "vehicles" && (
           vehicleBookings.length === 0 ? (
             <div className="p-12 text-center bg-white rounded-3xl border border-brand-100 text-muted">
-              <p className="mb-3">You haven't booked any rental cars or transport yet.</p>
+              <p className="mb-3">{t("account.noVehicleBookings")}</p>
               <Link
                 href="/vehicles"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-xs"
               >
-                <span>🚗 Explore Vehicles Fleet →</span>
+                <span>{t("account.exploreVehicles")}</span>
               </Link>
             </div>
           ) : (
@@ -392,10 +394,10 @@ export default function AccountPage() {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="font-bold text-ink text-sm sm:text-base">
-                            {v ? `${v.brand} ${v.model}` : "Vehicle Booking"}
+                            {v ? `${v.brand} ${v.model}` : t("account.vehicleBookingFallback")}
                           </h4>
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-brand-50 text-brand-700 border border-brand-200">
-                            {vb.serviceType === "rental" ? "Self-Drive Rental" : "Chauffeur Transport"}
+                            {vb.serviceType === "rental" ? t("account.selfDriveRental") : t("account.chauffeurTransport")}
                           </span>
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
@@ -410,19 +412,25 @@ export default function AccountPage() {
                           </span>
                         </div>
                         <p className="text-xs text-muted mt-1">
-                          Booking ID: <span className="font-mono">{vb._id}</span> • City: {vb.city || v?.city || "—"}
+                          {t("account.bookingIdLabel")} <span className="font-mono">{vb._id}</span> • {t("account.cityLabel")} {vb.city || v?.city || "—"}
                         </p>
                         <p className="text-xs text-ink font-medium mt-0.5">
                           {vb.serviceType === "rental"
-                            ? `Dates: ${vb.rentalDetails?.startDate || "—"} to ${vb.rentalDetails?.endDate || "—"}`
-                            : `Travel Date: ${vb.transportDetails?.travelDate || "—"} (${vb.transportDetails?.tripType || "trip"})`}
+                            ? t("account.rentalDates", {
+                                start: vb.rentalDetails?.startDate || "—",
+                                end: vb.rentalDetails?.endDate || "—",
+                              })
+                            : t("account.travelDate", {
+                                date: vb.transportDetails?.travelDate || "—",
+                                tripType: vb.transportDetails?.tripType || t("account.tripFallback"),
+                              })}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex md:flex-col items-center md:items-end justify-between gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100">
                       <div className="text-right">
-                        <span className="text-[11px] text-muted block">Estimated Total</span>
+                        <span className="text-[11px] text-muted block">{t("account.estimatedTotal")}</span>
                         <span className="text-base font-bold text-brand-700">
                           ₹{Number(vb.priceBreakdown?.totalAmount || vb.priceBreakdown?.quotedAmount || 0).toLocaleString("en-IN")}
                         </span>
@@ -432,7 +440,7 @@ export default function AccountPage() {
                           href={`/vehicles/${v._id}`}
                           className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 transition"
                         >
-                          View Vehicle →
+                          {t("account.viewVehicle")}
                         </Link>
                       )}
                     </div>

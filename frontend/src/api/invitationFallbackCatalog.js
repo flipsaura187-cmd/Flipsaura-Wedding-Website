@@ -322,4 +322,59 @@ export const OFFLINE_PREVIEW_TEMPLATES = [
       },
     },
   },
+  {
+    templateId: "tpl_plum_velvet_envelope",
+    slug: "royal-plum-velvet-envelope",
+    name: "Royal Plum Velvet",
+    category: "Luxury",
+    description:
+      "Deep plum & burgundy silk suite with botanical florals, animated wax-seal envelope, love story, maps & RSVP.",
+    layoutKey: "plum-velvet-envelope",
+    animationStyle: "envelope",
+    previewImage: "/images/invites/placeholders/royal-plum-primary.png",
+    isPlaceholderPreview: true,
+    supportedPackages: ["luxury"],
+    minPackageCode: "luxury",
+    designConfig: {
+      palette: {
+        ivoryBg: "#250816",
+        champagneBg: "#4B122B",
+        primaryWine: "#6B1235",
+        accentGold: "#DEC089",
+        inkText: "#FAF1E4",
+      },
+    },
+    sampleContent: {
+      brideName: "Arushi",
+      groomName: "Nayan",
+      brideBio:
+        "Classical vocalist & architecture lover from Jaipur, carrying warmth and timeless grace into every gathering.",
+      groomBio:
+        "Boutique hotelier & avid traveller from Udaipur, drawn to heirloom traditions and starlit evenings.",
+      monogramInitials: "N & A",
+      headerBlessing: "With the Loving Blessings of Both Families",
+      weddingDate: "2027-02-26",
+      weddingTime: "7:30 PM",
+      coverHeadline:
+        "Together With Our Families, We Invite You To Our Wedding Celebration",
+      loveStory: {
+        title: "Our Story Across Monsoons & Seasons",
+        narrative:
+          "What began as an unhurried conversation beneath rain-washed heritage arches grew effortlessly into a lifetime promise. Across cities, family kitchens, and quiet golden evenings, we discovered a love rooted in laughter, respect, and enduring warmth.",
+      },
+      primaryVenue: {
+        venueName: "The Velvet Heritage Courtyard",
+        manualAddress:
+          "Rambagh Palace Precinct, Bhawani Singh Road, Jaipur, Rajasthan 302005",
+        landmark: "Central Rose Colonnade Entrance",
+        mapUrl: "https://maps.google.com/?q=Rambagh+Palace+Jaipur",
+      },
+      dressCodeNote:
+        "Regal Indian Couture • Deep Plum, Burgundy, Champagne Gold & Ivory",
+      specialNotes:
+        "Warm shawl hospitality and valet arrival are arranged from 5:30 PM onwards. Kindly RSVP by 10th February for bespoke seating.",
+      thankYouNote:
+        "Your presence, prayers, and blessings are the truest adornment of our wedding celebration. We cannot wait to welcome you.",
+    },
+  },
 ];

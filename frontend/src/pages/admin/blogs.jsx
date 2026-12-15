@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import BlogForm from "@/components/admin/BlogForm";
 import api from "@/api/axios";
 
 export default function AdminBlogs() {
+  const { t } = useTranslation("dashboard");
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -18,7 +20,7 @@ export default function AdminBlogs() {
       setBlogs(list);
     } catch (err) {
       console.error("Failed to load blogs:", err);
-      setFeedback({ type: "error", message: "Failed to fetch blogs from server." });
+      setFeedback({ type: "error", message: t("admin.blogs.errors.loadFailed") });
     } finally {
       setLoading(false);
     }
@@ -36,11 +38,11 @@ export default function AdminBlogs() {
 
     try {
       const { data } = await api.patch(endpoint);
-      if (!data.ok) throw new Error(data.error || "Action failed");
+      if (!data.ok) throw new Error(data.error || t("admin.blogs.errors.actionFailed"));
 
       setFeedback({
         type: "success",
-        message: isPublished ? "Article moved to drafts." : "Article published live to customer marketplace!",
+        message: isPublished ? t("admin.blogs.feedback.movedToDrafts") : t("admin.blogs.feedback.publishedLive"),
       });
       fetchBlogs();
     } catch (err) {
@@ -49,15 +51,15 @@ export default function AdminBlogs() {
   };
 
   const handleDelete = async (blog) => {
-    if (!confirm(`Are you sure you want to delete "${blog.title}"? This cannot be undone.`)) {
+    if (!confirm(t("admin.blogs.confirmDelete", { title: blog.title }))) {
       return;
     }
 
     try {
       const { data } = await api.delete(`/api/blogs/${blog._id || blog.slug}`);
-      if (!data.ok) throw new Error(data.error || "Failed to delete blog");
+      if (!data.ok) throw new Error(data.error || t("admin.blogs.errors.deleteFailed"));
 
-      setFeedback({ type: "success", message: "Article deleted successfully." });
+      setFeedback({ type: "success", message: t("admin.blogs.feedback.deleted") });
       fetchBlogs();
     } catch (err) {
       setFeedback({ type: "error", message: err.message });
@@ -68,9 +70,9 @@ export default function AdminBlogs() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">Wedding Articles & Guides</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">{t("admin.blogs.title")}</h1>
           <p className="text-sm text-muted mt-0.5">
-            Create and manage inspirational blogs visible to couples and vendors.
+            {t("admin.blogs.subtitle")}
           </p>
         </div>
 
@@ -83,7 +85,7 @@ export default function AdminBlogs() {
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition"
         >
           <span>✍️</span>
-          <span>Create Article</span>
+          <span>{t("admin.blogs.createArticle")}</span>
         </button>
       </div>
 
@@ -109,14 +111,14 @@ export default function AdminBlogs() {
       {loading ? (
         <div className="bg-white rounded-2xl border border-brand-100 p-12 text-center text-muted">
           <div className="w-8 h-8 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-sm">Loading articles...</p>
+          <p className="text-sm">{t("admin.blogs.loading")}</p>
         </div>
       ) : blogs.length === 0 ? (
         <div className="py-16 px-6 text-center bg-white rounded-3xl border-2 border-dashed border-brand-200">
           <span className="text-5xl block mb-3">📰</span>
-          <h3 className="font-serif text-xl font-bold text-ink mb-1.5">No articles published yet</h3>
+          <h3 className="font-serif text-xl font-bold text-ink mb-1.5">{t("admin.blogs.emptyTitle")}</h3>
           <p className="text-muted max-w-md mx-auto mb-6 text-sm">
-            Start sharing wedding inspiration, decor trends, budget advice, and vendor highlights.
+            {t("admin.blogs.emptyDesc")}
           </p>
           <button
             type="button"
@@ -126,7 +128,7 @@ export default function AdminBlogs() {
             }}
             className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition"
           >
-            Create Your First Article
+            {t("admin.blogs.createFirst")}
           </button>
         </div>
       ) : (
@@ -135,13 +137,13 @@ export default function AdminBlogs() {
             <table className="w-full text-left text-sm text-ink/80">
               <thead className="bg-surface text-xs font-semibold text-muted uppercase tracking-wider border-b border-brand-100">
                 <tr>
-                  <th className="px-5 py-4">Cover</th>
-                  <th className="px-5 py-4">Title & Slug</th>
-                  <th className="px-5 py-4">Category</th>
-                  <th className="px-5 py-4">Status</th>
-                  <th className="px-5 py-4">Created</th>
-                  <th className="px-5 py-4">Published</th>
-                  <th className="px-5 py-4 text-right">Actions</th>
+                  <th className="px-5 py-4">{t("admin.blogs.cols.cover")}</th>
+                  <th className="px-5 py-4">{t("admin.blogs.cols.titleSlug")}</th>
+                  <th className="px-5 py-4">{t("admin.blogs.cols.category")}</th>
+                  <th className="px-5 py-4">{t("admin.blogs.cols.status")}</th>
+                  <th className="px-5 py-4">{t("admin.blogs.cols.created")}</th>
+                  <th className="px-5 py-4">{t("admin.blogs.cols.published")}</th>
+                  <th className="px-5 py-4 text-right">{t("admin.blogs.cols.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-100/70">
@@ -172,7 +174,7 @@ export default function AdminBlogs() {
 
                       <td className="px-5 py-4">
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
-                          {blog.category || "Wedding"}
+                          {blog.category || t("admin.blogs.defaultCategory")}
                         </span>
                       </td>
 
@@ -184,7 +186,7 @@ export default function AdminBlogs() {
                               : "bg-amber-100 text-amber-800 border-amber-200"
                           }`}
                         >
-                          {isPublished ? "● Published" : "○ Draft"}
+                          {isPublished ? t("admin.blogs.badges.published") : t("admin.blogs.badges.draft")}
                         </span>
                       </td>
 
@@ -207,7 +209,7 @@ export default function AdminBlogs() {
                                 : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                             }`}
                           >
-                            {isPublished ? "Unpublish" : "Publish"}
+                            {isPublished ? t("admin.blogs.actions.unpublish") : t("admin.blogs.actions.publish")}
                           </button>
 
                           <button
@@ -218,7 +220,7 @@ export default function AdminBlogs() {
                             }}
                             className="px-2.5 py-1 rounded-lg border border-brand-200 text-ink hover:bg-brand-50 text-xs font-semibold transition"
                           >
-                            ✏️ Edit
+                            ✏️ {t("admin.common.edit")}
                           </button>
 
                           {isPublished && (
@@ -228,7 +230,7 @@ export default function AdminBlogs() {
                               rel="noopener noreferrer"
                               className="px-2.5 py-1 rounded-lg border border-brand-200 text-ink hover:bg-brand-50 text-xs font-semibold transition"
                             >
-                              👁️ View
+                              👁️ {t("admin.common.view")}
                             </a>
                           )}
 
@@ -267,7 +269,7 @@ export default function AdminBlogs() {
                 fetchBlogs();
                 setFeedback({
                   type: "success",
-                  message: editingBlog ? "Article updated successfully!" : "Article created successfully!",
+                  message: editingBlog ? t("admin.blogs.feedback.updated") : t("admin.blogs.feedback.created"),
                 });
               }}
               onCancel={() => setShowModal(false)}

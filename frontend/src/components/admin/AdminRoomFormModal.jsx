@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 
@@ -65,6 +66,7 @@ export default function AdminRoomFormModal({
   hotelList = [],
   preselectedHotelId = "",
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
 
   const [form, setForm] = useState({
@@ -273,11 +275,11 @@ export default function AdminRoomFormModal({
     const validFiles = [];
     for (const f of fileList) {
       if (!f.type.startsWith("image/")) {
-        setError(`"${f.name}" is not a valid image file.`);
+        setError(t("adminComponents.roomForm.errInvalidImageFile", { name: f.name }));
         return;
       }
       if (f.size > 12 * 1024 * 1024) {
-        setError(`"${f.name}" exceeds 12MB limit.`);
+        setError(t("adminComponents.roomForm.errExceeds12mb", { name: f.name }));
         return;
       }
       validFiles.push(f);
@@ -303,12 +305,12 @@ export default function AdminRoomFormModal({
           ...prev,
           images: [...prev.images, ...uploadedUrls],
         }));
-        setSuccessMsg(`Uploaded ${uploadedUrls.length} photo${uploadedUrls.length > 1 ? "s" : ""}!`);
+        setSuccessMsg(t("adminComponents.roomForm.uploadedSuccess", { count: uploadedUrls.length }));
         setTimeout(() => setSuccessMsg(""), 3500);
       }
     } catch (uploadErr) {
       console.error("Room images batch upload error:", uploadErr);
-      setError(uploadErr.response?.data?.error || uploadErr.message || "Failed to upload images");
+      setError(uploadErr.response?.data?.error || uploadErr.message || t("adminComponents.shared.errUploadImages"));
     } finally {
       setUploadingImage(false);
       setUploadProgress({ current: 0, total: 0 });
@@ -327,7 +329,7 @@ export default function AdminRoomFormModal({
       .filter((u) => u.startsWith("http://") || u.startsWith("https://") || u.startsWith("/"));
 
     if (potentialUrls.length === 0) {
-      setError("Please enter a valid image URL starting with http://, https:// or /");
+      setError(t("adminComponents.shared.errInvalidHttpUrl"));
       return;
     }
 
@@ -337,7 +339,7 @@ export default function AdminRoomFormModal({
     }));
     setDirectImageUrl("");
     setError("");
-    setSuccessMsg(`Added ${potentialUrls.length} photo URL${potentialUrls.length > 1 ? "s" : ""}!`);
+    setSuccessMsg(t("adminComponents.roomForm.addedUrlsSuccess", { count: potentialUrls.length }));
     setTimeout(() => setSuccessMsg(""), 3500);
   };
 
@@ -350,7 +352,7 @@ export default function AdminRoomFormModal({
       .filter((u) => u.startsWith("http://") || u.startsWith("https://") || u.startsWith("/"));
 
     if (urls.length === 0) {
-      setError("No valid image URLs found. Please enter valid URLs starting with http:// or https://");
+      setError(t("adminComponents.roomForm.errNoValidBulkUrls"));
       return;
     }
 
@@ -361,7 +363,7 @@ export default function AdminRoomFormModal({
     setBulkUrlText("");
     setShowBulkUrlBox(false);
     setError("");
-    setSuccessMsg(`Added ${urls.length} photo URLs to room gallery!`);
+    setSuccessMsg(t("adminComponents.roomForm.addedBulkSuccess", { count: urls.length }));
     setTimeout(() => setSuccessMsg(""), 3500);
   };
 
@@ -397,7 +399,7 @@ export default function AdminRoomFormModal({
   };
 
   const clearAllImages = () => {
-    if (!confirm("Are you sure you want to remove all photos for this room?")) return;
+    if (!confirm(t("adminComponents.roomForm.confirmClearImages"))) return;
     setForm((prev) => ({ ...prev, images: [] }));
   };
 
@@ -407,15 +409,15 @@ export default function AdminRoomFormModal({
     setSuccessMsg("");
 
     if (!form.hotel) {
-      setError("Please select the hotel listing this room belongs to.");
+      setError(t("adminComponents.roomForm.errHotelRequired"));
       return;
     }
     if (!form.name.trim()) {
-      setError("Room display name is required (e.g. Deluxe AC (Countryside View)).");
+      setError(t("adminComponents.roomForm.errNameRequired"));
       return;
     }
     if (form.pricePerNight === "" || Number(form.pricePerNight) < 0) {
-      setError("Please enter a valid price per night (₹).");
+      setError(t("adminComponents.roomForm.errPriceRequired"));
       return;
     }
 
@@ -428,11 +430,11 @@ export default function AdminRoomFormModal({
     const finalBedType = (isCustomBedType ? (allCustomBeds.length > 0 ? allCustomBeds.join(" + ") : "") : form.bedType.trim()) || "1 King Bed";
 
     if (isCustomRoomType && !finalRoomType) {
-      setError("Please write and add your custom room category name.");
+      setError(t("adminComponents.roomForm.errCustomRoomType"));
       return;
     }
     if (isCustomBedType && !finalBedType) {
-      setError("Please write and add your custom bed configuration.");
+      setError(t("adminComponents.roomForm.errCustomBedType"));
       return;
     }
 
@@ -464,11 +466,11 @@ export default function AdminRoomFormModal({
       }
 
       if (!response.data?.ok) {
-        throw new Error(response.data?.error || "Failed to save room");
+        throw new Error(response.data?.error || t("adminComponents.roomForm.errSaveRoom"));
       }
 
       const savedRoom = response.data.data.room;
-      setSuccessMsg(isEdit ? "Room updated successfully!" : "Room created successfully!");
+      setSuccessMsg(isEdit ? t("adminComponents.roomForm.updatedSuccess") : t("adminComponents.roomForm.createdSuccess"));
 
       setTimeout(() => {
         if (onSaved) onSaved(savedRoom);
@@ -476,10 +478,10 @@ export default function AdminRoomFormModal({
       }, 700);
     } catch (err) {
       console.error("Save room error:", err);
-      const rawError = err.response?.data?.error || err.message || "Failed to save room details.";
+      const rawError = err.response?.data?.error || err.message || t("adminComponents.roomForm.errSaveDetails");
       const friendlyError =
         rawError === "Route not found"
-          ? "Route not found: Please ensure the latest backend commit is deployed on Render or running locally on http://localhost:5000."
+          ? t("adminComponents.hotelForm.errRouteNotFound")
           : rawError;
       setError(friendlyError);
     } finally {
@@ -498,12 +500,12 @@ export default function AdminRoomFormModal({
             </div>
             <div className="min-w-0">
               <h2 className="font-serif text-lg sm:text-2xl font-bold text-wine leading-tight truncate">
-                {isEdit ? "Edit Hotel Room" : "Add Hotel Room"}
+                {isEdit ? t("adminComponents.roomForm.editTitle") : t("adminComponents.roomForm.createTitle")}
               </h2>
               <p className="text-[11px] sm:text-xs text-muted line-clamp-1">
                 {isEdit
-                  ? "Update room name, tariff, bed configuration, amenities, and photos."
-                  : "Create room type under selected hotel property with transparent nightly tariff."}
+                  ? t("adminComponents.roomForm.editSubtitle")
+                  : t("adminComponents.roomForm.createSubtitle")}
               </p>
             </div>
           </div>
@@ -536,14 +538,14 @@ export default function AdminRoomFormModal({
           <div className="space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
-              1. Hotel Property & Room Title
+              {t("adminComponents.roomForm.sec1Title")}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
               {/* Hotel Selector */}
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Assign to Hotel Listing <span className="text-rose-500">*</span>
+                  {t("adminComponents.roomForm.assignHotelLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   name="hotel"
@@ -552,7 +554,7 @@ export default function AdminRoomFormModal({
                   required
                   className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 >
-                  <option value="">-- Choose Hotel Property --</option>
+                  <option value="">{t("adminComponents.roomForm.chooseHotelOption")}</option>
                   {hotelList.map((h) => (
                     <option key={h._id} value={h._id}>
                       {h.title} {h.city ? `(${h.city})` : ""}
@@ -565,7 +567,7 @@ export default function AdminRoomFormModal({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-ink">
-                    Room Category / Type <span className="text-rose-500">*</span>
+                    {t("adminComponents.roomForm.roomCategoryLabel")} <span className="text-rose-500">*</span>
                   </label>
                   {!isCustomRoomType ? (
                     <button
@@ -578,7 +580,7 @@ export default function AdminRoomFormModal({
                       }}
                       className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
                     >
-                      + Custom Category
+                      + {t("adminComponents.roomForm.customCategoryBtn")}
                     </button>
                   ) : (
                     <button
@@ -594,7 +596,7 @@ export default function AdminRoomFormModal({
                       }}
                       className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
                     >
-                      ← Choose from Presets
+                      {t("adminComponents.roomForm.chooseFromPresets")}
                     </button>
                   )}
                 </div>
@@ -623,15 +625,15 @@ export default function AdminRoomFormModal({
                     }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                   >
-                    <optgroup label="Popular Room Categories">
+                    <optgroup label={t("adminComponents.roomForm.popularCategoriesOptgroup")}>
                       {ROOM_TYPES.map((rt) => (
                         <option key={rt} value={rt}>
                           {rt}
                         </option>
                       ))}
                     </optgroup>
-                    <optgroup label="Personalized / Custom">
-                      <option value="__custom__">✨ + Add Custom Room Category / Type...</option>
+                    <optgroup label={t("adminComponents.roomForm.personalizedOptgroup")}>
+                      <option value="__custom__">{t("adminComponents.roomForm.addCustomCategoryOption")}</option>
                     </optgroup>
                   </select>
                 ) : (
@@ -647,7 +649,7 @@ export default function AdminRoomFormModal({
                             handleAddCustomRoomType();
                           }
                         }}
-                        placeholder="Write custom room category (e.g. Royal Suite)..."
+                        placeholder={t("adminComponents.roomForm.customCategoryPlaceholder")}
                         autoFocus
                         className="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-brand-500 bg-white text-ink text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-500 placeholder:font-normal placeholder:text-muted/60"
                       />
@@ -656,7 +658,7 @@ export default function AdminRoomFormModal({
                         onClick={handleAddCustomRoomType}
                         className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0 active:scale-95"
                       >
-                        + Add
+                        + {t("vendorComponents.shared.add")}
                       </button>
                     </div>
 
@@ -669,19 +671,19 @@ export default function AdminRoomFormModal({
                               type="button"
                               onClick={handleRemoveCustomRoomType}
                               className="w-5 h-5 rounded-full bg-rose-100 hover:bg-rose-600 hover:text-white text-rose-700 flex items-center justify-center font-black text-xs cursor-pointer transition ml-1"
-                              title="Remove room category"
+                              title={t("adminComponents.roomForm.removeCategoryTitle")}
                             >
                               ✕
                             </button>
                           </span>
                         </div>
                         <p className="text-[11px] text-emerald-700 font-medium">
-                          ✓ Category added! Click <strong>✕</strong> to remove.
+                          ✓ {t("adminComponents.roomForm.categoryAddedHint")}
                         </p>
                       </div>
                     ) : (
                       <p className="text-[11px] text-muted">
-                        Type room category above and click <strong>+ Add</strong>.
+                        {t("adminComponents.roomForm.categoryEmptyHint")}
                       </p>
                     )}
                   </div>
@@ -691,7 +693,7 @@ export default function AdminRoomFormModal({
               {/* Room Title */}
               <div className="md:col-span-2">
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Room Display Name <span className="text-rose-500">*</span>
+                  {t("adminComponents.roomForm.displayNameLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -703,7 +705,7 @@ export default function AdminRoomFormModal({
                   className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                 />
                 <p className="text-[11px] text-muted mt-1">
-                  Shown in large pink title on the customer room card.
+                  {t("adminComponents.roomForm.displayNameHint")}
                 </p>
               </div>
             </div>
@@ -713,14 +715,14 @@ export default function AdminRoomFormModal({
           <div className="space-y-4 pt-2 border-t border-line">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
-              2. Tariff, Capacity, Beds & Room Size
+              {t("adminComponents.roomForm.sec2Title")}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               {/* Price per night */}
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Price / Night (₹) <span className="text-rose-500">*</span>
+                  {t("adminComponents.roomForm.priceNightLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-sm">
@@ -742,7 +744,7 @@ export default function AdminRoomFormModal({
               {/* Total Available rooms */}
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Rooms Available <span className="text-rose-500">*</span>
+                  {t("adminComponents.roomForm.roomsAvailableLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -759,7 +761,7 @@ export default function AdminRoomFormModal({
               {/* Max guests */}
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Max Guests <span className="text-rose-500">*</span>
+                  {t("adminComponents.roomForm.maxGuestsLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -777,7 +779,7 @@ export default function AdminRoomFormModal({
               {/* Number of beds */}
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  No. of Beds
+                  {t("adminComponents.roomForm.numBedsLabel")}
                 </label>
                 <input
                   type="number"
@@ -795,7 +797,7 @@ export default function AdminRoomFormModal({
               <div className="sm:col-span-2 md:col-span-4">
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-ink">
-                    Bed Configuration
+                    {t("adminComponents.roomForm.bedConfigLabel")}
                   </label>
                   {!isCustomBedType ? (
                     <button
@@ -809,7 +811,7 @@ export default function AdminRoomFormModal({
                       }}
                       className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
                     >
-                      + Custom Bed Config
+                      + {t("adminComponents.roomForm.customBedBtn")}
                     </button>
                   ) : (
                     <button
@@ -821,7 +823,7 @@ export default function AdminRoomFormModal({
                       }}
                       className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
                     >
-                      ← Choose from Presets
+                      {t("adminComponents.roomForm.chooseFromPresets")}
                     </button>
                   )}
                 </div>
@@ -842,15 +844,15 @@ export default function AdminRoomFormModal({
                     }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                   >
-                    <optgroup label="Standard Bed Types">
+                    <optgroup label={t("adminComponents.roomForm.standardBedsOptgroup")}>
                       {BED_TYPES.map((bt) => (
                         <option key={bt} value={bt}>
                           {bt}
                         </option>
                       ))}
                     </optgroup>
-                    <optgroup label="Personalized / Custom">
-                      <option value="__custom__">✨ + Add Custom Bed Configuration...</option>
+                    <optgroup label={t("adminComponents.roomForm.personalizedOptgroup")}>
+                      <option value="__custom__">{t("adminComponents.roomForm.addCustomBedOption")}</option>
                     </optgroup>
                   </select>
                 ) : (
@@ -866,7 +868,7 @@ export default function AdminRoomFormModal({
                             handleAddCustomBed();
                           }
                         }}
-                        placeholder="Write custom bed (e.g. Single Bed, Double Bed)..."
+                        placeholder={t("adminComponents.roomForm.customBedPlaceholder")}
                         autoFocus
                         className="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-brand-500 bg-white text-ink text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-500 placeholder:font-normal placeholder:text-muted/60"
                       />
@@ -875,7 +877,7 @@ export default function AdminRoomFormModal({
                         onClick={handleAddCustomBed}
                         className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0 active:scale-95"
                       >
-                        + Add
+                        + {t("vendorComponents.shared.add")}
                       </button>
                     </div>
 
@@ -892,7 +894,7 @@ export default function AdminRoomFormModal({
                                 type="button"
                                 onClick={() => handleRemoveCustomBed(idx)}
                                 className="w-5 h-5 rounded-full bg-rose-100 hover:bg-rose-600 hover:text-white text-rose-700 flex items-center justify-center font-black text-xs cursor-pointer transition ml-1"
-                                title="Remove this bed"
+                                title={t("adminComponents.roomForm.removeBedTitle")}
                               >
                                 ✕
                               </button>
@@ -900,12 +902,12 @@ export default function AdminRoomFormModal({
                           ))}
                         </div>
                         <p className="text-[11px] text-emerald-700 font-medium">
-                          ✓ Bed added! Click <strong>✕</strong> on any tag to remove it, or type another to add more.
+                          ✓ {t("adminComponents.roomForm.bedAddedHint")}
                         </p>
                       </div>
                     ) : (
                       <p className="text-[11px] text-muted">
-                        Type bed configuration above and click <strong>+ Add</strong>.
+                        {t("adminComponents.roomForm.bedEmptyHint")}
                       </p>
                     )}
                   </div>
@@ -915,7 +917,7 @@ export default function AdminRoomFormModal({
               {/* Room Size */}
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Room Size / Dimensions
+                  {t("adminComponents.roomForm.roomSizeLabel")}
                 </label>
                 <input
                   type="text"
@@ -930,7 +932,7 @@ export default function AdminRoomFormModal({
               {/* Cancellation Policy */}
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Cancellation Policy
+                  {t("adminComponents.roomForm.cancellationPolicyLabel")}
                 </label>
                 <input
                   type="text"
@@ -970,10 +972,10 @@ export default function AdminRoomFormModal({
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-brand-600" />
-                3. Room Facilities & Perks (Display Pills)
+                {t("adminComponents.roomForm.sec3Title")}
               </h3>
               <span className="text-xs text-brand-700 font-semibold">
-                {form.facilities.length} Selected
+                {t("adminComponents.shared.selectedCount", { count: form.facilities.length })}
               </span>
             </div>
 
@@ -1010,7 +1012,7 @@ export default function AdminRoomFormModal({
                     addCustomAmenity();
                   }
                 }}
-                placeholder="Add custom facility (e.g. In-Room Safe, Jacuzzi)..."
+                placeholder={t("adminComponents.roomForm.customFacilityPlaceholder")}
                 className="flex-1 px-3.5 py-2 rounded-xl border border-line bg-white text-ink text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
               />
               <button
@@ -1018,7 +1020,7 @@ export default function AdminRoomFormModal({
                 onClick={addCustomAmenity}
                 className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-ink text-xs font-semibold transition cursor-pointer"
               >
-                + Add
+                + {t("vendorComponents.shared.add")}
               </button>
             </div>
 
@@ -1048,14 +1050,14 @@ export default function AdminRoomFormModal({
           <div className="space-y-2 pt-2 border-t border-line">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-600" />
-              4. Room Description
+              {t("adminComponents.roomForm.sec4Title")}
             </h3>
             <textarea
               name="description"
               value={form.description}
               onChange={handleChange}
               rows={3}
-              placeholder="e.g. Deluxe air-conditioned resort room with sweeping countryside views, king bed, fast Wi-Fi, and flat-screen TV."
+              placeholder={t("adminComponents.roomForm.descriptionPlaceholder")}
               className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-white text-ink text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500 leading-relaxed"
             />
           </div>
@@ -1066,15 +1068,15 @@ export default function AdminRoomFormModal({
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-brand-600" />
-                  5. Room Photos & Gallery (Add Multiple Photos)
+                  {t("adminComponents.roomForm.sec5Title")}
                 </h3>
                 <p className="text-[11px] text-muted mt-0.5">
-                  Select multiple files at once or paste multiple CDN URLs. First photo is used as primary card cover.
+                  {t("adminComponents.roomForm.sec5Subtitle")}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-                  {form.images.length} Photo{form.images.length === 1 ? "" : "s"}
+                  {t("adminComponents.roomForm.photosCountBadge", { count: form.images.length })}
                 </span>
                 {form.images.length > 1 && (
                   <button
@@ -1082,7 +1084,7 @@ export default function AdminRoomFormModal({
                     onClick={clearAllImages}
                     className="text-[11px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
                   >
-                    Clear All
+                    {t("adminComponents.shared.clearAll")}
                   </button>
                 )}
               </div>
@@ -1106,13 +1108,13 @@ export default function AdminRoomFormModal({
                       <>
                         <div className="w-4 h-4 border-2 border-brand-300 border-t-brand-700 rounded-full animate-spin" />
                         <span>
-                          Uploading {uploadProgress.current} of {uploadProgress.total} photos...
+                          {t("adminComponents.roomForm.uploadingProgress", { current: uploadProgress.current, total: uploadProgress.total })}
                         </span>
                       </>
                     ) : (
                       <>
                         <span className="text-base">📸</span>
-                        <span>Upload Multiple Photos from Device</span>
+                        <span>{t("adminComponents.roomForm.uploadMultipleDevice")}</span>
                       </>
                     )}
                   </div>
@@ -1130,7 +1132,7 @@ export default function AdminRoomFormModal({
                         addDirectImageUrl();
                       }
                     }}
-                    placeholder="Paste image URL (https://...)"
+                    placeholder={t("adminComponents.shared.pasteImageUrl")}
                     className="flex-1 px-3 py-2 rounded-xl border border-line bg-white text-ink text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                   />
                   <button
@@ -1138,7 +1140,7 @@ export default function AdminRoomFormModal({
                     onClick={addDirectImageUrl}
                     className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-ink text-xs font-semibold transition cursor-pointer shrink-0"
                   >
-                    + Add
+                    + {t("vendorComponents.shared.add")}
                   </button>
                 </div>
 
@@ -1153,7 +1155,7 @@ export default function AdminRoomFormModal({
                   }`}
                 >
                   <span>📋</span>
-                  <span>Bulk URLs</span>
+                  <span>{t("adminComponents.roomForm.bulkUrlsBtn")}</span>
                 </button>
               </div>
 
@@ -1162,14 +1164,14 @@ export default function AdminRoomFormModal({
                 <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-amber-900">
-                      📋 Paste Multiple Image URLs (One URL per line or comma-separated)
+                      📋 {t("adminComponents.roomForm.bulkUrlsHeading")}
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowBulkUrlBox(false)}
                       className="text-xs text-amber-700 hover:text-amber-900"
                     >
-                      ✕ Close
+                      ✕ {t("admin.users.modal.closeBtn")}
                     </button>
                   </div>
                   <textarea
@@ -1185,7 +1187,7 @@ export default function AdminRoomFormModal({
                       onClick={handleAddBulkUrls}
                       className="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
                     >
-                      Add All URLs to Gallery
+                      {t("adminComponents.roomForm.addAllUrlsBtn")}
                     </button>
                   </div>
                 </div>
@@ -1196,8 +1198,8 @@ export default function AdminRoomFormModal({
             {form.images.length > 0 ? (
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between text-[11px] text-muted">
-                  <span>💡 Tip: Click <b>&quot;★ Make Cover&quot;</b> to set any photo as the main cover photo.</span>
-                  <span>Drag or use &larr; &rarr; to reorder</span>
+                  <span>{t("adminComponents.roomForm.coverTip")}</span>
+                  <span>{t("adminComponents.roomForm.reorderTip")}</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
@@ -1212,7 +1214,7 @@ export default function AdminRoomFormModal({
                     >
                       <img
                         src={imgUrl}
-                        alt={`Room photo ${idx + 1}`}
+                        alt={t("adminComponents.roomForm.photoAlt", { number: idx + 1 })}
                         className="w-full h-full object-cover"
                       />
 
@@ -1220,7 +1222,7 @@ export default function AdminRoomFormModal({
                       <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
                         {idx === 0 ? (
                           <span className="bg-brand-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
-                            ★ Cover Photo
+                            ★ {t("adminComponents.roomForm.coverPhotoBadge")}
                           </span>
                         ) : (
                           <span className="bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow">
@@ -1234,7 +1236,7 @@ export default function AdminRoomFormModal({
                         type="button"
                         onClick={() => removeImage(idx)}
                         className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-xs font-bold shadow transition cursor-pointer opacity-90 group-hover:opacity-100"
-                        title="Delete photo"
+                        title={t("adminComponents.roomForm.deletePhotoTitle")}
                       >
                         ✕
                       </button>
@@ -1247,7 +1249,7 @@ export default function AdminRoomFormModal({
                               type="button"
                               onClick={() => moveImage(idx, -1)}
                               className="w-5 h-5 rounded bg-white/20 hover:bg-white/40 text-white flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
-                              title="Move left"
+                              title={t("adminComponents.roomForm.moveLeftTitle")}
                             >
                               ←
                             </button>
@@ -1257,7 +1259,7 @@ export default function AdminRoomFormModal({
                               type="button"
                               onClick={() => moveImage(idx, 1)}
                               className="w-5 h-5 rounded bg-white/20 hover:bg-white/40 text-white flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
-                              title="Move right"
+                              title={t("adminComponents.roomForm.moveRightTitle")}
                             >
                               →
                             </button>
@@ -1269,9 +1271,9 @@ export default function AdminRoomFormModal({
                             type="button"
                             onClick={() => makeCoverImage(idx)}
                             className="text-[10px] text-white hover:text-amber-300 font-bold bg-white/20 hover:bg-white/30 px-1.5 py-0.5 rounded transition cursor-pointer"
-                            title="Set as primary cover"
+                            title={t("adminComponents.roomForm.setPrimaryCoverTitle")}
                           >
-                            ★ Cover
+                            ★ {t("adminComponents.roomForm.coverShortBtn")}
                           </button>
                         )}
                       </div>
@@ -1282,7 +1284,7 @@ export default function AdminRoomFormModal({
             ) : (
               <div className="p-4 rounded-xl border border-dashed border-gray-200 text-center bg-gray-50/50">
                 <p className="text-xs text-muted">
-                  No photos added yet. Upload from device or paste image URLs to showcase this room.
+                  {t("adminComponents.roomForm.noPhotosAdded")}
                 </p>
               </div>
             )}
@@ -1300,10 +1302,10 @@ export default function AdminRoomFormModal({
               />
               <div>
                 <span className="text-xs font-bold text-ink block">
-                  Active & Visible on Customer Hotel Page
+                  {t("adminComponents.roomForm.activeVisibleTitle")}
                 </span>
                 <span className="text-[11px] text-muted">
-                  Uncheck to temporarily take this room offline without deleting it.
+                  {t("adminComponents.roomForm.activeVisibleHint")}
                 </span>
               </div>
             </label>
@@ -1318,7 +1320,7 @@ export default function AdminRoomFormModal({
             disabled={submitting}
             className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-line hover:bg-gray-100 text-ink font-semibold text-sm transition text-center"
           >
-            Cancel
+            {t("admin.common.cancel")}
           </button>
 
           <button
@@ -1330,12 +1332,12 @@ export default function AdminRoomFormModal({
             {submitting ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                <span>Saving Room...</span>
+                <span>{t("adminComponents.roomForm.savingRoom")}</span>
               </>
             ) : isEdit ? (
-              "Save Room Changes →"
+              t("adminComponents.roomForm.saveChangesBtn")
             ) : (
-              "+ Create Room"
+              t("adminComponents.roomForm.createBtn")
             )}
           </button>
         </div>

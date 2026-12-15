@@ -10,8 +10,10 @@ import {
   invalidateVendorBookings,
   selectVendorSlice,
 } from "@/store/vendorSlice";
+import { useTranslation } from "react-i18next";
 
 export default function VendorVehicleBookingsPage() {
+  const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useAuth();
@@ -90,10 +92,10 @@ export default function VendorVehicleBookingsPage() {
         closeRespondModal();
         loadBookings();
       } else {
-        setActionError(res.data?.error || "Action failed.");
+        setActionError(res.data?.error || t("vendor.vehicleBookings.actionFailed"));
       }
     } catch (err) {
-      setActionError(err.response?.data?.error || err.message || "Action failed.");
+      setActionError(err.response?.data?.error || err.message || t("vendor.vehicleBookings.actionFailed"));
     } finally {
       setActionBusy(false);
     }
@@ -106,13 +108,13 @@ export default function VendorVehicleBookingsPage() {
 
   const getStatusBadge = (status) => {
     const s = String(status).toUpperCase();
-    if (s === "CONFIRMED") return { bg: "#ECFDF5", text: "#065F46", label: "🟢 Confirmed" };
-    if (s === "QUOTED") return { bg: "#EFF6FF", text: "#1E40AF", label: "💬 Quoted" };
-    if (s === "IN_PROGRESS") return { bg: "#FEF3C7", text: "#92400E", label: "🟡 In Progress" };
-    if (s === "COMPLETED") return { bg: "#F3F4F6", text: "#374151", label: "✓ Completed" };
-    if (s === "CANCELLED") return { bg: "#FEE2E2", text: "#991B1B", label: "🔴 Cancelled" };
-    if (s === "REJECTED") return { bg: "#FEE2E2", text: "#991B1B", label: "✕ Rejected" };
-    return { bg: "#FFFBEB", text: "#854D0E", label: "⏳ Pending" };
+    if (s === "CONFIRMED") return { bg: "#ECFDF5", text: "#065F46", label: `🟢 ${t("common.confirmed")}` };
+    if (s === "QUOTED") return { bg: "#EFF6FF", text: "#1E40AF", label: `💬 ${t("vendor.vehicleBookings.statusQuoted")}` };
+    if (s === "IN_PROGRESS") return { bg: "#FEF3C7", text: "#92400E", label: `🟡 ${t("vendor.vehicleBookings.statusInProgress")}` };
+    if (s === "COMPLETED") return { bg: "#F3F4F6", text: "#374151", label: `✓ ${t("common.completed")}` };
+    if (s === "CANCELLED") return { bg: "#FEE2E2", text: "#991B1B", label: `🔴 ${t("common.cancelled")}` };
+    if (s === "REJECTED") return { bg: "#FEE2E2", text: "#991B1B", label: `✕ ${t("common.rejected")}` };
+    return { bg: "#FFFBEB", text: "#854D0E", label: `⏳ ${t("common.pending")}` };
   };
 
   return (
@@ -125,13 +127,13 @@ export default function VendorVehicleBookingsPage() {
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/vendor/items"))}
             className="text-xs font-medium text-brand-700 hover:text-brand-900 mb-1.5 inline-flex items-center gap-1 cursor-pointer"
           >
-            ← Back
+            {t("common.back")}
           </button>
           <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#111827" }}>
-            Incoming Vehicle Bookings & Trips
+            {t("vendor.vehicleBookings.title")}
           </h1>
           <p style={{ margin: 0, color: "#6B7280", fontSize: 14 }}>
-            Review customer rental requests, provide trip quotes, and manage confirmed departures.
+            {t("vendor.vehicleBookings.subtitle")}
           </p>
         </div>
       </div>
@@ -140,22 +142,22 @@ export default function VendorVehicleBookingsPage() {
       {stats && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 24 }}>
           <div style={{ background: "#fff", padding: "18px 20px", borderRadius: 12, border: "1px solid #E5E7EB" }}>
-            <div style={{ fontSize: 12, color: "#6B7280", fontWeight: 700, textTransform: "uppercase" }}>Total Requests</div>
+            <div style={{ fontSize: 12, color: "#6B7280", fontWeight: 700, textTransform: "uppercase" }}>{t("vendor.vehicleBookings.kpiTotalRequests")}</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: "#111827", marginTop: 4 }}>{stats.totalBookings}</div>
           </div>
 
           <div style={{ background: "#fff", padding: "18px 20px", borderRadius: 12, border: "1px solid #E5E7EB" }}>
-            <div style={{ fontSize: 12, color: "#854D0E", fontWeight: 700, textTransform: "uppercase" }}>Pending Actions</div>
+            <div style={{ fontSize: 12, color: "#854D0E", fontWeight: 700, textTransform: "uppercase" }}>{t("vendor.vehicleBookings.kpiPendingActions")}</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: "#D97706", marginTop: 4 }}>{stats.pendingCount}</div>
           </div>
 
           <div style={{ background: "#fff", padding: "18px 20px", borderRadius: 12, border: "1px solid #E5E7EB" }}>
-            <div style={{ fontSize: 12, color: "#065F46", fontWeight: 700, textTransform: "uppercase" }}>Confirmed Trips</div>
+            <div style={{ fontSize: 12, color: "#065F46", fontWeight: 700, textTransform: "uppercase" }}>{t("vendor.vehicleBookings.kpiConfirmedTrips")}</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: "#059669", marginTop: 4 }}>{stats.confirmedCount}</div>
           </div>
 
           <div style={{ background: "#fff", padding: "18px 20px", borderRadius: 12, border: "1px solid #E5E7EB" }}>
-            <div style={{ fontSize: 12, color: "#6B7280", fontWeight: 700, textTransform: "uppercase" }}>Total Earnings</div>
+            <div style={{ fontSize: 12, color: "#6B7280", fontWeight: 700, textTransform: "uppercase" }}>{t("vendor.vehicleBookings.kpiTotalEarnings")}</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: "var(--pink-700, #8B1E3F)", marginTop: 4 }}>
               ₹{stats.totalEarnings?.toLocaleString("en-IN") || 0}
             </div>
@@ -166,11 +168,11 @@ export default function VendorVehicleBookingsPage() {
       {/* Status Filter Tabs */}
       <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
         {[
-          { id: "all", label: "All Requests" },
-          { id: "pending", label: "Pending" },
-          { id: "confirmed", label: "Confirmed" },
-          { id: "completed", label: "Completed" },
-          { id: "cancelled", label: "Cancelled / Rejected" },
+          { id: "all", label: t("vendor.vehicleBookings.tabAll") },
+          { id: "pending", label: t("common.pending") },
+          { id: "confirmed", label: t("common.confirmed") },
+          { id: "completed", label: t("common.completed") },
+          { id: "cancelled", label: t("vendor.vehicleBookings.tabCancelledRejected") },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -195,7 +197,7 @@ export default function VendorVehicleBookingsPage() {
       {/* Bookings List */}
       {loading ? (
         <div style={{ padding: "60px 0", textAlign: "center", color: "#666" }}>
-          Loading vehicle bookings...
+          {t("vendor.vehicleBookings.loading")}
         </div>
       ) : filteredBookings.length === 0 ? (
         <div
@@ -208,9 +210,9 @@ export default function VendorVehicleBookingsPage() {
           }}
         >
           <div style={{ fontSize: 44, marginBottom: 12 }}>📋</div>
-          <h3 style={{ margin: "0 0 6px", color: "#374151" }}>No requests in this category</h3>
+          <h3 style={{ margin: "0 0 6px", color: "#374151" }}>{t("vendor.vehicleBookings.emptyTitle")}</h3>
           <p style={{ color: "#6B7280", margin: 0, fontSize: 14 }}>
-            Incoming client rental and transport booking requests will appear here.
+            {t("vendor.vehicleBookings.emptyDesc")}
           </p>
         </div>
       ) : (
@@ -253,10 +255,10 @@ export default function VendorVehicleBookingsPage() {
                           fontWeight: 700,
                         }}
                       >
-                        {isRental ? "⏱️ RENTAL (PERIOD)" : "🚌 TRANSPORT (TRIP)"}
+                        {isRental ? t("vendor.vehicleBookings.badgeRental") : t("vendor.vehicleBookings.badgeTransport")}
                       </span>
                       <span style={{ fontSize: 13, fontWeight: 700, color: "#111827" }}>
-                        Ref: {b.bookingRef}
+                        {t("vendor.vehicleBookings.refLabel")} {b.bookingRef}
                       </span>
                       <span style={{ fontSize: 12, color: "#6B7280" }}>
                         {new Date(b.createdAt).toLocaleDateString()}
@@ -285,7 +287,7 @@ export default function VendorVehicleBookingsPage() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 16 }}>
                   <div>
                     <span style={{ fontSize: 11, color: "#9CA3AF", textTransform: "uppercase", display: "block" }}>
-                      Customer Contact
+                      {t("vendor.vehicleBookings.customerContactLabel")}
                     </span>
                     <span style={{ fontSize: 14, fontWeight: 700, color: "#111827", display: "block" }}>
                       {b.customerName}
@@ -298,20 +300,20 @@ export default function VendorVehicleBookingsPage() {
                   {isRental ? (
                     <div>
                       <span style={{ fontSize: 11, color: "#9CA3AF", textTransform: "uppercase", display: "block" }}>
-                        Rental Timing & Route
+                        {t("vendor.vehicleBookings.rentalTimingLabel")}
                       </span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: "#111827", display: "block" }}>
-                        {b.rentalDetails?.startDate ? new Date(b.rentalDetails.startDate).toLocaleString() : "—"} to{" "}
+                        {b.rentalDetails?.startDate ? new Date(b.rentalDetails.startDate).toLocaleString() : "—"} {t("vendor.vehicleBookings.toConnector")}{" "}
                         {b.rentalDetails?.endDate ? new Date(b.rentalDetails.endDate).toLocaleString() : "—"}
                       </span>
                       <span style={{ fontSize: 12, color: "#6B7280" }}>
-                        Pickup: {b.rentalDetails?.pickupLocation || "Base"} · {b.rentalDetails?.selfDrive ? "Self-Drive" : "With Chauffeur"}
+                        {t("vendor.vehicleBookings.pickupLabel")} {b.rentalDetails?.pickupLocation || t("vendor.vehicleBookings.pickupBase")} · {b.rentalDetails?.selfDrive ? t("vendor.vehicleBookings.selfDrive") : t("vendor.vehicleBookings.withChauffeur")}
                       </span>
                     </div>
                   ) : (
                     <div>
                       <span style={{ fontSize: 11, color: "#9CA3AF", textTransform: "uppercase", display: "block" }}>
-                        Trip Route & Schedule
+                        {t("vendor.vehicleBookings.tripRouteLabel")}
                       </span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: "#111827", display: "block" }}>
                         {b.transportDetails?.travelDate ? new Date(b.transportDetails.travelDate).toLocaleDateString() : "—"} @ {b.transportDetails?.pickupTime}
@@ -320,21 +322,21 @@ export default function VendorVehicleBookingsPage() {
                         {b.transportDetails?.pickupAddress} → {b.transportDetails?.destinationAddress}
                       </span>
                       <span style={{ fontSize: 11, color: "#6B7280", display: "block" }}>
-                        ({b.transportDetails?.passengers} Passengers · {b.transportDetails?.tripType})
+                        ({t("vendor.vehicleBookings.passengersCount", { count: b.transportDetails?.passengers })} · {b.transportDetails?.tripType})
                       </span>
                     </div>
                   )}
 
                   <div>
                     <span style={{ fontSize: 11, color: "#9CA3AF", textTransform: "uppercase", display: "block" }}>
-                      Price Estimate / Quote
+                      {t("vendor.vehicleBookings.priceEstimateLabel")}
                     </span>
                     <span style={{ fontSize: 18, fontWeight: 800, color: "var(--pink-700, #8B1E3F)" }}>
-                      ₹{b.priceBreakdown?.totalAmount?.toLocaleString("en-IN") || "Quote Pending"}
+                      ₹{b.priceBreakdown?.totalAmount?.toLocaleString("en-IN") || t("vendor.vehicleBookings.quotePending")}
                     </span>
                     {b.priceBreakdown?.quotedAmount && (
                       <div style={{ fontSize: 12, color: "#1E40AF" }}>
-                        Quote: ₹{b.priceBreakdown.quotedAmount.toLocaleString("en-IN")}
+                        {t("vendor.vehicleBookings.quoteLabel")} ₹{b.priceBreakdown.quotedAmount.toLocaleString("en-IN")}
                       </div>
                     )}
                   </div>
@@ -345,12 +347,12 @@ export default function VendorVehicleBookingsPage() {
                   <div style={{ background: "#F9FAFB", padding: "10px 14px", borderRadius: 8, fontSize: 12, color: "#4B5563", marginBottom: 14 }}>
                     {b.transportDetails?.specialNotes && (
                       <div>
-                        <b>Client Instructions:</b> {b.transportDetails.specialNotes}
+                        <b>{t("vendor.vehicleBookings.clientInstructionsLabel")}</b> {b.transportDetails.specialNotes}
                       </div>
                     )}
                     {b.ownerResponseNotes && (
                       <div>
-                        <b>Provider Response:</b> {b.ownerResponseNotes}
+                        <b>{t("vendor.vehicleBookings.providerResponseLabel")}</b> {b.ownerResponseNotes}
                       </div>
                     )}
                   </div>
@@ -366,7 +368,7 @@ export default function VendorVehicleBookingsPage() {
                         className="btn btn-primary"
                         style={{ fontSize: 12, padding: "6px 14px" }}
                       >
-                        ✓ Accept & Confirm
+                        ✓ {t("vendor.vehicleBookings.acceptConfirmBtn")}
                       </button>
 
                       <button
@@ -383,7 +385,7 @@ export default function VendorVehicleBookingsPage() {
                           cursor: "pointer",
                         }}
                       >
-                        💬 Submit Quote
+                        💬 {t("vendor.vehicleBookings.submitQuoteBtn")}
                       </button>
 
                       <button
@@ -399,7 +401,7 @@ export default function VendorVehicleBookingsPage() {
                           cursor: "pointer",
                         }}
                       >
-                        ✕ Decline
+                        ✕ {t("vendor.vehicleBookings.declineBtn")}
                       </button>
                     </>
                   )}
@@ -420,7 +422,7 @@ export default function VendorVehicleBookingsPage() {
                           cursor: "pointer",
                         }}
                       >
-                        ✓ Mark Trip Completed
+                        ✓ {t("vendor.vehicleBookings.markCompletedBtn")}
                       </button>
                     </>
                   )}
@@ -459,13 +461,13 @@ export default function VendorVehicleBookingsPage() {
             }}
           >
             <h3 style={{ margin: "0 0 8px", fontSize: 18, color: "#111827" }}>
-              {actionType === "CONFIRM" && "Confirm Vehicle Booking"}
-              {actionType === "QUOTE" && "Submit Price Quote to Client"}
-              {actionType === "REJECT" && "Decline Booking Request"}
-              {actionType === "COMPLETE" && "Mark Booking Completed"}
+              {actionType === "CONFIRM" && t("vendor.vehicleBookings.modalConfirmTitle")}
+              {actionType === "QUOTE" && t("vendor.vehicleBookings.modalQuoteTitle")}
+              {actionType === "REJECT" && t("vendor.vehicleBookings.modalRejectTitle")}
+              {actionType === "COMPLETE" && t("vendor.vehicleBookings.modalCompleteTitle")}
             </h3>
             <p style={{ margin: "0 0 16px", fontSize: 13, color: "#6B7280" }}>
-              Booking Ref: <b>{selectedBooking.bookingRef}</b> · {selectedBooking.vehicle?.name}
+              {t("vendor.vehicleBookings.bookingRefLabel")} <b>{selectedBooking.bookingRef}</b> · {selectedBooking.vehicle?.name}
             </p>
 
             {actionError && (
@@ -478,7 +480,7 @@ export default function VendorVehicleBookingsPage() {
               {actionType === "QUOTE" && (
                 <div style={{ marginBottom: 14 }}>
                   <label style={{ fontSize: 12, fontWeight: 700, display: "block", marginBottom: 4 }}>
-                    Custom Quote Amount (₹) *
+                    {t("vendor.vehicleBookings.quoteAmountLabel")}
                   </label>
                   <input
                     type="number"
@@ -486,7 +488,7 @@ export default function VendorVehicleBookingsPage() {
                     min="1"
                     value={quotedAmount}
                     onChange={(e) => setQuotedAmount(e.target.value)}
-                    placeholder="Enter total quote for this trip"
+                    placeholder={t("vendor.vehicleBookings.quoteAmountPlaceholder")}
                     style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB" }}
                   />
                 </div>
@@ -494,7 +496,7 @@ export default function VendorVehicleBookingsPage() {
 
               <div style={{ marginBottom: 18 }}>
                 <label style={{ fontSize: 12, fontWeight: 700, display: "block", marginBottom: 4 }}>
-                  {actionType === "REJECT" ? "Reason for Declining *" : "Message for Customer (Optional)"}
+                  {actionType === "REJECT" ? t("vendor.vehicleBookings.declineReasonLabel") : t("vendor.vehicleBookings.messageCustomerLabel")}
                 </label>
                 <textarea
                   rows={3}
@@ -503,8 +505,8 @@ export default function VendorVehicleBookingsPage() {
                   onChange={(e) => setResponseNotes(e.target.value)}
                   placeholder={
                     actionType === "REJECT"
-                      ? "e.g. Vehicle undergoing routine servicing on requested date."
-                      : "e.g. Chauffeur details will be shared 2 hours before pickup."
+                      ? t("vendor.vehicleBookings.declineReasonPlaceholder")
+                      : t("vendor.vehicleBookings.messageCustomerPlaceholder")
                   }
                   style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", resize: "none" }}
                 />
@@ -512,7 +514,7 @@ export default function VendorVehicleBookingsPage() {
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
                 <button type="button" onClick={closeRespondModal} className="btn btn-ghost" style={{ padding: "8px 16px" }}>
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
@@ -523,7 +525,7 @@ export default function VendorVehicleBookingsPage() {
                     background: actionType === "REJECT" ? "#DC2626" : undefined,
                   }}
                 >
-                  {actionBusy ? "Processing..." : "Submit Response"}
+                  {actionBusy ? t("common.processing") : t("vendor.vehicleBookings.submitResponseBtn")}
                 </button>
               </div>
             </form>

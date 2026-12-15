@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
 import { User, Mail, Phone, MapPin, CalendarHeart, Edit3, Save, X, Users } from "lucide-react";
 import {
   fetchCustomerProfile,
@@ -11,9 +12,20 @@ import { useToast } from "@/components/ui/ToastProvider";
 
 export default function CustomerProfilePanel() {
   const dispatch = useDispatch();
+  const { t, i18n } = useTranslation("marketplace");
   const { user, refresh: refreshAuth } = useAuth();
   const { showToast } = useToast();
   const profile = useSelector(selectCustomerProfile);
+
+  const dateLocale = i18n.language === "hi" ? "hi-IN" : "en-IN";
+  const getEventTypeLabel = (type) => {
+    if (type === "Engagement") return t("customerPortal.profile.eventTypes.engagement");
+    if (type === "Reception") return t("customerPortal.profile.eventTypes.reception");
+    if (type === "Birthday") return t("customerPortal.profile.eventTypes.birthday");
+    if (type === "Corporate") return t("customerPortal.profile.eventTypes.corporate");
+    if (type === "Other") return t("customerPortal.profile.eventTypes.other");
+    return t("customerPortal.profile.eventTypes.wedding");
+  };
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -82,17 +94,17 @@ export default function CustomerProfilePanel() {
       );
       if (updateCustomerProfile.fulfilled.match(res)) {
         await refreshAuth?.();
-        showToast("Your wedding profile has been updated!", "success");
+        showToast(t("customerPortal.profile.toasts.updateSuccess"), "success");
         setEditing(false);
       } else {
-        showToast(res.payload || "Could not update profile.", "error");
+        showToast(res.payload || t("customerPortal.profile.toasts.updateError"), "error");
       }
     } finally {
       setSaving(false);
     }
   };
 
-  const displayName = profile?.fullName || user?.name || "Beplanr Member";
+  const displayName = profile?.fullName || user?.name || t("customerPortal.profile.memberFallback");
   const displayAvatar = profile?.avatar || user?.avatar || "";
   const initials = displayName
     .split(/\s+/)
@@ -118,18 +130,20 @@ export default function CustomerProfilePanel() {
 
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-              Customer Profile
+              {t("customerPortal.profile.eyebrow")}
             </span>
             <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink">{displayName}</h2>
             <p className="text-xs sm:text-sm text-muted">{profile?.email || user?.email}</p>
             {profile?.upcomingEventDate && (
               <span className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-brand-700 border border-rose-200 text-xs font-bold">
                 <CalendarHeart className="w-3.5 h-3.5" />
-                {profile.eventType || "Wedding"} on{" "}
-                {new Date(`${profile.upcomingEventDate}T00:00:00`).toLocaleDateString("en-IN", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
+                {t("customerPortal.profile.eventOnDate", {
+                  eventType: getEventTypeLabel(profile.eventType || "Wedding"),
+                  date: new Date(`${profile.upcomingEventDate}T00:00:00`).toLocaleDateString(dateLocale, {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  }),
                 })}
               </span>
             )}
@@ -143,11 +157,11 @@ export default function CustomerProfilePanel() {
         >
           {editing ? (
             <>
-              <X className="w-4 h-4" /> Cancel
+              <X className="w-4 h-4" /> {t("customerPortal.profile.actions.cancel")}
             </>
           ) : (
             <>
-              <Edit3 className="w-4 h-4" /> Edit Profile
+              <Edit3 className="w-4 h-4" /> {t("customerPortal.profile.actions.editProfile")}
             </>
           )}
         </button>
@@ -157,37 +171,41 @@ export default function CustomerProfilePanel() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="p-4 rounded-2xl bg-surface border border-brand-100 space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-brand-600" /> Full Name
+              <User className="w-3.5 h-3.5 text-brand-600" /> {t("customerPortal.profile.fields.fullName")}
             </span>
             <p className="font-semibold text-sm text-ink m-0">{displayName}</p>
           </div>
           <div className="p-4 rounded-2xl bg-surface border border-brand-100 space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-brand-600" /> Email Address
+              <Mail className="w-3.5 h-3.5 text-brand-600" /> {t("customerPortal.profile.fields.emailAddress")}
             </span>
             <p className="font-semibold text-sm text-ink m-0 truncate">{profile?.email || user?.email || "—"}</p>
           </div>
           <div className="p-4 rounded-2xl bg-surface border border-brand-100 space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-brand-600" /> Phone Number
+              <Phone className="w-3.5 h-3.5 text-brand-600" /> {t("customerPortal.profile.fields.phoneNumber")}
             </span>
-            <p className="font-semibold text-sm text-ink m-0">{profile?.phone || user?.phone || "Not added yet"}</p>
+            <p className="font-semibold text-sm text-ink m-0">
+              {profile?.phone || user?.phone || t("customerPortal.profile.notAddedYet")}
+            </p>
           </div>
           <div className="p-4 rounded-2xl bg-surface border border-brand-100 space-y-1 sm:col-span-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-brand-600" /> Address
+              <MapPin className="w-3.5 h-3.5 text-brand-600" /> {t("customerPortal.profile.fields.address")}
             </span>
             <p className="font-semibold text-sm text-ink m-0">
-              {profile?.formattedAddress || "Add your home or event city for faster checkout"}
+              {profile?.formattedAddress || t("customerPortal.profile.addressPlaceholderPrompt")}
             </p>
           </div>
           <div className="p-4 rounded-2xl bg-surface border border-brand-100 space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-brand-600" /> Event &amp; Guest Estimate
+              <Users className="w-3.5 h-3.5 text-brand-600" /> {t("customerPortal.profile.fields.eventAndGuests")}
             </span>
             <p className="font-semibold text-sm text-ink m-0">
-              {profile?.eventType || "Wedding"}
-              {profile?.guestEstimate > 0 ? ` • ~${profile.guestEstimate} Guests` : ""}
+              {getEventTypeLabel(profile?.eventType || "Wedding")}
+              {profile?.guestEstimate > 0
+                ? t("customerPortal.profile.guestEstimateTag", { count: profile.guestEstimate })
+                : ""}
               {profile?.partnerName ? ` (${profile.partnerName})` : ""}
             </p>
           </div>
@@ -196,7 +214,9 @@ export default function CustomerProfilePanel() {
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-bold text-ink block mb-1">Full Name *</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.fullNameLabel")}
+              </label>
               <input
                 required
                 type="text"
@@ -206,17 +226,21 @@ export default function CustomerProfilePanel() {
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-ink block mb-1">Phone Number</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.phoneLabel")}
+              </label>
               <input
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                placeholder="10-digit WhatsApp/mobile"
+                placeholder={t("customerPortal.profile.form.phonePlaceholder")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm"
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-ink block mb-1">Upcoming Wedding / Event Date</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.eventDateLabel")}
+              </label>
               <input
                 type="date"
                 value={form.upcomingEventDate}
@@ -225,53 +249,63 @@ export default function CustomerProfilePanel() {
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-ink block mb-1">Celebration Type</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.eventTypeLabel")}
+              </label>
               <select
                 value={form.eventType}
                 onChange={(e) => setForm((p) => ({ ...p, eventType: e.target.value }))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm bg-white"
               >
-                <option value="Wedding">Wedding</option>
-                <option value="Engagement">Engagement</option>
-                <option value="Reception">Reception</option>
-                <option value="Birthday">Birthday</option>
-                <option value="Corporate">Corporate Event</option>
-                <option value="Other">Other Celebration</option>
+                <option value="Wedding">{t("customerPortal.profile.eventTypes.wedding")}</option>
+                <option value="Engagement">{t("customerPortal.profile.eventTypes.engagement")}</option>
+                <option value="Reception">{t("customerPortal.profile.eventTypes.reception")}</option>
+                <option value="Birthday">{t("customerPortal.profile.eventTypes.birthday")}</option>
+                <option value="Corporate">{t("customerPortal.profile.eventTypes.corporate")}</option>
+                <option value="Other">{t("customerPortal.profile.eventTypes.other")}</option>
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold text-ink block mb-1">Partner / Family Name (Optional)</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.partnerNameLabel")}
+              </label>
               <input
                 type="text"
                 value={form.partnerName}
                 onChange={(e) => setForm((p) => ({ ...p, partnerName: e.target.value }))}
-                placeholder="e.g. Aarav & Ananya"
+                placeholder={t("customerPortal.profile.form.partnerNamePlaceholder")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm"
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-ink block mb-1">Estimated Guests</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.guestEstimateLabel")}
+              </label>
               <input
                 type="number"
                 min={0}
                 value={form.guestEstimate}
                 onChange={(e) => setForm((p) => ({ ...p, guestEstimate: e.target.value }))}
-                placeholder="e.g. 300"
+                placeholder={t("customerPortal.profile.form.guestEstimatePlaceholder")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-ink block mb-1">Street Address</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.streetLabel")}
+              </label>
               <input
                 type="text"
                 value={form.street}
                 onChange={(e) => setForm((p) => ({ ...p, street: e.target.value }))}
-                placeholder="House / Street / Locality"
+                placeholder={t("customerPortal.profile.form.streetPlaceholder")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm"
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-ink block mb-1">City</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.cityLabel")}
+              </label>
               <input
                 type="text"
                 value={form.city}
@@ -281,7 +315,9 @@ export default function CustomerProfilePanel() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-ink block mb-1">State</label>
+                <label className="text-xs font-bold text-ink block mb-1">
+                  {t("customerPortal.profile.form.stateLabel")}
+                </label>
                 <input
                   type="text"
                   value={form.state}
@@ -290,7 +326,9 @@ export default function CustomerProfilePanel() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-ink block mb-1">PIN Code</label>
+                <label className="text-xs font-bold text-ink block mb-1">
+                  {t("customerPortal.profile.form.pincodeLabel")}
+                </label>
                 <input
                   type="text"
                   value={form.pincode}
@@ -300,7 +338,9 @@ export default function CustomerProfilePanel() {
               </div>
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-ink block mb-1">Avatar Photo URL (Optional)</label>
+              <label className="text-xs font-bold text-ink block mb-1">
+                {t("customerPortal.profile.form.avatarLabel")}
+              </label>
               <input
                 type="url"
                 value={form.avatar}
@@ -317,7 +357,7 @@ export default function CustomerProfilePanel() {
               onClick={() => setEditing(false)}
               className="px-4 py-2.5 rounded-xl border border-gray-200 text-ink text-xs sm:text-sm font-semibold hover:bg-gray-50 cursor-pointer"
             >
-              Cancel
+              {t("customerPortal.profile.actions.cancel")}
             </button>
             <button
               type="submit"
@@ -325,7 +365,7 @@ export default function CustomerProfilePanel() {
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              {saving ? "Saving..." : "Save Profile"}
+              {saving ? t("customerPortal.profile.actions.saving") : t("customerPortal.profile.actions.saveProfile")}
             </button>
           </div>
         </form>

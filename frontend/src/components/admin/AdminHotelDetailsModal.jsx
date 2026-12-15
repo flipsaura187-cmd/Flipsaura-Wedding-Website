@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
 
@@ -12,6 +13,7 @@ export default function AdminHotelDetailsModal({
   onAddRoom,
   onEditHotel,
 }) {
+  const { t } = useTranslation("dashboard");
   const [activeImgIndex, setActiveImgIndex] = useState(0);
 
   if (!isOpen || !hotel) return null;
@@ -25,7 +27,7 @@ export default function AdminHotelDetailsModal({
     (r) => String(r.hotelId || r.hotel?._id || r.hotel) === String(hotel._id)
   );
 
-  const vendorName = hotel.vendor?.name || hotel.vendorName || "Beplanr Hotel Partner";
+  const vendorName = hotel.vendor?.name || hotel.vendorName || t("adminComponents.hotelDetails.fallbackPartner");
   const vendorPhone = hotel.vendorPhone || hotel.contactPhone || hotel.vendor?.phone || "";
   const vendorEmail = hotel.vendorEmail || hotel.contactEmail || hotel.vendor?.email || "";
 
@@ -41,7 +43,7 @@ export default function AdminHotelDetailsModal({
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-bold uppercase tracking-wider">
-                🏨 Hotel Property
+                🏨 {t("adminComponents.hotelDetails.propertyBadge")}
               </span>
 
               <span
@@ -51,7 +53,7 @@ export default function AdminHotelDetailsModal({
                     : "bg-slate-100 text-slate-700 border border-slate-200"
                 }`}
               >
-                ● {hotel.active !== false ? "Active Property" : "Inactive"}
+                ● {hotel.active !== false ? t("adminComponents.hotelDetails.activeProperty") : t("admin.common.inactive")}
               </span>
 
               <span className="text-[11px] text-muted">
@@ -74,8 +76,9 @@ export default function AdminHotelDetailsModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-base transition-colors shrink-0 cursor-pointer"
-            title="Close details"
+            title={t("adminComponents.shared.closeDetailsTitle")}
           >
             ✕
           </button>
@@ -97,7 +100,7 @@ export default function AdminHotelDetailsModal({
                 }}
               />
               <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-xs text-white text-[11px] px-2.5 py-1 rounded-lg">
-                Photo {activeImgIndex + 1} of {images.length}
+                {t("adminComponents.shared.photoCounter", { current: activeImgIndex + 1, total: images.length })}
               </div>
             </div>
 
@@ -116,7 +119,7 @@ export default function AdminHotelDetailsModal({
                   >
                     <img
                       src={cldUrl(img, "f_auto,q_auto,w_200")}
-                      alt={`Thumbnail ${idx + 1}`}
+                      alt={t("adminComponents.shared.thumbnailAlt", { num: idx + 1 })}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"
@@ -135,38 +138,50 @@ export default function AdminHotelDetailsModal({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3.5 rounded-2xl bg-brand-50/60 border border-brand-100">
               <span className="text-xl mb-1 block">🛏️</span>
-              <span className="text-[11px] font-medium text-brand-900 block">Rooms Inventory</span>
+              <span className="text-[11px] font-medium text-brand-900 block">
+                {t("adminComponents.hotelDetails.roomsInventory")}
+              </span>
               <span className="text-base sm:text-lg font-bold text-ink block">
-                {hotelRooms.length} Room Types
+                {t("adminComponents.hotelDetails.roomTypesCount", { count: hotelRooms.length })}
               </span>
               <span className="text-[10px] text-muted block mt-0.5">
-                {hotelRooms.reduce((acc, r) => acc + (Number(r.roomCount) || 1), 0)} Total Units
+                {t("adminComponents.hotelDetails.totalUnitsCount", {
+                  count: hotelRooms.reduce((acc, r) => acc + (Number(r.roomCount) || 1), 0),
+                })}
               </span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200">
               <span className="text-xl mb-1 block">💰</span>
-              <span className="text-[11px] font-medium text-amber-900 block">Starting Tariff</span>
+              <span className="text-[11px] font-medium text-amber-900 block">
+                {t("adminComponents.hotelDetails.startingTariff")}
+              </span>
               <span className="text-base sm:text-lg font-bold text-amber-950 block">
                 ₹{hotel.startingTariff || hotel.price || 0}
               </span>
-              <span className="text-[10px] text-amber-800 block mt-0.5">Per night / room</span>
+              <span className="text-[10px] text-amber-800 block mt-0.5">
+                {t("adminComponents.hotelDetails.perNightRoom")}
+              </span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100">
               <span className="text-xl mb-1 block">⭐</span>
-              <span className="text-[11px] font-medium text-indigo-900 block">Rating & Reviews</span>
+              <span className="text-[11px] font-medium text-indigo-900 block">
+                {t("adminComponents.hotelDetails.ratingReviews")}
+              </span>
               <span className="text-base sm:text-lg font-bold text-indigo-950 block">
                 ★ {hotel.rating?.toFixed ? hotel.rating.toFixed(1) : hotel.rating || "4.5"}
               </span>
               <span className="text-[10px] text-indigo-700 block mt-0.5">
-                {hotel.reviewsCount || 0} Customer Reviews
+                {t("adminComponents.hotelDetails.customerReviews", { count: hotel.reviewsCount || 0 })}
               </span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100">
               <span className="text-xl mb-1 block">📍</span>
-              <span className="text-[11px] font-medium text-emerald-900 block">City & District</span>
+              <span className="text-[11px] font-medium text-emerald-900 block">
+                {t("adminComponents.hotelDetails.cityDistrict")}
+              </span>
               <span className="text-sm sm:text-base font-bold text-emerald-950 truncate block mt-0.5">
                 {hotel.city || "Aurangabad"}
               </span>
@@ -178,7 +193,7 @@ export default function AdminHotelDetailsModal({
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                <span>🛏️</span> Associated Room Inventories ({hotelRooms.length})
+                <span>🛏️</span> {t("adminComponents.hotelDetails.associatedRooms", { count: hotelRooms.length })}
               </h4>
               <button
                 type="button"
@@ -188,7 +203,7 @@ export default function AdminHotelDetailsModal({
                 }}
                 className="px-3 py-1 rounded-lg bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition cursor-pointer"
               >
-                + Add Room
+                {t("adminComponents.hotelDetails.addRoom")}
               </button>
             </div>
 
@@ -209,21 +224,23 @@ export default function AdminHotelDetailsModal({
                       <div>
                         <p className="font-bold text-ink">{rm.roomName || rm.title}</p>
                         <p className="text-[11px] text-muted">
-                          {rm.bedType || "Double Bed"} • Max {rm.maxGuests || 2} Guests • {rm.roomCount || 1} Rooms
+                          {rm.bedType || t("adminComponents.hotelDetails.doubleBedFallback")} •{" "}
+                          {t("adminComponents.hotelDetails.maxGuests", { count: rm.maxGuests || 2 })} •{" "}
+                          {t("adminComponents.hotelDetails.roomsCountLabel", { count: rm.roomCount || 1 })}
                         </p>
                       </div>
                     </div>
 
                     <div className="text-right">
                       <span className="font-bold text-brand-700 block">
-                        ₹{rm.pricePerNight || rm.price} / night
+                        ₹{rm.pricePerNight || rm.price} {t("admin.hotels.perNight")}
                       </span>
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                           rm.active !== false ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
                         }`}
                       >
-                        {rm.active !== false ? "Available" : "Hidden"}
+                        {rm.active !== false ? t("adminComponents.hotelDetails.available") : t("adminComponents.hotelDetails.hidden")}
                       </span>
                     </div>
                   </div>
@@ -231,7 +248,7 @@ export default function AdminHotelDetailsModal({
               </div>
             ) : (
               <div className="p-4 text-center bg-white rounded-xl border border-dashed border-slate-300 text-xs text-muted">
-                No rooms added for this hotel yet.
+                {t("adminComponents.hotelDetails.noRooms")}
               </div>
             )}
           </div>
@@ -240,7 +257,7 @@ export default function AdminHotelDetailsModal({
           {Array.isArray(hotel.facilities) && hotel.facilities.length > 0 && (
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                <span>✨</span> Hotel Facilities & Services
+                <span>✨</span> {t("adminComponents.hotelDetails.facilitiesHeading")}
               </h4>
               <div className="flex flex-wrap gap-2 pt-1">
                 {hotel.facilities.map((fac, i) => (
@@ -259,7 +276,7 @@ export default function AdminHotelDetailsModal({
           {(hotel.description || hotel.about) && (
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                <span>📝</span> Property Overview
+                <span>📝</span> {t("adminComponents.hotelDetails.propertyOverview")}
               </h4>
               <p className="text-xs sm:text-sm text-ink/80 leading-relaxed whitespace-pre-line">
                 {hotel.description || hotel.about}
@@ -271,7 +288,7 @@ export default function AdminHotelDetailsModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="p-4 rounded-2xl bg-brand-50/40 border border-brand-100 space-y-1.5 text-xs">
               <h4 className="font-bold uppercase tracking-wider text-brand-900 flex items-center gap-1.5">
-                <span>📍</span> Hotel Address
+                <span>📍</span> {t("adminComponents.hotelDetails.hotelAddress")}
               </h4>
               <p className="text-ink/80">
                 {hotel.address || "Main Road"}
@@ -283,7 +300,7 @@ export default function AdminHotelDetailsModal({
 
             <div className="p-4 rounded-2xl bg-indigo-50/40 border border-indigo-100 space-y-1.5 text-xs">
               <h4 className="font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
-                <span>📞</span> Vendor Information
+                <span>📞</span> {t("adminComponents.hotelDetails.vendorInfo")}
               </h4>
               <div className="text-ink/80 space-y-0.5">
                 <p className="font-bold text-ink">{vendorName}</p>
@@ -302,7 +319,7 @@ export default function AdminHotelDetailsModal({
               target="_blank"
               className="px-4 py-2 rounded-xl bg-white border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-bold transition flex items-center gap-1.5 shadow-2xs"
             >
-              <span>🌐</span> Public Page ↗
+              <span>🌐</span> {t("adminComponents.hotelDetails.publicPage")} ↗
             </Link>
 
             <button
@@ -313,7 +330,7 @@ export default function AdminHotelDetailsModal({
               }}
               className="px-3.5 py-2 rounded-xl bg-brand-50 border border-brand-200 text-brand-800 hover:bg-brand-100 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
             >
-              <span>🛏️</span> Manage Rooms
+              <span>🛏️</span> {t("adminComponents.hotelDetails.manageRooms")}
             </button>
           </div>
 
@@ -326,7 +343,7 @@ export default function AdminHotelDetailsModal({
               }}
               className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
-              <span>✏️</span> Edit Hotel
+              <span>✏️</span> {t("adminComponents.hotelDetails.editHotel")}
             </button>
 
             <button
@@ -334,7 +351,7 @@ export default function AdminHotelDetailsModal({
               onClick={onClose}
               className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition cursor-pointer"
             >
-              Close
+              {t("admin.users.modal.closeBtn")}
             </button>
           </div>
         </div>
@@ -342,4 +359,3 @@ export default function AdminHotelDetailsModal({
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
@@ -27,6 +28,7 @@ export default function AdminHomeSetupFormModal({
   initialData = null,
   isVendor = false,
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
   const [activeTab, setActiveTab] = useState("catalogue"); // 'catalogue' | 'basic' | 'photos'
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
@@ -322,19 +324,19 @@ export default function AdminHomeSetupFormModal({
 
     const invalid = files.find((f) => !f.type.startsWith("image/"));
     if (invalid) {
-      setError("Please select valid image files (JPG, PNG, WebP).");
+      setError(t("adminComponents.homeSetupForm.errInvalidImageFiles"));
       return;
     }
 
     setUploadingImage(true);
-    const catLabel = activePhotoCategory === "general" ? "Main Listing Cover" : activePhotoCategory;
-    setUploadProgress(`Uploading 1 of ${files.length} for ${catLabel}...`);
+    const catLabel = activePhotoCategory === "general" ? t("adminComponents.homeSetupForm.mainListingCover") : activePhotoCategory;
+    setUploadProgress(t("adminComponents.homeSetupForm.uploadingCategoryProgress", { current: 1, total: files.length, category: catLabel }));
     setError("");
 
     try {
       const uploadedUrls = [];
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} of ${files.length} for ${catLabel}...`);
+        setUploadProgress(t("adminComponents.homeSetupForm.uploadingCategoryProgress", { current: i + 1, total: files.length, category: catLabel }));
         const file = files[i];
         const url = await uploadFile(file, "flipsaura/homesetup");
         if (url) uploadedUrls.push(url);
@@ -360,7 +362,7 @@ export default function AdminHomeSetupFormModal({
       }
     } catch (err) {
       console.error("Upload error:", err);
-      setError("Failed to process images.");
+      setError(t("adminComponents.shared.errProcessImages"));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -428,12 +430,12 @@ export default function AdminHomeSetupFormModal({
     setSuccessMsg("");
 
     if (!form.title.trim()) {
-      setError("Business or Setup Title is required.");
+      setError(t("adminComponents.homeSetupForm.errTitleRequired"));
       setActiveTab("basic");
       return;
     }
     if (!form.city.trim()) {
-      setError("City is required.");
+      setError(t("adminComponents.shared.errCityRequired"));
       setActiveTab("basic");
       return;
     }
@@ -492,16 +494,16 @@ export default function AdminHomeSetupFormModal({
       }
 
       if (res.data?.ok) {
-        setSuccessMsg(isEdit ? "Home Setup updated successfully!" : "Home Setup created successfully!");
+        setSuccessMsg(isEdit ? t("adminComponents.homeSetupForm.updatedSuccess") : t("adminComponents.homeSetupForm.createdSuccess"));
         setSavedItemId(res.data.data?.item?._id || null);
         setShowSuccessPopup(true);
         if (onSaved) onSaved(res.data.data?.item);
       } else {
-        throw new Error(res.data?.error || "Failed to save Home Setup listing");
+        throw new Error(res.data?.error || t("adminComponents.homeSetupForm.errSaveListing"));
       }
     } catch (err) {
       console.error("Save home setup error:", err);
-      setError(err.response?.data?.error || err.message || "Failed to save home setup listing");
+      setError(err.response?.data?.error || err.message || t("adminComponents.homeSetupForm.errSaveListing"));
     } finally {
       setSubmitting(false);
     }
@@ -522,17 +524,17 @@ export default function AdminHomeSetupFormModal({
             </div>
 
             <h2 className="font-serif text-2xl font-bold text-emerald-900 mb-2">
-              {isEdit ? "Setup Updated!" : "Home Setup is Live!"}
+              {isEdit ? t("adminComponents.homeSetupForm.popupUpdatedTitle") : t("adminComponents.homeSetupForm.popupLiveTitle")}
             </h2>
             <p className="text-sm text-emerald-800/80 mb-1">
               {isEdit
-                ? "Your home setup listing has been updated successfully."
-                : "Your home wedding setup has been published and is now visible to customers!"}
+                ? t("adminComponents.homeSetupForm.popupUpdatedDesc")
+                : t("adminComponents.homeSetupForm.popupLiveDesc")}
             </p>
 
             {/* What was selected summary */}
             <div className="mt-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left space-y-2">
-              <p className="text-xs font-bold text-amber-900 uppercase tracking-wider">📋 Services Selected</p>
+              <p className="text-xs font-bold text-amber-900 uppercase tracking-wider">📋 {t("adminComponents.homeSetupForm.servicesSelectedLabel")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {form.mainCategories.length > 0 ? (
                   form.mainCategories.map((cat) => (
@@ -541,20 +543,20 @@ export default function AdminHomeSetupFormModal({
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-muted">No categories selected</span>
+                  <span className="text-xs text-muted">{t("adminComponents.homeSetupForm.noCategoriesSelected")}</span>
                 )}
               </div>
               <p className="text-[11px] text-amber-800/70 pt-1">
-                {form.subcategories.length} equipment options across {form.mainCategories.length} service categories.
+                {t("adminComponents.homeSetupForm.equipmentSummary", { optionsCount: form.subcategories.length, groupsCount: form.mainCategories.length })}
               </p>
             </div>
 
             {/* Next steps hint */}
             {!isEdit && (
               <div className="mt-4 p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-left">
-                <p className="text-xs font-bold text-blue-900 mb-1.5">💡 Next: Add Photos to Each Service</p>
+                <p className="text-xs font-bold text-blue-900 mb-1.5">💡 {t("adminComponents.homeSetupForm.nextAddPhotosTitle")}</p>
                 <p className="text-[11px] text-blue-800/80">
-                  Edit your listing and go to <strong>Category Photos</strong> tab to upload real photos for each service category (DJ, Tent, Stage, etc.) — customers love seeing actual work!
+                  {t("adminComponents.homeSetupForm.nextAddPhotosDesc")}
                 </p>
               </div>
             )}
@@ -570,7 +572,7 @@ export default function AdminHomeSetupFormModal({
                   }}
                   className="flex-1 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition shadow-sm cursor-pointer"
                 >
-                  📷 Add Photos Now
+                  📷 {t("adminComponents.homeSetupForm.addPhotosNowBtn")}
                 </button>
               )}
               <button
@@ -581,7 +583,7 @@ export default function AdminHomeSetupFormModal({
                 }}
                 className="flex-1 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shadow-sm cursor-pointer"
               >
-                {isEdit ? "Done ✓" : "Go to My Services →"}
+                {isEdit ? t("adminComponents.homeSetupForm.doneBtn") : t("adminComponents.homeSetupForm.goMyServicesBtn")}
               </button>
             </div>
           </div>
@@ -595,11 +597,11 @@ export default function AdminHomeSetupFormModal({
             <div className="flex items-center gap-2">
               <span className="text-xl sm:text-2xl">🎪</span>
               <h2 className="font-serif text-lg sm:text-2xl font-bold tracking-tight truncate">
-                {isEdit ? "Edit Home Setup & Event Services" : "Add Home Setup (Ghar Setup)"}
+                {isEdit ? t("adminComponents.homeSetupForm.editTitle") : t("adminComponents.homeSetupForm.createTitle")}
               </h2>
             </div>
             <p className="text-[11px] sm:text-xs text-amber-100/90 mt-0.5 line-clamp-1">
-              Complete home wedding setup: Tents, Pandals, Furniture, Mandap, DJ, Lighting, Generators & Facilities.
+              {t("adminComponents.homeSetupForm.subtitle")}
             </p>
           </div>
           <button
@@ -614,9 +616,9 @@ export default function AdminHomeSetupFormModal({
         <div className="shrink-0 px-3 sm:px-6 pt-3 sm:pt-4 pb-0 bg-white">
           <div className="flex items-center gap-0">
             {[
-              { key: "catalogue", step: 1, label: "Select Services", icon: "🎪" },
-              { key: "basic", step: 2, label: "Business Details", icon: "📋" },
-              { key: "photos", step: 3, label: "Add Photos", icon: "📷" },
+              { key: "catalogue", step: 1, label: t("adminComponents.homeSetupForm.stepSelectServices"), icon: "🎪" },
+              { key: "basic", step: 2, label: t("adminComponents.homeSetupForm.stepBusinessDetails"), icon: "📋" },
+              { key: "photos", step: 3, label: t("adminComponents.homeSetupForm.stepAddPhotos"), icon: "📷" },
             ].map((s, idx, arr) => {
               const isActive = activeTab === s.key;
               const isDone =
@@ -690,17 +692,17 @@ export default function AdminHomeSetupFormModal({
                   <div className="flex items-center gap-2">
                     <span className="text-xl sm:text-2xl">🎪</span>
                     <h3 className="font-serif text-base sm:text-lg font-bold text-amber-950">
-                      Event Services Catalogue & Equipment Setup
+                      {t("adminComponents.homeSetupForm.catalogueHeading")}
                     </h3>
                   </div>
                   <p className="text-xs text-amber-900/80 mt-1">
-                    Click on services to select or deselect. Selected items appear on customer search and your public home setup profile.
+                    {t("adminComponents.homeSetupForm.catalogueSubtitle")}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-start shrink-0">
                   <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    {totalSelectedCatalogueCount} Selected
+                    {t("adminComponents.shared.selectedCount", { count: totalSelectedCatalogueCount })}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -708,14 +710,14 @@ export default function AdminHomeSetupFormModal({
                       onClick={selectAllCatalogueServices}
                       className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition shadow-2xs cursor-pointer"
                     >
-                      Select All
+                      {t("adminComponents.shared.selectAll")}
                     </button>
                     <button
                       type="button"
                       onClick={clearAllCatalogueServices}
                       className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-gray-50 text-gray-700 border border-line transition cursor-pointer"
                     >
-                      Clear All
+                      {t("adminComponents.shared.clearAll")}
                     </button>
                   </div>
                 </div>
@@ -744,7 +746,7 @@ export default function AdminHomeSetupFormModal({
                                 {letter}. {group.name}
                               </h4>
                               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                                {selectedInGroup.length} of {allGroupItems.length} selected
+                                {t("adminComponents.shared.selectedOfTotal", { selected: selectedInGroup.length, total: allGroupItems.length })}
                               </span>
                             </div>
                             <p className="text-[11px] text-muted mt-0.5">{group.description}</p>
@@ -758,7 +760,7 @@ export default function AdminHomeSetupFormModal({
                               onClick={() => selectAllInGroup(group.name)}
                               className="text-[11px] font-semibold text-brand-600 hover:text-brand-800 hover:underline cursor-pointer"
                             >
-                              + Select All
+                              + {t("adminComponents.shared.selectAll")}
                             </button>
                           )}
                           {selectedInGroup.length > 0 && (
@@ -767,7 +769,7 @@ export default function AdminHomeSetupFormModal({
                               onClick={() => clearAllInGroup(group.name)}
                               className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer"
                             >
-                              Clear
+                              {t("adminComponents.shared.clear")}
                             </button>
                           )}
                         </div>
@@ -818,7 +820,7 @@ export default function AdminHomeSetupFormModal({
                               <button
                                 type="button"
                                 onClick={() => handleRemoveCustomFromGroup(group.name, customItem)}
-                                title="Delete custom item"
+                                title={t("adminComponents.shared.deleteCustomItemTitle")}
                                 className="ml-1 text-xs opacity-70 hover:opacity-100 hover:text-rose-200 cursor-pointer"
                               >
                                 ✕
@@ -842,7 +844,7 @@ export default function AdminHomeSetupFormModal({
                               handleAddCustomToGroup(group.name, group.key);
                             }
                           }}
-                          placeholder={`+ Add custom item to ${group.name}...`}
+                          placeholder={t("adminComponents.homeSetupForm.addCustomToGroupPlaceholder", { group: group.name })}
                           className="flex-1 px-3 py-1.5 rounded-xl border border-dashed border-gray-300 text-xs text-ink placeholder:text-muted focus:outline-none focus:border-brand-500 focus:bg-white"
                         />
                         <button
@@ -850,7 +852,7 @@ export default function AdminHomeSetupFormModal({
                           onClick={() => handleAddCustomToGroup(group.name, group.key)}
                           className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-amber-100 text-gray-800 text-xs font-semibold transition cursor-pointer shrink-0 text-center"
                         >
-                          + Add Custom
+                          + {t("adminComponents.shared.addCustom")}
                         </button>
                       </div>
                     </div>
@@ -861,15 +863,15 @@ export default function AdminHomeSetupFormModal({
               <div className="pt-4 flex justify-between items-center">
                 <span className="text-xs text-muted">
                   {totalSelectedCatalogueCount > 0
-                    ? `✅ ${totalSelectedCatalogueCount} services selected across ${form.mainCategories.length} categories`
-                    : "Select the services you offer to customers."}
+                    ? `✅ ${t("adminComponents.homeSetupForm.selectedAcrossGroups", { count: totalSelectedCatalogueCount, groups: form.mainCategories.length })}`
+                    : t("adminComponents.homeSetupForm.selectServicesHint")}
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveTab("basic")}
                   className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer inline-flex items-center gap-1"
                 >
-                  Next: Business Details & Rates →
+                  {t("adminComponents.homeSetupForm.nextBasicBtn")}
                 </button>
               </div>
             </div>
@@ -881,21 +883,21 @@ export default function AdminHomeSetupFormModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="md:col-span-2">
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Home Setup / Business Title <span className="text-rose-500">*</span>
+                    {t("adminComponents.homeSetupForm.businessTitleLabel")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     name="title"
                     value={form.title}
                     onChange={handleChange}
-                    placeholder="e.g. Royal Pandal & Ghar Wedding Setup Services"
+                    placeholder={t("adminComponents.homeSetupForm.businessTitlePlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Owner / Contact Person</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.homeSetupForm.ownerLabel")}</label>
                   <input
                     type="text"
                     name="ownerName"
@@ -907,7 +909,7 @@ export default function AdminHomeSetupFormModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Contact Phone</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.shared.contactPhone")}</label>
                   <input
                     type="text"
                     name="contactPhone"
@@ -919,7 +921,7 @@ export default function AdminHomeSetupFormModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Contact Email</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.shared.contactEmail")}</label>
                   <input
                     type="email"
                     name="contactEmail"
@@ -932,7 +934,7 @@ export default function AdminHomeSetupFormModal({
 
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Package / Starting Rate (₹) <span className="text-rose-500">*</span>
+                    {t("adminComponents.homeSetupForm.startingRateLabel")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -947,7 +949,7 @@ export default function AdminHomeSetupFormModal({
 
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    City / Location <span className="text-rose-500">*</span>
+                    {t("adminComponents.homeSetupForm.cityLocationLabel")} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -967,7 +969,7 @@ export default function AdminHomeSetupFormModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Locality / Landmark</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.shared.localityLandmark")}</label>
                   <input
                     type="text"
                     name="locality"
@@ -979,7 +981,7 @@ export default function AdminHomeSetupFormModal({
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">Address / Base Office</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.homeSetupForm.addressLabel")}</label>
                   <input
                     type="text"
                     name="address"
@@ -991,25 +993,25 @@ export default function AdminHomeSetupFormModal({
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">About Your Home Setup Services</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.homeSetupForm.aboutLabel")}</label>
                   <textarea
                     rows={3}
                     name="about"
                     value={form.about}
                     onChange={handleChange}
-                    placeholder="Brief summary of your ghar wedding pandal, tent, mandap, sound and generator setups..."
+                    placeholder={t("adminComponents.homeSetupForm.aboutPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">Detailed Description & Policies</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">{t("adminComponents.shared.detailedPoliciesLabel")}</label>
                   <textarea
                     rows={4}
                     name="description"
                     value={form.description}
                     onChange={handleChange}
-                    placeholder="Mention customisation options, outstation travel, booking advance, setup time required..."
+                    placeholder={t("adminComponents.homeSetupForm.policiesPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                   />
                 </div>
@@ -1023,7 +1025,7 @@ export default function AdminHomeSetupFormModal({
                       onChange={handleChange}
                       className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
                     />
-                    <span>Active & Available for Bookings</span>
+                    <span>{t("adminComponents.homeSetupForm.activeCheckbox")}</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-ink">
                     <input
@@ -1033,7 +1035,7 @@ export default function AdminHomeSetupFormModal({
                       onChange={handleChange}
                       className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
                     />
-                    <span>Showcase as Featured Setup</span>
+                    <span>{t("adminComponents.homeSetupForm.featuredCheckbox")}</span>
                   </label>
                 </div>
 
@@ -1042,8 +1044,8 @@ export default function AdminHomeSetupFormModal({
                     images={form.images}
                     onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                     uploadFolder="flipsaura/homesetup"
-                    label="Cover Page / Main Listing Photo"
-                    subtitle="Primary cover shown on Home Setup listings (add per-category photos in the next step)"
+                    label={t("adminComponents.homeSetupForm.coverPhotoLabel")}
+                    subtitle={t("adminComponents.homeSetupForm.coverPhotoSubtitle")}
                   />
                 </div>
               </div>
@@ -1054,14 +1056,14 @@ export default function AdminHomeSetupFormModal({
                   onClick={() => setActiveTab("catalogue")}
                   className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink hover:bg-gray-50 transition cursor-pointer"
                 >
-                  ← Back to Catalogue
+                  {t("adminComponents.shared.backToCatalogue")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("photos")}
                   className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer inline-flex items-center gap-1"
                 >
-                  Next: Add Photos →
+                  {t("adminComponents.homeSetupForm.nextPhotosBtn")}
                 </button>
               </div>
             </div>
@@ -1078,16 +1080,16 @@ export default function AdminHomeSetupFormModal({
                   </span>
                   <div>
                     <h4 className="font-serif font-bold text-sm sm:text-base text-amber-950">
-                      Category-Wise Setup Photos & Equipment Showcase
+                      {t("adminComponents.homeSetupForm.categoryPhotosTitle")}
                     </h4>
                     <p className="text-xs text-amber-900/80 mt-0.5">
-                      Upload photos separately for each equipment category (DJ, Tent, Stage, Furniture, Lighting, etc.). Customers can now view your real photos under each exact service!
+                      {t("adminComponents.homeSetupForm.categoryPhotosSubtitle")}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                    Total {allUniquePhotos.length} Photos
+                    {t("adminComponents.homeSetupForm.totalPhotosBadge", { count: allUniquePhotos.length })}
                   </span>
                 </div>
               </div>
@@ -1097,9 +1099,9 @@ export default function AdminHomeSetupFormModal({
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5">
                     <span>📁</span>
-                    <span>Select Service Category to Manage Photos:</span>
+                    <span>{t("adminComponents.homeSetupForm.selectCategoryManageLabel")}</span>
                   </label>
-                  <span className="text-[11px] text-muted">Click any category tab below</span>
+                  <span className="text-[11px] text-muted">{t("adminComponents.homeSetupForm.clickAnyCategoryTab")}</span>
                 </div>
 
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -1114,7 +1116,7 @@ export default function AdminHomeSetupFormModal({
                     }`}
                   >
                     <span>🌟</span>
-                    <span>Main Cover / General</span>
+                    <span>{t("adminComponents.homeSetupForm.mainCoverGeneralTab")}</span>
                     <span
                       className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                         activePhotoCategory === "general"
@@ -1173,7 +1175,7 @@ export default function AdminHomeSetupFormModal({
                     }`}
                   >
                     <span>🖼️</span>
-                    <span>All Photos Overview</span>
+                    <span>{t("adminComponents.homeSetupForm.allPhotosOverviewTab")}</span>
                     <span
                       className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                         activePhotoCategory === "all_overview"
@@ -1195,49 +1197,49 @@ export default function AdminHomeSetupFormModal({
                     const guidance = {
                       "Tent & Pandal": {
                         icon: "⛺",
-                        title: "Tent & Pandal Photos",
-                        desc: "Upload photos of waterproof tents, German hangers, royal shamianas, entrance canopies, and luxury pandal setups.",
+                        title: t("adminComponents.homeSetupForm.guidance.tentTitle"),
+                        desc: t("adminComponents.homeSetupForm.guidance.tentDesc"),
                       },
                       "Furniture & Seating": {
                         icon: "🪑",
-                        title: "Furniture & Seating Photos",
-                        desc: "Upload photos of VIP sofas, bride & groom seating, banquet chairs, round dining tables, and lounge setups.",
+                        title: t("adminComponents.homeSetupForm.guidance.furnitureTitle"),
+                        desc: t("adminComponents.homeSetupForm.guidance.furnitureDesc"),
                       },
                       "Stage & Decoration": {
                         icon: "🌸",
-                        title: "Stage & Decoration Photos",
-                        desc: "Upload photos of wedding stages, floral mandap setups, LED backdrop screens, and red carpet entrance decor.",
+                        title: t("adminComponents.homeSetupForm.guidance.stageTitle"),
+                        desc: t("adminComponents.homeSetupForm.guidance.stageDesc"),
                       },
                       "DJ & Sound System": {
                         icon: "🔊",
-                        title: "DJ & Sound System Photos",
-                        desc: "Upload photos of professional DJ consoles, line array systems, heavy bass subwoofers, live microphones, and dance floors.",
+                        title: t("adminComponents.homeSetupForm.guidance.djTitle"),
+                        desc: t("adminComponents.homeSetupForm.guidance.djDesc"),
                       },
                       "Lighting & Special Effects": {
                         icon: "💡",
-                        title: "Lighting & Special Effects Photos",
-                        desc: "Upload photos of LED par lights, moving heads, lasers, serial lights, disco floors, and cold pyro celebrations.",
+                        title: t("adminComponents.homeSetupForm.guidance.lightingTitle"),
+                        desc: t("adminComponents.homeSetupForm.guidance.lightingDesc"),
                       },
                       "Power & Generator": {
                         icon: "⚡",
-                        title: "Power & Generator Photos",
-                        desc: "Upload photos of silent DG sets, heavy power backup generators, distribution boards, and electrical switchgear.",
+                        title: t("adminComponents.homeSetupForm.guidance.powerTitle"),
+                        desc: t("adminComponents.homeSetupForm.guidance.powerDesc"),
                       },
                       "Additional Facilities": {
                         icon: "🚪",
-                        title: "Additional Facilities Photos",
-                        desc: "Upload photos of portable green rooms, bridal changing rooms, AC/cooler setups, mist fans, and parking arrangements.",
+                        title: t("adminComponents.homeSetupForm.guidance.facilitiesTitle"),
+                        desc: t("adminComponents.homeSetupForm.guidance.facilitiesDesc"),
                       },
                       general: {
                         icon: "🌟",
-                        title: "Main Listing Cover & General Setup Photos",
-                        desc: "Upload primary photos for your search card cover, exterior pandal views, and overall wedding portfolio.",
+                        title: t("adminComponents.homeSetupForm.guidance.generalTitle"),
+                        desc: t("adminComponents.homeSetupForm.guidance.generalDesc"),
                       },
                     };
                     const curMeta = guidance[activePhotoCategory] || {
                       icon: "🎪",
-                      title: `${activePhotoCategory} Photos`,
-                      desc: `Upload photos specifically for ${activePhotoCategory}. Customers viewing this service will see these photos.`,
+                      title: t("adminComponents.homeSetupForm.categoryPhotosFallbackTitle", { category: activePhotoCategory }),
+                      desc: t("adminComponents.homeSetupForm.categoryPhotosFallbackDesc", { category: activePhotoCategory }),
                     };
 
                     const currentCategoryPhotos =
@@ -1256,7 +1258,7 @@ export default function AdminHomeSetupFormModal({
                             </div>
                           </div>
                           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 shrink-0">
-                            {currentCategoryPhotos.length} {currentCategoryPhotos.length === 1 ? "Photo" : "Photos"}
+                            {t("adminComponents.roomForm.photosCountBadge", { count: currentCategoryPhotos.length })}
                           </span>
                         </div>
 
@@ -1267,10 +1269,10 @@ export default function AdminHomeSetupFormModal({
                               {curMeta.icon || "📸"}
                             </span>
                             <span className="text-xs font-semibold text-ink">
-                              {uploadingImage ? uploadProgress : `Click to Upload Photos for ${curMeta.title}`}
+                              {uploadingImage ? uploadProgress : t("adminComponents.homeSetupForm.uploadForCategory", { category: curMeta.title })}
                             </span>
                             <span className="text-[11px] text-muted mt-0.5">
-                              JPG, PNG, WebP up to 10MB each (Multi-select allowed)
+                              {t("adminComponents.homeSetupForm.fileSizeHintMulti")}
                             </span>
                             <input
                               type="file"
@@ -1295,7 +1297,7 @@ export default function AdminHomeSetupFormModal({
                                 handleAddDirectImageUrl();
                               }
                             }}
-                            placeholder={`Or paste direct image URL for ${curMeta.title} (https://...)`}
+                            placeholder={t("adminComponents.homeSetupForm.pasteUrlForCategoryPlaceholder", { category: curMeta.title })}
                             className="flex-1 px-3.5 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-amber-500 bg-white"
                           />
                           <button
@@ -1303,7 +1305,7 @@ export default function AdminHomeSetupFormModal({
                             onClick={handleAddDirectImageUrl}
                             className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition cursor-pointer shrink-0 shadow-2xs text-center"
                           >
-                            + Add Image URL
+                            + {t("adminComponents.shared.addImageUrlBtn")}
                           </button>
                         </div>
 
@@ -1312,12 +1314,12 @@ export default function AdminHomeSetupFormModal({
                           <div className="pt-3 space-y-2">
                             <div className="flex items-center justify-between">
                               <h5 className="text-xs font-bold text-ink">
-                                Uploaded Photos ({currentCategoryPhotos.length})
+                                {t("adminComponents.homeSetupForm.uploadedPhotosCount", { count: currentCategoryPhotos.length })}
                               </h5>
                               <span className="text-[11px] text-muted">
                                 {activePhotoCategory === "general"
-                                  ? "Choose Main Listing Cover photo"
-                                  : `Choose cover for ${curMeta.title} or set as Main Cover`}
+                                  ? t("adminComponents.homeSetupForm.chooseMainCoverHint")
+                                  : t("adminComponents.homeSetupForm.chooseCategoryCoverHint", { category: curMeta.title })}
                               </span>
                             </div>
 
@@ -1335,12 +1337,12 @@ export default function AdminHomeSetupFormModal({
                               }}
                               aspectClass="aspect-video"
                               gridClass="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3"
-                              coverLabel={activePhotoCategory === "general" ? "⭐ Main Cover" : "★ Cat Cover"}
-                              coverBtnLabel={activePhotoCategory === "general" ? "★ Cover" : "★ Cat Cover"}
+                              coverLabel={activePhotoCategory === "general" ? t("adminComponents.homeSetupForm.mainCoverLabel") : t("adminComponents.homeSetupForm.catCoverLabel")}
+                              coverBtnLabel={activePhotoCategory === "general" ? `★ ${t("adminComponents.roomForm.coverShortBtn")}` : t("adminComponents.homeSetupForm.catCoverLabel")}
                               tipText={
                                 activePhotoCategory === "general"
-                                  ? 'Click "★ Cover" to set the main listing cover photo.'
-                                  : `Click "★ Cat Cover" to set this category's cover image.`
+                                  ? t("adminComponents.homeSetupForm.mainCoverTip")
+                                  : t("adminComponents.homeSetupForm.catCoverTip")
                               }
                               altPrefix={curMeta.title}
                               extraAction={
@@ -1349,16 +1351,16 @@ export default function AdminHomeSetupFormModal({
                                       const isMain = form.images?.[0] === imgUrl;
                                       return isMain ? (
                                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">
-                                          ⭐ Main
+                                          ⭐ {t("adminComponents.homeSetupForm.mainBadge")}
                                         </span>
                                       ) : (
                                         <button
                                           type="button"
                                           onClick={() => setAsCoverPhoto(imgUrl)}
                                           className="text-[10px] text-white hover:text-amber-300 font-bold bg-amber-600/80 hover:bg-amber-600 px-1.5 py-0.5 rounded transition cursor-pointer"
-                                          title="Set as main listing cover"
+                                          title={t("adminComponents.homeSetupForm.setAsMainCoverTitle")}
                                         >
-                                          ⭐ Main
+                                          ⭐ {t("adminComponents.homeSetupForm.mainBadge")}
                                         </button>
                                       );
                                     }
@@ -1370,10 +1372,10 @@ export default function AdminHomeSetupFormModal({
                           <div className="p-8 rounded-xl border-2 border-dashed border-gray-200 bg-white/70 text-center space-y-2">
                             <span className="text-3xl block">{curMeta.icon}</span>
                             <p className="text-xs font-semibold text-ink">
-                              No photos added for {curMeta.title} yet
+                              {t("adminComponents.homeSetupForm.noPhotosForCategory", { category: curMeta.title })}
                             </p>
                             <p className="text-[11px] text-muted max-w-sm mx-auto">
-                              Add photos above so customers can see your actual equipment and setup work when viewing {curMeta.title}!
+                              {t("adminComponents.homeSetupForm.addPhotosHint", { category: curMeta.title })}
                             </p>
                           </div>
                         )}
@@ -1389,10 +1391,10 @@ export default function AdminHomeSetupFormModal({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="text-xl">🌟</span>
-                        <h4 className="font-bold text-sm text-ink">Main Cover & General Photos</h4>
+                        <h4 className="font-bold text-sm text-ink">{t("adminComponents.homeSetupForm.mainCoverOverviewTitle")}</h4>
                       </div>
                       <span className="text-xs font-bold text-muted bg-gray-100 px-2 py-0.5 rounded-full">
-                        {form.images.length} Photos
+                        {t("adminComponents.photographyDetails.photos", { count: form.images.length })}
                       </span>
                     </div>
 
@@ -1403,17 +1405,17 @@ export default function AdminHomeSetupFormModal({
                             key={idx}
                             className="relative group rounded-xl overflow-hidden border border-line aspect-video bg-gray-100"
                           >
-                            <img src={img} alt={`General ${idx + 1}`} className="w-full h-full object-cover" />
+                            <img src={img} alt={`${t("adminComponents.homeSetupForm.generalAlt")} ${idx + 1}`} className="w-full h-full object-cover" />
                             {idx === 0 && (
                               <span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-600 text-white shadow-2xs">
-                                ⭐ Primary Cover
+                                ⭐ {t("adminComponents.homeSetupForm.primaryCoverBadge")}
                               </span>
                             )}
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-muted italic">No general photos added.</p>
+                      <p className="text-xs text-muted italic">{t("adminComponents.homeSetupForm.noGeneralPhotos")}</p>
                     )}
                   </div>
 
@@ -1431,14 +1433,14 @@ export default function AdminHomeSetupFormModal({
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                              {imgs.length} Photos
+                              {t("adminComponents.photographyDetails.photos", { count: imgs.length })}
                             </span>
                             <button
                               type="button"
                               onClick={() => setActivePhotoCategory(grp.name)}
                               className="text-xs font-semibold text-amber-600 hover:text-amber-700 underline cursor-pointer"
                             >
-                              Manage
+                              {t("adminComponents.homeSetupForm.manageBtn")}
                             </button>
                           </div>
                         </div>
@@ -1453,9 +1455,9 @@ export default function AdminHomeSetupFormModal({
                           }
                           aspectClass="aspect-video"
                           gridClass="grid grid-cols-2 sm:grid-cols-4 gap-3"
-                          coverLabel="★ Cat Cover"
-                          coverBtnLabel="★ Cat Cover"
-                          tipText={`Cover image for ${grp.name}`}
+                          coverLabel={t("adminComponents.homeSetupForm.catCoverLabel")}
+                          coverBtnLabel={t("adminComponents.homeSetupForm.catCoverLabel")}
+                          tipText={t("adminComponents.homeSetupForm.coverImageTip", { group: grp.name })}
                           altPrefix={grp.name}
                         />
                       </div>
@@ -1470,14 +1472,14 @@ export default function AdminHomeSetupFormModal({
                   onClick={() => setActiveTab("basic")}
                   className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink hover:bg-gray-50 transition cursor-pointer text-center"
                 >
-                  ← Back to Details
+                  {t("adminComponents.shared.backToDetails")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer disabled:opacity-50 text-center"
                 >
-                  {submitting ? "Saving Listing..." : isEdit ? "✓ Update Home Setup" : "🚀 Publish & Complete Setup"}
+                  {submitting ? t("adminComponents.shared.savingListing") : isEdit ? t("adminComponents.homeSetupForm.updateBtn") : t("adminComponents.homeSetupForm.publishBtn")}
                 </button>
               </div>
             </div>
@@ -1487,8 +1489,7 @@ export default function AdminHomeSetupFormModal({
         {/* Footer */}
         <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-line bg-surface/50 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-muted text-center sm:text-left">
-            <span className="font-semibold text-ink">{totalSelectedCatalogueCount}</span> services selected across{" "}
-            <span className="font-semibold text-ink">{form.mainCategories.length}</span> groups.
+            {t("adminComponents.homeSetupForm.footerSelectedSummary", { count: totalSelectedCatalogueCount, groups: form.mainCategories.length })}
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
@@ -1496,7 +1497,7 @@ export default function AdminHomeSetupFormModal({
               onClick={onClose}
               className="flex-1 sm:flex-initial px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink hover:bg-gray-100 transition cursor-pointer text-center"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </button>
             <button
               type="button"
@@ -1504,7 +1505,7 @@ export default function AdminHomeSetupFormModal({
               disabled={submitting}
               className="flex-1 sm:flex-initial px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer disabled:opacity-50 text-center"
             >
-              {submitting ? "Saving..." : isEdit ? "✓ Save Changes" : "🚀 Publish Setup"}
+              {submitting ? t("admin.eventForm.saving") : isEdit ? `✓ ${t("adminComponents.shared.saveChanges")}` : t("adminComponents.homeSetupForm.publishFooterBtn")}
             </button>
           </div>
         </div>

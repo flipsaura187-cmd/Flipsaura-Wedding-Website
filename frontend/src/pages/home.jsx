@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { useRouter } from "@/compat/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -13,61 +14,48 @@ const indianWeddingImages = [
   {
     webp: "/images/categories/venues.webp",
     url: "/images/categories/venues.jpg",
-    alt: "Grand Wedding Venue",
+    altKey: "inspiration.alts.venue",
     width: 740,
     height: 423,
   },
   {
     webp: "/images/hero/slide-2.webp",
     url: "/images/hero/slide-2.jpg",
-    alt: "Indian groom and wedding celebrations",
+    altKey: "inspiration.alts.groom",
     width: 1000,
     height: 1500,
   },
   {
     webp: "/images/categories/mehndi.webp",
     url: "/images/categories/mehndi.jpg",
-    alt: "Traditional Mehndi ceremony",
+    altKey: "inspiration.alts.mehndi",
     width: 493,
     height: 740,
   },
   {
     webp: "/images/categories/planning-decor.webp",
     url: "/images/categories/planning-decor.jpg",
-    alt: "Decorated mandap and stage",
+    altKey: "inspiration.alts.mandap",
     width: 800,
     height: 597,
   },
   {
     webp: "/images/categories/photography.webp",
     url: "/images/categories/photography.jpg",
-    alt: "Cinematic wedding photography",
+    altKey: "inspiration.alts.photography",
     width: 720,
     height: 576,
   },
   {
     webp: "/images/categories/food-catering.webp",
     url: "/images/categories/food-catering.jpg",
-    alt: "Indian wedding food & catering feast",
+    altKey: "inspiration.alts.catering",
     width: 678,
     height: 452,
   },
 ];
 
-const reviews = [
-  [
-    "Aisha & Rahul",
-    "Beplanr made venue booking a breeze. Stunning decor, smooth process.",
-  ],
-  [
-    "Priya & Karan",
-    "The planners we booked were absolute magic. Worth every rupee.",
-  ],
-  [
-    "Neha & Aman",
-    "From mandap to lighting — everything was just perfect.",
-  ],
-];
+const reviewKeys = ["r1", "r2", "r3"];
 
 const defaultCategories = [
   {
@@ -148,6 +136,7 @@ function getCategoryImageUrl(image) {
 }
 
 export default function HomePage() {
+  const { t } = useTranslation("home");
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const dispatch = useDispatch();
@@ -213,7 +202,7 @@ export default function HomePage() {
     return (
       <div className="min-h-[75vh] flex flex-col items-center justify-center p-4 bg-surface">
         <div className="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-        <p className="text-muted text-base font-medium">Opening Vendor Portal...</p>
+        <p className="text-muted text-base font-medium">{t("openingVendorPortal")}</p>
       </div>
     );
   }
@@ -231,15 +220,19 @@ export default function HomePage() {
         <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
-              Curated Services
+              {t("categories.eyebrow")}
             </span>
             <h2 className="font-serif text-3xl md:text-4xl font-bold text-ink">
-              Shop by category
+              {t("categories.title")}
             </h2>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 gap-4 sm:gap-5 md:gap-6">
-            {categoriesToRender.map((category) => (
+            {categoriesToRender.map((category) => {
+              const displayCatName = t(`categories.names.${category.slug}`, {
+                defaultValue: category.name,
+              });
+              return (
               <Link
                 key={category.slug}
                 href={`/categories/${category.slug}`}
@@ -249,7 +242,7 @@ export default function HomePage() {
                 <div className="w-full h-full relative">
                   <img
                     src={getCategoryImageUrl(category.image)}
-                    alt={category.name}
+                    alt={displayCatName}
                     width={600}
                     height={750}
                     loading="lazy"
@@ -265,11 +258,12 @@ export default function HomePage() {
 
                 <div className="absolute bottom-0 inset-x-0 p-3.5 text-center">
                   <h3 className="text-white font-serif font-bold text-xs sm:text-sm line-clamp-2 group-hover:text-brand-200 transition-colors">
-                    {category.name}
+                    {displayCatName}
                   </h3>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -280,14 +274,13 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 rounded-2xl border border-amber-900/15 bg-gradient-to-r from-champagne/80 via-ivory to-white p-6 sm:p-8 shadow-sm">
             <div className="max-w-2xl">
               <span className="inline-block rounded-full bg-wine/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-wine">
-                New Digital Atelier
+                {t("digitalInvites.badge")}
               </span>
               <h2 className="mt-2.5 font-serif text-2xl sm:text-3xl font-bold text-espresso">
-                Create Animated Digital Wedding Invitations
+                {t("digitalInvites.title")}
               </h2>
               <p className="mt-2 text-sm text-muted">
-                Choose classic silk cards, waxed-seal envelopes, or 3D royal gate reveals.
-                Customize ceremonies &amp; manual venue details free — publish from ₹299.
+                {t("digitalInvites.description")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -295,13 +288,13 @@ export default function HomePage() {
                 href="/invites"
                 className="inline-flex items-center gap-2 rounded-xl bg-wine px-5 py-3 text-sm font-semibold text-ivory shadow-sm hover:opacity-95 transition-opacity"
               >
-                <span>Explore Digital Invites</span>
+                <span>{t("digitalInvites.exploreCta")}</span>
               </Link>
               <Link
                 href="/categories/invites-gifts"
                 className="inline-flex items-center gap-2 rounded-xl border border-amber-900/20 bg-white px-4 py-3 text-xs font-semibold text-espresso hover:bg-champagne/60 transition-colors"
               >
-                <span>Printed Invites &amp; Gifts</span>
+                <span>{t("digitalInvites.printedCta")}</span>
               </Link>
             </div>
           </div>
@@ -313,10 +306,10 @@ export default function HomePage() {
         <div className="max-w-container mx-auto px-4 sm:px-6">
           <div className="mb-10 text-center sm:text-left">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
-              Inspiration
+              {t("inspiration.eyebrow")}
             </span>
             <h2 className="font-serif text-3xl md:text-4xl font-bold text-ink">
-              From real Beplanr weddings
+              {t("inspiration.title")}
             </h2>
           </div>
 
@@ -330,7 +323,7 @@ export default function HomePage() {
                   <source srcSet={image.webp} type="image/webp" />
                   <img
                     src={image.url}
-                    alt={image.alt}
+                    alt={t(image.altKey)}
                     width={image.width}
                     height={image.height}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -349,10 +342,10 @@ export default function HomePage() {
         <div className="max-w-container mx-auto px-4 sm:px-6">
           <div className="mb-10 text-center sm:text-left">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
-              Trending
+              {t("featured.eyebrow")}
             </span>
             <h2 className="font-serif text-3xl md:text-4xl font-bold text-ink">
-              Featured listings
+              {t("featured.title")}
             </h2>
           </div>
 
@@ -364,7 +357,7 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="p-12 text-center bg-brand-50/50 rounded-2xl border border-brand-100 text-muted">
-              No listings yet — admins can add categories & items from{" "}
+              {t("featured.emptyPrefix")}{" "}
               <Link href="/admin" className="font-bold text-brand-700 underline">
                 /admin
               </Link>.
@@ -378,17 +371,17 @@ export default function HomePage() {
         <div className="max-w-container mx-auto px-4 sm:px-6">
           <div className="mb-10 text-center sm:text-left">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
-              Loved by couples
+              {t("reviews.eyebrow")}
             </span>
             <h2 className="font-serif text-3xl md:text-4xl font-bold text-ink">
-              Stories from our brides & grooms
+              {t("reviews.title")}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {reviews.map(([name, text]) => (
+            {reviewKeys.map((key) => (
               <div
-                key={name}
+                key={key}
                 className="bg-white p-6 md:p-8 rounded-2xl border border-brand-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
               >
                 <div>
@@ -396,11 +389,11 @@ export default function HomePage() {
                     ★★★★★
                   </div>
                   <p className="text-muted italic text-sm md:text-base leading-relaxed">
-                    "{text}"
+                    "{t(`reviews.items.${key}.text`)}"
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-brand-50 font-serif font-bold text-ink text-sm">
-                  — {name}
+                  — {t(`reviews.items.${key}.name`)}
                 </div>
               </div>
             ))}
@@ -413,38 +406,33 @@ export default function HomePage() {
         <div className="max-w-[860px] mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
-              About Beplanr
+              {t("about.eyebrow")}
             </span>
             <h2 className="font-serif text-3xl md:text-4xl font-bold text-ink">
-              Your Trusted Partner For Seamless Event Planning
+              {t("about.title")}
             </h2>
           </div>
 
           <div className="text-muted text-base leading-relaxed space-y-4">
-            <p>
-              Welcome to <strong className="text-ink">Beplanr</strong> — your trusted platform for seamless event and wedding planning solutions.
-              Launched in <strong className="text-ink">May 2026</strong>, Beplanr was created with a clear vision to simplify how couples and families plan their dream celebrations, uniting trusted venues, planners, caterers, and decorators onto one reliable platform.
-            </p>
-            <p>
-              Founded by <strong className="text-ink">Abhishek Kumar</strong>, Beplanr is built with a strong entrepreneurial spirit to transform the event services industry, especially across <strong className="text-ink">North India</strong>. The idea behind Beplanr is simple — to eliminate the stress of managing multiple vendors by providing a curated, verified one-stop solution.
-            </p>
+            <p>{t("about.p1")}</p>
+            <p>{t("about.p2")}</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6">
               <div className="p-6 bg-brand-50 rounded-2xl border border-brand-100">
                 <h4 className="text-wine font-bold text-base mb-2 flex items-center gap-2">
-                  <span>🎯</span> Our Mission
+                  <span>🎯</span> {t("about.missionTitle")}
                 </h4>
                 <p className="text-sm text-muted m-0">
-                  To make wedding and event planning transparent, effortless, and stress-free by connecting you with verified, trusted vendors under one roof.
+                  {t("about.missionBody")}
                 </p>
               </div>
 
               <div className="p-6 bg-brand-50 rounded-2xl border border-brand-100">
                 <h4 className="text-wine font-bold text-base mb-2 flex items-center gap-2">
-                  <span>🌟</span> Why Choose Beplanr
+                  <span>🌟</span> {t("about.whyTitle")}
                 </h4>
                 <p className="text-sm text-muted m-0">
-                  Curated venues, verified vendors, upfront pricing, dedicated support, and end-to-end coordination for unforgettable celebrations.
+                  {t("about.whyBody")}
                 </p>
               </div>
             </div>

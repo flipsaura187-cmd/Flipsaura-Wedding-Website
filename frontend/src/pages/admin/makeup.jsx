@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
@@ -9,6 +10,7 @@ const DEFAULT_MAKEUP_IMG =
   "https://res.cloudinary.com/dvvpsnea0/image/upload/v1792226359/flipsaura/categories/category_makeup-grooming.png";
 
 export default function AdminMakeupPage() {
+  const { t } = useTranslation("dashboard");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [cities, setCities] = useState([]);
@@ -36,7 +38,7 @@ export default function AdminMakeupPage() {
       }
     } catch (err) {
       console.error("Failed to load Makeup Artist listings:", err);
-      setLoadError(err.response?.data?.error || err.message || "Failed to load Makeup Artist listings");
+      setLoadError(err.response?.data?.error || err.message || t("admin.makeup.errors.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -67,19 +69,19 @@ export default function AdminMakeupPage() {
   }, [items, selectedCity, statusFilter, search]);
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`Are you sure you want to delete "${item.title}"?`)) return;
+    if (!window.confirm(t("admin.makeup.confirmDelete", { title: item.title }))) return;
 
     try {
       const { data } = await api.delete(`/api/admin/makeup/${item._id}`);
       if (data?.ok) {
-        setActionMsg(`"${item.title}" deleted successfully!`);
+        setActionMsg(t("admin.makeup.deletedMsg", { title: item.title }));
         setTimeout(() => setActionMsg(""), 3500);
         loadData();
       } else {
-        alert(data?.error || "Failed to delete listing");
+        alert(data?.error || t("admin.makeup.errors.deleteFailed"));
       }
     } catch (err) {
-      alert(err.response?.data?.error || err.message || "Failed to delete listing");
+      alert(err.response?.data?.error || err.message || t("admin.makeup.errors.deleteFailed"));
     }
   };
 
@@ -87,12 +89,12 @@ export default function AdminMakeupPage() {
     try {
       const { data } = await api.patch(`/api/admin/makeup/${item._id}/toggle`);
       if (data?.ok) {
-        setActionMsg(data.message || "Status updated");
+        setActionMsg(data.message || t("admin.makeup.statusUpdated"));
         setTimeout(() => setActionMsg(""), 2500);
         loadData();
       }
     } catch (err) {
-      alert(err.response?.data?.error || err.message || "Failed to update status");
+      alert(err.response?.data?.error || err.message || t("admin.makeup.errors.toggleFailed"));
     }
   };
 
@@ -106,11 +108,11 @@ export default function AdminMakeupPage() {
               💄
             </span>
             <h1 className="font-serif font-bold text-2xl md:text-3xl text-ink">
-              Makeup Artists &amp; Grooming
+              {t("admin.makeup.title")}
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted">
-            Manage bridal makeup artists, beauty salons, cosmetic brands, packages, and portfolio media.
+            {t("admin.makeup.subtitle")}
           </p>
         </div>
 
@@ -122,7 +124,7 @@ export default function AdminMakeupPage() {
           }}
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-fuchsia-600/20 cursor-pointer transition-all self-start sm:self-auto shrink-0"
         >
-          <span>+ Add Makeup Artist</span>
+          <span>+ {t("admin.makeup.addBtn")}</span>
         </button>
       </div>
 
@@ -142,24 +144,24 @@ export default function AdminMakeupPage() {
       {/* Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 bg-white rounded-2xl border border-brand-100 shadow-xs">
-          <span className="text-[11px] font-bold text-muted uppercase block">Total Artists</span>
+          <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.makeup.stats.total")}</span>
           <span className="text-2xl font-serif font-bold text-ink mt-0.5 block">{stats.total}</span>
-          <span className="text-[10px] text-muted">Registered makeup studios</span>
+          <span className="text-[10px] text-muted">{t("admin.makeup.stats.totalSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-emerald-100 bg-emerald-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase block">Active Listings</span>
+          <span className="text-[11px] font-bold text-emerald-700 uppercase block">{t("admin.makeup.stats.active")}</span>
           <span className="text-2xl font-serif font-bold text-emerald-700 mt-0.5 block">{stats.active}</span>
-          <span className="text-[10px] text-emerald-600 font-medium">Visible to customers</span>
+          <span className="text-[10px] text-emerald-600 font-medium">{t("admin.makeup.stats.activeSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-fuchsia-100 bg-fuchsia-50/20 shadow-xs">
-          <span className="text-[11px] font-bold text-fuchsia-700 uppercase block">With Packages</span>
+          <span className="text-[11px] font-bold text-fuchsia-700 uppercase block">{t("admin.makeup.stats.withPackages")}</span>
           <span className="text-2xl font-serif font-bold text-fuchsia-700 mt-0.5 block">{stats.withPackages}</span>
-          <span className="text-[10px] text-fuchsia-600 font-medium">Bridal &amp; Party Tiers</span>
+          <span className="text-[10px] text-fuchsia-600 font-medium">{t("admin.makeup.stats.withPackagesSub")}</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-brand-100 shadow-xs">
-          <span className="text-[11px] font-bold text-muted uppercase block">Covered Cities</span>
+          <span className="text-[11px] font-bold text-muted uppercase block">{t("admin.makeup.stats.coveredCities")}</span>
           <span className="text-2xl font-serif font-bold text-fuchsia-700 mt-0.5 block">{stats.citiesCount || cities.length}</span>
-          <span className="text-[10px] text-muted">Across Bihar &amp; India</span>
+          <span className="text-[10px] text-muted">{t("admin.makeup.stats.coveredCitiesSub")}</span>
         </div>
       </div>
 
@@ -169,7 +171,7 @@ export default function AdminMakeupPage() {
           <span className="absolute left-3 top-2.5 text-muted text-sm">🔍</span>
           <input
             type="text"
-            placeholder="Search by Studio / Artist Name, City, Address, Phone..."
+            placeholder={t("admin.makeup.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2 rounded-xl border border-brand-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
@@ -182,7 +184,7 @@ export default function AdminMakeupPage() {
             onChange={(e) => setSelectedCity(e.target.value)}
             className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-medium text-ink bg-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
           >
-            <option value="all">All Cities ({cities.length})</option>
+            <option value="all">{t("admin.makeup.filters.allCities", { count: cities.length })}</option>
             {cities.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
@@ -193,9 +195,9 @@ export default function AdminMakeupPage() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-medium text-ink bg-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
           >
-            <option value="all">All Status</option>
-            <option value="active">Active Only</option>
-            <option value="inactive">Inactive Only</option>
+            <option value="all">{t("admin.makeup.filters.allStatus")}</option>
+            <option value="active">{t("admin.makeup.filters.activeOnly")}</option>
+            <option value="inactive">{t("admin.makeup.filters.inactiveOnly")}</option>
           </select>
         </div>
       </div>
@@ -204,16 +206,16 @@ export default function AdminMakeupPage() {
       {loading ? (
         <div className="py-20 text-center text-muted">
           <div className="w-8 h-8 border-3 border-fuchsia-200 border-t-fuchsia-600 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs sm:text-sm">Loading Makeup Artist listings...</p>
+          <p className="text-xs sm:text-sm">{t("admin.makeup.loading")}</p>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="py-16 bg-white rounded-2xl border border-dashed border-fuchsia-200 text-center">
           <span className="text-4xl block mb-2">💄</span>
-          <h3 className="font-serif font-bold text-lg text-ink">No Makeup Artist Listings Found</h3>
+          <h3 className="font-serif font-bold text-lg text-ink">{t("admin.makeup.emptyTitle")}</h3>
           <p className="text-xs text-muted max-w-sm mx-auto mt-1 mb-4">
             {search || selectedCity !== "all" || statusFilter !== "all"
-              ? "No makeup studios match your filter criteria. Try resetting filters."
-              : "No makeup artist listings have been added yet. Click '+ Add Makeup Artist' to add one."}
+              ? t("admin.makeup.emptyFiltered")
+              : t("admin.makeup.emptyInitial")}
           </p>
           <button
             type="button"
@@ -223,7 +225,7 @@ export default function AdminMakeupPage() {
             }}
             className="px-4 py-2 bg-fuchsia-600 text-white rounded-xl text-xs font-bold hover:bg-fuchsia-700 cursor-pointer shadow-xs"
           >
-            + Add First Makeup Artist
+            + {t("admin.makeup.addFirst")}
           </button>
         </div>
       ) : (
@@ -268,12 +270,12 @@ export default function AdminMakeupPage() {
                       item.active ? "bg-emerald-600 text-white" : "bg-ink/70 text-white"
                     }`}
                   >
-                    {item.active ? "● Live" : "○ Inactive"}
+                    {item.active ? t("admin.makeup.badges.live") : t("admin.makeup.badges.inactive")}
                   </span>
 
                   {item.featured && (
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-ink shadow-xs">
-                      ⭐ Featured
+                      ⭐ {t("admin.makeup.badges.featured")}
                     </span>
                   )}
                 </div>
@@ -285,42 +287,42 @@ export default function AdminMakeupPage() {
                     </h3>
                     <p className="text-xs text-muted flex items-center gap-1 mt-0.5">
                       <span>📍</span>
-                      <span className="truncate">{item.locality ? `${item.locality}, ` : ""}{item.city || "Bihar"}</span>
+                      <span className="truncate">{item.locality ? `${item.locality}, ` : ""}{item.city || t("admin.makeup.defaultCity")}</span>
                     </p>
 
                     {item.subcategories?.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-200">
-                          💄 {item.subcategories.length} Makeup &amp; Grooming Services
+                          💄 {t("admin.makeup.servicesCount", { count: item.subcategories.length })}
                         </span>
                       </div>
                     )}
 
                     <div className="flex items-center gap-1 mt-2.5">
-                      <span className="text-[10px] font-bold text-muted uppercase mr-1">Tiers:</span>
+                      <span className="text-[10px] font-bold text-muted uppercase mr-1">{t("admin.makeup.tiersLabel")}</span>
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasBasic ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-gray-100 text-gray-400"}`}>
-                        Party
+                        {t("admin.makeup.tiers.party")}
                       </span>
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasStd ? "bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200" : "bg-gray-100 text-gray-400"}`}>
-                        HD
+                        {t("admin.makeup.tiers.hd")}
                       </span>
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasPrem ? "bg-purple-50 text-purple-700 border border-purple-200" : "bg-gray-100 text-gray-400"}`}>
-                        Airbrush
+                        {t("admin.makeup.tiers.airbrush")}
                       </span>
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${hasLux ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-gray-100 text-gray-400"}`}>
-                        Luxury
+                        {t("admin.makeup.tiers.luxury")}
                       </span>
                     </div>
 
                     <div className="mt-2.5 pt-2 border-t border-line text-xs space-y-1">
                       <div className="flex items-center justify-between text-muted">
-                        <span>📞 Phone:</span>
+                        <span>📞 {t("admin.makeup.phoneLabel")}</span>
                         <span className="font-semibold text-ink">{item.contactPhone || item.vendor?.phone || "—"}</span>
                       </div>
                       <div className="flex items-center justify-between text-muted">
-                        <span>💰 Starting Tariff:</span>
+                        <span>💰 {t("admin.makeup.startingTariff")}</span>
                         <span className="font-bold text-wine">
-                          {startingTariff > 0 ? `₹${startingTariff.toLocaleString("en-IN")}` : "Price on Request"}
+                          {startingTariff > 0 ? `₹${startingTariff.toLocaleString("en-IN")}` : t("admin.makeup.priceOnRequest")}
                         </span>
                       </div>
                     </div>
@@ -336,16 +338,16 @@ export default function AdminMakeupPage() {
                           : "text-emerald-700 border-emerald-200 hover:bg-emerald-50"
                       }`}
                     >
-                      {item.active ? "Pause" : "Activate"}
+                      {item.active ? t("admin.makeup.pause") : t("admin.makeup.activate")}
                     </button>
 
                     <div className="flex items-center gap-1.5">
                       <Link
                         href={`/product/${item._id}`}
                         className="px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink rounded-lg hover:bg-surface transition"
-                        title="View Customer Page"
+                        title={t("admin.makeup.viewTitle")}
                       >
-                        View
+                        {t("admin.makeup.viewBtn")}
                       </Link>
 
                       <button
@@ -355,16 +357,16 @@ export default function AdminMakeupPage() {
                           setFormModalOpen(true);
                         }}
                         className="px-2.5 py-1 text-xs font-semibold text-fuchsia-700 hover:bg-fuchsia-50 rounded-lg transition cursor-pointer"
-                        title="Edit Listing"
+                        title={t("admin.makeup.editTitle")}
                       >
-                        Edit ✏️
+                        {t("admin.makeup.editBtn")} ✏️
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleDelete(item)}
                         className="p-1 text-muted hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer"
-                        title="Delete Listing"
+                        title={t("admin.makeup.deleteTitle")}
                       >
                         🗑️
                       </button>
@@ -386,7 +388,7 @@ export default function AdminMakeupPage() {
         initialData={editingItem}
         onSaved={() => {
           loadData();
-          setActionMsg(editingItem ? "Makeup listing updated!" : "Makeup listing created!");
+          setActionMsg(editingItem ? t("admin.makeup.updatedMsg") : t("admin.makeup.createdMsg"));
           setTimeout(() => setActionMsg(""), 3500);
         }}
       />

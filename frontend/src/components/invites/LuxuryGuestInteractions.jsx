@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CheckCircle2, Send } from "lucide-react";
 
 /**
@@ -17,6 +18,7 @@ export default function LuxuryGuestInteractions({
   onSubmitRsvp,
   onSubmitWish,
 }) {
+  const { t } = useTranslation("invites");
   const showRsvp = Boolean(allowRsvp && rsvpEnabled);
   const showWishes = Boolean(allowGuestWishes && guestWishesEnabled);
 
@@ -54,14 +56,14 @@ export default function LuxuryGuestInteractions({
   const handleRsvpSubmit = async (e) => {
     e.preventDefault();
     if (!rsvpForm.guestName.trim() || rsvpForm.guestName.trim().length < 2) {
-      setRsvpStatus({ state: "error", message: "Please enter your name (at least 2 characters)." });
+      setRsvpStatus({ state: "error", message: t("guestInteractions.errNameShort") });
       return;
     }
 
     if (!interactiveGuestActions || typeof onSubmitRsvp !== "function") {
       setRsvpStatus({
         state: "preview",
-        message: "Preview mode: Live guest RSVPs activate once published on Luxury.",
+        message: t("guestInteractions.rsvpPreviewMsg"),
       });
       return;
     }
@@ -78,7 +80,7 @@ export default function LuxuryGuestInteractions({
       });
       setRsvpStatus({
         state: "submitted",
-        message: "Your attendance has been recorded privately for the couple & families.",
+        message: t("guestInteractions.rsvpSuccessMsg"),
       });
       setRsvpForm({
         guestName: "",
@@ -91,7 +93,7 @@ export default function LuxuryGuestInteractions({
     } catch (err) {
       setRsvpStatus({
         state: "error",
-        message: err?.message || "Could not submit your RSVP right now.",
+        message: err?.message || t("guestInteractions.rsvpErrorMsg"),
       });
     }
   };
@@ -99,18 +101,18 @@ export default function LuxuryGuestInteractions({
   const handleWishSubmit = async (e) => {
     e.preventDefault();
     if (!wishForm.guestName.trim() || wishForm.guestName.trim().length < 2) {
-      setWishStatus({ state: "error", message: "Please enter your name (at least 2 characters)." });
+      setWishStatus({ state: "error", message: t("guestInteractions.errNameShort") });
       return;
     }
     if (!wishForm.message.trim() || wishForm.message.trim().length < 3) {
-      setWishStatus({ state: "error", message: "Please write a brief wedding blessing." });
+      setWishStatus({ state: "error", message: t("guestInteractions.errWishShort") });
       return;
     }
 
     if (!interactiveGuestActions || typeof onSubmitWish !== "function") {
       setWishStatus({
         state: "preview",
-        message: "Preview mode: Guest blessings publish live once upgraded to Luxury.",
+        message: t("guestInteractions.wishPreviewMsg"),
       });
       return;
     }
@@ -124,13 +126,13 @@ export default function LuxuryGuestInteractions({
       });
       setWishStatus({
         state: "submitted",
-        message: "Thank you — your warm blessing now graces the wedding folio.",
+        message: t("guestInteractions.wishSuccessMsg"),
       });
       setWishForm({ guestName: "", relationship: "", message: "" });
     } catch (err) {
       setWishStatus({
         state: "error",
-        message: err?.message || "Could not post your blessing right now.",
+        message: err?.message || t("guestInteractions.wishErrorMsg"),
       });
     }
   };
@@ -152,16 +154,16 @@ export default function LuxuryGuestInteractions({
               className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
               style={{ color: accentGold }}
             >
-              Répondez S&apos;il Vous Plaît
+              {t("guestInteractions.rsvpEyebrow")}
             </p>
             <h2
               className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
               style={headingStyle}
             >
-              Kindly Respond
+              {t("guestInteractions.rsvpTitle")}
             </h2>
             <p className="mt-1.5 text-xs opacity-70 max-w-sm mx-auto">
-              Personal contact notes remain strictly private with the families.
+              {t("guestInteractions.rsvpPrivacy")}
             </p>
           </div>
 
@@ -169,29 +171,29 @@ export default function LuxuryGuestInteractions({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                  Full Name *
+                  {t("guestInteractions.fullNameLabel")}
                 </label>
                 <input
                   type="text"
                   maxLength={80}
                   value={rsvpForm.guestName}
                   onChange={(e) => setRsvpForm({ ...rsvpForm, guestName: e.target.value })}
-                  placeholder="e.g. Priya Verma"
+                  placeholder={t("guestInteractions.fullNamePlaceholder")}
                   className={underlineInputClass}
                 />
               </div>
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                  Attendance *
+                  {t("guestInteractions.attendanceLabel")}
                 </label>
                 <select
                   value={rsvpForm.attendance}
                   onChange={(e) => setRsvpForm({ ...rsvpForm, attendance: e.target.value })}
                   className={selectClass}
                 >
-                  <option value="attending">Joyfully Attending</option>
-                  <option value="maybe">Tentative / Maybe</option>
-                  <option value="declined">Regretfully Unable</option>
+                  <option value="attending">{t("guestInteractions.attendanceAttending")}</option>
+                  <option value="maybe">{t("guestInteractions.attendanceMaybe")}</option>
+                  <option value="declined">{t("guestInteractions.attendanceDeclined")}</option>
                 </select>
               </div>
             </div>
@@ -200,7 +202,7 @@ export default function LuxuryGuestInteractions({
               {rsvpForm.attendance !== "declined" && (
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                    Guests
+                    {t("guestInteractions.guestsLabel")}
                   </label>
                   <input
                     type="number"
@@ -214,27 +216,27 @@ export default function LuxuryGuestInteractions({
               )}
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                  Phone (Private)
+                  {t("guestInteractions.phoneLabel")}
                 </label>
                 <input
                   type="tel"
                   maxLength={30}
                   value={rsvpForm.contactPhone}
                   onChange={(e) => setRsvpForm({ ...rsvpForm, contactPhone: e.target.value })}
-                  placeholder="Optional"
+                  placeholder={t("guestInteractions.optionalPlaceholder")}
                   className={underlineInputClass}
                 />
               </div>
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                  Email (Private)
+                  {t("guestInteractions.emailLabel")}
                 </label>
                 <input
                   type="email"
                   maxLength={120}
                   value={rsvpForm.contactEmail}
                   onChange={(e) => setRsvpForm({ ...rsvpForm, contactEmail: e.target.value })}
-                  placeholder="Optional"
+                  placeholder={t("guestInteractions.optionalPlaceholder")}
                   className={underlineInputClass}
                 />
               </div>
@@ -242,14 +244,14 @@ export default function LuxuryGuestInteractions({
 
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                Ceremonies Attending / Dietary Note
+                {t("guestInteractions.noteLabel")}
               </label>
               <input
                 type="text"
                 maxLength={300}
                 value={rsvpForm.note}
                 onChange={(e) => setRsvpForm({ ...rsvpForm, note: e.target.value })}
-                placeholder="e.g. Attending Sangeet & Wedding"
+                placeholder={t("guestInteractions.notePlaceholder")}
                 className={underlineInputClass}
               />
             </div>
@@ -266,7 +268,11 @@ export default function LuxuryGuestInteractions({
                 }}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{rsvpStatus.state === "submitting" ? "Sending..." : "Confirm RSVP"}</span>
+                <span>
+                  {rsvpStatus.state === "submitting"
+                    ? t("guestInteractions.sending")
+                    : t("guestInteractions.confirmRsvp")}
+                </span>
               </button>
             </div>
 
@@ -299,13 +305,13 @@ export default function LuxuryGuestInteractions({
               className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
               style={{ color: accentGold }}
             >
-              Warm Blessings
+              {t("guestInteractions.wishesEyebrow")}
             </p>
             <h2
               className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
               style={headingStyle}
             >
-              Guest Wishes Folio
+              {t("guestInteractions.wishesTitle")}
             </h2>
           </div>
 
@@ -313,27 +319,27 @@ export default function LuxuryGuestInteractions({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                  Your Name *
+                  {t("guestInteractions.yourNameLabel")}
                 </label>
                 <input
                   type="text"
                   maxLength={80}
                   value={wishForm.guestName}
                   onChange={(e) => setWishForm({ ...wishForm, guestName: e.target.value })}
-                  placeholder="e.g. Aarav & Family"
+                  placeholder={t("guestInteractions.yourNamePlaceholder")}
                   className={underlineInputClass}
                 />
               </div>
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                  Relation
+                  {t("guestInteractions.relationLabel")}
                 </label>
                 <input
                   type="text"
                   maxLength={60}
                   value={wishForm.relationship}
                   onChange={(e) => setWishForm({ ...wishForm, relationship: e.target.value })}
-                  placeholder="e.g. Groom's Uncle"
+                  placeholder={t("guestInteractions.relationPlaceholder")}
                   className={underlineInputClass}
                 />
               </div>
@@ -341,14 +347,14 @@ export default function LuxuryGuestInteractions({
 
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">
-                Message of Blessing *
+                {t("guestInteractions.blessingLabel")}
               </label>
               <textarea
                 rows={2}
                 maxLength={500}
                 value={wishForm.message}
                 onChange={(e) => setWishForm({ ...wishForm, message: e.target.value })}
-                placeholder="Write a heartfelt note for the couple..."
+                placeholder={t("guestInteractions.blessingPlaceholder")}
                 className={underlineInputClass}
               />
             </div>
@@ -365,7 +371,11 @@ export default function LuxuryGuestInteractions({
                 }}
               >
                 <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{wishStatus.state === "submitting" ? "Inscribing..." : "Inscribe Blessing"}</span>
+                <span>
+                  {wishStatus.state === "submitting"
+                    ? t("guestInteractions.inscribing")
+                    : t("guestInteractions.inscribeBlessing")}
+                </span>
               </button>
             </div>
 

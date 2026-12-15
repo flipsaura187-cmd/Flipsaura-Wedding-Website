@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { useSearchParams } from "@/compat/navigation";
 import { CheckCircle2, Calendar, Store, FileText, ArrowRight, Compass, Sparkles } from "lucide-react";
@@ -7,6 +8,7 @@ import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function BookingSuccessPage() {
+  const { t } = useTranslation("marketplace");
   const sp = useSearchParams();
   const orderId = sp.get("orderId");
 
@@ -27,11 +29,11 @@ export default function BookingSuccessPage() {
         if (res.data?.ok) {
           setOrder(res.data.data.order);
         } else {
-          setError(res.data?.error || "Could not load booking summary.");
+          setError(res.data?.error || t("bookingSuccess.errors.loadSummary"));
         }
       })
       .catch((err) => {
-        if (active) setError(err?.response?.data?.error || "Unable to fetch booking confirmation.");
+        if (active) setError(err?.response?.data?.error || t("bookingSuccess.errors.fetchFailed"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -39,7 +41,7 @@ export default function BookingSuccessPage() {
     return () => {
       active = false;
     };
-  }, [orderId]);
+  }, [orderId, t]);
 
   const handleDownloadReceipt = () => {
     if (!order) return;
@@ -47,7 +49,7 @@ export default function BookingSuccessPage() {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Receipt ${order.receipt} - Beplanr</title>
+  <title>${t("bookingSuccess.receipt.pageTitle", { receipt: order.receipt })}</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; color: #1f2937; padding: 32px; max-width: 780px; margin: 0 auto; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #f3e8ff; padding-bottom: 16px; margin-bottom: 24px; }
@@ -62,30 +64,30 @@ export default function BookingSuccessPage() {
 <body>
   <div class="header">
     <div>
-      <h1>Beplanr Wedding Receipt</h1>
-      <p style="margin:4px 0 0;color:#6b7280;font-size:13px;">Receipt #${order.receipt}</p>
-      <p style="margin:2px 0 0;color:#6b7280;font-size:13px;">Transaction ID: ${order.razorpayPaymentId || order.razorpayOrderId}</p>
+      <h1>${t("bookingSuccess.receipt.heading")}</h1>
+      <p style="margin:4px 0 0;color:#6b7280;font-size:13px;">${t("bookingSuccess.receipt.receiptNo", { receipt: order.receipt })}</p>
+      <p style="margin:2px 0 0;color:#6b7280;font-size:13px;">${t("bookingSuccess.receipt.transactionId", { id: order.razorpayPaymentId || order.razorpayOrderId })}</p>
     </div>
     <div style="text-align:right;font-size:13px;">
-      <div><strong>Date:</strong> ${new Date(order.paidAt || order.createdAt).toLocaleDateString("en-IN")}</div>
-      <div><strong>Status:</strong> ${String(order.status || "PAID").toUpperCase()}</div>
+      <div><strong>${t("bookingSuccess.receipt.dateLabel")}</strong> ${new Date(order.paidAt || order.createdAt).toLocaleDateString("en-IN")}</div>
+      <div><strong>${t("bookingSuccess.receipt.statusLabel")}</strong> ${String(order.status || "PAID").toUpperCase()}</div>
     </div>
   </div>
   <div style="font-size:14px;">
-    <strong>Billed To:</strong> ${order.billingDetails?.name || ""} (${order.billingDetails?.phone || ""})<br/>
+    <strong>${t("bookingSuccess.receipt.billedToLabel")}</strong> ${order.billingDetails?.name || ""} (${order.billingDetails?.phone || ""})<br/>
     ${order.billingDetails?.email || ""}<br/>
     ${order.billingDetails?.address || ""}
   </div>
   <table>
     <thead>
-      <tr><th>Service &amp; Vendor</th><th>Package</th><th>Date</th><th>Qty</th><th style="text-align:right;">Total</th></tr>
+      <tr><th>${t("bookingSuccess.receipt.colServiceVendor")}</th><th>${t("bookingSuccess.receipt.colPackage")}</th><th>${t("bookingSuccess.receipt.colDate")}</th><th>${t("bookingSuccess.receipt.colQty")}</th><th style="text-align:right;">${t("bookingSuccess.receipt.colTotal")}</th></tr>
     </thead>
     <tbody>
       ${(order.items || [])
         .map(
           (i) => `<tr>
             <td><strong>${i.title}</strong><br/><span style="color:#6b7280;font-size:12px;">${i.vendorName || ""}</span></td>
-            <td>${i.packageName || "Standard"}</td>
+            <td>${i.packageName || t("bookingSuccess.defaultPackage")}</td>
             <td>${i.serviceDate || "—"}</td>
             <td>${i.quantity || 1}</td>
             <td style="text-align:right;">₹${Number(i.lineTotal || 0).toLocaleString("en-IN")}</td>
@@ -95,9 +97,9 @@ export default function BookingSuccessPage() {
     </tbody>
   </table>
   <div class="totals">
-    <div>Subtotal: ₹${Number(order.subtotal || 0).toLocaleString("en-IN")}</div>
-    ${order.discountAmount > 0 ? `<div>Discount: -₹${Number(order.discountAmount).toLocaleString("en-IN")}</div>` : ""}
-    <div class="grand">Total Paid: ₹${Number(order.totalAmount || 0).toLocaleString("en-IN")}</div>
+    <div>${t("bookingSuccess.receipt.subtotal", { amount: Number(order.subtotal || 0).toLocaleString("en-IN") })}</div>
+    ${order.discountAmount > 0 ? `<div>${t("bookingSuccess.receipt.discount", { amount: Number(order.discountAmount).toLocaleString("en-IN") })}</div>` : ""}
+    <div class="grand">${t("bookingSuccess.receipt.totalPaid", { amount: Number(order.totalAmount || 0).toLocaleString("en-IN") })}</div>
   </div>
 </body>
 </html>`;
@@ -113,7 +115,7 @@ export default function BookingSuccessPage() {
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center text-brand-600 font-semibold animate-pulse">
-        Loading your confirmed wedding bookings...
+        {t("bookingSuccess.loading")}
       </div>
     );
   }
@@ -121,13 +123,13 @@ export default function BookingSuccessPage() {
   if (error || !order) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-        <h1 className="font-serif text-2xl font-bold text-ink">Booking Confirmation</h1>
-        <p className="text-sm text-muted">{error || "We have processed your payment. View your bookings in your account."}</p>
+        <h1 className="font-serif text-2xl font-bold text-ink">{t("bookingSuccess.errorHeading")}</h1>
+        <p className="text-sm text-muted">{error || t("bookingSuccess.errorFallback")}</p>
         <Link
           href="/account?tab=bookings"
           className="inline-block px-6 py-3 rounded-xl bg-brand-600 text-white font-bold text-sm"
         >
-          Go to My Bookings →
+          {t("bookingSuccess.goToBookings")}
         </Link>
       </div>
     );
@@ -143,17 +145,17 @@ export default function BookingSuccessPage() {
             <CheckCircle2 className="w-9 h-9" />
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-            <Sparkles className="w-3.5 h-3.5" /> Payment Confirmed
+            <Sparkles className="w-3.5 h-3.5" /> {t("bookingSuccess.paymentConfirmedBadge")}
           </span>
           <h1 className="font-serif text-2xl sm:text-4xl font-bold text-ink">
-            Thank You! Your Wedding Services Are Booked
+            {t("bookingSuccess.title")}
           </h1>
           <p className="text-sm text-muted max-w-lg mx-auto">
-            Receipt <b className="text-ink font-mono">{order.receipt}</b> • Transaction{" "}
+            {t("bookingSuccess.receiptLabel")} <b className="text-ink font-mono">{order.receipt}</b> • {t("bookingSuccess.transactionLabel")}{" "}
             <b className="text-ink font-mono">{order.razorpayPaymentId || order.razorpayOrderId}</b>
           </p>
           <div className="text-3xl font-extrabold text-brand-700 pt-1">
-            ₹{Number(order.totalAmount || 0).toLocaleString("en-IN")} Paid
+            {t("bookingSuccess.amountPaid", { amount: Number(order.totalAmount || 0).toLocaleString("en-IN") })}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
@@ -161,14 +163,14 @@ export default function BookingSuccessPage() {
               href="/account?tab=bookings"
               className="px-6 py-3 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 text-white font-bold text-sm shadow-md inline-flex items-center gap-2"
             >
-              Track Bookings &amp; Status <ArrowRight className="w-4 h-4" />
+              {t("bookingSuccess.trackBookings")} <ArrowRight className="w-4 h-4" />
             </Link>
             <button
               type="button"
               onClick={handleDownloadReceipt}
               className="px-5 py-3 rounded-2xl border border-brand-200 bg-white text-ink font-bold text-sm hover:bg-brand-50 inline-flex items-center gap-2 cursor-pointer"
             >
-              <FileText className="w-4 h-4 text-brand-600" /> Download Receipt
+              <FileText className="w-4 h-4 text-brand-600" /> {t("bookingSuccess.downloadReceipt")}
             </button>
           </div>
         </div>
@@ -176,17 +178,17 @@ export default function BookingSuccessPage() {
         {/* Individual Vendor Bookings */}
         <div className="bg-white rounded-3xl border border-brand-100 shadow-xs p-5 sm:p-7 space-y-4">
           <h2 className="font-serif text-xl font-bold text-ink">
-            Confirmed Vendor Bookings ({bookings.length || order.items?.length || 0})
+            {t("bookingSuccess.confirmedBookingsHeading", { count: bookings.length || order.items?.length || 0 })}
           </h2>
 
           <div className="space-y-3">
             {(bookings.length > 0 ? bookings : order.items || []).map((b, idx) => {
-              const title = b.item?.title || b.title || "Wedding Service";
+              const title = b.item?.title || b.title || t("bookingSuccess.defaultServiceTitle");
               const vendorName =
                 b.vendor?.vendorProfile?.businessName ||
                 b.vendor?.name ||
                 b.vendorName ||
-                "Verified Partner";
+                t("bookingSuccess.defaultVendorName");
               const img = b.item?.images?.[0] || b.image;
               const date = b.eventDate || b.serviceDate || "—";
               const amount = b.amount ?? b.lineTotal ?? 0;
@@ -205,7 +207,7 @@ export default function BookingSuccessPage() {
                     <div className="min-w-0 space-y-0.5">
                       {b._id && (
                         <div className="text-[11px] font-mono text-muted">
-                          Booking #{String(b._id).slice(-8).toUpperCase()}
+                          {t("bookingSuccess.bookingId", { id: String(b._id).slice(-8).toUpperCase() })}
                         </div>
                       )}
                       <div className="font-bold text-sm sm:text-base text-ink truncate">{title}</div>
@@ -226,7 +228,7 @@ export default function BookingSuccessPage() {
                       ₹{Number(amount).toLocaleString("en-IN")}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 capitalize">
-                      {b.status || "paid"}
+                      {b.status || t("bookingSuccess.defaultStatus")}
                     </span>
                   </div>
                 </div>
@@ -239,7 +241,7 @@ export default function BookingSuccessPage() {
               href="/listings"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:underline"
             >
-              <Compass className="w-4 h-4" /> Continue Exploring Wedding Services
+              <Compass className="w-4 h-4" /> {t("bookingSuccess.continueExploring")}
             </Link>
           </div>
         </div>

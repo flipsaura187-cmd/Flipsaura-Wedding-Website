@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation("auth");
   const [sp] = useSearchParams();
   const [email, setEmail] = useState(() => sp?.get("email") || "");
   const [message, setMessage] = useState("");
@@ -19,7 +21,7 @@ export default function ForgotPasswordPage() {
   const sendResetEmail = async (targetEmail) => {
     const toSend = (targetEmail || email).trim();
     if (!toSend) {
-      setError("Please enter your email address.");
+      setError(t("forgotPassword.errors.enterEmail"));
       return;
     }
 
@@ -30,12 +32,12 @@ export default function ForgotPasswordPage() {
     try {
       const { data } = await api.post("/api/auth/forgot-password", { email: toSend });
       if (!data.ok) {
-        throw new Error(data.error || "Failed to send reset link. Please try again.");
+        throw new Error(data.error || t("forgotPassword.errors.sendFailed"));
       }
-      setMessage(data.message || "A password reset link has been sent to your email.");
+      setMessage(data.message || t("forgotPassword.defaultSuccess"));
     } catch (err) {
       const data = err.response?.data;
-      setError(data?.error || err.message || "Failed to send reset link. Please try again.");
+      setError(data?.error || err.message || t("forgotPassword.errors.sendFailed"));
     } finally {
       setLoading(false);
     }
@@ -54,10 +56,10 @@ export default function ForgotPasswordPage() {
         <div className="text-center mb-7">
           <span className="text-4xl">🔐</span>
           <h1 className="font-serif text-2xl md:text-3xl font-bold text-ink mt-3 mb-1">
-            Forgot Password?
+            {t("forgotPassword.title")}
           </h1>
           <p className="text-muted text-sm">
-            Enter your registered email and we'll send you a secure link to reset your password.
+            {t("forgotPassword.subtitle")}
           </p>
         </div>
 
@@ -69,7 +71,7 @@ export default function ForgotPasswordPage() {
               <div>
                 <p className="font-semibold mb-1">{message}</p>
                 <p className="text-xs text-emerald-700">
-                  Please check your inbox and spam/junk folder. Click the link in the email to reset your password.
+                  {t("forgotPassword.successHelp")}
                 </p>
               </div>
             </div>
@@ -86,13 +88,13 @@ export default function ForgotPasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-              Email address
+              {t("forgotPassword.emailLabel")}
             </label>
             <input
               type="email"
               required
               autoComplete="email"
-              placeholder="name@example.com"
+              placeholder={t("forgotPassword.emailPlaceholder")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
@@ -111,31 +113,31 @@ export default function ForgotPasswordPage() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Sending reset link…
+                {t("forgotPassword.sending")}
               </span>
-            ) : message ? "Send Again" : "Send Reset Link →"}
+            ) : message ? t("forgotPassword.sendAgain") : t("forgotPassword.sendResetLink")}
           </button>
         </form>
 
         {/* Resend section (after success) */}
         {message && (
           <div className="mt-5 pt-5 border-t border-brand-100 text-center">
-            <p className="text-xs text-muted mb-2">Didn't receive the email?</p>
+            <p className="text-xs text-muted mb-2">{t("forgotPassword.didntReceive")}</p>
             <button
               type="button"
               onClick={() => sendResetEmail(email)}
               disabled={loading}
               className="text-xs font-bold px-3.5 py-1.5 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 disabled:opacity-50 transition-colors cursor-pointer"
             >
-              {loading ? "Sending…" : "Resend Email"}
+              {loading ? t("forgotPassword.resending") : t("forgotPassword.resendEmail")}
             </button>
           </div>
         )}
 
         <p className="mt-6 text-center text-muted text-sm">
-          Remembered your password?{" "}
+          {t("forgotPassword.remembered")}{" "}
           <Link href="/login" className="text-brand-700 font-bold hover:underline">
-            Back to login
+            {t("forgotPassword.backToLogin")}
           </Link>
         </p>
       </div>

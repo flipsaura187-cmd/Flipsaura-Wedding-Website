@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -114,6 +115,7 @@ export default function AdminMusicSingerFormModal({
   isVendor = false,
   initialLocation = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
 
   const [activeTab, setActiveTab] = useState("basic");
@@ -362,7 +364,7 @@ export default function AdminMusicSingerFormModal({
     const uploadedUrls = [];
     try {
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading photo ${i + 1} of ${files.length}...`);
+        setUploadProgress(t("adminComponents.musicSingerForm.uploadingPhotoProgress", { current: i + 1, total: files.length }));
         const url = await uploadFile(files[i]);
         if (url) uploadedUrls.push(url);
       }
@@ -370,7 +372,7 @@ export default function AdminMusicSingerFormModal({
         setForm((prev) => ({ ...prev, images: [...prev.images, ...uploadedUrls] }));
       }
     } catch (err) {
-      setError("Failed to upload photo: " + (err.message || "Upload error"));
+      setError(t("adminComponents.musicSingerForm.errUploadPhoto", { message: err.message || t("adminComponents.musicSingerForm.uploadErrorFallback") }));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -396,7 +398,7 @@ export default function AdminMusicSingerFormModal({
   };
 
   const addVideo = () => {
-    const title = newVideoTitle.trim() || "Live Performance Reel";
+    const title = newVideoTitle.trim() || t("adminComponents.musicSingerForm.defaultVideoTitle");
     const url = newVideoUrl.trim();
     if (!url) return;
     setForm((prev) => ({
@@ -420,17 +422,17 @@ export default function AdminMusicSingerFormModal({
     setSuccessMsg("");
 
     if (!form.title.trim()) {
-      setError("Artist / Musical Group / Show Name is required.");
+      setError(t("adminComponents.musicSingerForm.errTitleRequired"));
       setActiveTab("basic");
       return;
     }
     if (!form.city.trim()) {
-      setError("City is required.");
+      setError(t("adminComponents.musicSingerForm.errCityRequired"));
       setActiveTab("basic");
       return;
     }
     if (form.subcategories.length === 0) {
-      setError("Please select at least one musical service in the Services Offered tab.");
+      setError(t("adminComponents.musicSingerForm.errServicesRequired"));
       setActiveTab("services");
       return;
     }
@@ -455,7 +457,7 @@ export default function AdminMusicSingerFormModal({
       }
 
       if (!categoryId) {
-        throw new Error("Music / Orchestra category was not found in database categories.");
+        throw new Error(t("adminComponents.musicSingerForm.errCategoryNotFound"));
       }
 
       const pkgPrices = ["basic", "standard", "premium", "luxury"]
@@ -522,18 +524,18 @@ export default function AdminMusicSingerFormModal({
       if (res.data?.ok) {
         setSuccessMsg(
           isEdit
-            ? "Music & Singer listing updated successfully!"
-            : "Music & Singer listing published successfully!"
+            ? t("adminComponents.musicSingerForm.updatedSuccess")
+            : t("adminComponents.musicSingerForm.publishedSuccess")
         );
         setTimeout(() => {
           if (onSaved) onSaved(res.data.data?.item || res.data.data);
           onClose();
         }, 650);
       } else {
-        throw new Error(res.data?.error || "Failed to save Music & Singer service");
+        throw new Error(res.data?.error || t("adminComponents.musicSingerForm.errSaveFailed"));
       }
     } catch (err) {
-      setError(err.response?.data?.error || err.message || "Failed to save service");
+      setError(err.response?.data?.error || err.message || t("adminComponents.musicSingerForm.errSaveShort"));
     } finally {
       setSubmitting(false);
     }
@@ -548,11 +550,11 @@ export default function AdminMusicSingerFormModal({
             <div className="flex items-center gap-2">
               <span className="text-xl sm:text-2xl">🎵</span>
               <h2 className="font-serif text-lg sm:text-2xl font-bold tracking-tight truncate">
-                {isEdit ? "Edit Music, Singers & Live Band" : "Add Music, Singers & Live Band"}
+                {isEdit ? t("adminComponents.musicSingerForm.editTitle") : t("adminComponents.musicSingerForm.addTitle")}
               </h2>
             </div>
             <p className="text-[11px] sm:text-xs text-purple-100 mt-0.5 line-clamp-1">
-              Configure live singing shows, devotional programs, wedding bands, events covered & performance packages.
+              {t("adminComponents.musicSingerForm.subtitle")}
             </p>
           </div>
           <button
@@ -567,11 +569,11 @@ export default function AdminMusicSingerFormModal({
         {/* Navigation Tabs */}
         <div className="flex border-b border-brand-100 bg-brand-50/40 px-3 sm:px-6 gap-1 sm:gap-2 overflow-x-auto shrink-0">
           {[
-            { id: "basic", label: "1. Troupe & Profile", icon: "🎤" },
-            { id: "services", label: `2. Services Offered (${form.subcategories.length})`, icon: "🎶" },
-            { id: "packages", label: "3. Show Packages", icon: "💰" },
-            { id: "media", label: `4. Photos & Videos (${form.images.length})`, icon: "📸" },
-            { id: "schedule", label: "5. Availability Calendar", icon: "📅" },
+            { id: "basic", label: t("adminComponents.musicSingerForm.tabBasic"), icon: "🎤" },
+            { id: "services", label: t("adminComponents.musicSingerForm.tabServices", { count: form.subcategories.length }), icon: "🎶" },
+            { id: "packages", label: t("adminComponents.musicSingerForm.tabPackages"), icon: "💰" },
+            { id: "media", label: t("adminComponents.musicSingerForm.tabMedia", { count: form.images.length }), icon: "📸" },
+            { id: "schedule", label: t("adminComponents.musicSingerForm.tabSchedule"), icon: "📅" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -608,58 +610,58 @@ export default function AdminMusicSingerFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
-                    Musical Group / Singer / Show Name *
+                    {t("adminComponents.musicSingerForm.titleLabel")}
                   </label>
                   <input
                     required
                     value={form.title}
                     onChange={(e) => setField("title", e.target.value)}
-                    placeholder="e.g. Anand Musical Event Show"
+                    placeholder={t("adminComponents.musicSingerForm.titlePlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20"
                   />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
-                    Category Listing Type *
+                    {t("adminComponents.musicSingerForm.categoryTypeLabel")}
                   </label>
                   <select
                     value={form.categoryTypeSlug}
                     onChange={(e) => setField("categoryTypeSlug", e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
                   >
-                    <option value="orchestra-live-band">Orchestra &amp; Live Band / Live Singers</option>
-                    <option value="music-dance">Music &amp; Dance Entertainment</option>
+                    <option value="orchestra-live-band">{t("adminComponents.musicSingerForm.catOptOrchestra")}</option>
+                    <option value="music-dance">{t("adminComponents.musicSingerForm.catOptMusicDance")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
-                    Year Established (e.g. 1997)
+                    {t("adminComponents.musicSingerForm.establishedLabel")}
                   </label>
                   <input
                     value={form.establishedYear}
                     onChange={(e) => setField("establishedYear", e.target.value)}
-                    placeholder="e.g. 1997 or 2016"
+                    placeholder={t("adminComponents.musicSingerForm.establishedPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm"
                   />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
-                    Team Size &amp; Experience
+                    {t("adminComponents.musicSingerForm.teamExperienceLabel")}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       value={form.experienceYears}
                       onChange={(e) => setField("experienceYears", e.target.value)}
-                      placeholder="e.g. 12+ Years"
+                      placeholder={t("adminComponents.musicSingerForm.experiencePlaceholder")}
                       className="w-full px-3 py-2.5 rounded-xl border border-brand-200 text-sm"
                     />
                     <input
                       value={form.teamSize}
                       onChange={(e) => setField("teamSize", e.target.value)}
-                      placeholder="e.g. 8 Musicians"
+                      placeholder={t("adminComponents.musicSingerForm.teamSizePlaceholder")}
                       className="w-full px-3 py-2.5 rounded-xl border border-brand-200 text-sm"
                     />
                   </div>
@@ -667,24 +669,24 @@ export default function AdminMusicSingerFormModal({
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
-                    Performance Languages / Genres
+                    {t("adminComponents.musicSingerForm.languagesLabel")}
                   </label>
                   <input
                     value={form.languages}
                     onChange={(e) => setField("languages", e.target.value)}
-                    placeholder="e.g. Hindi, Bollywood, Bhojpuri, Sufi, Maithili"
+                    placeholder={t("adminComponents.musicSingerForm.languagesPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm"
                   />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
-                    Booking / Operating Timings
+                    {t("adminComponents.musicSingerForm.timingsLabel")}
                   </label>
                   <input
                     value={form.timings}
                     onChange={(e) => setField("timings", e.target.value)}
-                    placeholder="e.g. 09:00 AM - 11:00 PM"
+                    placeholder={t("adminComponents.musicSingerForm.timingsPlaceholder")}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 text-sm"
                   />
                 </div>
@@ -693,17 +695,17 @@ export default function AdminMusicSingerFormModal({
               {/* Location Details */}
               <div className="p-4 rounded-2xl bg-surface border border-brand-100 space-y-3">
                 <div className="text-xs font-bold uppercase tracking-wider text-ink">
-                  📍 City &amp; Operating Location
+                  📍 {t("adminComponents.musicSingerForm.locationHeading")}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-muted mb-1">City *</label>
+                    <label className="block text-[10px] font-bold uppercase text-muted mb-1">{t("adminComponents.musicSingerForm.cityLabel")}</label>
                     <input
                       list="music-common-cities"
                       required
                       value={form.city}
                       onChange={(e) => setField("city", e.target.value)}
-                      placeholder="Patna"
+                      placeholder={t("adminComponents.musicSingerForm.cityPlaceholder")}
                       className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-sm"
                     />
                     <datalist id="music-common-cities">
@@ -713,25 +715,25 @@ export default function AdminMusicSingerFormModal({
                     </datalist>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-muted mb-1">Locality / Area</label>
+                    <label className="block text-[10px] font-bold uppercase text-muted mb-1">{t("adminComponents.musicSingerForm.localityLabel")}</label>
                     <input
                       value={form.locality}
                       onChange={(e) => setField("locality", e.target.value)}
-                      placeholder="e.g. Pachhim Darwaza"
+                      placeholder={t("adminComponents.musicSingerForm.localityPlaceholder")}
                       className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-muted mb-1">State</label>
+                    <label className="block text-[10px] font-bold uppercase text-muted mb-1">{t("adminComponents.musicSingerForm.stateLabel")}</label>
                     <input
                       value={form.state}
                       onChange={(e) => setField("state", e.target.value)}
-                      placeholder="Bihar"
+                      placeholder={t("adminComponents.musicSingerForm.statePlaceholder")}
                       className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-muted mb-1">Pin Code</label>
+                    <label className="block text-[10px] font-bold uppercase text-muted mb-1">{t("adminComponents.musicSingerForm.pincodeLabel")}</label>
                     <input
                       value={form.pincode}
                       onChange={(e) => setField("pincode", e.target.value)}
@@ -742,12 +744,12 @@ export default function AdminMusicSingerFormModal({
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-muted mb-1">
-                    Studio / Office Address (Internal Reference)
+                    {t("adminComponents.musicSingerForm.addressLabel")}
                   </label>
                   <input
                     value={form.address}
                     onChange={(e) => setField("address", e.target.value)}
-                    placeholder="e.g. Main Road, Near Landmark"
+                    placeholder={t("adminComponents.musicSingerForm.addressPlaceholder")}
                     className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-sm"
                   />
                 </div>
@@ -757,7 +759,7 @@ export default function AdminMusicSingerFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-purple-50/40 border border-purple-100 space-y-2">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-purple-900">
-                    💳 Accepted Payment Modes
+                    💳 {t("adminComponents.musicSingerForm.paymentModesHeading")}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {PAYMENT_MODES_OPTIONS.map((mode) => {
@@ -784,35 +786,35 @@ export default function AdminMusicSingerFormModal({
                 <div className="p-4 rounded-2xl bg-surface border border-brand-100 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                      🔒 Admin / Internal Contact (Hidden from Customer View)
+                      🔒 {t("adminComponents.musicSingerForm.internalContactHeading")}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       value={form.contactPerson}
                       onChange={(e) => setField("contactPerson", e.target.value)}
-                      placeholder="Organizer Name"
+                      placeholder={t("adminComponents.musicSingerForm.organizerNamePlaceholder")}
                       className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-xs"
                     />
                     <input
                       type="tel"
                       value={form.contactPhone}
                       onChange={(e) => setField("contactPhone", e.target.value)}
-                      placeholder="Internal Mobile"
+                      placeholder={t("adminComponents.musicSingerForm.internalMobilePlaceholder")}
                       className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-xs"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2 items-center pt-1">
                     <div>
                       <label className="block text-[10px] font-bold uppercase text-muted mb-1">
-                        Starting Tariff (₹)
+                        {t("adminComponents.musicSingerForm.startingTariffLabel")}
                       </label>
                       <input
                         type="number"
                         min={0}
                         value={form.price}
                         onChange={(e) => setField("price", e.target.value)}
-                        placeholder="e.g. 15000"
+                        placeholder={t("adminComponents.musicSingerForm.startingTariffPlaceholder")}
                         className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-sm font-bold"
                       />
                     </div>
@@ -824,7 +826,7 @@ export default function AdminMusicSingerFormModal({
                           onChange={(e) => setField("active", e.target.checked)}
                           className="rounded accent-purple-600"
                         />
-                        <span>Active</span>
+                        <span>{t("adminComponents.musicSingerForm.activeLabel")}</span>
                       </label>
                       {!isVendor && (
                         <label className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
@@ -834,7 +836,7 @@ export default function AdminMusicSingerFormModal({
                             onChange={(e) => setField("featured", e.target.checked)}
                             className="rounded accent-purple-600"
                           />
-                          <span>Featured</span>
+                          <span>{t("adminComponents.musicSingerForm.featuredLabel")}</span>
                         </label>
                       )}
                     </div>
@@ -848,7 +850,7 @@ export default function AdminMusicSingerFormModal({
           {activeTab === "services" && (
             <div className="space-y-4">
               <div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-xs text-purple-900">
-                Select every live performance, devotional program, band/dhol option, and event type your group provides. Only these selected services are showcased to customers!
+                {t("adminComponents.musicSingerForm.servicesBanner")}
               </div>
 
               {MUSIC_SINGER_GROUPS.map((group) => {
@@ -878,7 +880,9 @@ export default function AdminMusicSingerFormModal({
                         onClick={() => selectAllInGroup(group)}
                         className="self-start sm:self-center text-xs font-bold px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 cursor-pointer shrink-0"
                       >
-                        {selectedCount === combined.length ? "Unselect All" : `Select All (${selectedCount}/${combined.length})`}
+                        {selectedCount === combined.length
+                          ? t("adminComponents.musicSingerForm.unselectAll")
+                          : t("adminComponents.musicSingerForm.selectAllCount", { selected: selectedCount, total: combined.length })}
                       </button>
                     </div>
 
@@ -923,7 +927,9 @@ export default function AdminMusicSingerFormModal({
                             handleAddCustomOption(group.name);
                           }
                         }}
-                        placeholder={`+ Add custom option under ${group.name.split(".")[1] || group.name}...`}
+                        placeholder={t("adminComponents.musicSingerForm.addCustomPlaceholder", {
+                          group: group.name.split(".")[1] || group.name,
+                        })}
                         className="flex-1 px-3 py-1.5 rounded-xl border border-brand-200 text-xs"
                       />
                       <button
@@ -931,7 +937,7 @@ export default function AdminMusicSingerFormModal({
                         onClick={() => handleAddCustomOption(group.name)}
                         className="px-3.5 py-1.5 rounded-xl bg-ink text-white text-xs font-bold hover:bg-purple-700 cursor-pointer"
                       >
-                        + Add
+                        {t("adminComponents.musicSingerForm.addBtn")}
                       </button>
                     </div>
                   </div>
@@ -944,10 +950,10 @@ export default function AdminMusicSingerFormModal({
           {activeTab === "packages" && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
-                { key: "basic", badge: "Solo / Acoustic", accent: "border-sky-200 bg-sky-50/30" },
-                { key: "standard", badge: "Standard Band", accent: "border-emerald-200 bg-emerald-50/30" },
-                { key: "premium", badge: "Grand Orchestra", accent: "border-purple-200 bg-purple-50/30" },
-                { key: "luxury", badge: "Royal Gala", accent: "border-amber-200 bg-amber-50/30" },
+                { key: "basic", badge: t("adminComponents.musicSingerForm.badgeBasic"), accent: "border-sky-200 bg-sky-50/30" },
+                { key: "standard", badge: t("adminComponents.musicSingerForm.badgeStandard"), accent: "border-emerald-200 bg-emerald-50/30" },
+                { key: "premium", badge: t("adminComponents.musicSingerForm.badgePremium"), accent: "border-purple-200 bg-purple-50/30" },
+                { key: "luxury", badge: t("adminComponents.musicSingerForm.badgeLuxury"), accent: "border-amber-200 bg-amber-50/30" },
               ].map((tier) => {
                 const pkg = form.packages[tier.key];
                 return (
@@ -960,7 +966,7 @@ export default function AdminMusicSingerFormModal({
                     </span>
                     <div className="grid grid-cols-3 gap-2">
                       <div className="col-span-2">
-                        <label className="text-[10px] font-bold text-muted block mb-1">Package Title</label>
+                        <label className="text-[10px] font-bold text-muted block mb-1">{t("adminComponents.musicSingerForm.pkgTitleLabel")}</label>
                         <input
                           value={pkg.title}
                           onChange={(e) => updatePkgField(tier.key, "title", e.target.value)}
@@ -968,7 +974,7 @@ export default function AdminMusicSingerFormModal({
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-muted block mb-1">Price (₹)</label>
+                        <label className="text-[10px] font-bold text-muted block mb-1">{t("adminComponents.musicSingerForm.pkgPriceLabel")}</label>
                         <input
                           type="number"
                           min={0}
@@ -981,17 +987,17 @@ export default function AdminMusicSingerFormModal({
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-muted block mb-1">
-                        Included Performers / Deliverables (comma separated)
+                        {t("adminComponents.musicSingerForm.pkgDeliverablesLabel")}
                       </label>
                       <input
                         value={pkg.deliverables}
                         onChange={(e) => updatePkgField(tier.key, "deliverables", e.target.value)}
-                        placeholder="2 Singers, Sound System, 4 Hours"
+                        placeholder={t("adminComponents.musicSingerForm.pkgDeliverablesPlaceholder")}
                         className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-xs"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-muted block mb-1">Brief Note</label>
+                      <label className="text-[10px] font-bold text-muted block mb-1">{t("adminComponents.musicSingerForm.pkgBriefNoteLabel")}</label>
                       <input
                         value={pkg.description}
                         onChange={(e) => updatePkgField(tier.key, "description", e.target.value)}
@@ -1010,11 +1016,15 @@ export default function AdminMusicSingerFormModal({
               <div className="p-4 rounded-2xl border border-brand-100 bg-surface space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h4 className="font-bold text-sm text-ink">Stage &amp; Live Show Photos</h4>
-                    <p className="text-xs text-muted">Upload real stage pictures, artist group photos, and lighting setups.</p>
+                    <h4 className="font-bold text-sm text-ink">{t("adminComponents.musicSingerForm.photosHeading")}</h4>
+                    <p className="text-xs text-muted">{t("adminComponents.musicSingerForm.photosSubtitle")}</p>
                   </div>
                   <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer">
-                    <span>{uploadingImage ? uploadProgress || "Uploading..." : "📤 Upload Photos"}</span>
+                    <span>
+                      {uploadingImage
+                        ? uploadProgress || t("adminComponents.musicSingerForm.uploadingFallback")
+                        : `📤 ${t("adminComponents.musicSingerForm.uploadPhotosBtn")}`}
+                    </span>
                     <input
                       type="file"
                       multiple
@@ -1031,7 +1041,7 @@ export default function AdminMusicSingerFormModal({
                     type="url"
                     value={directImageUrl}
                     onChange={(e) => setDirectImageUrl(e.target.value)}
-                    placeholder="Or paste photo URL (https://...)"
+                    placeholder={t("adminComponents.musicSingerForm.pastePhotoUrlPlaceholder")}
                     className="flex-1 px-3 py-2 rounded-xl border border-brand-200 bg-white text-xs"
                   />
                   <button
@@ -1039,7 +1049,7 @@ export default function AdminMusicSingerFormModal({
                     onClick={handleAddDirectImageUrl}
                     className="px-4 py-2 rounded-xl bg-ink text-white text-xs font-bold cursor-pointer"
                   >
-                    + Add URL
+                    {t("adminComponents.musicSingerForm.addUrlBtn")}
                   </button>
                 </div>
 
@@ -1060,19 +1070,19 @@ export default function AdminMusicSingerFormModal({
 
               {/* Video Links */}
               <div className="p-4 rounded-2xl border border-brand-100 bg-white space-y-3">
-                <h4 className="font-bold text-sm text-ink">Performance Video Links (YouTube / Reels)</h4>
+                <h4 className="font-bold text-sm text-ink">{t("adminComponents.musicSingerForm.videosHeading")}</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                   <input
                     value={newVideoTitle}
                     onChange={(e) => setNewVideoTitle(e.target.value)}
-                    placeholder="Video Title (e.g. Patna Live Concert)"
+                    placeholder={t("adminComponents.musicSingerForm.videoTitlePlaceholder")}
                     className="sm:col-span-4 px-3 py-2 rounded-xl border border-brand-200 text-xs"
                   />
                   <input
                     type="url"
                     value={newVideoUrl}
                     onChange={(e) => setNewVideoUrl(e.target.value)}
-                    placeholder="https://youtube.com/watch?v=..."
+                    placeholder={t("adminComponents.musicSingerForm.videoUrlPlaceholder")}
                     className="sm:col-span-6 px-3 py-2 rounded-xl border border-brand-200 text-xs"
                   />
                   <button
@@ -1080,7 +1090,7 @@ export default function AdminMusicSingerFormModal({
                     onClick={addVideo}
                     className="sm:col-span-2 px-3 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold cursor-pointer"
                   >
-                    + Add Video
+                    {t("adminComponents.musicSingerForm.addVideoBtn")}
                   </button>
                 </div>
 
@@ -1126,10 +1136,12 @@ export default function AdminMusicSingerFormModal({
                 <div className="p-6 rounded-2xl border border-dashed border-purple-200 bg-purple-50/40 text-center space-y-2">
                   <div className="text-3xl">📅</div>
                   <h4 className="font-serif text-base font-bold text-ink">
-                    Availability Schedule Unlocks After Publishing
+                    {t("adminComponents.musicSingerForm.scheduleUnlocksTitle")}
                   </h4>
                   <p className="text-xs text-muted max-w-md mx-auto">
-                    Publish your Music &amp; Singers listing first, then open <b>Availability</b> to mark dates as Available or Busy. Confirmed wedding bookings will lock dates automatically.
+                    {t("adminComponents.musicSingerForm.scheduleUnlocksDescBefore")}{" "}
+                    <b>{t("adminComponents.musicSingerForm.scheduleUnlocksHighlight")}</b>{" "}
+                    {t("adminComponents.musicSingerForm.scheduleUnlocksDescAfter")}
                   </p>
                 </div>
               )}
@@ -1144,7 +1156,7 @@ export default function AdminMusicSingerFormModal({
             onClick={onClose}
             className="px-4 py-2.5 rounded-xl border border-brand-200 text-ink text-xs sm:text-sm font-semibold hover:bg-gray-50 cursor-pointer"
           >
-            Cancel
+            {t("adminComponents.musicSingerForm.cancelBtn")}
           </button>
 
           <button
@@ -1154,10 +1166,10 @@ export default function AdminMusicSingerFormModal({
             className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-brand-600 hover:from-purple-700 hover:to-brand-700 text-white text-xs sm:text-sm font-bold shadow-md disabled:opacity-50 cursor-pointer"
           >
             {submitting
-              ? "Saving..."
+              ? t("adminComponents.musicSingerForm.savingBtn")
               : isEdit
-              ? "Update Music & Singer Listing"
-              : "Publish Music & Singer Listing"}
+              ? t("adminComponents.musicSingerForm.updateListingBtn")
+              : t("adminComponents.musicSingerForm.publishListingBtn")}
           </button>
         </div>
       </div>

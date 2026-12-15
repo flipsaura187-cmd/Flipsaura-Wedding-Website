@@ -1,8 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 
 export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogueChanged }) {
+  const { t } = useTranslation("dashboard");
   const [activeTab, setActiveTab] = useState("categories"); // 'categories', 'subcategories', 'facilities'
   const [categories, setCategories] = useState([]);
   const [subcategories, setSubcategories] = useState([]);
@@ -34,7 +36,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
       }
     } catch (err) {
       console.error("Load catalogue err:", err);
-      setError("Failed to load catalogue items");
+      setError(t("adminComponents.catalogue.loadError"));
     } finally {
       setLoading(false);
     }
@@ -55,13 +57,13 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
     try {
       const res = await api.post("/api/admin/categories", newCat);
       if (res.data?.ok) {
-        setSuccess(`Category "${newCat.name}" added!`);
+        setSuccess(t("adminComponents.catalogue.catAdded", { name: newCat.name }));
         setNewCat({ name: "", description: "", icon: "🎪", order: 0 });
         loadData();
         if (onCatalogueChanged) onCatalogueChanged();
       }
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to add category");
+      setError(err.response?.data?.error || t("adminComponents.catalogue.catAddError"));
     }
   };
 
@@ -71,7 +73,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
       loadData();
       if (onCatalogueChanged) onCatalogueChanged();
     } catch (err) {
-      setError("Failed to update category status");
+      setError(t("adminComponents.catalogue.catStatusError"));
     }
   };
 
@@ -82,13 +84,18 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
     try {
       const res = await api.post("/api/admin/subcategories", newSub);
       if (res.data?.ok) {
-        setSuccess(`Subcategory "${newSub.name}" added under ${newSub.category}!`);
+        setSuccess(
+          t("adminComponents.catalogue.subAdded", {
+            name: newSub.name,
+            category: newSub.category,
+          })
+        );
         setNewSub({ ...newSub, name: "", description: "" });
         loadData();
         if (onCatalogueChanged) onCatalogueChanged();
       }
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to add subcategory");
+      setError(err.response?.data?.error || t("adminComponents.catalogue.subAddError"));
     }
   };
 
@@ -98,7 +105,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
       loadData();
       if (onCatalogueChanged) onCatalogueChanged();
     } catch (err) {
-      setError("Failed to update subcategory status");
+      setError(t("adminComponents.catalogue.subStatusError"));
     }
   };
 
@@ -109,13 +116,13 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
     try {
       const res = await api.post("/api/admin/facilities", newFac);
       if (res.data?.ok) {
-        setSuccess(`Facility "${newFac.name}" added!`);
+        setSuccess(t("adminComponents.catalogue.facAdded", { name: newFac.name }));
         setNewFac({ name: "", group: "Popular Amenities", icon: "✨", order: 0 });
         loadData();
         if (onCatalogueChanged) onCatalogueChanged();
       }
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to add facility");
+      setError(err.response?.data?.error || t("adminComponents.catalogue.facAddError"));
     }
   };
 
@@ -125,7 +132,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
       loadData();
       if (onCatalogueChanged) onCatalogueChanged();
     } catch (err) {
-      setError("Failed to update facility status");
+      setError(t("adminComponents.catalogue.facStatusError"));
     }
   };
 
@@ -137,14 +144,17 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">⚙️</span>
             <div>
-              <h2 className="font-serif text-lg sm:text-xl font-bold">Dynamic Catalogue & Facilities Manager</h2>
+              <h2 className="font-serif text-lg sm:text-xl font-bold">
+                {t("adminComponents.catalogue.title")}
+              </h2>
               <p className="text-xs text-brand-100">
-                Add, edit, or disable categories, subcategories & facilities without touching code.
+                {t("adminComponents.catalogue.subtitle")}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
           >
             ✕
@@ -152,11 +162,11 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
         </div>
 
         {/* Tab switcher */}
-        <div className="flex border-b border-brand-100 bg-sand-50/70 px-6 gap-2">
+        <div className="flex border-b border-brand-100 bg-sand-50/70 px-6 gap-2 overflow-x-auto">
           {[
-            { id: "categories", label: `Main Categories (${categories.length})`, icon: "🎪" },
-            { id: "subcategories", label: `Subcategories (${subcategories.length})`, icon: "🏷️" },
-            { id: "facilities", label: `Facilities & Equipment (${facilities.length})`, icon: "🛋️" },
+            { id: "categories", label: t("adminComponents.catalogue.tabs.categories", { count: categories.length }), icon: "🎪" },
+            { id: "subcategories", label: t("adminComponents.catalogue.tabs.subcategories", { count: subcategories.length }), icon: "🏷️" },
+            { id: "facilities", label: t("adminComponents.catalogue.tabs.facilities", { count: facilities.length }), icon: "🛋️" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -165,7 +175,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                 setError("");
                 setSuccess("");
               }}
-              className={`py-3 px-4 font-semibold text-xs sm:text-sm border-b-2 transition-all ${
+              className={`py-3 px-4 font-semibold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
                 activeTab === tab.id
                   ? "border-brand-600 text-brand-700 bg-white"
                   : "border-transparent text-ink-muted hover:text-ink"
@@ -181,17 +191,24 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
         <div className="p-6 overflow-y-auto flex-1 space-y-6">
           {error && <div className="p-3 bg-rose-50 text-rose-700 rounded-xl text-xs">⚠️ {error}</div>}
           {success && <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl text-xs">✓ {success}</div>}
+          {loading && (
+            <div className="text-xs text-brand-600 font-semibold">
+              {t("adminComponents.catalogue.loading")}
+            </div>
+          )}
 
           {/* TAB: CATEGORIES */}
           {activeTab === "categories" && (
             <div className="space-y-6">
               {/* Add category form */}
               <form onSubmit={handleCreateCategory} className="p-4 bg-sand-50/80 rounded-2xl border border-brand-100 space-y-3">
-                <div className="font-bold text-xs uppercase tracking-wider text-brand-800">Add New Category</div>
+                <div className="font-bold text-xs uppercase tracking-wider text-brand-800">
+                  {t("adminComponents.catalogue.addCategoryHeading")}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <input
                     type="text"
-                    placeholder="Category Name (e.g. Photography & Video)"
+                    placeholder={t("adminComponents.catalogue.categoryNamePlaceholder")}
                     value={newCat.name}
                     onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
                     className="px-3.5 py-2 rounded-xl border border-brand-200 text-xs sm:col-span-2"
@@ -199,7 +216,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                   />
                   <input
                     type="text"
-                    placeholder="Icon Emoji (e.g. 📷)"
+                    placeholder={t("adminComponents.catalogue.iconEmojiPlaceholder")}
                     value={newCat.icon}
                     onChange={(e) => setNewCat({ ...newCat, icon: e.target.value })}
                     className="px-3.5 py-2 rounded-xl border border-brand-200 text-xs"
@@ -208,7 +225,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                     type="submit"
                     className="px-4 py-2 bg-brand-600 text-white font-bold rounded-xl text-xs hover:bg-brand-700"
                   >
-                    + Add Category
+                    + {t("adminComponents.catalogue.addCategoryBtn")}
                   </button>
                 </div>
               </form>
@@ -226,7 +243,9 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                       <span className="text-2xl">{c.icon || "📦"}</span>
                       <div>
                         <div className="font-bold text-xs text-ink">{c.name}</div>
-                        <div className="text-[10px] text-ink-muted">Slug: {c.slug}</div>
+                        <div className="text-[10px] text-ink-muted">
+                          {t("adminComponents.catalogue.slugPrefix")} {c.slug}
+                        </div>
                       </div>
                     </div>
                     <button
@@ -238,7 +257,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                           : "bg-slate-200 text-slate-700 hover:bg-slate-300"
                       }`}
                     >
-                      {c.active !== false ? "Active" : "Disabled"}
+                      {c.active !== false ? t("admin.common.active") : t("adminComponents.catalogue.disabled")}
                     </button>
                   </div>
                 ))}
@@ -251,7 +270,9 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
             <div className="space-y-6">
               {/* Add subcategory form */}
               <form onSubmit={handleCreateSubcategory} className="p-4 bg-sand-50/80 rounded-2xl border border-brand-100 space-y-3">
-                <div className="font-bold text-xs uppercase tracking-wider text-brand-800">Add New Subcategory</div>
+                <div className="font-bold text-xs uppercase tracking-wider text-brand-800">
+                  {t("adminComponents.catalogue.addSubcategoryHeading")}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <select
                     value={newSub.category}
@@ -266,7 +287,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                   </select>
                   <input
                     type="text"
-                    placeholder="Subcategory Name (e.g. Laser Lights)"
+                    placeholder={t("adminComponents.catalogue.subcategoryNamePlaceholder")}
                     value={newSub.name}
                     onChange={(e) => setNewSub({ ...newSub, name: e.target.value })}
                     className="px-3.5 py-2 rounded-xl border border-brand-200 text-xs sm:col-span-2"
@@ -276,7 +297,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                     type="submit"
                     className="px-4 py-2 bg-brand-600 text-white font-bold rounded-xl text-xs hover:bg-brand-700"
                   >
-                    + Add Subcategory
+                    + {t("adminComponents.catalogue.addSubcategoryBtn")}
                   </button>
                 </div>
               </form>
@@ -305,14 +326,14 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                             <button
                               type="button"
                               onClick={() => handleToggleSubcategoryActive(s)}
-                              title={s.active !== false ? "Disable" : "Enable"}
+                              title={s.active !== false ? t("adminComponents.catalogue.disable") : t("adminComponents.catalogue.enable")}
                               className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
                                 s.active !== false
                                   ? "bg-emerald-100 text-emerald-800 hover:bg-rose-100 hover:text-rose-800"
                                   : "bg-slate-200 text-slate-700 hover:bg-emerald-100 hover:text-emerald-800"
                               }`}
                             >
-                              {s.active !== false ? "Active" : "Off"}
+                              {s.active !== false ? t("admin.common.active") : t("adminComponents.catalogue.off")}
                             </button>
                           </span>
                         ))}
@@ -329,11 +350,13 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
             <div className="space-y-6">
               {/* Add facility form */}
               <form onSubmit={handleCreateFacility} className="p-4 bg-sand-50/80 rounded-2xl border border-brand-100 space-y-3">
-                <div className="font-bold text-xs uppercase tracking-wider text-brand-800">Add New Facility / Amenity</div>
+                <div className="font-bold text-xs uppercase tracking-wider text-brand-800">
+                  {t("adminComponents.catalogue.addFacilityHeading")}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <input
                     type="text"
-                    placeholder="Facility Name (e.g. Bridal Room)"
+                    placeholder={t("adminComponents.catalogue.facilityNamePlaceholder")}
                     value={newFac.name}
                     onChange={(e) => setNewFac({ ...newFac, name: e.target.value })}
                     className="px-3.5 py-2 rounded-xl border border-brand-200 text-xs sm:col-span-2"
@@ -341,7 +364,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                   />
                   <input
                     type="text"
-                    placeholder="Emoji Icon (e.g. 🚪)"
+                    placeholder={t("adminComponents.catalogue.facilityEmojiPlaceholder")}
                     value={newFac.icon}
                     onChange={(e) => setNewFac({ ...newFac, icon: e.target.value })}
                     className="px-3.5 py-2 rounded-xl border border-brand-200 text-xs"
@@ -350,7 +373,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                     type="submit"
                     className="px-4 py-2 bg-brand-600 text-white font-bold rounded-xl text-xs hover:bg-brand-700"
                   >
-                    + Add Facility
+                    + {t("adminComponents.catalogue.addFacilityBtn")}
                   </button>
                 </div>
               </form>
@@ -375,7 +398,7 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
                         fac.active !== false ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-700"
                       }`}
                     >
-                      {fac.active !== false ? "Active" : "Off"}
+                      {fac.active !== false ? t("admin.common.active") : t("adminComponents.catalogue.off")}
                     </button>
                   </div>
                 ))}
@@ -391,11 +414,10 @@ export default function AdminCatalogueManagerModal({ isOpen, onClose, onCatalogu
             onClick={onClose}
             className="px-5 py-2 bg-brand-600 text-white font-semibold rounded-xl text-xs hover:bg-brand-700"
           >
-            Done
+            {t("adminComponents.catalogue.doneBtn")}
           </button>
         </div>
       </div>
     </div>
   );
 }
-

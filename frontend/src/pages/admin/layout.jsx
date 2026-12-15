@@ -3,9 +3,11 @@ import { useEffect } from "react";
 import Link from "@/compat/Link";
 import { usePathname, useRouter } from "@/compat/navigation";
 import { Outlet } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/context/AuthContext";
 
 export default function AdminLayout() {
+  const { t } = useTranslation("dashboard");
   const path = usePathname();
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -25,7 +27,7 @@ export default function AdminLayout() {
       <div className="min-h-[70vh] flex items-center justify-center">
         <div className="text-center text-muted">
           <div className="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm">Verifying administrative privileges...</p>
+          <p className="text-sm">{t("admin.layout.verifying")}</p>
         </div>
       </div>
     );
@@ -36,21 +38,21 @@ export default function AdminLayout() {
   }
 
   const links = [
-    { href: "/admin/dashboard", label: "Dashboard", icon: "📊" },
-    { href: "/admin/hotels", label: "Hotels & Rooms", icon: "🏨" },
-    { href: "/admin/venues", label: "Venues", icon: "🏛️" },
-    { href: "/admin/photography", label: "Photography", icon: "📷" },
-    { href: "/admin/mehandi", label: "Mehandi", icon: "🌿" },
-    { href: "/admin/makeup", label: "Makeup Artist", icon: "💄" },
-    { href: "/admin/vendors", label: "Vendors", icon: "🏪" },
-    { href: "/admin/events", label: "Events", icon: "🏆" },
-    { href: "/admin/blogs", label: "Blogs", icon: "📝" },
-    { href: "/admin/categories", label: "Categories", icon: "🏷️" },
-    { href: "/admin/items", label: "Items", icon: "📦" },
-    { href: "/admin/vehicles", label: "Vehicles & Fleet", icon: "🚗" },
-    { href: "/admin/vehicle-bookings", label: "Vehicle Bookings", icon: "📋" },
-    { href: "/admin/bookings", label: "Bookings", icon: "📅" },
-    { href: "/admin/users", label: "Users", icon: "👥" },
+    { href: "/admin/dashboard", label: t("admin.layout.nav.dashboard"), icon: "📊" },
+    { href: "/admin/hotels", label: t("admin.layout.nav.hotels"), icon: "🏨" },
+    { href: "/admin/venues", label: t("admin.layout.nav.venues"), icon: "🏛️" },
+    { href: "/admin/photography", label: t("admin.layout.nav.photography"), icon: "📷" },
+    { href: "/admin/mehandi", label: t("admin.layout.nav.mehandi"), icon: "🌿" },
+    { href: "/admin/makeup", label: t("admin.layout.nav.makeup"), icon: "💄" },
+    { href: "/admin/vendors", label: t("admin.layout.nav.vendors"), icon: "🏪" },
+    { href: "/admin/events", label: t("admin.layout.nav.events"), icon: "🏆" },
+    { href: "/admin/blogs", label: t("admin.layout.nav.blogs"), icon: "📝" },
+    { href: "/admin/categories", label: t("admin.layout.nav.categories"), icon: "🏷️" },
+    { href: "/admin/items", label: t("admin.layout.nav.items"), icon: "📦" },
+    { href: "/admin/vehicles", label: t("admin.layout.nav.vehicles"), icon: "🚗" },
+    { href: "/admin/vehicle-bookings", label: t("admin.layout.nav.vehicleBookings"), icon: "📋" },
+    { href: "/admin/bookings", label: t("admin.layout.nav.bookings"), icon: "📅" },
+    { href: "/admin/users", label: t("admin.layout.nav.users"), icon: "👥" },
   ];
 
   return (
@@ -60,7 +62,7 @@ export default function AdminLayout() {
         <div className="mb-6 pb-4 border-b border-brand-100">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-brand-600 animate-pulse" />
-            <h3 className="font-serif font-bold text-lg text-ink">Admin Control</h3>
+            <h3 className="font-serif font-bold text-lg text-ink">{t("admin.layout.title")}</h3>
           </div>
           <p className="text-xs text-muted truncate mt-1">{user.email}</p>
         </div>

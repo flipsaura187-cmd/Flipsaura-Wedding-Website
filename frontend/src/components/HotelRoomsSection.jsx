@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useRouter } from "@/compat/navigation";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
@@ -29,6 +30,7 @@ function getAmenityIcon(name) {
 }
 
 export default function HotelRoomsSection({ item, isTopPriority = false }) {
+  const { t } = useTranslation("listings");
   const router = useRouter();
   const [rooms, setRooms] = useState(item?.rooms || []);
   const [loading, setLoading] = useState(!item?.rooms);
@@ -204,19 +206,19 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 text-xs font-bold uppercase tracking-wider mb-2">
             <span>🛏️</span>
-            <span>Room Selection</span>
+            <span>{t("hotelRooms.badge")}</span>
           </div>
           <h2 className="font-serif text-2xl md:text-3xl font-bold text-ink">
-            Available Rooms & Suites
+            {t("hotelRooms.title")}
           </h2>
           <p className="text-xs md:text-sm text-muted mt-1 max-w-xl">
-            Choose from comfortable, verified rooms at {item?.title} with transparent nightly rates, guest capacities, and modern amenities.
+            {t("hotelRooms.subtitle", { title: item?.title || "" })}
           </p>
         </div>
 
         {rooms.length > 0 && (
           <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
-            <span>✓</span> {rooms.length} Room Type{rooms.length === 1 ? "" : "s"} Available
+            <span>✓</span> {rooms.length === 1 ? t("hotelRooms.roomTypesSingle", { count: rooms.length }) : t("hotelRooms.roomTypesPlural", { count: rooms.length })}
           </span>
         )}
       </div>
@@ -225,7 +227,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
       {loading ? (
         <div className="py-12 text-center bg-brand-50/40 rounded-3xl border border-brand-100">
           <div className="inline-block w-7 h-7 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-3" />
-          <p className="text-muted text-xs md:text-sm font-medium">Checking live room availability...</p>
+          <p className="text-muted text-xs md:text-sm font-medium">{t("hotelRooms.loading")}</p>
         </div>
       ) : rooms.length === 0 ? (
         /* Empty State */
@@ -235,10 +237,10 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
           </div>
           <div className="max-w-md mx-auto">
             <h3 className="font-serif text-lg md:text-xl font-bold text-ink">
-              Room Information Updating
+              {t("hotelRooms.emptyTitle")}
             </h3>
             <p className="text-xs md:text-sm text-muted mt-1 leading-relaxed">
-              Online room listings for this property are currently being verified. Please contact the front desk directly for current room availability and tariffs.
+              {t("hotelRooms.emptyDesc")}
             </p>
           </div>
 
@@ -248,7 +250,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 href={`tel:${item.contactPhone}`}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-xs md:text-sm shadow-md shadow-brand-500/20 transition inline-flex items-center gap-2"
               >
-                📞 Call Front Desk ({item.contactPhone})
+                📞 {t("hotelRooms.callFrontDesk", { phone: item.contactPhone })}
               </a>
             )}
           </div>
@@ -304,11 +306,11 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   {/* Room Type badge top-left */}
                   <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
                     <span className="px-3.5 py-1 rounded-xl bg-amber-950/75 backdrop-blur-md text-white text-xs font-bold shadow-md">
-                      {room.roomType || "Deluxe Room"}
+                      {room.roomType || t("hotelRooms.deluxeFallback")}
                     </span>
                     {isSingleLeft && (
                       <span className="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[11px] font-bold animate-pulse shadow-md">
-                        🔥 Only 1 Room Left!
+                        🔥 {t("hotelRooms.onlyOneLeft")}
                       </span>
                     )}
                   </div>
@@ -320,7 +322,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                         type="button"
                         onClick={(e) => handleCardPrevPhoto(e, room._id, photosCount)}
                         className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 text-white flex items-center justify-center text-lg font-bold shadow-md transition opacity-0 group-hover:opacity-100 cursor-pointer"
-                        title="Previous photo"
+                        title={t("common.previousPhoto")}
                       >
                         ‹
                       </button>
@@ -328,7 +330,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                         type="button"
                         onClick={(e) => handleCardNextPhoto(e, room._id, photosCount)}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 text-white flex items-center justify-center text-lg font-bold shadow-md transition opacity-0 group-hover:opacity-100 cursor-pointer"
-                        title="Next photo"
+                        title={t("common.nextPhoto")}
                       >
                         ›
                       </button>
@@ -363,7 +365,9 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   >
                     <span>📷</span>
                     <span>
-                      {photosCount} Photo{photosCount === 1 ? "" : "s"}
+                      {photosCount === 1
+                        ? t("hotelRooms.photosSingle", { count: photosCount })
+                        : t("hotelRooms.photosPlural", { count: photosCount })}
                     </span>
                   </button>
                 </div>
@@ -377,7 +381,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                         <h3
                           onClick={(e) => openRoomDetails(room, e)}
                           className="font-serif text-lg sm:text-xl font-bold text-ink leading-snug hover:text-brand-700 transition-colors cursor-pointer"
-                          title="Click to view full room details"
+                          title={t("hotelRooms.clickToViewDetails")}
                         >
                           {room.name}
                         </h3>
@@ -389,9 +393,9 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                       </div>
 
                       <div className="flex items-center gap-2 text-xs text-muted font-medium mt-1">
-                        <span>🛏️ {room.bedType || "1 King Bed"}</span>
+                        <span>🛏️ {room.bedType || t("hotelRooms.kingBedFallback")}</span>
                         <span>•</span>
-                        <span>👥 Max {room.maxGuests || 2} Guests</span>
+                        <span>👥 {t("hotelRooms.maxGuests", { count: room.maxGuests || 2 })}</span>
                       </div>
                     </div>
 
@@ -415,7 +419,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                           onClick={(e) => openRoomDetails(room, e)}
                           className="text-xs px-2.5 py-1 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold border border-brand-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <span>+{remainingPerksCount} more</span>
+                          <span>{t("common.moreCount", { count: remainingPerksCount })}</span>
                           <span>›</span>
                         </button>
                       )}
@@ -433,7 +437,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                           </span>
                         </div>
                         <span className="text-[10px] text-gray-500 font-medium block">
-                          + ₹{taxesEst.toLocaleString("en-IN")} taxes & fees / night
+                          {t("hotelRooms.taxesPerNight", { amount: taxesEst.toLocaleString("en-IN") })}
                         </span>
                       </div>
 
@@ -445,8 +449,8 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                         }`}
                       >
                         {room.availableRooms > 0
-                          ? `${room.availableRooms} Left`
-                          : "Sold Out"}
+                          ? t("hotelRooms.roomsLeft", { count: room.availableRooms })
+                          : t("hotelRooms.soldOut")}
                       </span>
                     </div>
                   </div>
@@ -458,7 +462,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                       onClick={(e) => openRoomDetails(room, e)}
                       className="py-2.5 px-3 rounded-xl border border-brand-200 hover:border-brand-300 hover:bg-brand-50/60 text-brand-800 font-bold text-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <span>Details</span>
+                      <span>{t("hotelRooms.roomDetails")}</span>
                       <span className="text-brand-600 font-bold">›</span>
                     </button>
 
@@ -480,7 +484,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                       disabled={room.availableRooms <= 0}
                       className="flex-1 py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-brand-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <span>Book Room</span>
+                      <span>{t("hotelRooms.bookRoom")}</span>
                       <span>→</span>
                     </button>
                   </div>
@@ -505,7 +509,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200/60">
-                  {detailsModal.room.roomType || "Deluxe Room"}
+                  {detailsModal.room.roomType || t("hotelRooms.deluxeFallback")}
                 </span>
                 <h3 className="font-serif font-bold text-xl sm:text-2xl text-ink mt-0.5">
                   {detailsModal.room.name}
@@ -516,7 +520,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 type="button"
                 onClick={closeRoomDetails}
                 className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center text-base font-bold transition cursor-pointer"
-                title="Close (Esc)"
+                title={t("common.closeEsc")}
               >
                 ✕
               </button>
@@ -585,7 +589,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
 
                       <span className="absolute bottom-2.5 right-2.5 px-3 py-1 rounded-full bg-black/75 backdrop-blur-md text-white text-xs font-semibold shadow-md flex items-center gap-1">
                         <span>🔍</span>
-                        <span>Expand Gallery</span>
+                        <span>{t("hotelRooms.expandGallery")}</span>
                       </span>
                     </div>
 
@@ -630,27 +634,27 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 <div className="p-3 bg-brand-50/70 rounded-2xl border border-brand-100 text-center">
                   <span className="text-base block mb-0.5">👥</span>
                   <span className="text-[10px] uppercase font-bold text-gray-500 block">
-                    Capacity
+                    {t("hotelRooms.capacity")}
                   </span>
                   <span className="text-xs sm:text-sm font-bold text-ink">
-                    Max {detailsModal.room.maxGuests || 2} Guests
+                    {t("hotelRooms.maxGuests", { count: detailsModal.room.maxGuests || 2 })}
                   </span>
                 </div>
 
                 <div className="p-3 bg-blue-50/70 rounded-2xl border border-blue-100 text-center">
                   <span className="text-base block mb-0.5">🛏️</span>
                   <span className="text-[10px] uppercase font-bold text-gray-500 block">
-                    Bed Setup
+                    {t("hotelRooms.bedSetup")}
                   </span>
                   <span className="text-xs sm:text-sm font-bold text-ink truncate block">
-                    {detailsModal.room.bedType || "1 King Bed"}
+                    {detailsModal.room.bedType || t("hotelRooms.kingBedFallback")}
                   </span>
                 </div>
 
                 <div className="p-3 bg-amber-50/70 rounded-2xl border border-amber-100 text-center">
                   <span className="text-base block mb-0.5">📐</span>
                   <span className="text-[10px] uppercase font-bold text-gray-500 block">
-                    Room Size
+                    {t("hotelRooms.roomSize")}
                   </span>
                   <span className="text-xs sm:text-sm font-bold text-ink">
                     {detailsModal.room.roomSize || "280 sq.ft"}
@@ -660,12 +664,12 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 <div className="p-3 bg-emerald-50/70 rounded-2xl border border-emerald-100 text-center">
                   <span className="text-base block mb-0.5">📦</span>
                   <span className="text-[10px] uppercase font-bold text-gray-500 block">
-                    Available
+                    {t("hotelRooms.available")}
                   </span>
                   <span className="text-xs sm:text-sm font-bold text-emerald-800">
                     {detailsModal.room.availableRooms > 0
-                      ? `${detailsModal.room.availableRooms} Left`
-                      : "Sold Out"}
+                      ? t("hotelRooms.roomsLeft", { count: detailsModal.room.availableRooms })
+                      : t("hotelRooms.soldOut")}
                   </span>
                 </div>
               </div>
@@ -674,7 +678,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
               {detailsModal.room.description && (
                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100 space-y-1">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-700">
-                    Room Overview
+                    {t("hotelRooms.roomOverview")}
                   </h4>
                   <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
                     {detailsModal.room.description}
@@ -687,13 +691,14 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
                     <span>✨</span>
-                    <span>Room Facilities & Amenities</span>
+                    <span>{t("hotelRooms.facilitiesTitle")}</span>
                   </h4>
                   <span className="text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
-                    {Array.isArray(detailsModal.room.facilities)
-                      ? detailsModal.room.facilities.length
-                      : 0}{" "}
-                    Included
+                    {t("hotelRooms.includedCount", {
+                      count: Array.isArray(detailsModal.room.facilities)
+                        ? detailsModal.room.facilities.length
+                        : 0,
+                    })}
                   </span>
                 </div>
 
@@ -712,7 +717,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   </div>
                 ) : (
                   <p className="text-xs text-muted italic">
-                    Standard hotel amenities included (Wi-Fi, AC, Daily Housekeeping).
+                    {t("hotelRooms.defaultAmenities")}
                   </p>
                 )}
               </div>
@@ -720,27 +725,26 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
               {/* Policies & Perks */}
               <div className="p-4 rounded-2xl bg-brand-50/50 border border-brand-100 space-y-2 text-xs text-gray-700">
                 <h4 className="font-bold uppercase tracking-wider text-brand-900 text-[11px] flex items-center gap-1.5">
-                  <span>🛡️</span> Booking & Hotel Policies
+                  <span>🛡️</span> {t("hotelRooms.policiesTitle")}
                 </h4>
                 <div className="space-y-1.5 leading-relaxed">
                   <div className="flex items-start gap-2">
                     <span className="text-emerald-600 font-bold">✓</span>
                     <span>
-                      <b>Cancellation:</b>{" "}
-                      {detailsModal.room.cancellationPolicy ||
-                        "Free cancellation till check-in date"}
+                      <b>{t("hotelRooms.cancellationLabel")}</b>{" "}
+                      {detailsModal.room.cancellationPolicy || t("hotelRooms.defaultCancellation")}
                     </span>
                   </div>
                   <div className="flex items-start gap-2">
                     <span className="text-emerald-600 font-bold">✓</span>
                     <span>
-                      <b>Check-in / Check-out:</b> Standard check-in 12:00 PM • Standard check-out 11:00 AM
+                      <b>{t("hotelRooms.checkInOutLabel")}</b> {t("hotelRooms.checkInOutDesc")}
                     </span>
                   </div>
                   <div className="flex items-start gap-2">
                     <span className="text-emerald-600 font-bold">✓</span>
                     <span>
-                      <b>Guest Verification:</b> Valid government-issued photo ID required for all adults at check-in.
+                      <b>{t("hotelRooms.guestVerificationLabel")}</b> {t("hotelRooms.guestVerificationDesc")}
                     </span>
                   </div>
                 </div>
@@ -759,7 +763,9 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   </span>
                 </div>
                 <span className="text-[11px] text-gray-500 font-medium block">
-                  + ₹{Math.round((detailsModal.room.pricePerNight || 1000) * 0.12).toLocaleString("en-IN")} taxes & fees / night
+                  {t("hotelRooms.taxesPerNight", {
+                    amount: Math.round((detailsModal.room.pricePerNight || 1000) * 0.12).toLocaleString("en-IN"),
+                  })}
                 </span>
               </div>
 
@@ -773,7 +779,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 disabled={detailsModal.room.availableRooms <= 0}
                 className="px-6 sm:px-8 py-3 rounded-full bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
               >
-                <span>Book This Room</span>
+                <span>{t("hotelRooms.bookThisRoom")}</span>
                 <span>→</span>
               </button>
             </div>
@@ -797,7 +803,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 {galleryModal.roomName}
               </h3>
               <p className="text-xs text-gray-400">
-                Photo {galleryModal.activeIndex + 1} of {galleryModal.images.length}
+                {t("common.photoOf", { current: galleryModal.activeIndex + 1, total: galleryModal.images.length })}
               </p>
             </div>
 
@@ -805,7 +811,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
               type="button"
               onClick={() => setGalleryModal((prev) => ({ ...prev, isOpen: false }))}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg font-bold transition cursor-pointer"
-              title="Close gallery (Esc)"
+              title={t("hotelRooms.closeGallery")}
             >
               ✕
             </button>
@@ -830,7 +836,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   type="button"
                   onClick={prevGalleryPhoto}
                   className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center text-2xl font-bold shadow-xl transition cursor-pointer"
-                  title="Previous (Left arrow)"
+                  title={t("hotelRooms.prevArrow")}
                 >
                   ‹
                 </button>
@@ -838,7 +844,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                   type="button"
                   onClick={nextGalleryPhoto}
                   className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center text-2xl font-bold shadow-xl transition cursor-pointer"
-                  title="Next (Right arrow)"
+                  title={t("hotelRooms.nextArrow")}
                 >
                   ›
                 </button>

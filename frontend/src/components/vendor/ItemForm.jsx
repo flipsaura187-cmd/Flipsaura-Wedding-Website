@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useRouter } from "@/compat/navigation";
 import Image from "@/compat/Image";
 import api from "@/api/axios";
@@ -59,6 +60,7 @@ export const BED_TYPES = [
 ];
 
 export default function ItemForm({ onSaved, initialData = null, categories, initialLocation = null }) {
+  const { t } = useTranslation("dashboard");
   const router = useRouter();
   const isEdit = !!initialData?._id;
   const [form, setForm] = useState({
@@ -212,7 +214,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
     setUploadingRoomIdx(idx);
     try {
       const url = await uploadFile(file, "flipsaura/rooms");
-      if (!url) throw new Error("Upload failed");
+      if (!url) throw new Error(t("vendorComponents.coverImageField.uploadFailed"));
 
       setRooms((prev) => {
         const copy = [...prev];
@@ -224,7 +226,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
       });
     } catch (err) {
       console.error(err);
-      setError(err.message || "Failed to upload room image");
+      setError(err.message || t("vendorComponents.itemForm.errors.uploadRoomFailed"));
     } finally {
       setUploadingRoomIdx(null);
     }
@@ -305,7 +307,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
     setUploading(true);
     try {
       const url = await uploadFile(file, "flipsaura/items");
-      if (!url) throw new Error("Upload failed");
+      if (!url) throw new Error(t("vendorComponents.coverImageField.uploadFailed"));
 
       const newImages = [...form.images];
       const lastIndex = newImages.length - 1;
@@ -317,7 +319,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
       }
       setForm((prev) => ({ ...prev, images: newImages.filter((u) => u !== "") }));
     } catch (err) {
-      setError(err.message || "Failed to upload image");
+      setError(err.message || t("vendorComponents.itemForm.errors.uploadImageFailed"));
     } finally {
       setUploading(false);
     }
@@ -362,7 +364,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
       const method = isEdit ? "PUT" : "POST";
       const { data } =
         method === "PUT" ? await api.put(url, payload) : await api.post(url, payload);
-      if (!data.ok) throw new Error(data.error || "Something went wrong");
+      if (!data.ok) throw new Error(data.error || t("admin.categories.errors.generic"));
       if (onSaved) onSaved(data.data.item);
       router.refresh();
     } catch (err) {
@@ -380,7 +382,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="border-b border-brand-100 pb-3">
         <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink">
-          {isEdit ? "Edit Item" : "Create New Item"}
+          {isEdit ? t("vendorComponents.itemForm.editTitle") : t("vendorComponents.itemForm.createTitle")}
         </h2>
       </div>
 
@@ -392,7 +394,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className={labelClass}>Title *</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.fields.titleLabel")}</label>
           <input
             name="title"
             value={form.title}
@@ -403,7 +405,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
         </div>
 
         <div>
-          <label className={labelClass}>Slug (optional)</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.fields.slugLabel")}</label>
           <input
             name="slug"
             value={form.slug}
@@ -413,7 +415,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
         </div>
 
         <div>
-          <label className={labelClass}>Category *</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.fields.categoryLabel")}</label>
           <select
             name="category"
             value={form.category}
@@ -421,7 +423,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
             required
             className={inputClass}
           >
-            <option value="">Select Category</option>
+            <option value="">{t("vendorComponents.itemForm.placeholders.selectCategory")}</option>
             {categories?.map((item, index) => (
               <option key={index} value={item?._id}>
                 {item?.name}
@@ -431,7 +433,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
         </div>
 
         <div>
-          <label className={labelClass}>Price * (₹)</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.fields.priceLabel")}</label>
           <input
             name="price"
             type="number"
@@ -443,7 +445,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
         </div>
 
         <div>
-          <label className={labelClass}>City</label>
+          <label className={labelClass}>{t("vendorComponents.hotelLocationModal.cityLabel")}</label>
           <input
             name="city"
             value={form.city}
@@ -453,7 +455,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
         </div>
 
         <div>
-          <label className={labelClass}>Contact Phone</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.fields.contactPhoneLabel")}</label>
           <input
             name="contactPhone"
             value={form.contactPhone}
@@ -463,7 +465,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
         </div>
 
         <div>
-          <label className={labelClass}>Contact Email</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.fields.contactEmailLabel")}</label>
           <input
             name="contactEmail"
             type="email"
@@ -474,7 +476,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
         </div>
 
         <div>
-          <label className={labelClass}>Capacity (guests)</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.fields.capacityLabel")}</label>
           <input
             name="capacity"
             type="number"
@@ -493,7 +495,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
               onChange={handleChange}
               className="w-4 h-4 accent-brand-600 rounded cursor-pointer"
             />
-            Active
+            {t("admin.common.active")}
           </label>
 
           <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-ink">
@@ -504,7 +506,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
               onChange={handleChange}
               className="w-4 h-4 accent-brand-600 rounded cursor-pointer"
             />
-            Featured
+            {t("admin.common.featured")}
           </label>
         </div>
       </div>
@@ -519,12 +521,12 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
           }));
         }}
         uploadFolder="flipsaura/items"
-        label="Cover Page / Main Photo"
-        subtitle="Primary cover image shown on service cards & listings"
+        label={t("vendorComponents.itemForm.coverField.label")}
+        subtitle={t("vendorComponents.itemForm.coverField.subtitle")}
       />
 
       <div>
-        <label className={labelClass}>About (short description)</label>
+        <label className={labelClass}>{t("vendorComponents.itemForm.fields.aboutLabel")}</label>
         <textarea
           name="about"
           rows="2"
@@ -535,7 +537,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
       </div>
 
       <div>
-        <label className={labelClass}>Full Description</label>
+        <label className={labelClass}>{t("vendorComponents.homeSetupServiceForm.fields.fullDescLabel")}</label>
         <textarea
           name="description"
           rows="4"
@@ -549,9 +551,9 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
       {/* Facilities & Amenities */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <label className={labelClass}>Amenities & Facilities (Optional Listing Specific)</label>
+          <label className={labelClass}>{t("vendorComponents.itemForm.fields.amenitiesLabel")}</label>
           <span className="text-[11px] text-muted">
-            If left empty, listing inherits category amenities from onboarding.
+            {t("vendorComponents.itemForm.amenitiesInheritHint")}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -579,7 +581,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
         <div className="flex gap-2">
           <input
             id="newItemFacilityInput"
-            placeholder="Add specific amenity (e.g. Free Wi-Fi, Valet Parking, Buffet)"
+            placeholder={t("vendorComponents.itemForm.placeholders.addSpecificAmenity")}
             className={inputClass}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -615,7 +617,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
             }}
             className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold shrink-0 hover:bg-brand-700 transition cursor-pointer"
           >
-            + Add
+            + {t("vendorComponents.shared.add")}
           </button>
         </div>
       </div>
@@ -628,14 +630,14 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
               <div className="flex items-center gap-2">
                 <span className="text-xl">🏨</span>
                 <h3 className="font-serif text-lg font-bold text-wine">
-                  Hotel Room Types & Tariffs
+                  {t("vendorComponents.itemForm.hotelRooms.title")}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">
-                  {rooms.length} {rooms.length === 1 ? "Room Type" : "Room Types"}
+                  {t("vendorComponents.itemForm.hotelRooms.roomTypesCount", { count: rooms.length })}
                 </span>
               </div>
               <p className="text-xs text-muted mt-1">
-                Since you selected the <b>Hotels</b> category, define the room types available at your property (e.g. Deluxe, Suite, AC Room) along with prices per night, guest capacity, and amenities.
+                {t("vendorComponents.itemForm.hotelRooms.desc")}
               </p>
             </div>
             <button
@@ -644,19 +646,19 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition cursor-pointer self-start sm:self-auto"
             >
               <span>+</span>
-              <span>Add Another Room</span>
+              <span>{t("vendorComponents.itemForm.hotelRooms.addAnotherRoom")}</span>
             </button>
           </div>
 
           {rooms.length === 0 ? (
             <div className="p-6 text-center border-2 border-dashed border-purple-200 rounded-xl bg-white/60">
-              <p className="text-sm text-muted mb-3">No rooms added yet for this hotel.</p>
+              <p className="text-sm text-muted mb-3">{t("vendorComponents.itemForm.hotelRooms.empty")}</p>
               <button
                 type="button"
                 onClick={addRoom}
                 className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition"
               >
-                + Add First Room Type
+                + {t("vendorComponents.itemForm.hotelRooms.addFirstRoom")}
               </button>
             </div>
           ) : (
@@ -673,13 +675,13 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                         {rIdx + 1}
                       </span>
                       <h4 className="text-sm font-bold text-ink">
-                        {room.name || `Room Type ${rIdx + 1}`}
+                        {room.name || t("vendorComponents.itemForm.hotelRooms.roomTypeN", { num: rIdx + 1 })}
                       </h4>
                       <span className="text-xs px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 font-semibold border border-purple-200">
                         {room.roomType || "Deluxe Room"}
                       </span>
                       <span className="text-xs font-bold text-wine">
-                        ₹{room.pricePerNight ? Number(room.pricePerNight).toLocaleString("en-IN") : 0} / night
+                        ₹{room.pricePerNight ? Number(room.pricePerNight).toLocaleString("en-IN") : 0} {t("admin.hotels.perNight")}
                       </span>
                     </div>
 
@@ -691,7 +693,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                           onChange={(e) => updateRoom(rIdx, "active", e.target.checked)}
                           className="w-3.5 h-3.5 accent-brand-600 rounded cursor-pointer"
                         />
-                        Active
+                        {t("admin.common.active")}
                       </label>
                       {rooms.length > 1 && (
                         <button
@@ -699,7 +701,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                           onClick={() => removeRoom(rIdx)}
                           className="text-rose-500 hover:text-rose-700 text-xs font-bold px-2 py-1 rounded-md hover:bg-rose-50 transition cursor-pointer"
                         >
-                          ✕ Remove
+                          ✕ {t("vendorComponents.coverImageField.remove")}
                         </button>
                       )}
                     </div>
@@ -708,10 +710,10 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                   {/* Room Fields Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     <div>
-                      <label className={labelClass}>Room Name / Title *</label>
+                      <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.roomNameLabel")}</label>
                       <input
                         type="text"
-                        placeholder="e.g. Deluxe AC Room, Presidential Suite"
+                        placeholder={t("vendorComponents.itemForm.hotelRooms.roomNamePlaceholder")}
                         value={room.name || ""}
                         onChange={(e) => updateRoom(rIdx, "name", e.target.value)}
                         className={inputClass}
@@ -726,7 +728,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                         return (
                           <>
                             <div className="flex items-center justify-between mb-1">
-                              <label className={labelClass}>Room Type</label>
+                              <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.roomTypeLabel")}</label>
                               {!isCustomRt ? (
                                 <button
                                   type="button"
@@ -738,7 +740,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                   }}
                                   className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
                                 >
-                                  + Custom
+                                  + {t("vendorComponents.itemForm.hotelRooms.customBtn")}
                                 </button>
                               ) : (
                                 <button
@@ -750,7 +752,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                   }}
                                   className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
                                 >
-                                  ← Presets
+                                  ← {t("vendorComponents.itemForm.hotelRooms.presetsBtn")}
                                 </button>
                               )}
                             </div>
@@ -769,15 +771,15 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                 }}
                                 className={inputClass}
                               >
-                                <optgroup label="Popular Categories">
-                                  {ROOM_TYPES.map((t) => (
-                                    <option key={t} value={t}>
-                                      {t}
+                                <optgroup label={t("vendorComponents.itemForm.hotelRooms.popularCategoriesOpt")}>
+                                  {ROOM_TYPES.map((rt) => (
+                                    <option key={rt} value={rt}>
+                                      {rt}
                                     </option>
                                   ))}
                                 </optgroup>
-                                <optgroup label="Personalized / Custom">
-                                  <option value="__custom__">✨ + Add Custom Room Type...</option>
+                                <optgroup label={t("vendorComponents.itemForm.hotelRooms.personalizedOpt")}>
+                                  <option value="__custom__">✨ + {t("vendorComponents.itemForm.hotelRooms.addCustomRoomType")}</option>
                                 </optgroup>
                               </select>
                             ) : (
@@ -785,7 +787,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                 <div className="flex gap-1.5">
                                   <input
                                     type="text"
-                                    placeholder="Write your custom room category..."
+                                    placeholder={t("vendorComponents.itemForm.hotelRooms.customRoomPlaceholder")}
                                     value={room.roomType || ""}
                                     onChange={(e) => updateRoom(rIdx, "roomType", e.target.value)}
                                     className={`${inputClass} border-brand-500 bg-white font-semibold flex-1`}
@@ -800,7 +802,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                     }}
                                     className="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shrink-0 cursor-pointer"
                                   >
-                                    + Add
+                                    + {t("vendorComponents.shared.add")}
                                   </button>
                                 </div>
                                 {room.roomType?.trim() && (
@@ -811,12 +813,12 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                         type="button"
                                         onClick={() => updateRoom(rIdx, "roomType", "")}
                                         className="w-4 h-4 rounded-full bg-rose-100 hover:bg-rose-600 hover:text-white text-rose-700 flex items-center justify-center font-black text-xs cursor-pointer transition ml-1"
-                                        title="Remove category"
+                                        title={t("vendorComponents.itemForm.hotelRooms.removeCategoryTitle")}
                                       >
                                         ✕
                                       </button>
                                     </span>
-                                    <span className="text-[11px] text-emerald-700 font-medium">✓ Added</span>
+                                    <span className="text-[11px] text-emerald-700 font-medium">✓ {t("vendorComponents.itemForm.hotelRooms.addedBadge")}</span>
                                   </div>
                                 )}
                               </div>
@@ -827,7 +829,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                     </div>
 
                     <div>
-                      <label className={labelClass}>Price Per Night (₹) *</label>
+                      <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.pricePerNightLabel")}</label>
                       <input
                         type="number"
                         min="0"
@@ -840,7 +842,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                     </div>
 
                     <div>
-                      <label className={labelClass}>Number of Available Rooms</label>
+                      <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.availableRoomsLabel")}</label>
                       <input
                         type="number"
                         min="1"
@@ -852,11 +854,11 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                     </div>
 
                     <div>
-                      <label className={labelClass}>Max Guests (Capacity)</label>
+                      <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.maxGuestsLabel")}</label>
                       <input
                         type="number"
                         min="1"
-                        placeholder="e.g. 2 adults"
+                        placeholder="e.g. 2"
                         value={room.maxGuests || 2}
                         onChange={(e) => updateRoom(rIdx, "maxGuests", e.target.value)}
                         className={inputClass}
@@ -870,7 +872,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                         return (
                           <>
                             <div className="flex items-center justify-between mb-1">
-                              <label className={labelClass}>Bed Configuration</label>
+                              <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.bedConfigLabel")}</label>
                               {!isCustomBt ? (
                                 <button
                                   type="button"
@@ -882,7 +884,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                   }}
                                   className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
                                 >
-                                  + Custom
+                                  + {t("vendorComponents.itemForm.hotelRooms.customBtn")}
                                 </button>
                               ) : (
                                 <button
@@ -894,7 +896,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                   }}
                                   className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline cursor-pointer"
                                 >
-                                  ← Presets
+                                  ← {t("vendorComponents.itemForm.hotelRooms.presetsBtn")}
                                 </button>
                               )}
                             </div>
@@ -913,15 +915,15 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                 }}
                                 className={inputClass}
                               >
-                                <optgroup label="Standard Bed Types">
+                                <optgroup label={t("vendorComponents.itemForm.hotelRooms.standardBedOpt")}>
                                   {BED_TYPES.map((b) => (
                                     <option key={b} value={b}>
                                       {b}
                                     </option>
                                   ))}
                                 </optgroup>
-                                <optgroup label="Personalized / Custom">
-                                  <option value="__custom__">✨ + Add Custom Bed Config...</option>
+                                <optgroup label={t("vendorComponents.itemForm.hotelRooms.personalizedOpt")}>
+                                  <option value="__custom__">✨ + {t("vendorComponents.itemForm.hotelRooms.addCustomBedConfig")}</option>
                                 </optgroup>
                               </select>
                             ) : (
@@ -929,7 +931,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                 <div className="flex gap-1.5">
                                   <input
                                     type="text"
-                                    placeholder="Write your custom bed config (e.g. Double Bed)..."
+                                    placeholder={t("vendorComponents.itemForm.hotelRooms.customBedPlaceholder")}
                                     value={room.bedType || ""}
                                     onChange={(e) => updateRoom(rIdx, "bedType", e.target.value)}
                                     className={`${inputClass} border-brand-500 bg-white font-semibold flex-1`}
@@ -944,7 +946,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                     }}
                                     className="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shrink-0 cursor-pointer"
                                   >
-                                    + Add
+                                    + {t("vendorComponents.shared.add")}
                                   </button>
                                 </div>
                                 {room.bedType?.trim() && (
@@ -955,12 +957,12 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                                         type="button"
                                         onClick={() => updateRoom(rIdx, "bedType", "")}
                                         className="w-4 h-4 rounded-full bg-rose-100 hover:bg-rose-600 hover:text-white text-rose-700 flex items-center justify-center font-black text-xs cursor-pointer transition ml-1"
-                                        title="Remove bed"
+                                        title={t("vendorComponents.itemForm.hotelRooms.removeBedTitle")}
                                       >
                                         ✕
                                       </button>
                                     </span>
-                                    <span className="text-[11px] text-emerald-700 font-medium">✓ Added</span>
+                                    <span className="text-[11px] text-emerald-700 font-medium">✓ {t("vendorComponents.itemForm.hotelRooms.addedBadge")}</span>
                                   </div>
                                 )}
                               </div>
@@ -973,10 +975,10 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
 
                   {/* Room Description */}
                   <div>
-                    <label className={labelClass}>Room Description (Optional)</label>
+                    <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.roomDescLabel")}</label>
                     <textarea
                       rows="2"
-                      placeholder="e.g. Spacious 350 sq ft room with plush king bedding, garden view, premium toiletries, and tea maker."
+                      placeholder={t("vendorComponents.itemForm.hotelRooms.roomDescPlaceholder")}
                       value={room.description || ""}
                       onChange={(e) => updateRoom(rIdx, "description", e.target.value)}
                       className={inputClass}
@@ -985,7 +987,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
 
                   {/* Room Amenities */}
                   <div className="space-y-2">
-                    <label className={labelClass}>Room Facilities & Amenities</label>
+                    <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.roomFacilitiesLabel")}</label>
                     <div className="flex flex-wrap gap-1.5">
                       {POPULAR_ROOM_FACILITIES.map((fac) => {
                         const isChecked = (room.facilities || []).includes(fac);
@@ -1031,7 +1033,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                     {/* Add Custom Amenity input */}
                     <div className="flex gap-2 max-w-md pt-1">
                       <input
-                        placeholder="Add other amenity (e.g. Jacuzzi, Soundproofing)"
+                        placeholder={t("vendorComponents.itemForm.hotelRooms.addOtherAmenityPlaceholder")}
                         value={customAmenityInputs[rIdx] || ""}
                         onChange={(e) =>
                           setCustomAmenityInputs((prev) => ({
@@ -1052,18 +1054,18 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                         onClick={() => addRoomCustomAmenity(rIdx)}
                         className="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold shrink-0 hover:bg-slate-900 transition cursor-pointer"
                       >
-                        + Add
+                        + {t("vendorComponents.shared.add")}
                       </button>
                     </div>
                   </div>
 
                   {/* Room Photos */}
                   <div className="space-y-2 pt-1 border-t border-slate-100">
-                    <label className={labelClass}>Room Photos</label>
+                    <label className={labelClass}>{t("vendorComponents.itemForm.hotelRooms.roomPhotosLabel")}</label>
                     <div className="flex flex-wrap items-center gap-3">
                       <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-700 text-xs font-semibold hover:bg-purple-100 cursor-pointer transition">
                         <span>📷</span>
-                        <span>{uploadingRoomIdx === rIdx ? "Uploading..." : "Upload Room Photo"}</span>
+                        <span>{uploadingRoomIdx === rIdx ? t("vendorComponents.coverImageField.uploading") : t("vendorComponents.itemForm.hotelRooms.uploadRoomPhoto")}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -1079,7 +1081,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
 
                       <div className="flex gap-2 flex-1 max-w-sm">
                         <input
-                          placeholder="Or paste direct Image URL"
+                          placeholder={t("vendorComponents.itemForm.hotelRooms.pasteUrlPlaceholder")}
                           value={roomUrlInputs[rIdx] || ""}
                           onChange={(e) =>
                             setRoomUrlInputs((prev) => ({
@@ -1100,7 +1102,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                           onClick={() => addRoomImageUrl(rIdx)}
                           className="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold shrink-0 hover:bg-slate-900 transition cursor-pointer"
                         >
-                          + Add URL
+                          + {t("vendorComponents.itemForm.hotelRooms.addUrlBtn")}
                         </button>
                       </div>
                     </div>
@@ -1115,7 +1117,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
                           >
                             <Image
                               src={imgUrl}
-                              alt={`Room Photo ${imgIdx + 1}`}
+                              alt={t("vendorComponents.itemForm.hotelRooms.roomPhotoAlt", { num: imgIdx + 1 })}
                               fill
                               className="object-cover"
                             />
@@ -1140,7 +1142,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
 
       {/* Images */}
       <div className="space-y-3">
-        <label className={labelClass}>Images</label>
+        <label className={labelClass}>{t("vendorComponents.itemForm.imagesSectionLabel")}</label>
         <div className="flex items-center gap-3">
           <input
             type="file"
@@ -1149,7 +1151,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
             disabled={uploading}
             className="text-xs text-muted file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100"
           />
-          {uploading && <span className="text-xs text-brand-600 font-medium">Uploading...</span>}
+          {uploading && <span className="text-xs text-brand-600 font-medium">{t("vendorComponents.coverImageField.uploading")}</span>}
         </div>
 
         {form.images.some((u) => u && u.trim()) && (
@@ -1164,7 +1166,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
             }}
             aspectClass="aspect-[4/3]"
             gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5"
-            altPrefix="Item photo"
+            altPrefix={t("vendorComponents.itemForm.itemPhotoAlt")}
           />
         )}
 
@@ -1173,7 +1175,7 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
             url !== "" ? null : (
               <div key={idx} className="flex items-center gap-3 bg-surface p-2 rounded-xl border border-brand-100">
                 <input
-                  placeholder="Or paste direct Image URL"
+                  placeholder={t("vendorComponents.itemForm.hotelRooms.pasteUrlPlaceholder")}
                   value={url}
                   onChange={(e) => handleImageChange(idx, e.target.value)}
                   className={inputClass}
@@ -1195,10 +1197,10 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
           onClick={addImage}
           className="px-3 py-1.5 rounded-lg border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-semibold transition"
         >
-          + Add URL field
+          + {t("vendorComponents.itemForm.addUrlField")}
         </button>
         <p className="text-[11px] text-muted">
-          Tip: You can upload files directly to Cloudinary or paste web image URLs above.
+          {t("vendorComponents.itemForm.imagesTip")}
         </p>
       </div>
 
@@ -1208,14 +1210,14 @@ export default function ItemForm({ onSaved, initialData = null, categories, init
           className="px-5 py-2.5 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 text-sm font-semibold transition"
           onClick={() => onSaved && onSaved(null)}
         >
-          Cancel
+          {t("admin.common.cancel")}
         </button>
         <button
           type="submit"
           disabled={loading}
           className="px-7 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition disabled:opacity-50"
         >
-          {loading ? "Saving..." : isEdit ? "Update Item" : "Create Item"}
+          {loading ? t("admin.eventForm.saving") : isEdit ? t("vendorComponents.itemForm.updateItemBtn") : t("vendorComponents.itemForm.createItemBtn")}
         </button>
       </div>
     </form>

@@ -1,8 +1,10 @@
 ﻿"use client";
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 
 export default function AdminVehiclesPage() {
+  const { t } = useTranslation("dashboard");
   const [vehicles, setVehicles] = useState([]);
   const [counts, setCounts] = useState({ total: 0, pending: 0, verified: 0, rejected: 0 });
   const [loading, setLoading] = useState(true);
@@ -44,7 +46,7 @@ export default function AdminVehiclesPage() {
       }
     } catch (err) {
       console.error("Failed to load admin vehicles:", err);
-      showToast("Failed to load vehicles from server.", "error");
+      showToast(t("admin.vehicles.errors.loadFailed"), "error");
     } finally {
       setLoading(false);
     }
@@ -64,8 +66,8 @@ export default function AdminVehiclesPage() {
       if (res.data?.ok) {
         showToast(
           status === "verified"
-            ? "✓ Vehicle listing approved! Listing is now active on the public marketplace."
-            : "✕ Vehicle listing marked as rejected. Provider notified."
+            ? t("admin.vehicles.toast.approved")
+            : t("admin.vehicles.toast.rejected")
         );
         if (inspectVehicle && inspectVehicle._id === id) {
           setInspectVehicle(res.data.data.vehicle);
@@ -73,10 +75,10 @@ export default function AdminVehiclesPage() {
         setRejectModal({ open: false, vehicleId: null, vehicleName: "", reason: "" });
         loadVehicles();
       } else {
-        showToast(res.data?.error || "Action failed.", "error");
+        showToast(res.data?.error || t("admin.blogs.errors.actionFailed"), "error");
       }
     } catch (err) {
-      showToast(err.response?.data?.error || err.message || "Failed to update verification.", "error");
+      showToast(err.response?.data?.error || err.message || t("admin.vehicles.errors.verifyFailed"), "error");
     } finally {
       setActionBusy(false);
     }
@@ -92,7 +94,7 @@ export default function AdminVehiclesPage() {
       open: true,
       vehicleId: v._id,
       vehicleName: `${v.brand} ${v.model} (${v.name})`,
-      reason: "Registration documents or vehicle pictures require verification.",
+      reason: t("admin.vehicles.defaultRejectReason"),
     });
   };
 
@@ -127,10 +129,10 @@ export default function AdminVehiclesPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
         <div>
           <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#111827" }}>
-            🚗 Vehicle Fleet Moderation & Approvals
+            🚗 {t("admin.vehicles.title")}
           </h1>
           <p style={{ margin: 0, color: "#6B7280", fontSize: 14 }}>
-            Review registered vehicle listings, inspect registration details and pricing, and grant marketplace approval.
+            {t("admin.vehicles.subtitle")}
           </p>
         </div>
       </div>
@@ -138,27 +140,27 @@ export default function AdminVehiclesPage() {
       {/* Metric Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 24 }}>
         <div style={{ background: "#fff", padding: "16px 20px", borderRadius: 12, border: "1px solid #E5E7EB" }}>
-          <div style={{ fontSize: 13, color: "#6B7280", fontWeight: 500 }}>Total Fleet</div>
+          <div style={{ fontSize: 13, color: "#6B7280", fontWeight: 500 }}>{t("admin.vehicles.stats.total")}</div>
           <b style={{ fontSize: 26, color: "#111827" }}>{counts.total}</b>
-          <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 2 }}>Cars, 4x4s, Autos, Buses</div>
+          <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 2 }}>{t("admin.vehicles.stats.totalSub")}</div>
         </div>
 
         <div style={{ background: "#FFFBEB", padding: "16px 20px", borderRadius: 12, border: "1px solid #FDE68A" }}>
-          <div style={{ fontSize: 13, color: "#92400E", fontWeight: 600 }}>⏳ Pending Approvals</div>
+          <div style={{ fontSize: 13, color: "#92400E", fontWeight: 600 }}>⏳ {t("admin.vehicles.stats.pending")}</div>
           <b style={{ fontSize: 26, color: "#B45309" }}>{counts.pending}</b>
-          <div style={{ fontSize: 11, color: "#92400E", marginTop: 2 }}>Awaiting verification</div>
+          <div style={{ fontSize: 11, color: "#92400E", marginTop: 2 }}>{t("admin.vehicles.stats.pendingSub")}</div>
         </div>
 
         <div style={{ background: "#ECFDF5", padding: "16px 20px", borderRadius: 12, border: "1px solid #A7F3D0" }}>
-          <div style={{ fontSize: 13, color: "#065F46", fontWeight: 600 }}>🟢 Verified & Active</div>
+          <div style={{ fontSize: 13, color: "#065F46", fontWeight: 600 }}>🟢 {t("admin.vehicles.stats.verified")}</div>
           <b style={{ fontSize: 26, color: "#047857" }}>{counts.verified}</b>
-          <div style={{ fontSize: 11, color: "#065F46", marginTop: 2 }}>Live on marketplace</div>
+          <div style={{ fontSize: 11, color: "#065F46", marginTop: 2 }}>{t("admin.vehicles.stats.verifiedSub")}</div>
         </div>
 
         <div style={{ background: "#FEF2F2", padding: "16px 20px", borderRadius: 12, border: "1px solid #FECACA" }}>
-          <div style={{ fontSize: 13, color: "#991B1B", fontWeight: 600 }}>🔴 Rejected / Inactive</div>
+          <div style={{ fontSize: 13, color: "#991B1B", fontWeight: 600 }}>🔴 {t("admin.vehicles.stats.rejected")}</div>
           <b style={{ fontSize: 26, color: "#B91C1C" }}>{counts.rejected}</b>
-          <div style={{ fontSize: 11, color: "#991B1B", marginTop: 2 }}>Action required by owner</div>
+          <div style={{ fontSize: 11, color: "#991B1B", marginTop: 2 }}>{t("admin.vehicles.stats.rejectedSub")}</div>
         </div>
       </div>
 
@@ -179,7 +181,7 @@ export default function AdminVehiclesPage() {
         <div style={{ display: "flex", gap: 8, flex: 1, minWidth: 260 }}>
           <input
             type="text"
-            placeholder="Search make, model, registration plate, city..."
+            placeholder={t("admin.vehicles.searchPlaceholder")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && loadVehicles()}
@@ -197,16 +199,16 @@ export default function AdminVehiclesPage() {
             className="btn btn-primary"
             style={{ padding: "8px 18px", fontSize: 13 }}
           >
-            Search
+            {t("admin.common.search")}
           </button>
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {[
-            { id: "all", label: `All (${counts.total})` },
-            { id: "pending", label: `⏳ Pending (${counts.pending})` },
-            { id: "verified", label: `🟢 Verified (${counts.verified})` },
-            { id: "rejected", label: `🔴 Rejected (${counts.rejected})` },
+            { id: "all", label: t("admin.vehicles.tabs.all", { count: counts.total }) },
+            { id: "pending", label: t("admin.vehicles.tabs.pending", { count: counts.pending }) },
+            { id: "verified", label: t("admin.vehicles.tabs.verified", { count: counts.verified }) },
+            { id: "rejected", label: t("admin.vehicles.tabs.rejected", { count: counts.rejected }) },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -232,14 +234,14 @@ export default function AdminVehiclesPage() {
       {/* Vehicles Table */}
       {loading ? (
         <div style={{ padding: "60px 0", textAlign: "center", color: "#666" }}>
-          Loading vehicle listings...
+          {t("admin.vehicles.loading")}
         </div>
       ) : vehicles.length === 0 ? (
         <div style={{ background: "#fff", padding: "60px 20px", borderRadius: 12, textAlign: "center", border: "1px dashed #D1D5DB" }}>
           <div style={{ fontSize: 40, marginBottom: 12 }}>🚗</div>
-          <h3 style={{ margin: "0 0 6px", color: "#374151" }}>No vehicles found</h3>
+          <h3 style={{ margin: "0 0 6px", color: "#374151" }}>{t("admin.vehicles.emptyTitle")}</h3>
           <p style={{ color: "#6B7280", margin: 0, fontSize: 14 }}>
-            No vehicle listings match the current status filter.
+            {t("admin.vehicles.emptyDesc")}
           </p>
         </div>
       ) : (
@@ -247,14 +249,14 @@ export default function AdminVehiclesPage() {
           <table className="data" style={{ margin: 0 }}>
             <thead>
               <tr>
-                <th>Vehicle & Make</th>
-                <th>Owner / Provider</th>
-                <th>Registration Plate</th>
-                <th>Category & Seats</th>
-                <th>City & Location</th>
-                <th>Rates</th>
-                <th>Moderation Status</th>
-                <th style={{ textAlign: "right" }}>Actions</th>
+                <th>{t("admin.vehicles.cols.vehicleMake")}</th>
+                <th>{t("admin.vehicleBookings.cols.ownerProvider")}</th>
+                <th>{t("admin.vehicles.cols.regPlate")}</th>
+                <th>{t("admin.vehicles.cols.categorySeats")}</th>
+                <th>{t("admin.vehicles.cols.cityLocation")}</th>
+                <th>{t("admin.vehicles.cols.rates")}</th>
+                <th>{t("admin.vehicles.cols.modStatus")}</th>
+                <th style={{ textAlign: "right" }}>{t("admin.bookings.cols.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -307,7 +309,7 @@ export default function AdminVehiclesPage() {
                       {v.vehicleType}
                     </span>
                     <div style={{ fontSize: 11, color: "#6B7280" }}>
-                      👥 {v.seatingCapacity} Passengers · {v.transmission}
+                      👥 {t("admin.vehicles.passengersCount", { count: v.seatingCapacity })} · {v.transmission}
                     </div>
                   </td>
                   <td>
@@ -320,16 +322,16 @@ export default function AdminVehiclesPage() {
                     <div style={{ fontSize: 12 }}>
                       {v.rentalPricing?.pricePerDay > 0 && (
                         <div style={{ color: "var(--pink-700, #8B1E3F)", fontWeight: 600 }}>
-                          ₹{v.rentalPricing.pricePerDay.toLocaleString("en-IN")}/day
+                          ₹{v.rentalPricing.pricePerDay.toLocaleString("en-IN")}{t("admin.vehicles.perDayShort")}
                         </div>
                       )}
                       {v.transportPricing?.baseTripPrice > 0 && (
                         <div style={{ color: "#4B5563" }}>
-                          ₹{v.transportPricing.baseTripPrice.toLocaleString("en-IN")}/trip
+                          ₹{v.transportPricing.baseTripPrice.toLocaleString("en-IN")}{t("admin.vehicles.perTripShort")}
                         </div>
                       )}
                       {(!v.rentalPricing?.pricePerDay && !v.transportPricing?.baseTripPrice) && (
-                        <span style={{ color: "#9CA3AF" }}>Quote required</span>
+                        <span style={{ color: "#9CA3AF" }}>{t("admin.vehicles.quoteRequired")}</span>
                       )}
                     </div>
                   </td>
@@ -356,10 +358,10 @@ export default function AdminVehiclesPage() {
                       }}
                     >
                       {v.verificationStatus === "verified"
-                        ? "🟢 Verified & Live"
+                        ? t("admin.vehicles.badges.verifiedLive")
                         : v.verificationStatus === "rejected"
-                        ? "🔴 Rejected"
-                        : "⏳ Pending Approval"}
+                        ? t("admin.vehicles.badges.rejected")
+                        : t("admin.vehicles.badges.pending")}
                     </span>
                     {v.rejectionReason && (
                       <div style={{ fontSize: 10, color: "#DC2626", marginTop: 2, maxWidth: 140 }}>
@@ -388,11 +390,11 @@ export default function AdminVehiclesPage() {
                             gap: 4,
                           }}
                         >
-                          ✓ Approve
+                          ✓ {t("admin.vehicles.actions.approve")}
                         </button>
                       ) : (
                         <span style={{ fontSize: 11, color: "#059669", fontWeight: 700, padding: "4px 8px", background: "#ecfdf5", borderRadius: 4 }}>
-                          ✓ Live
+                          ✓ {t("admin.vehicles.actions.live")}
                         </span>
                       )}
 
@@ -412,7 +414,7 @@ export default function AdminVehiclesPage() {
                             cursor: "pointer",
                           }}
                         >
-                          ✕ Reject
+                          ✕ {t("admin.vehicles.actions.reject")}
                         </button>
                       )}
 
@@ -430,7 +432,7 @@ export default function AdminVehiclesPage() {
                           cursor: "pointer",
                         }}
                       >
-                        👁️ Inspect
+                        👁️ {t("admin.vehicles.actions.inspect")}
                       </button>
                     </div>
                   </td>
@@ -553,25 +555,25 @@ export default function AdminVehiclesPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
               <div style={{ background: "#F9FAFB", padding: 14, borderRadius: 10, border: "1px solid #E5E7EB" }}>
                 <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 700, textTransform: "uppercase" }}>
-                  Official Registration Plate
+                  {t("admin.vehicles.inspectModal.regPlateTitle")}
                 </div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: "#111827", marginTop: 4 }}>
                   {inspectVehicle.registrationNumber}
                 </div>
                 <div style={{ fontSize: 12, color: "#6B7280", marginTop: 2 }}>
-                  Fuel: {inspectVehicle.fuelType} · Transmission: {inspectVehicle.transmission}
+                  {t("admin.vehicles.inspectModal.fuelTransmission", { fuel: inspectVehicle.fuelType, transmission: inspectVehicle.transmission })}
                 </div>
               </div>
 
               <div style={{ background: "#F9FAFB", padding: 14, borderRadius: 10, border: "1px solid #E5E7EB" }}>
                 <div style={{ fontSize: 11, color: "#6B7280", fontWeight: 700, textTransform: "uppercase" }}>
-                  Vehicle Provider / Owner
+                  {t("admin.vehicles.inspectModal.providerTitle")}
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: "#111827", marginTop: 4 }}>
                   {inspectVehicle.owner?.vendorProfile?.businessName || inspectVehicle.owner?.name || "—"}
                 </div>
                 <div style={{ fontSize: 12, color: "#6B7280", marginTop: 2 }}>
-                  📞 {inspectVehicle.owner?.phone || "No phone"} · ✉️ {inspectVehicle.owner?.email}
+                  📞 {inspectVehicle.owner?.phone || t("admin.vehicles.inspectModal.noPhone")} · ✉️ {inspectVehicle.owner?.email}
                 </div>
               </div>
             </div>
@@ -580,24 +582,24 @@ export default function AdminVehiclesPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
               {/* Rental Details */}
               <div style={{ border: "1px solid #E5E7EB", borderRadius: 10, padding: 14 }}>
-                <b style={{ fontSize: 13, color: "#111827" }}>Service A: Rental Pricing</b>
+                <b style={{ fontSize: 13, color: "#111827" }}>{t("admin.vehicles.inspectModal.rentalTitle")}</b>
                 <div style={{ marginTop: 8, fontSize: 13, display: "grid", gap: 4 }}>
-                  <div>Per Day: <b>₹{inspectVehicle.rentalPricing?.pricePerDay || 0}</b></div>
-                  <div>Per Hour: <b>₹{inspectVehicle.rentalPricing?.pricePerHour || 0}</b></div>
-                  <div>Security Deposit: <b>₹{inspectVehicle.rentalPricing?.securityDeposit || 0}</b></div>
-                  <div>Included Km/Day: <b>{inspectVehicle.rentalPricing?.includedKmPerDay || 0} km</b></div>
-                  <div>Extra Km Rate: <b>₹{inspectVehicle.rentalPricing?.extraKmRate || 0}/km</b></div>
+                  <div>{t("admin.vehicles.inspectModal.perDay")}: <b>₹{inspectVehicle.rentalPricing?.pricePerDay || 0}</b></div>
+                  <div>{t("admin.vehicles.inspectModal.perHour")}: <b>₹{inspectVehicle.rentalPricing?.pricePerHour || 0}</b></div>
+                  <div>{t("admin.vehicles.inspectModal.securityDeposit")}: <b>₹{inspectVehicle.rentalPricing?.securityDeposit || 0}</b></div>
+                  <div>{t("admin.vehicles.inspectModal.includedKmDay")}: <b>{inspectVehicle.rentalPricing?.includedKmPerDay || 0} km</b></div>
+                  <div>{t("admin.vehicles.inspectModal.extraKmRate")}: <b>₹{inspectVehicle.rentalPricing?.extraKmRate || 0}/km</b></div>
                 </div>
               </div>
 
               {/* Transport Details */}
               <div style={{ border: "1px solid #E5E7EB", borderRadius: 10, padding: 14 }}>
-                <b style={{ fontSize: 13, color: "#111827" }}>Service B: Transport Pricing</b>
+                <b style={{ fontSize: 13, color: "#111827" }}>{t("admin.vehicles.inspectModal.transportTitle")}</b>
                 <div style={{ marginTop: 8, fontSize: 13, display: "grid", gap: 4 }}>
-                  <div>Pricing Model: <b style={{ textTransform: "uppercase" }}>{inspectVehicle.transportPricing?.pricingType || "fixed"}</b></div>
-                  <div>Base Trip Price: <b>₹{inspectVehicle.transportPricing?.baseTripPrice || 0}</b></div>
-                  <div>Per Km Rate: <b>₹{inspectVehicle.transportPricing?.perKmRate || 0}/km</b></div>
-                  <div>Driver Allowance: <b>₹{inspectVehicle.transportPricing?.driverAllowance || 0}</b></div>
+                  <div>{t("admin.vehicles.inspectModal.pricingModel")}: <b style={{ textTransform: "uppercase" }}>{inspectVehicle.transportPricing?.pricingType || "fixed"}</b></div>
+                  <div>{t("admin.vehicles.inspectModal.baseTripPrice")}: <b>₹{inspectVehicle.transportPricing?.baseTripPrice || 0}</b></div>
+                  <div>{t("admin.vehicles.inspectModal.perKmRate")}: <b>₹{inspectVehicle.transportPricing?.perKmRate || 0}/km</b></div>
+                  <div>{t("admin.vehicles.inspectModal.driverAllowance")}: <b>₹{inspectVehicle.transportPricing?.driverAllowance || 0}</b></div>
                 </div>
               </div>
             </div>
@@ -605,14 +607,14 @@ export default function AdminVehiclesPage() {
             {/* Description & Features */}
             {inspectVehicle.description && (
               <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#6B7280" }}>Description</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#6B7280" }}>{t("admin.categories.modal.descriptionLabel")}</div>
                 <p style={{ margin: "4px 0 0", fontSize: 13, color: "#374151" }}>{inspectVehicle.description}</p>
               </div>
             )}
 
             {inspectVehicle.features && inspectVehicle.features.length > 0 && (
               <div style={{ marginBottom: 20 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#6B7280", marginBottom: 6 }}>Features & Amenities</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#6B7280", marginBottom: 6 }}>{t("admin.vehicles.inspectModal.featuresTitle")}</div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {inspectVehicle.features.map((f, i) => (
                     <span key={i} style={{ background: "#F3F4F6", padding: "3px 8px", borderRadius: 4, fontSize: 12 }}>
@@ -630,7 +632,7 @@ export default function AdminVehiclesPage() {
                 onClick={() => setInspectVehicle(null)}
                 className="btn btn-ghost"
               >
-                Close
+                {t("admin.users.modal.closeBtn")}
               </button>
 
               <div style={{ display: "flex", gap: 10 }}>
@@ -642,7 +644,7 @@ export default function AdminVehiclesPage() {
                     className="btn btn-primary"
                     style={{ background: "#059669", padding: "10px 20px" }}
                   >
-                    ✓ Approve Vehicle Listing & Activate
+                    ✓ {t("admin.vehicles.inspectModal.approveAndActivate")}
                   </button>
                 )}
 
@@ -664,7 +666,7 @@ export default function AdminVehiclesPage() {
                       cursor: "pointer",
                     }}
                   >
-                    ✕ Reject Vehicle
+                    ✕ {t("admin.vehicles.inspectModal.rejectVehicle")}
                   </button>
                 )}
               </div>
@@ -706,19 +708,19 @@ export default function AdminVehiclesPage() {
             }}
           >
             <h3 style={{ margin: "0 0 8px", color: "#DC2626", fontSize: 18 }}>
-              Reject Vehicle Listing
+              {t("admin.vehicles.rejectModal.title")}
             </h3>
             <p style={{ margin: "0 0 16px", color: "#6B7280", fontSize: 13 }}>
-              Please specify the reason for declining <b>{rejectModal.vehicleName}</b>. The vehicle owner will receive an email and see this reason in their fleet dashboard.
+              {t("admin.vehicles.rejectModal.desc", { name: rejectModal.vehicleName })}
             </p>
 
             {/* Quick Reason Presets */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
               {[
-                "RC document unreadable or expired",
-                "Registration plate does not match vehicle",
-                "Photos blurry or not real vehicle",
-                "Pricing / deposit unrealistic",
+                t("admin.vehicles.rejectModal.presets.rc"),
+                t("admin.vehicles.rejectModal.presets.plate"),
+                t("admin.vehicles.rejectModal.presets.photos"),
+                t("admin.vehicles.rejectModal.presets.pricing"),
               ].map((preset, idx) => (
                 <button
                   key={idx}
@@ -740,13 +742,13 @@ export default function AdminVehiclesPage() {
             </div>
 
             <div className="field">
-              <label style={{ fontSize: 13, fontWeight: 600 }}>Rejection Reason *</label>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>{t("admin.vehicles.rejectModal.reasonLabel")}</label>
               <textarea
                 rows={3}
                 required
                 value={rejectModal.reason}
                 onChange={(e) => setRejectModal({ ...rejectModal, reason: e.target.value })}
-                placeholder="State the reason clearly for the vehicle provider..."
+                placeholder={t("admin.vehicles.rejectModal.reasonPlaceholder")}
                 style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
               />
             </div>
@@ -757,7 +759,7 @@ export default function AdminVehiclesPage() {
                 className="btn btn-ghost"
                 onClick={() => setRejectModal({ open: false, vehicleId: null, vehicleName: "", reason: "" })}
               >
-                Cancel
+                {t("admin.common.cancel")}
               </button>
 
               <button
@@ -767,7 +769,7 @@ export default function AdminVehiclesPage() {
                 disabled={!rejectModal.reason.trim() || actionBusy}
                 onClick={() => handleVerify(rejectModal.vehicleId, "rejected", rejectModal.reason)}
               >
-                Confirm Rejection
+                {t("admin.vehicles.rejectModal.confirmBtn")}
               </button>
             </div>
           </div>

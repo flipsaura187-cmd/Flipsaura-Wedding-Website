@@ -1,0 +1,234 @@
+{
+  "contact": {
+    "eyebrow": "Get in touch",
+    "title": "We'd love to hear from you",
+    "subtitle": "Have questions about your wedding planning? Our team is here to help.",
+    "formTitle": "Send us a message",
+    "fullName": "Full name *",
+    "email": "Email *",
+    "phoneOptional": "Phone (optional)",
+    "message": "Message *",
+    "sending": "Sending...",
+    "sendMessage": "Send message",
+    "sendSuccess": "Message sent! We'll get back to you soon.",
+    "sendFailed": "Failed to send",
+    "emailLabel": "Email",
+    "phoneLabel": "Phone",
+    "addressLabel": "Address",
+    "supportHoursLabel": "Support hours",
+    "alwaysOpen": "Always Open",
+    "mapTitle": "Beplanr location"
+  },
+  "blogs": {
+    "badge": "FlipsAura Journal",
+    "title": "Wedding Stories & Inspiration",
+    "subtitle": "Expert planning tips, breathtaking decor trends, real wedding features, and vendor spotlights to make your big day unforgettable.",
+    "searchPlaceholder": "Search wedding stories, trends, decor…",
+    "loading": "Loading inspiring stories…",
+    "emptyTitle": "No articles found",
+    "emptyFiltered": "Try adjusting your search query or selecting a different category.",
+    "emptyDefault": "New wedding inspiration articles will appear here once published.",
+    "clearFilters": "Clear Filters",
+    "recentlyPublished": "Recently Published",
+    "readStory": "Read Story",
+    "previous": "← Previous",
+    "next": "Next →",
+    "pageOf": "Page {{page}} of {{total}}",
+    "categories": {
+      "All": "All",
+      "Wedding Planning": "Wedding Planning",
+      "Wedding Decoration": "Wedding Decoration",
+      "Mehndi & Henna": "Mehndi & Henna",
+      "Bridal Fashion & Makeup": "Bridal Fashion & Makeup",
+      "Groom Wear & Accessories": "Groom Wear & Accessories",
+      "Photography & Videography": "Photography & Videography",
+      "Venues & Destinations": "Venues & Destinations",
+      "Budget & Timeline": "Budget & Timeline",
+      "Wedding Trends": "Wedding Trends"
+    },
+    "detail": {
+      "loading": "Loading wedding story…",
+      "notFoundTitle": "Story Not Found",
+      "notFoundBody": "This article might have been moved, unpublished, or the link may be outdated.",
+      "exploreOther": "← Explore Other Wedding Stories",
+      "backToAll": "← Back to all stories",
+      "teamAuthor": "Beplanr Team",
+      "published": "Published",
+      "tags": "TAGS:",
+      "ctaTitle": "Planning your dream wedding?",
+      "ctaBody": "Discover trusted venues, decorators, photographers, and makeup artists on Beplanr.",
+      "ctaButton": "Explore Beplanr Marketplace"
+    }
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "emailLabel": "Email:",
+    "phoneLabel": "Phone:",
+    "paragraphs": [
+      "At Beplanr, we value your privacy and are committed to protecting your personal information with the highest standards of security and transparency. This Privacy Policy explains how we collect, use, store and safeguard your data when you access or use our platform.",
+      "Beplanr is designed as a digital marketplace that connects users with event and wedding service providers. In order to deliver a smooth and personalized experience, we may collect certain personal details such as your name, phone number, email address, and service preferences when you interact with our website, submit inquiries, or make bookings. This information helps us understand your requirements and connect you with the most relevant vendors available on our platform.",
+      "We use the information we collect primarily to improve your experience, facilitate communication between you and vendors, and provide better service recommendations. Your details may be shared with selected vendors only to the extent necessary to fulfill your service requests. However, we do not sell, rent, or trade your personal data to third parties for marketing purposes.",
+      "Beplanr takes reasonable and appropriate security measures to protect your data against unauthorized access, misuse, or disclosure. While we strive to use commercially acceptable means to safeguard your information, no digital platform can guarantee absolute security, and users are encouraged to use the platform responsibly.",
+      "Our website may use cookies and similar technologies to enhance your browsing experience. These help us analyze user behavior, improve platform performance, and offer a more personalized experience. By continuing to use our website, you consent to the use of such technologies.",
+      "Users have the right to access, update, or request deletion of their personal information at any time. If you wish to make any changes to your data or have concerns regarding privacy, you may contact us using the details provided below.",
+      "Beplanr may update this Privacy Policy from time to time to reflect changes in our practices, technology, or legal requirements. Any updates will be posted on this page with a revised effective date. Continued use of the platform after such updates indicates your acceptance of the revised policy.",
+      "If you have any questions, concerns, or requests regarding this Privacy Policy, please feel free to contact us."
+    ],
+    "closing": "By using Beplanr, you acknowledge that you have read and understood this Privacy Policy and agree to its terms."
+  },
+  "refund": {
+    "title": "Refund and Cancellation Policy",
+    "paragraphs": [
+      "We strive to provide a smooth and reliable experience for all users by connecting them with trusted event and wedding service providers. Since our platform acts as a facilitator between customers and independent vendors, our refund and cancellation terms are designed to ensure fairness and transparency for all parties involved.",
+      "When a user makes a booking through Beplanr, the confirmation and execution of the service are handled by the respective vendor. Therefore, cancellation policies may vary depending on the type of service, vendor terms, and the nature of the booking. Users are advised to carefully review all details, pricing, and vendor-specific conditions before confirming any booking.",
+      "In case of cancellation, users are required to inform either the vendor or the platform within the applicable time frame mentioned at the time of booking. Cancellations made well in advance are more likely to be eligible for partial or full refunds, while last-minute cancellations may result in reduced or no refund, depending on the vendor’s policy and the preparations already made for the service.",
+      "Refunds, if applicable, are processed based on the vendor’s approval and the terms agreed upon during the booking. If the payment has been made through Beplanr, we will initiate the refund process after confirmation from the vendor. The refunded amount will typically be credited back to the original payment method within 7–10 business days, although timelines may vary depending on banking processes.",
+      "Certain services that involve advance preparation, customization, or third-party arrangements — such as decoration setups, catering, venue bookings, or personalized event services — may be non-refundable once confirmed. This is due to the resources and commitments involved in arranging such services.",
+      "Beplanr may assist users in communicating with vendors and resolving issues related to cancellations or refunds; however, we do not guarantee refunds and are not liable for decisions made by vendors. Any disputes arising between users and vendors should be resolved mutually, and Beplanr will act only as a supportive intermediary where possible.",
+      "We encourage all users to make informed decisions while booking services and to maintain clear communication with vendors to avoid any inconvenience.",
+      "For any queries or assistance regarding cancellations or refunds, users can contact us."
+    ]
+  },
+  "shipping": {
+    "title": "Shipping and Delivery Policy",
+    "paragraphs": [
+      "At Beplanr, our primary focus is to connect users with reliable event and wedding service providers. While most services offered on our platform are service-based and do not involve physical delivery, certain categories such as invitation cards, gifts, or customized event materials may require shipping.",
+      "For such physical products, orders are processed by the respective vendors after confirmation. Processing time may vary depending on the nature of the product, customization requirements, and vendor availability. Typically, orders are prepared and dispatched within 2–5 business days unless stated otherwise at the time of booking.",
+      "Delivery timelines may vary based on the delivery location, courier services, and external factors. Generally, shipments are delivered within 5–10 business days across India. However, delays may occur due to unforeseen circumstances such as weather conditions, logistical challenges, or regional restrictions.",
+      "Shipping charges, if applicable, will be clearly communicated at the time of order confirmation. In some cases, vendors may offer free shipping depending on the product or order value.",
+      "Once the order is shipped, tracking details (if available) will be shared with the user to help monitor the delivery status. Users are advised to ensure that accurate shipping details are provided at the time of placing the order, as Beplanr and the vendor will not be responsible for delays or losses caused by incorrect information.",
+      "In the event that an order is damaged, defective, or lost during transit, users are requested to report the issue within 48 hours of delivery (or expected delivery date). Beplanr will coordinate with the vendor to investigate the issue and provide a suitable resolution where applicable.",
+      "Since shipping is handled by third-party logistics providers or vendors, Beplanr does not take direct responsibility for delivery delays or damages but will make reasonable efforts to support users in resolving such issues.",
+      "Beplanr continuously works with vendors to ensure a reliable and efficient delivery experience, and we appreciate your understanding and cooperation."
+    ]
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "intro": "Welcome to Beplanr. These Terms of Service (\"Terms\") govern your access to and use of our website, platform, and services. By accessing or using Beplanr, you agree to comply with and be legally bound by these Terms. If you do not agree with any part of these Terms, you should not use our platform.",
+    "sections": [
+      {
+        "heading": "1. Introduction",
+        "paragraphs": [
+          "Beplanr is an online marketplace that connects users with service providers (vendors) offering event and wedding-related services, including but not limited to venue booking, decoration, catering, photography, makeup, transportation and entertainment services.",
+          "Beplanr acts solely as an intermediary platform to facilitate connections between users and vendors."
+        ]
+      },
+      {
+        "heading": "2. Eligibility",
+        "paragraphs": ["By using this website, you confirm that:"],
+        "bullets": [
+          "You are at least 18 years of age, or",
+          "You are using the platform under the supervision of a parent or legal guardian"
+        ],
+        "afterParagraphs": ["You also confirm that you have the legal capacity to enter into binding agreements."]
+      },
+      {
+        "heading": "3. User Accounts",
+        "paragraphs": ["To access certain features, you may be required to create an account. You agree to:"],
+        "bullets": [
+          "Provide accurate, complete, and up-to-date information",
+          "Maintain the confidentiality of your login credentials",
+          "Accept responsibility for all activities that occur under your account"
+        ],
+        "afterParagraphs": ["Beplanr reserves the right to suspend or terminate accounts found to contain false information or suspicious activity."]
+      },
+      {
+        "heading": "4. Services and Platform Usage",
+        "paragraphs": ["Beplanr provides a digital platform where users can:"],
+        "bullets": [
+          "Browse and select vendors",
+          "Request quotations",
+          "Book services",
+          "Communicate with vendors"
+        ],
+        "afterParagraphs": [
+          "Important: Beplanr does not directly provide the services listed. All services are delivered by independent vendors.",
+          "We do not guarantee the quality, reliability, or suitability of any vendor or service listed on the platform."
+        ]
+      },
+      {
+        "heading": "5. Vendor Responsibility",
+        "paragraphs": ["All vendors listed on Beplanr are independent service providers. Vendors are solely responsible for:"],
+        "bullets": [
+          "Service quality and execution",
+          "Pricing and quotations",
+          "Timely delivery of services",
+          "Compliance with applicable laws"
+        ],
+        "afterParagraphs": ["Beplanr is not responsible for any failure, delay, or deficiency in services provided by vendors."]
+      },
+      {
+        "heading": "6. Bookings and Payments",
+        "bullets": [
+          "All bookings are subject to vendor confirmation and availability",
+          "Pricing may vary based on vendor policies",
+          "Payments may be processed directly with vendors or through the platform (if applicable)"
+        ],
+        "afterParagraphs": [
+          "Beplanr is not liable for payment disputes between users and vendors, or any financial losses arising from vendor-related issues.",
+          "Users are advised to verify all details before confirming bookings."
+        ]
+      },
+      {
+        "heading": "7. Cancellation and Refunds",
+        "paragraphs": ["Cancellation and refund policies may vary depending on the vendor."],
+        "bullets": [
+          "Users must follow the vendor's cancellation terms",
+          "Refund eligibility is determined by the vendor",
+          "Beplanr may assist in communication but does not guarantee refunds"
+        ],
+        "afterParagraphs": ["For platform-processed payments, refunds (if applicable) may take 7–10 business days."]
+      },
+      {
+        "heading": "8. Prohibited Activities",
+        "paragraphs": ["You agree not to:"],
+        "bullets": [
+          "Use the platform for any unlawful or fraudulent activities",
+          "Misrepresent your identity or provide false information",
+          "Interfere with the functioning of the platform",
+          "Attempt to gain unauthorized access to systems or data"
+        ],
+        "afterParagraphs": ["Violation of these rules may result in immediate account suspension or legal action."]
+      },
+      {
+        "heading": "9. Intellectual Property",
+        "paragraphs": ["All content on the Beplanr website, including text, graphics, logos, images, and website design, is the property of Beplanr and protected under applicable intellectual property laws.", "You may not copy, reproduce, or distribute any content without prior written permission."]
+      },
+      {
+        "heading": "10. Limitation of Liability",
+        "paragraphs": ["To the maximum extent permitted by law, Beplanr shall not be liable for:"],
+        "bullets": [
+          "Any indirect, incidental, or consequential damages",
+          "Service failures by vendors",
+          "Loss of data, revenue, or business opportunities"
+        ],
+        "afterParagraphs": ["Use of the platform is at your own risk."]
+      },
+      {
+        "heading": "11. Indemnification",
+        "paragraphs": ["You agree to indemnify and hold Beplanr harmless from any claims, damages, losses, or liabilities arising from:"],
+        "bullets": [
+          "Your use of the platform",
+          "Your violation of these Terms",
+          "Any disputes between you and vendors"
+        ]
+      },
+      {
+        "heading": "12. Third-Party Links",
+        "paragraphs": ["Beplanr may contain links to third-party websites or services. We are not responsible for their content, privacy practices, or terms of service. Users access third-party services at their own risk."]
+      },
+      {
+        "heading": "13. Account Termination",
+        "paragraphs": ["Beplanr reserves the right to suspend or terminate accounts and restrict access to the platform without prior notice if Terms are violated."]
+      },
+      {
+        "heading": "14. Changes to Terms",
+        "paragraphs": ["We may update these Terms at any time without prior notice. Updated Terms will be posted on this page with a revised \"Effective Date.\" Continued use of the platform means you accept the updated Terms."]
+      },
+      {
+        "heading": "15. Governing Law",
+        "paragraphs": ["These Terms shall be governed by and interpreted in accordance with the laws of India."]
+      }
+    ]
+  }
+}

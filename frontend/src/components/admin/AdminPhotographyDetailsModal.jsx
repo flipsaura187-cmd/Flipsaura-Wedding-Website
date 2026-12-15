@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 export default function AdminPhotographyDetailsModal({
   isOpen,
@@ -7,6 +8,7 @@ export default function AdminPhotographyDetailsModal({
   item,
   onEdit,
 }) {
+  const { t } = useTranslation("dashboard");
   if (!isOpen || !item) return null;
 
   const pkg = item.photographyPackages || {};
@@ -28,13 +30,14 @@ export default function AdminPhotographyDetailsModal({
                 <span>📍 {item.locality ? `${item.locality}, ` : ""}{item.city || "Bihar"}</span>
                 <span>•</span>
                 <span className={item.active ? "text-emerald-600 font-semibold" : "text-rose-600 font-semibold"}>
-                  {item.active ? "● Active Listing" : "○ Inactive"}
+                  {item.active ? t("adminComponents.shared.activeListingDot") : t("adminComponents.shared.inactiveDot")}
                 </span>
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-9 h-9 rounded-xl bg-white border border-brand-200 text-muted hover:text-ink flex items-center justify-center transition-all cursor-pointer"
           >
             ✕
@@ -47,7 +50,7 @@ export default function AdminPhotographyDetailsModal({
           {item.images?.length > 0 && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-2">
-                Photos ({item.images.length})
+                {t("adminComponents.photographyDetails.photos", { count: item.images.length })}
               </h4>
               <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-none">
                 {item.images.map((src, i) => (
@@ -65,26 +68,32 @@ export default function AdminPhotographyDetailsModal({
           {/* Quick Info Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-brand-50/50 rounded-xl border border-brand-100">
             <div>
-              <span className="text-[11px] font-bold text-muted uppercase block">Contact Phone</span>
+              <span className="text-[11px] font-bold text-muted uppercase block">
+                {t("adminComponents.shared.contactPhone")}
+              </span>
               <span className="text-sm font-semibold text-ink">{item.contactPhone || item.vendor?.phone || "—"}</span>
             </div>
             <div>
-              <span className="text-[11px] font-bold text-muted uppercase block">Contact Email</span>
+              <span className="text-[11px] font-bold text-muted uppercase block">
+                {t("adminComponents.shared.contactEmail")}
+              </span>
               <span className="text-sm font-semibold text-ink truncate block">{item.contactEmail || item.vendor?.email || "—"}</span>
             </div>
             <div>
-              <span className="text-[11px] font-bold text-muted uppercase block">Starting Price</span>
+              <span className="text-[11px] font-bold text-muted uppercase block">
+                {t("adminComponents.shared.startingPrice")}
+              </span>
               <span className="text-base font-bold text-brand-700">
-                {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : "Price on Request"}
+                {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : t("adminComponents.shared.priceOnRequest")}
               </span>
             </div>
           </div>
 
-                    {/* Services, Equipment & Options */}
+          {/* Services, Equipment & Options */}
           {item.subcategories?.length > 0 && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-1.5 flex items-center gap-1.5">
-                <span>✨</span> Services, Equipment & Options ({item.subcategories.length})
+                <span>✨</span> {t("adminComponents.photographyDetails.servicesOptions", { count: item.subcategories.length })}
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {item.subcategories.map((sub, sIdx) => (
@@ -102,7 +111,7 @@ export default function AdminPhotographyDetailsModal({
           {/* Address */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-1">
-              Address
+              {t("adminComponents.shared.address")}
             </h4>
             <p className="text-xs sm:text-sm text-ink/80 bg-white p-3 rounded-xl border border-brand-100">
               {item.address || item.vendor?.vendorProfile?.address || `${item.locality ? `${item.locality}, ` : ""}${item.city}, ${item.state || "Bihar"}`}
@@ -113,53 +122,56 @@ export default function AdminPhotographyDetailsModal({
           {/* About Section */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-1">
-              About Section
+              {t("adminComponents.photographyDetails.aboutSection")}
             </h4>
             <p className="text-xs sm:text-sm text-ink/80 leading-relaxed bg-white p-3 rounded-xl border border-brand-100 whitespace-pre-line">
-              {item.about || item.description || "No about information provided."}
+              {item.about || item.description || t("adminComponents.photographyDetails.noAbout")}
             </p>
           </div>
 
           {/* Packages Breakdown: Basic, Standard, Premium, Luxury */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-2">
-              Package Pricing Breakdown
+              {t("adminComponents.photographyDetails.packageBreakdown")}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
-                { key: "basic", label: "Basic", data: pkg.basic, color: "border-blue-200 bg-blue-50/30 text-blue-900" },
-                { key: "standard", label: "Standard", data: pkg.standard, color: "border-emerald-200 bg-emerald-50/30 text-emerald-900" },
-                { key: "premium", label: "Premium", data: pkg.premium, color: "border-purple-200 bg-purple-50/30 text-purple-900" },
-                { key: "luxury", label: "Luxury", data: pkg.luxury, color: "border-amber-200 bg-amber-50/30 text-amber-900" },
-              ].map(({ key, label, data, color }) => (
-                <div key={key} className={`p-3.5 rounded-xl border ${color} space-y-2`}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider">
-                      {label} Package
-                    </span>
-                    <span className="text-sm font-bold text-brand-700">
-                      {data?.price > 0 ? `₹${data.price.toLocaleString("en-IN")}` : "Not priced"}
-                    </span>
-                  </div>
-                  {data?.title && <p className="text-xs font-semibold text-ink">{data.title}</p>}
-                  {data?.description && <p className="text-[11px] text-muted line-clamp-2">{data.description}</p>}
-                  {Array.isArray(data?.deliverables) && data.deliverables.length > 0 && (
-                    <div className="space-y-1 pt-1 border-t border-brand-100/50">
-                      {data.deliverables.slice(0, 3).map((d, dIdx) => (
-                        <div key={dIdx} className="text-[11px] text-ink/80 flex items-center gap-1.5">
-                          <span className="text-emerald-600 font-bold">✓</span>
-                          <span className="truncate">{d}</span>
-                        </div>
-                      ))}
-                      {data.deliverables.length > 3 && (
-                        <span className="text-[10px] text-muted font-medium block">
-                          +{data.deliverables.length - 3} more deliverables
-                        </span>
-                      )}
+                { key: "basic", color: "border-blue-200 bg-blue-50/30 text-blue-900" },
+                { key: "standard", color: "border-emerald-200 bg-emerald-50/30 text-emerald-900" },
+                { key: "premium", color: "border-purple-200 bg-purple-50/30 text-purple-900" },
+                { key: "luxury", color: "border-amber-200 bg-amber-50/30 text-amber-900" },
+              ].map(({ key, color }) => {
+                const data = pkg[key];
+                return (
+                  <div key={key} className={`p-3.5 rounded-xl border ${color} space-y-2`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider">
+                        {t("adminComponents.shared.tierPackageLabel", { tier: t(`admin.photography.tiers.${key}`) })}
+                      </span>
+                      <span className="text-sm font-bold text-brand-700">
+                        {data?.price > 0 ? `₹${data.price.toLocaleString("en-IN")}` : t("adminComponents.shared.notPriced")}
+                      </span>
                     </div>
-                  )}
-                </div>
-              ))}
+                    {data?.title && <p className="text-xs font-semibold text-ink">{data.title}</p>}
+                    {data?.description && <p className="text-[11px] text-muted line-clamp-2">{data.description}</p>}
+                    {Array.isArray(data?.deliverables) && data.deliverables.length > 0 && (
+                      <div className="space-y-1 pt-1 border-t border-brand-100/50">
+                        {data.deliverables.slice(0, 3).map((d, dIdx) => (
+                          <div key={dIdx} className="text-[11px] text-ink/80 flex items-center gap-1.5">
+                            <span className="text-emerald-600 font-bold">✓</span>
+                            <span className="truncate">{d}</span>
+                          </div>
+                        ))}
+                        {data.deliverables.length > 3 && (
+                          <span className="text-[10px] text-muted font-medium block">
+                            {t("adminComponents.photographyDetails.moreDeliverables", { count: data.deliverables.length - 3 })}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -167,7 +179,7 @@ export default function AdminPhotographyDetailsModal({
           {item.albums?.length > 0 && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-2">
-                Sample Albums ({item.albums.length})
+                {t("adminComponents.photographyDetails.sampleAlbums", { count: item.albums.length })}
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {item.albums.map((alb, aIdx) => (
@@ -197,7 +209,7 @@ export default function AdminPhotographyDetailsModal({
           {item.videos?.length > 0 && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-ink mb-2">
-                Videos ({item.videos.length})
+                {t("adminComponents.photographyDetails.videos", { count: item.videos.length })}
               </h4>
               <div className="space-y-2">
                 {item.videos.map((vid, vIdx) => (
@@ -220,7 +232,7 @@ export default function AdminPhotographyDetailsModal({
             rel="noreferrer"
             className="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1"
           >
-            <span>↗</span> View Public Customer Page
+            <span>↗</span> {t("adminComponents.shared.viewPublicCustomerPage")}
           </a>
           <div className="flex items-center gap-2">
             <button
@@ -230,13 +242,13 @@ export default function AdminPhotographyDetailsModal({
               }}
               className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer transition-colors"
             >
-              ✎ Edit Photography Listing
+              ✎ {t("adminComponents.photographyDetails.editBtn")}
             </button>
             <button
               onClick={onClose}
               className="px-4 py-2 bg-white border border-brand-200 text-ink font-semibold text-xs rounded-xl hover:bg-brand-50 cursor-pointer"
             >
-              Close
+              {t("admin.users.modal.closeBtn")}
             </button>
           </div>
         </div>
@@ -244,4 +256,3 @@ export default function AdminPhotographyDetailsModal({
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
@@ -126,6 +127,7 @@ export default function AdminMakeupFormModal({
   isVendor = false,
   initialLocation = null,
 }) {
+  const { t } = useTranslation("dashboard");
   const isEdit = Boolean(initialData?._id);
 
   const [form, setForm] = useState(getInitialMakeupForm);
@@ -260,13 +262,13 @@ export default function AdminMakeupFormModal({
     if (!files.length) return;
 
     setUploadingImage(true);
-    setUploadProgress(`Uploading ${files.length} photo(s)...`);
+    setUploadProgress(t("adminComponents.shared.uploadingPhotos", { count: files.length }));
     setError("");
 
     try {
       const uploadedUrls = [];
       for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
+        setUploadProgress(t("adminComponents.shared.uploadingIndex", { current: i + 1, total: files.length }));
         const url = await uploadFile(files[i], "flipsaura/makeup");
         if (url) uploadedUrls.push(url);
       }
@@ -276,7 +278,7 @@ export default function AdminMakeupFormModal({
       }));
     } catch (err) {
       console.error("Makeup upload error:", err);
-      setError(err.message || "Failed to upload images");
+      setError(err.message || t("adminComponents.shared.errUploadImages"));
     } finally {
       setUploadingImage(false);
       setUploadProgress("");
@@ -293,7 +295,7 @@ export default function AdminMakeupFormModal({
       .filter((u) => u.startsWith("http://") || u.startsWith("https://") || u.startsWith("/"));
 
     if (!splitUrls.length) {
-      setError("Please enter a valid image URL starting with http:// or https://");
+      setError(t("adminComponents.shared.errInvalidHttpUrl"));
       return;
     }
 
@@ -312,7 +314,7 @@ export default function AdminMakeupFormModal({
       videos: [
         ...prev.videos,
         {
-          title: newVideoTitle.trim() || "Bridal Makeup Reel / Video",
+          title: newVideoTitle.trim() || t("adminComponents.makeupForm.defaultVideoTitle"),
           url,
         },
       ],
@@ -327,11 +329,11 @@ export default function AdminMakeupFormModal({
     setSuccessMsg("");
 
     if (!form.title.trim()) {
-      setError("Please enter Makeup Artist / Salon / Studio Name.");
+      setError(t("adminComponents.makeupForm.errTitleRequired"));
       return;
     }
     if (!form.city.trim()) {
-      setError("City / District is required.");
+      setError(t("adminComponents.shared.errCityRequired"));
       return;
     }
 
@@ -420,17 +422,17 @@ export default function AdminMakeupFormModal({
       }
 
       if (res.data?.ok) {
-        setSuccessMsg("✓ Makeup & Grooming service saved and published successfully!");
+        setSuccessMsg(`✓ ${t("adminComponents.makeupForm.savedSuccess")}`);
         setTimeout(() => {
           if (onSaved) onSaved(res.data.data?.item || res.data.data);
           onClose();
         }, 800);
       } else {
-        setError(res.data?.error || "Failed to save makeup service.");
+        setError(res.data?.error || t("adminComponents.makeupForm.errSave"));
       }
     } catch (err) {
       console.error("Save makeup error:", err);
-      setError(err.response?.data?.error || err.message || "Failed to save listing.");
+      setError(err.response?.data?.error || err.message || t("adminComponents.shared.errSaveListing"));
     } finally {
       setSubmitting(false);
     }
@@ -453,15 +455,16 @@ export default function AdminMakeupFormModal({
             </span>
             <div className="min-w-0">
               <h2 className="font-serif text-base sm:text-xl font-bold text-ink truncate">
-                {isEdit ? "Edit Makeup & Grooming Listing" : "Add Bridal Makeup & Grooming Listing"}
+                {isEdit ? t("adminComponents.makeupForm.editTitle") : t("adminComponents.makeupForm.createTitle")}
               </h2>
               <p className="text-[11px] sm:text-xs text-muted line-clamp-1">
-                Configure bridal makeup artist details, cosmetics brands, packages, portfolio, and styling services.
+                {t("adminComponents.makeupForm.subtitle")}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t("admin.users.modal.closeBtn")}
             className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-ink hover:bg-white/80 transition cursor-pointer shrink-0"
           >
             ✕
@@ -484,40 +487,40 @@ export default function AdminMakeupFormModal({
           {/* Section 1: Basic Studio & Contact Info */}
           <div className="space-y-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-fuchsia-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-fuchsia-950 border-b border-fuchsia-100 pb-2 flex items-center gap-2">
-              <span>👑</span> Makeup Studio & Artist Details
+              <span>👑</span> {t("adminComponents.makeupForm.sec1Title")}
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Artist / Studio / Salon Name <span className="text-rose-500">*</span>
+                  {t("adminComponents.makeupForm.studioNameLabel")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. Glamour Bride Makeover & Academy"
+                  placeholder={t("adminComponents.makeupForm.studioNamePlaceholder")}
                   className="w-full px-3.5 py-2 rounded-xl border border-fuchsia-200 focus:outline-none focus:ring-2 focus:ring-fuchsia-500 text-xs sm:text-sm"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Lead Artist / Contact Person
+                  {t("adminComponents.makeupForm.leadArtistLabel")}
                 </label>
                 <input
                   type="text"
                   value={form.contactPerson}
                   onChange={(e) => setForm({ ...form, contactPerson: e.target.value })}
-                  placeholder="e.g. Shalini Verma (Celebrity MUA)"
+                  placeholder={t("adminComponents.makeupForm.leadArtistPlaceholder")}
                   className="w-full px-3.5 py-2 rounded-xl border border-fuchsia-200 focus:outline-none focus:ring-2 focus:ring-fuchsia-500 text-xs sm:text-sm"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Contact Phone / WhatsApp <span className="text-rose-500">*</span>
+                  {t("adminComponents.shared.contactPhoneWhatsApp")} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="tel"
@@ -530,7 +533,9 @@ export default function AdminMakeupFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Contact Email</label>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  {t("adminComponents.shared.contactEmail")}
+                </label>
                 <input
                   type="email"
                   value={form.contactEmail}
@@ -544,6 +549,7 @@ export default function AdminMakeupFormModal({
                 value={form.city}
                 onChange={(city) => setForm((prev) => ({ ...prev, city }))}
                 presetCities={BIHAR_CITIES}
+                label={t("adminComponents.shared.cityDistrict")}
                 focusRingClass="border-fuchsia-200 focus:ring-fuchsia-500"
                 buttonClass="bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200 hover:bg-fuchsia-100"
                 addButtonClass="bg-fuchsia-600 hover:bg-fuchsia-700 text-white"
@@ -551,7 +557,7 @@ export default function AdminMakeupFormModal({
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Locality / Landmark
+                  {t("adminComponents.shared.localityLandmark")}
                 </label>
                 <input
                   type="text"
@@ -567,8 +573,8 @@ export default function AdminMakeupFormModal({
                   images={form.images}
                   onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                   uploadFolder="flipsaura/makeup"
-                  label="Cover Page / Main Makeup Photo"
-                  subtitle="Shown as the main card photo on Makeup & Grooming listings"
+                  label={t("adminComponents.makeupForm.coverPhotoLabel")}
+                  subtitle={t("adminComponents.makeupForm.coverPhotoSubtitle")}
                 />
               </div>
             </div>
@@ -577,7 +583,7 @@ export default function AdminMakeupFormModal({
           {/* Section 2: Makeup Services & Treatments */}
           <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-fuchsia-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-fuchsia-950 border-b border-fuchsia-100 pb-2 flex items-center gap-2">
-              <span>✨</span> Services & Makeover Looks Offered
+              <span>✨</span> {t("adminComponents.makeupForm.sec2Title")}
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -611,7 +617,7 @@ export default function AdminMakeupFormModal({
                 type="text"
                 value={customService}
                 onChange={(e) => setCustomService(e.target.value)}
-                placeholder="Add custom makeup service (e.g. Nail Extension Art, Glitter Eyes)"
+                placeholder={t("adminComponents.makeupForm.customServicePlaceholder")}
                 className="flex-1 px-3.5 py-2 rounded-xl border border-fuchsia-200 focus:outline-none focus:ring-2 focus:ring-fuchsia-500 text-xs"
               />
               <button
@@ -619,7 +625,7 @@ export default function AdminMakeupFormModal({
                 onClick={addCustomService}
                 className="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-semibold text-xs transition cursor-pointer text-center"
               >
-                + Add Custom
+                + {t("adminComponents.shared.addCustom")}
               </button>
             </div>
           </div>
@@ -628,7 +634,7 @@ export default function AdminMakeupFormModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-fuchsia-100 space-y-3">
               <h4 className="font-serif font-bold text-sm text-fuchsia-950 border-b border-fuchsia-100 pb-2 flex items-center gap-2">
-                <span>💄</span> Cosmetics Brands Used
+                <span>💄</span> {t("adminComponents.makeupForm.brandsTitle")}
               </h4>
               <div className="grid grid-cols-2 gap-2">
                 {DEFAULT_MAKEUP_BRANDS.map((b) => {
@@ -653,7 +659,7 @@ export default function AdminMakeupFormModal({
 
             <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-fuchsia-100 space-y-3">
               <h4 className="font-serif font-bold text-sm text-fuchsia-950 border-b border-fuchsia-100 pb-2 flex items-center gap-2">
-                <span>⭐</span> Facilities & Service Policy
+                <span>⭐</span> {t("adminComponents.makeupForm.facilitiesTitle")}
               </h4>
               <div className="space-y-1.5">
                 {DEFAULT_MAKEUP_AMENITIES.map((a) => {
@@ -681,17 +687,19 @@ export default function AdminMakeupFormModal({
           <div className="space-y-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-fuchsia-100 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fuchsia-100 pb-2">
               <h4 className="font-serif font-bold text-sm text-fuchsia-950 flex items-center gap-2">
-                <span>💼</span> Bridal &amp; Party Makeover Packages
+                <span>💼</span> {t("adminComponents.makeupForm.sec4Title")}
               </h4>
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-200">
-                Starting Tariff:{" "}
+                {t("admin.makeup.startingTariff", { defaultValue: "Starting Tariff:" })}{" "}
                 {(() => {
                   const basic = Number(form.packages.basic.price) || 0;
                   const all = ["basic", "standard", "premium", "luxury"]
                     .map((k) => Number(form.packages[k]?.price) || 0)
                     .filter((p) => p > 0);
                   const preview = basic > 0 ? basic : all.length > 0 ? Math.min(...all) : 0;
-                  return preview > 0 ? `₹${preview.toLocaleString("en-IN")}` : "Price on Request";
+                  return preview > 0
+                    ? `₹${preview.toLocaleString("en-IN")}`
+                    : t("admin.makeup.priceOnRequest", { defaultValue: "Price on Request" });
                 })()}
               </span>
             </div>
@@ -701,7 +709,7 @@ export default function AdminMakeupFormModal({
                 <div key={tierKey} className="p-4 rounded-xl border border-fuchsia-200 bg-fuchsia-50/30 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-fuchsia-900">
-                      {tierKey} Package
+                      {t("adminComponents.shared.tierPackageLabel", { tier: t(`admin.photography.tiers.${tierKey}`, { defaultValue: tierKey }) })}
                     </span>
                     <div className="flex items-center gap-1">
                       <span className="text-xs font-bold text-fuchsia-950">₹</span>
@@ -717,7 +725,7 @@ export default function AdminMakeupFormModal({
                             },
                           }))
                         }
-                        placeholder="Price"
+                        placeholder={t("adminComponents.shared.pricePlaceholder")}
                         className="w-24 px-2 py-1 rounded-lg border border-fuchsia-300 text-xs font-bold text-fuchsia-900 bg-white"
                       />
                     </div>
@@ -735,7 +743,7 @@ export default function AdminMakeupFormModal({
                         },
                       }))
                     }
-                    placeholder="Package Title"
+                    placeholder={t("adminComponents.shared.pkgTitlePlaceholder")}
                     className="w-full px-3 py-1.5 rounded-lg border border-fuchsia-200 text-xs font-semibold bg-white"
                   />
 
@@ -751,7 +759,7 @@ export default function AdminMakeupFormModal({
                         },
                       }))
                     }
-                    placeholder="Short description of makeup style & products..."
+                    placeholder={t("adminComponents.makeupForm.pkgDescPlaceholder")}
                     className="w-full px-3 py-1.5 rounded-lg border border-fuchsia-200 text-xs bg-white"
                   />
 
@@ -767,7 +775,7 @@ export default function AdminMakeupFormModal({
                         },
                       }))
                     }
-                    placeholder="Deliverables (comma-separated: e.g. HD Makeup, Lashes, Draping)"
+                    placeholder={t("adminComponents.makeupForm.pkgDeliverablesPlaceholder")}
                     className="w-full px-3 py-1.5 rounded-lg border border-fuchsia-200 text-xs bg-white"
                   />
                 </div>
@@ -778,16 +786,16 @@ export default function AdminMakeupFormModal({
           {/* Section 5: Photos & Videos */}
           <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-fuchsia-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-fuchsia-950 border-b border-fuchsia-100 pb-2 flex items-center gap-2">
-              <span>📸</span> Real Brides Portfolio & Video Links
+              <span>📸</span> {t("adminComponents.makeupForm.sec5Title")}
             </h4>
 
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">
-                Upload Portfolio Photos
+                {t("adminComponents.shared.uploadPortfolioPhotos")}
               </label>
               <div className="flex items-center gap-3">
                 <label className="px-4 py-2.5 rounded-xl border border-fuchsia-300 bg-fuchsia-50 text-fuchsia-800 text-xs font-semibold hover:bg-fuchsia-100 transition cursor-pointer">
-                  <span>📷 Choose Photos</span>
+                  <span>📷 {t("adminComponents.shared.choosePhotos")}</span>
                   <input
                     type="file"
                     multiple
@@ -805,7 +813,7 @@ export default function AdminMakeupFormModal({
                   type="text"
                   value={directImageUrl}
                   onChange={(e) => setDirectImageUrl(e.target.value)}
-                  placeholder="Or paste direct image URL (https://...)"
+                  placeholder={t("adminComponents.shared.pasteDirectImageUrl")}
                   className="flex-1 px-3.5 py-2 rounded-xl border border-fuchsia-200 focus:outline-none focus:ring-2 focus:ring-fuchsia-500 text-xs"
                 />
                 <button
@@ -813,7 +821,7 @@ export default function AdminMakeupFormModal({
                   onClick={handleAddDirectImage}
                   className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold cursor-pointer text-center shrink-0"
                 >
-                  + Add URL
+                  + {t("adminComponents.shared.addUrl")}
                 </button>
               </div>
 
@@ -825,7 +833,7 @@ export default function AdminMakeupFormModal({
                     onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                     aspectClass="aspect-square"
                     gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5"
-                    altPrefix="Bride"
+                    altPrefix={t("adminComponents.makeupForm.altPrefix")}
                   />
                 </div>
               )}
@@ -834,14 +842,14 @@ export default function AdminMakeupFormModal({
             {/* Video links */}
             <div className="pt-3 border-t border-fuchsia-100 space-y-2">
               <label className="text-xs font-bold text-ink flex items-center gap-1.5">
-                <span className="text-rose-600">▶</span> Instagram Reel / YouTube Makeup Tour Video
+                <span className="text-rose-600">▶</span> {t("adminComponents.makeupForm.videoLabel")}
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={newVideoTitle}
                   onChange={(e) => setNewVideoTitle(e.target.value)}
-                  placeholder="Video Title (e.g. Royal HD Bridal Reveal)"
+                  placeholder={t("adminComponents.makeupForm.videoTitlePlaceholder")}
                   className="w-full sm:w-1/3 px-3.5 py-2 rounded-xl border border-fuchsia-200 text-xs"
                 />
                 <div className="flex-1 flex flex-col sm:flex-row gap-2">
@@ -857,7 +865,7 @@ export default function AdminMakeupFormModal({
                     onClick={handleAddVideo}
                     className="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-semibold text-xs transition cursor-pointer text-center shrink-0"
                   >
-                    + Add Video
+                    + {t("adminComponents.shared.addVideo")}
                   </button>
                 </div>
               </div>
@@ -884,25 +892,29 @@ export default function AdminMakeupFormModal({
           {/* Section 6: About & Experience */}
           <div className="space-y-3 bg-white p-3.5 sm:p-5 rounded-2xl border border-fuchsia-100 shadow-2xs">
             <h4 className="font-serif font-bold text-sm text-fuchsia-950 border-b border-fuchsia-100 pb-2 flex items-center gap-2">
-              <span>📝</span> About the Makeup Artist & Booking Policies
+              <span>📝</span> {t("adminComponents.makeupForm.sec6Title")}
             </h4>
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Short Overview</label>
+              <label className="block text-xs font-semibold text-ink mb-1">
+                {t("adminComponents.shared.shortOverview")}
+              </label>
               <textarea
                 rows={2}
                 value={form.about}
                 onChange={(e) => setForm({ ...form, about: e.target.value })}
-                placeholder="e.g. Certified bridal makeup artist with 7+ years of experience across luxury weddings in Bihar and North India."
+                placeholder={t("adminComponents.makeupForm.aboutPlaceholder")}
                 className="w-full px-3.5 py-2 rounded-xl border border-fuchsia-200 text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Detailed Wedding Policies</label>
+              <label className="block text-xs font-semibold text-ink mb-1">
+                {t("adminComponents.makeupForm.policiesLabel")}
+              </label>
               <textarea
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="Booking deposit terms, cancellation policies, early morning muhurat charges, and travel allowances."
+                placeholder={t("adminComponents.makeupForm.policiesPlaceholder")}
                 className="w-full px-3.5 py-2 rounded-xl border border-fuchsia-200 text-xs"
               />
             </div>
@@ -915,14 +927,14 @@ export default function AdminMakeupFormModal({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-muted hover:text-ink cursor-pointer text-center"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="px-6 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold shadow-md shadow-fuchsia-600/20 disabled:opacity-50 transition cursor-pointer text-center"
             >
-              {submitting ? "Saving..." : isEdit ? "Update Makeup Listing ✓" : "Publish Makeup Service ✓"}
+              {submitting ? t("admin.eventForm.saving") : isEdit ? `${t("adminComponents.makeupForm.updateBtn")} ✓` : `${t("adminComponents.makeupForm.publishBtn")} ✓`}
             </button>
           </div>
         </form>

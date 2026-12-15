@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import AdminHotelFormModal from "@/components/admin/AdminHotelFormModal";
@@ -8,6 +9,7 @@ import AdminHotelDetailsModal from "@/components/admin/AdminHotelDetailsModal";
 import { cldUrl } from "@/lib/cloudinary";
 
 export default function AdminHotelsPage() {
+  const { t } = useTranslation("dashboard");
   const [hotels, setHotels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("hotels"); // "hotels" | "rooms"
@@ -43,7 +45,7 @@ export default function AdminHotelsPage() {
       }
     } catch (err) {
       console.error("Failed to load admin hotels:", err);
-      const msg = err.response?.data?.error || err.message || "Failed to load admin hotels";
+      const msg = err.response?.data?.error || err.message || t("admin.hotels.errors.loadFailed");
       setLoadError(msg);
     } finally {
       setLoading(false);
@@ -140,7 +142,7 @@ export default function AdminHotelsPage() {
   const handleDeleteHotel = async (hotelId, title) => {
     if (
       !confirm(
-        `Are you sure you want to delete "${title}"? This will permanently delete the hotel property and all associated rooms!`
+        t("admin.hotels.confirmDeleteHotel", { title })
       )
     ) {
       return;
@@ -148,12 +150,12 @@ export default function AdminHotelsPage() {
 
     try {
       const res = await api.delete(`/api/admin/hotels/${hotelId}`);
-      if (!res.data?.ok) throw new Error(res.data?.error || "Failed to delete hotel");
-      setActionMsg(`Hotel "${title}" and its rooms were deleted.`);
+      if (!res.data?.ok) throw new Error(res.data?.error || t("admin.hotels.errors.deleteHotelFailed"));
+      setActionMsg(t("admin.hotels.hotelDeleted", { title }));
       setTimeout(() => setActionMsg(""), 3500);
       loadHotels();
     } catch (err) {
-      alert(err.response?.data?.error || err.message || "Failed to delete hotel");
+      alert(err.response?.data?.error || err.message || t("admin.hotels.errors.deleteHotelFailed"));
     }
   };
 
@@ -170,16 +172,16 @@ export default function AdminHotelsPage() {
   };
 
   const handleDeleteRoom = async (roomId, roomName) => {
-    if (!confirm(`Are you sure you want to delete room "${roomName}"?`)) return;
+    if (!confirm(t("admin.hotels.confirmDeleteRoom", { name: roomName }))) return;
 
     try {
       const res = await api.delete(`/api/rooms/${roomId}`);
-      if (!res.data?.ok) throw new Error(res.data?.error || "Failed to delete room");
-      setActionMsg(`Room "${roomName}" was deleted.`);
+      if (!res.data?.ok) throw new Error(res.data?.error || t("admin.hotels.errors.deleteRoomFailed"));
+      setActionMsg(t("admin.hotels.roomDeleted", { name: roomName }));
       setTimeout(() => setActionMsg(""), 3500);
       loadHotels();
     } catch (err) {
-      alert(err.response?.data?.error || err.message || "Failed to delete room");
+      alert(err.response?.data?.error || err.message || t("admin.hotels.errors.deleteRoomFailed"));
     }
   };
 
@@ -187,12 +189,16 @@ export default function AdminHotelsPage() {
     try {
       const nextActive = !room.active;
       const res = await api.put(`/api/rooms/${room._id}`, { active: nextActive });
-      if (!res.data?.ok) throw new Error(res.data?.error || "Failed to toggle status");
-      setActionMsg(`Room "${room.name}" is now ${nextActive ? "Active" : "Inactive"}.`);
+      if (!res.data?.ok) throw new Error(res.data?.error || t("admin.hotels.errors.toggleFailed"));
+      setActionMsg(
+        nextActive
+          ? t("admin.hotels.roomMarkedActive", { name: room.name })
+          : t("admin.hotels.roomMarkedInactive", { name: room.name })
+      );
       setTimeout(() => setActionMsg(""), 3500);
       loadHotels();
     } catch (err) {
-      alert(err.response?.data?.error || err.message || "Failed to update room status");
+      alert(err.response?.data?.error || err.message || t("admin.hotels.errors.updateRoomStatusFailed"));
     }
   };
 
@@ -209,11 +215,11 @@ export default function AdminHotelsPage() {
           <div className="flex items-center gap-2.5">
             <span className="text-3xl">🏨</span>
             <h1 className="font-serif text-2xl md:text-3xl font-bold text-wine tracking-tight">
-              Hotel & Room Management
+              {t("admin.hotels.title")}
             </h1>
           </div>
           <p className="mt-1 text-xs md:text-sm text-muted">
-            Add hotel vendors from public listings, manage properties, nightly tariffs, and vendor-wise room inventories.
+            {t("admin.hotels.subtitle")}
           </p>
         </div>
 
@@ -222,21 +228,21 @@ export default function AdminHotelsPage() {
             href="/admin/venues"
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-800 font-bold text-xs md:text-sm transition shadow-2xs"
           >
-            <span>🏛️</span> Venues Section →
+            <span>🏛️</span> {t("admin.hotels.venuesSectionBtn")} →
           </Link>
           <button
             type="button"
             onClick={() => handleOpenAddRoom()}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-brand-200 bg-white hover:bg-brand-50 text-brand-700 font-bold text-xs md:text-sm transition shadow-2xs cursor-pointer"
           >
-            <span>+</span> Add Room
+            <span>+</span> {t("admin.hotels.addRoomBtn")}
           </button>
           <button
             type="button"
             onClick={handleOpenAddHotel}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-xs md:text-sm transition shadow-md shadow-brand-500/20 cursor-pointer"
           >
-            <span>🏨</span> + Add Hotel (Manual Entry)
+            <span>🏨</span> + {t("admin.hotels.addHotelBtn")}
           </button>
         </div>
       </div>
@@ -258,12 +264,12 @@ export default function AdminHotelsPage() {
             <span className="text-xl shrink-0">⚠️</span>
             <div>
               <p className="font-semibold text-amber-950">
-                Failed to load hotels ({loadError})
+                {t("admin.hotels.loadErrorHeading", { error: loadError })}
               </p>
               <p className="text-xs text-amber-850 mt-0.5">
                 {loadError.toLowerCase().includes("route not found")
-                  ? "The backend server does not have the hotel routes active yet. If testing on production, please deploy the latest commit on Render (Manual Deploy -> Deploy latest commit). If running locally, start the backend on http://localhost:5000."
-                  : "Please verify backend server connectivity and your admin authentication."}
+                  ? t("admin.hotels.routeNotFoundHint")
+                  : t("admin.hotels.connectivityHint")}
               </p>
             </div>
           </div>
@@ -272,7 +278,7 @@ export default function AdminHotelsPage() {
             onClick={loadHotels}
             className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition shrink-0 cursor-pointer self-start sm:self-auto"
           >
-            🔄 Retry
+            🔄 {t("admin.common.retry")}
           </button>
         </div>
       )}
@@ -285,7 +291,7 @@ export default function AdminHotelsPage() {
           </div>
           <div>
             <div className="text-2xl font-bold text-ink">{totalHotelsCount}</div>
-            <div className="text-xs text-muted font-medium">Hotel Properties</div>
+            <div className="text-xs text-muted font-medium">{t("admin.hotels.stats.properties")}</div>
           </div>
         </div>
 
@@ -295,7 +301,7 @@ export default function AdminHotelsPage() {
           </div>
           <div>
             <div className="text-2xl font-bold text-ink">{totalRoomsCount}</div>
-            <div className="text-xs text-muted font-medium">Total Room Types</div>
+            <div className="text-xs text-muted font-medium">{t("admin.hotels.stats.totalRoomTypes")}</div>
           </div>
         </div>
 
@@ -305,7 +311,7 @@ export default function AdminHotelsPage() {
           </div>
           <div>
             <div className="text-2xl font-bold text-emerald-700">{totalActiveRoomsCount}</div>
-            <div className="text-xs text-muted font-medium">Active Bookable Rooms</div>
+            <div className="text-xs text-muted font-medium">{t("admin.hotels.stats.activeBookable")}</div>
           </div>
         </div>
 
@@ -315,7 +321,7 @@ export default function AdminHotelsPage() {
           </div>
           <div>
             <div className="text-2xl font-bold text-ink">{cityList.length}</div>
-            <div className="text-xs text-muted font-medium">Cities / Districts</div>
+            <div className="text-xs text-muted font-medium">{t("admin.venues.stats.cities")}</div>
           </div>
         </div>
       </div>
@@ -332,7 +338,7 @@ export default function AdminHotelsPage() {
           }`}
         >
           <span>🏨</span>
-          <span>Hotel Properties & Vendors</span>
+          <span>{t("admin.hotels.tabs.hotels")}</span>
           <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-ink/70 font-semibold ml-1">
             {totalHotelsCount}
           </span>
@@ -348,7 +354,7 @@ export default function AdminHotelsPage() {
           }`}
         >
           <span>🛏️</span>
-          <span>Room Inventory (Vendor-Wise)</span>
+          <span>{t("admin.hotels.tabs.rooms")}</span>
           <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-ink/70 font-semibold ml-1">
             {totalRoomsCount}
           </span>
@@ -359,7 +365,7 @@ export default function AdminHotelsPage() {
       {loading ? (
         <div className="py-24 text-center">
           <div className="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-          <p className="text-muted text-sm font-medium">Loading hotel & room inventory...</p>
+          <p className="text-muted text-sm font-medium">{t("admin.hotels.loading")}</p>
         </div>
       ) : activeTab === "hotels" ? (
         /* TAB 1: HOTELS & VENDORS LIST */
@@ -372,7 +378,7 @@ export default function AdminHotelsPage() {
                 type="text"
                 value={searchHotel}
                 onChange={(e) => setSearchHotel(e.target.value)}
-                placeholder="Search hotels by property name, city, vendor, or phone..."
+                placeholder={t("admin.hotels.searchHotelPlaceholder")}
                 className="w-full text-xs md:text-sm bg-transparent border-none outline-hidden text-ink placeholder:text-muted"
               />
               {searchHotel && (
@@ -381,20 +387,20 @@ export default function AdminHotelsPage() {
                   onClick={() => setSearchHotel("")}
                   className="text-xs text-gray-400 hover:text-gray-600 px-1"
                 >
-                  Clear
+                  {t("admin.hotels.clear")}
                 </button>
               )}
             </div>
 
             {cityList.length > 0 && (
               <div className="flex items-center gap-2 sm:border-l sm:border-line sm:pl-4">
-                <span className="text-xs font-semibold text-muted shrink-0">City:</span>
+                <span className="text-xs font-semibold text-muted shrink-0">{t("admin.common.cityLabel")}</span>
                 <select
                   value={selectedCity}
                   onChange={(e) => setSelectedCity(e.target.value)}
                   className="px-3 py-1.5 rounded-xl border border-line bg-white text-ink text-xs font-medium focus:ring-1 focus:ring-brand-500 outline-hidden"
                 >
-                  <option value="all">All Cities ({cityList.length})</option>
+                  <option value="all">{t("admin.common.allCities", { count: cityList.length })}</option>
                   {cityList.map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -411,16 +417,16 @@ export default function AdminHotelsPage() {
               <div className="w-14 h-14 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center text-2xl mx-auto shadow-xs">
                 🏨
               </div>
-              <h3 className="font-serif text-lg font-bold text-wine">No Hotels Found</h3>
+              <h3 className="font-serif text-lg font-bold text-wine">{t("admin.hotels.emptyHotelsTitle")}</h3>
               <p className="text-xs md:text-sm text-muted max-w-sm mx-auto">
-                No hotel listings match your filters. Add your first hotel property collected from public listings!
+                {t("admin.hotels.emptyHotelsDesc")}
               </p>
               <button
                 type="button"
                 onClick={handleOpenAddHotel}
                 className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition"
               >
-                + Add Hotel
+                + {t("admin.hotels.addHotelShort")}
               </button>
             </div>
           ) : (
@@ -465,7 +471,7 @@ export default function AdminHotelsPage() {
                                   : "bg-gray-100 text-gray-500"
                               }`}
                             >
-                              {hotel.active ? "Active" : "Inactive"}
+                              {hotel.active ? t("admin.common.active") : t("admin.common.inactive")}
                             </span>
                           </div>
 
@@ -476,7 +482,7 @@ export default function AdminHotelsPage() {
                           {/* Contact Details */}
                           <div className="mt-1 text-xs text-ink/75 space-y-0.5">
                             <div className="truncate">
-                              <span className="text-muted">Vendor:</span>{" "}
+                              <span className="text-muted">{t("admin.venues.vendorLabel")}</span>{" "}
                               <span className="font-semibold">{hotel.vendorName}</span>
                             </div>
                             <div className="flex items-center gap-3 text-muted truncate">
@@ -494,16 +500,16 @@ export default function AdminHotelsPage() {
                       {/* Middle Row: Rate & Room Count Badges */}
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-line text-xs">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-muted font-medium">Starting Tariff:</span>
+                          <span className="text-muted font-medium">{t("admin.common.startingTariff")}</span>
                           <span className="text-base font-bold text-brand-700">
-                            {minPrice > 0 ? `₹${minPrice.toLocaleString("en-IN")}` : "On Request"}
+                            {minPrice > 0 ? `₹${minPrice.toLocaleString("en-IN")}` : t("admin.hotels.onRequest")}
                           </span>
-                          <span className="text-[11px] text-muted">/ night</span>
+                          <span className="text-[11px] text-muted">{t("admin.hotels.perNight")}</span>
                         </div>
 
                         <div className="flex items-center gap-2">
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-900 font-semibold border border-blue-200 text-xs">
-                            🛏️ {roomsCount} Room{roomsCount === 1 ? "" : "s"} ({hotel.activeRoomsCount || 0} Active)
+                            🛏️ {t("admin.hotels.roomsBadge", { count: roomsCount, active: hotel.activeRoomsCount || 0 })}
                           </span>
                         </div>
                       </div>
@@ -511,7 +517,7 @@ export default function AdminHotelsPage() {
                       {/* Source tag if imported/collected */}
                       {hotel.sourceUrl && (
                         <div className="mt-2 text-[11px] text-muted truncate">
-                          <span>🌐 Source Listing: </span>
+                          <span>🌐 {t("admin.hotels.sourceListing")} </span>
                           <a
                             href={hotel.sourceUrl}
                             target="_blank"
@@ -533,9 +539,9 @@ export default function AdminHotelsPage() {
                           setDetailsHotelModalOpen(true);
                         }}
                         className="text-xs text-brand-600 hover:text-brand-700 font-medium inline-flex items-center gap-1 cursor-pointer"
-                        title="View full details directly here"
+                        title={t("admin.venues.fullDetailTitle")}
                       >
-                        <span>👁️</span> Full Detail
+                        <span>👁️</span> {t("admin.venues.fullDetail")}
                       </button>
 
                       <div className="flex items-center gap-2 ml-auto">
@@ -544,7 +550,7 @@ export default function AdminHotelsPage() {
                           onClick={() => handleManageHotelRooms(hotel._id)}
                           className="px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                         >
-                          <span>🛏️</span> Manage Rooms
+                          <span>🛏️</span> {t("admin.hotels.manageRooms")}
                         </button>
 
                         <button
@@ -552,14 +558,14 @@ export default function AdminHotelsPage() {
                           onClick={() => handleOpenAddRoom(hotel._id)}
                           className="px-3 py-1.5 rounded-lg border border-line hover:border-brand-500 hover:text-brand-600 text-ink text-xs font-semibold transition cursor-pointer"
                         >
-                          + Room
+                          + {t("admin.hotels.roomShort")}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => handleOpenEditHotel(hotel)}
                           className="px-2.5 py-1.5 rounded-lg border border-line hover:border-brand-500 hover:text-brand-600 text-ink text-xs font-semibold transition cursor-pointer"
-                          title="Edit Hotel"
+                          title={t("admin.hotels.editHotelTitle")}
                         >
                           ✏️
                         </button>
@@ -568,7 +574,7 @@ export default function AdminHotelsPage() {
                           type="button"
                           onClick={() => handleDeleteHotel(hotel._id, hotel.title)}
                           className="px-2.5 py-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer"
-                          title="Delete Hotel"
+                          title={t("admin.hotels.deleteHotelTitle")}
                         >
                           🗑️
                         </button>
@@ -591,7 +597,7 @@ export default function AdminHotelsPage() {
                 type="text"
                 value={roomSearch}
                 onChange={(e) => setRoomSearch(e.target.value)}
-                placeholder="Search rooms by name, type (Deluxe, Suite), bed type..."
+                placeholder={t("admin.hotels.searchRoomPlaceholder")}
                 className="w-full text-xs md:text-sm bg-transparent border-none outline-hidden text-ink placeholder:text-muted"
               />
               {roomSearch && (
@@ -600,22 +606,22 @@ export default function AdminHotelsPage() {
                   onClick={() => setRoomSearch("")}
                   className="text-xs text-gray-400 hover:text-gray-600 px-1"
                 >
-                  Clear
+                  {t("admin.hotels.clear")}
                 </button>
               )}
             </div>
 
             <div className="flex items-center gap-2 sm:border-l sm:border-line sm:pl-4">
-              <span className="text-xs font-semibold text-muted shrink-0">Hotel:</span>
+              <span className="text-xs font-semibold text-muted shrink-0">{t("admin.hotels.hotelLabel")}</span>
               <select
                 value={selectedHotelFilter}
                 onChange={(e) => setSelectedHotelFilter(e.target.value)}
                 className="px-3 py-1.5 rounded-xl border border-line bg-white text-ink text-xs font-medium focus:ring-1 focus:ring-brand-500 outline-hidden max-w-[220px] truncate"
               >
-                <option value="all">All Hotels ({hotels.length})</option>
+                <option value="all">{t("admin.hotels.allHotels", { count: hotels.length })}</option>
                 {hotels.map((h) => (
                   <option key={h._id} value={h._id}>
-                    {h.title} ({h.roomsCount || 0} rooms)
+                    {t("admin.hotels.hotelRoomsOption", { title: h.title, count: h.roomsCount || 0 })}
                   </option>
                 ))}
               </select>
@@ -627,16 +633,16 @@ export default function AdminHotelsPage() {
               <div className="w-14 h-14 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center text-2xl mx-auto shadow-xs">
                 🛏️
               </div>
-              <h3 className="font-serif text-lg font-bold text-wine">No Rooms Found</h3>
+              <h3 className="font-serif text-lg font-bold text-wine">{t("admin.hotels.emptyRoomsTitle")}</h3>
               <p className="text-xs md:text-sm text-muted max-w-sm mx-auto">
-                No rooms match the selected hotel or search criteria.
+                {t("admin.hotels.emptyRoomsDesc")}
               </p>
               <button
                 type="button"
                 onClick={() => handleOpenAddRoom(selectedHotelFilter !== "all" ? selectedHotelFilter : "")}
                 className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition"
               >
-                + Add Room to Hotel
+                + {t("admin.hotels.addRoomToHotel")}
               </button>
             </div>
           ) : (
@@ -674,17 +680,17 @@ export default function AdminHotelsPage() {
                         />
                         <div className="absolute top-3 left-3 flex items-center gap-1.5">
                           <span className="bg-amber-950/80 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-xs">
-                            {room.roomType || "Room"}
+                            {room.roomType || t("admin.hotels.roomTypeDefault")}
                           </span>
                           {!room.active && (
                             <span className="bg-rose-900/90 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-xs">
-                              Inactive
+                              {t("admin.common.inactive")}
                             </span>
                           )}
                         </div>
 
                         <span className="absolute bottom-2.5 right-2.5 bg-black/75 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md backdrop-blur-xs flex items-center gap-1">
-                          <span>📷</span> {photosCount} Photo{photosCount === 1 ? "" : "s"}
+                          <span>📷</span> {t("admin.hotels.photosCount", { count: photosCount })}
                         </span>
                       </div>
 
@@ -692,7 +698,7 @@ export default function AdminHotelsPage() {
                       <div className="p-5 space-y-3.5">
                         {/* Hotel Property Breadcrumb */}
                         <div className="text-[11px] font-semibold text-muted uppercase tracking-wider truncate">
-                          🏨 {room.hotelTitle || "Hotel Property"} {room.hotelCity ? `• ${room.hotelCity}` : ""}
+                          🏨 {room.hotelTitle || t("admin.hotels.hotelPropertyDefault")} {room.hotelCity ? `• ${room.hotelCity}` : ""}
                         </div>
 
                         {/* Room Name & Tariff */}
@@ -702,7 +708,7 @@ export default function AdminHotelsPage() {
                               {room.name}
                             </h3>
                             <p className="text-xs text-gray-500 font-medium mt-0.5">
-                              {room.bedType || "1 King Bed"} • {room.numberOfBeds || 1} Bed{room.numberOfBeds === 1 ? "" : "s"}
+                              {room.bedType || t("admin.hotels.defaultBed")} • {t("admin.hotels.bedsCount", { count: room.numberOfBeds || 1 })}
                             </p>
                           </div>
 
@@ -710,17 +716,17 @@ export default function AdminHotelsPage() {
                             <span className="text-xl font-extrabold text-[#b8246b]">
                               ₹{room.pricePerNight?.toLocaleString("en-IN")}
                             </span>
-                            <span className="text-[10px] text-gray-500 font-medium block">/ night</span>
+                            <span className="text-[10px] text-gray-500 font-medium block">{t("admin.hotels.perNight")}</span>
                           </div>
                         </div>
 
                         {/* Badges: Max Guests, Beds, Available */}
                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 text-purple-900 font-bold border border-purple-200">
-                            👥 Max {room.maxGuests} Guests
+                            👥 {t("admin.hotels.maxGuestsBadge", { count: room.maxGuests })}
                           </span>
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-900 font-bold border border-blue-200">
-                            🛏️ {room.bedType || "1 King Bed"}
+                            🛏️ {room.bedType || t("admin.hotels.defaultBed")}
                           </span>
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold border ${
@@ -729,7 +735,7 @@ export default function AdminHotelsPage() {
                                 : "bg-rose-50 text-rose-900 border-rose-200"
                             }`}
                           >
-                            📦 {room.availableRooms} Available
+                            📦 {t("admin.hotels.availableBadge", { count: room.availableRooms })}
                           </span>
                         </div>
 
@@ -747,7 +753,7 @@ export default function AdminHotelsPage() {
                         {displayFacilities.length > 0 && (
                           <div className="pt-2 border-t border-pink-100">
                             <div className="text-[10px] font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                              Room Facilities & Perks:
+                              {t("admin.hotels.roomFacilitiesTitle")}
                             </div>
                             <div className="flex flex-wrap gap-1">
                               {displayFacilities.slice(0, 5).map((fac, idx) => (
@@ -779,9 +785,9 @@ export default function AdminHotelsPage() {
                             ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800"
                             : "bg-gray-200 hover:bg-gray-300 text-gray-700"
                         }`}
-                        title="Click to toggle active status"
+                        title={t("admin.hotels.toggleRoomTitle")}
                       >
-                        {room.active ? "● Active" : "○ Inactive"}
+                        {room.active ? t("admin.hotels.activeDot") : t("admin.hotels.inactiveDot")}
                       </button>
 
                       <div className="flex items-center gap-1.5 ml-auto">
@@ -790,14 +796,14 @@ export default function AdminHotelsPage() {
                           onClick={() => handleOpenEditRoom(room)}
                           className="px-3 py-1.5 rounded-lg border border-line hover:border-brand-500 hover:text-brand-600 text-ink text-xs font-semibold transition cursor-pointer"
                         >
-                          ✏️ Edit
+                          ✏️ {t("admin.common.edit")}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => handleDeleteRoom(room._id, room.name)}
                           className="px-2.5 py-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer"
-                          title="Delete room"
+                          title={t("admin.hotels.deleteRoomTitle")}
                         >
                           🗑️
                         </button>

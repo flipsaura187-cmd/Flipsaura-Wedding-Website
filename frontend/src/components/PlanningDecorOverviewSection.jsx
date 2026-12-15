@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { PLANNING_DECOR_GROUPS } from "@/components/admin/AdminPlanningDecorFormModal";
 
 /**
@@ -8,6 +9,7 @@ import { PLANNING_DECOR_GROUPS } from "@/components/admin/AdminPlanningDecorForm
  * categorized decor themes & services catalogue, and agency policies.
  */
 export default function PlanningDecorOverviewSection({ item }) {
+  const { t } = useTranslation("listings");
   if (!item) return null;
 
   const startingRate = Number(item.price) || Number(item.rentalPrice) || 0;
@@ -18,7 +20,7 @@ export default function PlanningDecorOverviewSection({ item }) {
     item.vendor?.name?.trim() ||
     "";
   const locationParts = [item.locality, item.city, item.state].filter(Boolean);
-  const fullLocation = locationParts.join(", ") || "Pan India";
+  const fullLocation = locationParts.join(", ") || t("decorSection.panIndia");
 
   const selectedSubs = Array.isArray(item.subcategories) ? item.subcategories : [];
   const mainCats = Array.isArray(item.mainCategories) ? item.mainCategories : [];
@@ -68,7 +70,7 @@ export default function PlanningDecorOverviewSection({ item }) {
   if (remainingSubs.length > 0) {
     groupedSections.push({
       key: "additional-decor-services",
-      name: "Additional Custom Decor & Event Services",
+      name: t("decorSection.additionalCustomDecor"),
       icon: "✨",
       description: "",
       items: remainingSubs,
@@ -84,11 +86,11 @@ export default function PlanningDecorOverviewSection({ item }) {
       {/* Header Badges */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold uppercase tracking-wider">
-          <span>🎨</span> Wedding Planning &amp; Decor
+          <span>🎨</span> {t("decorSection.weddingPlanningDecor")}
         </span>
         {selectedSubs.length > 0 && (
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
-            ✓ {selectedSubs.length} Decor &amp; Planning Services
+            ✓ {t("decorSection.decorServicesCount", { count: selectedSubs.length })}
           </span>
         )}
       </div>
@@ -97,25 +99,25 @@ export default function PlanningDecorOverviewSection({ item }) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-rose-50/50 p-3.5 rounded-2xl border border-rose-100">
           <span className="text-xl mb-1 block">💰</span>
-          <span className="text-[11px] text-muted font-medium block">Starting Decor Package</span>
+          <span className="text-[11px] text-muted font-medium block">{t("decorSection.startingDecorPackage")}</span>
           <span className="text-base sm:text-lg font-bold text-ink">
-            {startingRate > 0 ? `₹${startingRate.toLocaleString("en-IN")}` : "Price on Request"}
+            {startingRate > 0 ? `₹${startingRate.toLocaleString("en-IN")}` : t("decorSection.priceOnRequest")}
           </span>
-          <span className="text-[10px] text-rose-800 block mt-0.5">Customizable per event scale</span>
+          <span className="text-[10px] text-rose-800 block mt-0.5">{t("decorSection.customizablePerEvent")}</span>
         </div>
 
         <div className="bg-brand-50/50 p-3.5 rounded-2xl border border-brand-100">
           <span className="text-xl mb-1 block">👤</span>
-          <span className="text-[11px] text-muted font-medium block">Lead Planner / Owner</span>
+          <span className="text-[11px] text-muted font-medium block">{t("decorSection.leadPlannerOwner")}</span>
           <span className="text-sm sm:text-base font-bold text-ink truncate block">
             {leadPlanner || item.title}
           </span>
-          <span className="text-[10px] text-brand-700 block mt-0.5">Verified Event Coordinator</span>
+          <span className="text-[10px] text-brand-700 block mt-0.5">{t("decorSection.verifiedEventCoordinator")}</span>
         </div>
 
         <div className="bg-amber-50/50 p-3.5 rounded-2xl border border-amber-100">
           <span className="text-xl mb-1 block">📍</span>
-          <span className="text-[11px] text-muted font-medium block">Studio / Base Location</span>
+          <span className="text-[11px] text-muted font-medium block">{t("decorSection.studioBaseLocation")}</span>
           <span className="text-xs sm:text-sm font-bold text-ink block leading-snug">
             {fullLocation}
             {item.pincode ? ` - ${item.pincode}` : ""}
@@ -134,14 +136,14 @@ export default function PlanningDecorOverviewSection({ item }) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 pb-3">
             <div>
               <h3 className="font-serif text-lg sm:text-xl font-bold text-ink flex items-center gap-2">
-                <span>🌸</span> Decor Themes &amp; Planning Catalogue
+                <span>🌸</span> {t("decorSection.catalogueTitle")}
               </h3>
               <p className="text-xs text-muted mt-0.5">
-                Themes, mandap designs, entrance concepts, and event management capabilities offered.
+                {t("decorSection.catalogueSubtitle")}
               </p>
             </div>
             <span className="text-xs font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
-              ✓ {groupedSections.length} Categories
+              ✓ {t("decorSection.categoriesCount", { count: groupedSections.length })}
             </span>
           </div>
 
@@ -163,7 +165,7 @@ export default function PlanningDecorOverviewSection({ item }) {
                   </div>
                   {group.items.length > 0 && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-rose-200 text-rose-800 shrink-0">
-                      {group.items.length} Included
+                      {t("decorSection.includedCount", { count: group.items.length })}
                     </span>
                   )}
                 </div>
@@ -195,7 +197,7 @@ export default function PlanningDecorOverviewSection({ item }) {
           {aboutText && (
             <div>
               <h3 className="font-serif text-lg font-bold text-ink mb-1.5 flex items-center gap-2">
-                <span>✨</span> About {item.title}
+                <span>✨</span> {t("decorSection.aboutTitle", { title: item.title })}
               </h3>
               <p className="text-muted text-sm leading-relaxed whitespace-pre-line">{aboutText}</p>
             </div>
@@ -204,7 +206,7 @@ export default function PlanningDecorOverviewSection({ item }) {
           {hasDistinctDescription && (
             <div className={aboutText ? "pt-3 border-t border-brand-50" : ""}>
               <h4 className="font-serif text-base font-bold text-ink mb-1.5">
-                Service Details &amp; Booking Policies
+                {t("decorSection.serviceDetailsPolicies")}
               </h4>
               <p className="text-muted text-sm leading-relaxed whitespace-pre-line">
                 {descriptionText}
@@ -216,7 +218,7 @@ export default function PlanningDecorOverviewSection({ item }) {
             <div className="pt-3 border-t border-brand-50 text-xs text-ink/85 flex items-start gap-2">
               <span className="shrink-0">🏢</span>
               <div>
-                <span className="font-bold block text-ink">Office / Studio Address</span>
+                <span className="font-bold block text-ink">{t("decorSection.officeStudioAddress")}</span>
                 <span>
                   {item.address}
                   {item.locality ? `, ${item.locality}` : ""}, {item.city}

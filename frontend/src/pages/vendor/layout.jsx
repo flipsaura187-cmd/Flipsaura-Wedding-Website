@@ -6,8 +6,10 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchVendorData, selectVendorSlice } from "@/store/vendorSlice";
+import { useTranslation } from "react-i18next";
 
 export default function VendorLayout() {
+  const { t } = useTranslation("dashboard");
   const path = usePathname();
   const location = useLocation();
   const router = useRouter();
@@ -71,7 +73,7 @@ export default function VendorLayout() {
     return (
       <div className="max-w-7xl mx-auto px-4 py-24 text-center">
         <div className="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-4" />
-        <p className="text-muted text-base font-medium">Loading vendor portal...</p>
+        <p className="text-muted text-base font-medium">{t("vendor.layout.loading")}</p>
       </div>
     );
   }
@@ -88,10 +90,10 @@ export default function VendorLayout() {
           </div>
           <div>
             <h2 className="font-serif text-2xl md:text-3xl font-bold text-wine">
-              Vendor Portal Sign In
+              {t("vendor.layout.signInTitle")}
             </h2>
             <p className="text-sm text-muted mt-2">
-              Please sign in with a Vendor account to access Vendor Portal, Services, and Bookings.
+              {t("vendor.layout.signInDesc")}
             </p>
           </div>
 
@@ -100,14 +102,14 @@ export default function VendorLayout() {
               href={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}
               className="w-full block py-3 px-4 rounded-xl text-white font-semibold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 transition-all text-center"
             >
-              Sign In to Your Vendor Account →
+              {t("vendor.layout.signInBtn")}
             </Link>
 
             <Link
               href="/register"
               className="w-full block py-2.5 px-4 rounded-xl text-ink font-semibold text-sm bg-white hover:bg-brand-50 border border-brand-200 transition-all text-center"
             >
-              Register New Vendor Account
+              {t("vendor.layout.registerBtn")}
             </Link>
           </div>
 
@@ -120,11 +122,11 @@ export default function VendorLayout() {
             >
               <span>🚀</span>
               <span>
-                {loggingInDemo ? "Logging in..." : "1-Click Demo Vendor Login (Royal Heritage Palace)"}
+                {loggingInDemo ? t("vendor.layout.loggingIn") : t("vendor.layout.demoLoginBtn")}
               </span>
             </button>
             <p className="text-[11px] text-muted mt-1.5">
-              Quickly test the portal with pre-verified sample vendor credentials.
+              {t("vendor.layout.demoLoginHint")}
             </p>
           </div>
         </div>
@@ -143,10 +145,10 @@ export default function VendorLayout() {
           </div>
           <div>
             <h2 className="font-serif text-2xl md:text-3xl font-bold text-wine">
-              Vendor Account Required
+              {t("vendor.layout.accountRequiredTitle")}
             </h2>
             <p className="text-sm text-muted mt-2">
-              You are currently signed in as a Customer (<b>{user.email}</b>). The Vendor Portal is reserved for wedding vendors and businesses.
+              {t("vendor.layout.accountRequiredDesc", { email: user.email })}
             </p>
           </div>
 
@@ -155,7 +157,7 @@ export default function VendorLayout() {
               href="/vendor/onboarding"
               className="w-full block py-3 px-4 rounded-xl text-white font-semibold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 transition-all text-center"
             >
-              Start Vendor Onboarding Now →
+              {t("vendor.layout.startOnboardingBtn")}
             </Link>
 
             <button
@@ -166,14 +168,14 @@ export default function VendorLayout() {
               }}
               className="w-full py-2.5 px-4 rounded-xl text-ink font-semibold text-sm bg-white hover:bg-brand-50 border border-brand-200 transition cursor-pointer"
             >
-              Switch Account / Sign In with Different Email
+              {t("vendor.layout.switchAccountBtn")}
             </button>
 
             <Link
               href="/"
               className="w-full block py-2.5 px-4 rounded-xl text-muted hover:text-ink font-medium text-sm bg-gray-50 hover:bg-gray-100 border border-gray-200 transition text-center"
             >
-              ← Go to Customer Home Page
+              {t("vendor.layout.goCustomerHome")}
             </Link>
           </div>
 
@@ -186,7 +188,7 @@ export default function VendorLayout() {
             >
               <span>🚀</span>
               <span>
-                {loggingInDemo ? "Logging in..." : "Switch to Demo Vendor (Royal Heritage Palace)"}
+                {loggingInDemo ? t("vendor.layout.loggingIn") : t("vendor.layout.switchDemoBtn")}
               </span>
             </button>
           </div>
@@ -205,13 +207,13 @@ export default function VendorLayout() {
   );
 
   const navLinks = [
-    { href: "/vendor/dashboard", label: "Dashboard", icon: "📊", locked: !user || !isApproved },
-    { href: "/vendor/onboarding?tab=profile", label: "Basic Profile", icon: "👤", locked: false },
-    { href: "/vendor/onboarding?tab=services", label: "Services & Amenities", icon: "✨", locked: false },
-    { href: "/vendor/onboarding?tab=documents", label: "KYC Documents", icon: "📄", locked: false },
-    { href: "/vendor/onboarding?tab=bank", label: "Bank Details", icon: "🏦", locked: false },
-    { href: "/vendor/onboarding?tab=portfolio", label: "Portfolio", icon: "🎨", locked: false },
-    { href: "/vendor/items", label: "My Services / Items", icon: "📦", locked: !user || !isApproved },
+    { href: "/vendor/dashboard", label: t("vendor.layout.nav.dashboard"), icon: "📊", locked: !user || !isApproved },
+    { href: "/vendor/onboarding?tab=profile", label: t("vendor.layout.nav.basicProfile"), icon: "👤", locked: false },
+    { href: "/vendor/onboarding?tab=services", label: t("vendor.layout.nav.servicesAmenities"), icon: "✨", locked: false },
+    { href: "/vendor/onboarding?tab=documents", label: t("vendor.layout.nav.kycDocuments"), icon: "📄", locked: false },
+    { href: "/vendor/onboarding?tab=bank", label: t("vendor.layout.nav.bankDetails"), icon: "🏦", locked: false },
+    { href: "/vendor/onboarding?tab=portfolio", label: t("vendor.layout.nav.portfolio"), icon: "🎨", locked: false },
+    { href: "/vendor/items", label: t("vendor.layout.nav.myServicesItems"), icon: "📦", locked: !user || !isApproved },
   ];
 
   const isServicesSubRoute = [
@@ -252,7 +254,7 @@ export default function VendorLayout() {
             }`}
           >
             <span className="text-sm">📦</span>
-            <span>My Services</span>
+            <span>{t("vendor.layout.myServicesShort")}</span>
           </Link>
         </div>
 
@@ -263,18 +265,18 @@ export default function VendorLayout() {
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-xs font-bold transition shadow-2xs active:scale-95"
           >
             <span className="text-sm font-bold leading-none">+</span>
-            <span>Add Service</span>
+            <span>{t("vendor.layout.addService")}</span>
           </Link>
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-surface border border-line hover:border-brand-300 text-ink text-xs font-bold transition shadow-2xs active:scale-95 cursor-pointer"
-            aria-label="Open More Vendor Menu"
-            title="More Options"
+            aria-label={t("vendor.layout.openMoreMenu")}
+            title={t("vendor.layout.moreOptions")}
           >
             <span className="text-sm leading-none">☰</span>
-            <span className="text-[11px] font-medium text-muted">More</span>
+            <span className="text-[11px] font-medium text-muted">{t("vendor.layout.more")}</span>
           </button>
         </div>
       </div>
@@ -301,10 +303,10 @@ export default function VendorLayout() {
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-serif font-bold text-sm text-wine truncate">
-                    {user?.vendorProfile?.businessName || user?.name || "Vendor Portal"}
+                    {user?.vendorProfile?.businessName || user?.name || t("vendor.layout.vendorPortal")}
                   </h3>
                   <p className="text-[10px] text-muted truncate">
-                    {user?.email || "Vendor Account"}
+                    {user?.email || t("vendor.layout.vendorAccount")}
                   </p>
                 </div>
               </div>
@@ -313,7 +315,7 @@ export default function VendorLayout() {
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold transition cursor-pointer"
-                aria-label="Close Menu"
+                aria-label={t("vendor.layout.closeMenu")}
               >
                 ✕
               </button>
@@ -321,7 +323,7 @@ export default function VendorLayout() {
 
             {/* Verification Status Pill in Drawer */}
             <div className="px-4 py-2 bg-surface/70 border-b border-line flex items-center justify-between">
-              <span className="text-xs text-muted font-medium">Account Status</span>
+              <span className="text-xs text-muted font-medium">{t("vendor.layout.accountStatus")}</span>
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                   isApproved
@@ -337,12 +339,12 @@ export default function VendorLayout() {
                   {isApproved ? "🟢" : status === "under_review" ? "🔵" : status === "rejected" ? "🔴" : "🟡"}
                 </span>
                 {isApproved
-                  ? "Approved Vendor"
+                  ? t("vendor.layout.statusApprovedVendor")
                   : status === "under_review"
-                  ? "Under Review"
+                  ? t("common.underReview")
                   : status === "rejected"
-                  ? "Rejected"
-                  : "Profile Incomplete"}
+                  ? t("common.rejected")
+                  : t("vendor.layout.statusProfileIncomplete")}
               </span>
             </div>
 
@@ -370,7 +372,7 @@ export default function VendorLayout() {
                       <span>{link.label}</span>
                     </div>
                     {link.locked && (
-                      <span title="Locked until admin approval" className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
+                      <span title={t("vendor.layout.lockedUntilApproval")} className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
                         🔒
                       </span>
                     )}
@@ -386,7 +388,7 @@ export default function VendorLayout() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white border border-line text-xs font-semibold text-ink hover:text-brand-600 transition"
               >
-                <span>←</span> Back to Main Website
+                <span>←</span> {t("vendor.layout.backToMainWebsite")}
               </Link>
             </div>
           </div>
@@ -400,10 +402,10 @@ export default function VendorLayout() {
         <div className="pb-5 mb-5 border-b border-line">
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2.5 h-2.5 rounded-full bg-brand-600 animate-pulse" />
-            <h3 className="font-serif text-lg font-bold text-wine tracking-tight">Vendor Portal</h3>
+            <h3 className="font-serif text-lg font-bold text-wine tracking-tight">{t("vendor.layout.vendorPortal")}</h3>
           </div>
           <p className="text-xs text-muted truncate font-medium">
-            {user?.vendorProfile?.businessName || user?.name || "Vendor Onboarding"}
+            {user?.vendorProfile?.businessName || user?.name || t("vendor.layout.vendorOnboarding")}
           </p>
           <div className="mt-3">
             <span
@@ -421,12 +423,12 @@ export default function VendorLayout() {
                 {isApproved ? "🟢" : status === "under_review" ? "🔵" : status === "rejected" ? "🔴" : "🟡"}
               </span>
               {isApproved
-                ? "Approved"
+                ? t("common.approved")
                 : status === "under_review"
-                ? "Under Review"
+                ? t("common.underReview")
                 : status === "rejected"
-                ? "Rejected"
-                : "Incomplete"}
+                ? t("common.rejected")
+                : t("vendor.layout.statusIncomplete")}
             </span>
           </div>
         </div>
@@ -453,7 +455,7 @@ export default function VendorLayout() {
                   <span>{link.label}</span>
                 </div>
                 {link.locked && (
-                  <span title="Locked until admin approval" className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
+                  <span title={t("vendor.layout.lockedUntilApproval")} className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
                     🔒
                   </span>
                 )}
@@ -471,8 +473,8 @@ export default function VendorLayout() {
             <div className="flex items-center gap-2.5">
               <span className="text-xl">ℹ️</span>
               <div>
-                <b className="font-bold">Guest Preview Mode: </b>
-                <span>You can configure and test vendor services & amenities below. Log in with a vendor account to persist to database.</span>
+                <b className="font-bold">{t("vendor.layout.guestPreviewLabel")} </b>
+                <span>{t("vendor.layout.guestPreviewDesc")}</span>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -482,13 +484,13 @@ export default function VendorLayout() {
                 disabled={loggingInDemo}
                 className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50"
               >
-                {loggingInDemo ? "Logging in..." : "🚀 1-Click Demo Login"}
+                {loggingInDemo ? t("vendor.layout.loggingIn") : t("vendor.layout.demoLoginShort")}
               </button>
               <Link
                 href={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}
                 className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold text-xs transition text-center"
               >
-                Sign In
+                {t("vendor.layout.signInShort")}
               </Link>
             </div>
           </div>
@@ -500,8 +502,8 @@ export default function VendorLayout() {
             <div className="flex items-center gap-2.5">
               <span className="text-xl">🏪</span>
               <div>
-                <b className="font-bold">New Vendor Onboarding: </b>
-                <span>Signed in as <b>{user.email}</b>. Save your business details and amenities below to activate your vendor profile.</span>
+                <b className="font-bold">{t("vendor.layout.customerOnboardingLabel")} </b>
+                <span>{t("vendor.layout.customerOnboardingDesc", { email: user.email })}</span>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -511,7 +513,7 @@ export default function VendorLayout() {
                 disabled={loggingInDemo}
                 className="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50"
               >
-                {loggingInDemo ? "Logging in..." : "🚀 Switch to Demo Vendor"}
+                {loggingInDemo ? t("vendor.layout.loggingIn") : t("vendor.layout.switchDemoShort")}
               </button>
             </div>
           </div>
@@ -543,17 +545,17 @@ export default function VendorLayout() {
                   }`}
                 >
                   {status === "rejected"
-                    ? "Verification Rejected: Action Required"
+                    ? t("vendor.layout.bannerRejectedTitle")
                     : status === "under_review"
-                    ? "Account Under Review by Admin"
-                    : "Vendor Features Locked — Profile Completion Required"}
+                    ? t("vendor.layout.bannerUnderReviewTitle")
+                    : t("vendor.layout.bannerIncompleteTitle")}
                 </b>
                 <p className="mt-1 text-xs sm:text-sm text-ink/70 max-w-2xl leading-relaxed">
                   {status === "rejected"
-                    ? "One or more documents were rejected by admin. Please review the reasons and re-upload required credentials."
+                    ? t("vendor.layout.bannerRejectedDesc")
                     : status === "under_review"
-                    ? "Your submission is currently in the admin review queue. All vendor features will unlock automatically upon approval."
-                    : "Listing services, receiving bookings, and customer features remain locked until KYC submission and admin verification."}
+                    ? t("vendor.layout.bannerUnderReviewDesc")
+                    : t("vendor.layout.bannerIncompleteDesc")}
                 </p>
               </div>
             </div>
@@ -563,10 +565,10 @@ export default function VendorLayout() {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs sm:text-sm transition-colors shadow-xs flex-shrink-0"
             >
               {status === "rejected"
-                ? "Fix & Re-upload →"
+                ? t("vendor.layout.fixReuploadBtn")
                 : status === "under_review"
-                ? "View Submission →"
-                : "Complete Verification →"}
+                ? t("vendor.layout.viewSubmissionBtn")
+                : t("vendor.layout.completeVerificationBtn")}
             </Link>
           </div>
         )}

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Crop,
@@ -15,14 +16,14 @@ import {
   validateInvitationImageFile,
 } from "@/api/invitations";
 
-const GALLERY_CATEGORY_OPTIONS = [
-  { value: "couple", label: "Couple" },
-  { value: "bride", label: "Bride" },
-  { value: "groom", label: "Groom" },
-  { value: "venue", label: "Venue" },
-  { value: "family", label: "Family" },
-  { value: "ceremony", label: "Ceremony" },
-  { value: "other", label: "Other" },
+const GALLERY_CATEGORY_VALUES = [
+  "couple",
+  "bride",
+  "groom",
+  "venue",
+  "family",
+  "ceremony",
+  "other",
 ];
 
 /**
@@ -38,8 +39,9 @@ export default function StepFamilyAndGallery({
   onRequestUpgrade,
   onRequireLogin,
 }) {
+  const { t } = useTranslation("invites");
   const family = content.familyDetails || {};
-  const loveStory = content.loveStory || { title: "Our Love Story", narrative: "" };
+  const loveStory = content.loveStory || { title: t("builderSteps.family.defaultLoveStoryTitle"), narrative: "" };
   const gallery = Array.isArray(content.gallery) ? content.gallery : [];
 
   const allowLoveStory = Boolean(pkgLimits?.allowLoveStory);
@@ -66,7 +68,7 @@ export default function StepFamilyAndGallery({
 
     if (!canAddPhotos) {
       setUploadError(
-        `You have reached the ${maxPhotos}-photo gallery limit for ${packageName}.`
+        t("builderSteps.family.limitError", { max: maxPhotos, packageName })
       );
       return;
     }
@@ -78,7 +80,7 @@ export default function StepFamilyAndGallery({
     }
 
     if (!isAuthenticated) {
-      setUploadError("Sign in to upload couple photos securely to Cloudinary.");
+      setUploadError(t("builderSteps.family.signInUploadError"));
       return;
     }
 
@@ -102,7 +104,7 @@ export default function StepFamilyAndGallery({
       onUpdateContent({ gallery: next });
     } catch (err) {
       setUploadError(
-        err?.message || "Gallery upload failed. Verify backend upload configuration."
+        err?.message || t("builderSteps.family.uploadFailedError")
       );
     } finally {
       setUploading(false);
@@ -128,7 +130,7 @@ export default function StepFamilyAndGallery({
     }
 
     if (!isAuthenticated) {
-      setUploadError("Sign in to replace gallery photos securely.");
+      setUploadError(t("builderSteps.family.signInReplaceError"));
       return;
     }
 
@@ -145,7 +147,7 @@ export default function StepFamilyAndGallery({
       onUpdateContent({ gallery: next });
     } catch (err) {
       setUploadError(
-        err?.message || "Photo replacement failed. Verify backend upload configuration."
+        err?.message || t("builderSteps.family.replaceFailedError")
       );
     } finally {
       setUploading(false);
@@ -171,10 +173,16 @@ export default function StepFamilyAndGallery({
     <div className="space-y-6" data-testid="step-family-gallery">
       <div>
         <h2 className="font-editorial text-2xl font-semibold text-espresso">
-          Family &amp; Gallery
+          {t("builderSteps.family.heading")}
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-muted">
-          Honor both families, share your love story ({allowLoveStory ? "enabled" : "upgrade feature"}), and add couple photos ({gallery.length}/{maxPhotos}).
+          {t("builderSteps.family.subheading", {
+            loveStoryStatus: allowLoveStory
+              ? t("builderSteps.family.statusEnabled")
+              : t("builderSteps.family.statusUpgrade"),
+            count: gallery.length,
+            max: maxPhotos,
+          })}
         </p>
       </div>
 
@@ -182,31 +190,31 @@ export default function StepFamilyAndGallery({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-wine">
-            Groom&apos;s Family
+            {t("builderSteps.family.groomsFamily")}
           </p>
           <div>
             <label className="block text-[11px] font-medium text-muted mb-1">
-              Parents / Hosts Names
+              {t("builderSteps.family.parentsHostsLabel")}
             </label>
             <input
               type="text"
               maxLength={220}
               value={family.groomParents || ""}
               onChange={(e) => updateFamily({ groomParents: e.target.value })}
-              placeholder="Mrs. & Mr. Surname"
+              placeholder={t("builderSteps.family.parentsPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
           <div>
             <label className="block text-[11px] font-medium text-muted mb-1">
-              Family Greeting Note
+              {t("builderSteps.family.greetingNoteLabel")}
             </label>
             <input
               type="text"
               maxLength={400}
               value={family.groomFamilyNote || ""}
               onChange={(e) => updateFamily({ groomFamilyNote: e.target.value })}
-              placeholder="Warmly inviting you"
+              placeholder={t("builderSteps.family.groomGreetingPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
@@ -214,31 +222,31 @@ export default function StepFamilyAndGallery({
 
         <div className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-wine">
-            Bride&apos;s Family
+            {t("builderSteps.family.bridesFamily")}
           </p>
           <div>
             <label className="block text-[11px] font-medium text-muted mb-1">
-              Parents / Hosts Names
+              {t("builderSteps.family.parentsHostsLabel")}
             </label>
             <input
               type="text"
               maxLength={220}
               value={family.brideParents || ""}
               onChange={(e) => updateFamily({ brideParents: e.target.value })}
-              placeholder="Mrs. & Mr. Surname"
+              placeholder={t("builderSteps.family.parentsPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
           <div>
             <label className="block text-[11px] font-medium text-muted mb-1">
-              Family Greeting Note
+              {t("builderSteps.family.greetingNoteLabel")}
             </label>
             <input
               type="text"
               maxLength={400}
               value={family.brideFamilyNote || ""}
               onChange={(e) => updateFamily({ brideFamilyNote: e.target.value })}
-              placeholder="Cordially welcoming your blessings"
+              placeholder={t("builderSteps.family.brideGreetingPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
@@ -260,7 +268,7 @@ export default function StepFamilyAndGallery({
             ) : (
               <Lock className="w-4 h-4 text-amber-700" aria-hidden="true" />
             )}
-            <span>Our Love Story</span>
+            <span>{t("builderSteps.family.loveStoryTitle")}</span>
           </div>
 
           {!allowLoveStory && (
@@ -269,14 +277,14 @@ export default function StepFamilyAndGallery({
               onClick={() => onRequestUpgrade?.("premium")}
               className="rounded-lg bg-wine px-3 py-1 text-[11px] font-semibold text-ivory hover:opacity-95"
             >
-              Upgrade to Premium (&#8377;499)
+              {t("builderSteps.family.upgradePremiumBtn")}
             </button>
           )}
         </div>
 
         {!allowLoveStory ? (
           <p className="text-xs text-amber-950 leading-relaxed">
-            Our Love Story narrative section is disabled on the <strong>Basic (₹299)</strong> plan. Upgrade to <strong>Premium (₹499)</strong> or <strong>Luxury (₹699)</strong> to include your couple story.
+            {t("builderSteps.family.loveStoryLockedNotice")}
           </p>
         ) : (
           <div className="space-y-3">
@@ -289,7 +297,7 @@ export default function StepFamilyAndGallery({
                   loveStory: { ...loveStory, title: e.target.value },
                 })
               }
-              placeholder="Our Love Story"
+              placeholder={t("builderSteps.family.defaultLoveStoryTitle")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
             <textarea
@@ -301,7 +309,7 @@ export default function StepFamilyAndGallery({
                   loveStory: { ...loveStory, narrative: e.target.value },
                 })
               }
-              placeholder="Share how you met and your favorite milestone together..."
+              placeholder={t("builderSteps.family.loveStoryPlaceholder")}
               className="w-full rounded-xl border border-amber-900/20 px-3 py-2 text-sm text-espresso"
             />
           </div>
@@ -313,10 +321,10 @@ export default function StepFamilyAndGallery({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
-              Couple Photo Gallery ({gallery.length} / {maxPhotos})
+              {t("builderSteps.family.galleryTitle", { count: gallery.length, max: maxPhotos })}
             </p>
             <p className="text-[11px] text-muted">
-              Only JPEG, PNG, or WEBP files up to 5 MB via signed Cloudinary upload.
+              {t("builderSteps.family.galleryFormatHint")}
             </p>
           </div>
 
@@ -341,10 +349,10 @@ export default function StepFamilyAndGallery({
             )}
             <span>
               {uploading
-                ? `Uploading (${uploadProgress}%)...`
+                ? t("builderSteps.family.uploadingProgress", { progress: uploadProgress })
                 : canAddPhotos
-                ? "Add Gallery Photo"
-                : `Limit Reached (${maxPhotos})`}
+                ? t("builderSteps.family.addPhotoBtn")
+                : t("builderSteps.family.limitReachedBtn", { max: maxPhotos })}
             </span>
           </button>
         </div>
@@ -352,27 +360,29 @@ export default function StepFamilyAndGallery({
         {!canAddPhotos && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
             <span>
-              Upgrade to {maxPhotos <= 4 ? "Premium (10 photos) or Luxury (20 photos)" : "Luxury (20 photos)"} to upload more photos.
+              {maxPhotos <= 4
+                ? t("builderSteps.family.upgradeMorePhotosBasic")
+                : t("builderSteps.family.upgradeMorePhotosPremium")}
             </span>
             <button
               type="button"
               onClick={() => onRequestUpgrade?.(maxPhotos <= 4 ? "premium" : "luxury")}
               className="shrink-0 font-semibold text-wine hover:underline"
             >
-              Upgrade
+              {t("builderSteps.family.upgradeShort")}
             </button>
           </div>
         )}
 
         {!isAuthenticated && (
           <p className="text-xs text-muted">
-            Guest editing keeps your text saved locally.{" "}
+            {t("builderSteps.family.guestEditingPrefix")}{" "}
             <button
               type="button"
               onClick={onRequireLogin}
               className="font-semibold text-wine hover:underline"
             >
-              Sign in to upload gallery photos
+              {t("builderSteps.family.signInGalleryBtn")}
             </button>
             .
           </p>
@@ -380,7 +390,7 @@ export default function StepFamilyAndGallery({
 
         {apiOffline && (
           <p className="text-[11px] text-amber-800">
-            Note: Gallery uploads require live backend connectivity to issue Cloudinary upload signatures.
+            {t("builderSteps.family.apiOfflineNote")}
           </p>
         )}
 
@@ -416,7 +426,7 @@ export default function StepFamilyAndGallery({
                     <div className="h-16 w-16 rounded-lg overflow-hidden shrink-0 border border-amber-900/15 bg-champagne/30">
                       <img
                         src={photo.url}
-                        alt={photo.caption || `Gallery photo ${idx + 1}`}
+                        alt={photo.caption || t("builderSteps.family.photoAlt", { index: idx + 1 })}
                         className="h-full w-full object-cover"
                         style={{
                           objectPosition: `${fx}% ${fy}%`,
@@ -432,19 +442,19 @@ export default function StepFamilyAndGallery({
                         maxLength={120}
                         value={photo.caption || ""}
                         onChange={(e) => updatePhotoItem(idx, { caption: e.target.value })}
-                        placeholder="Optional caption (e.g. Ring Ceremony)"
+                        placeholder={t("builderSteps.family.captionPlaceholder")}
                         className="w-full rounded-lg border border-amber-900/15 bg-white px-2.5 py-1.5 text-xs text-espresso"
                       />
                       <div className="flex flex-wrap items-center gap-1.5">
                         <select
-                          aria-label={`Category for gallery photo ${idx + 1}`}
+                          aria-label={t("builderSteps.family.categoryAriaLabel", { index: idx + 1 })}
                           value={photo.category || "couple"}
                           onChange={(e) => updatePhotoItem(idx, { category: e.target.value })}
                           className="rounded-lg border border-amber-900/15 bg-white px-2 py-1 text-[11px] font-medium text-espresso"
                         >
-                          {GALLERY_CATEGORY_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
+                          {GALLERY_CATEGORY_VALUES.map((val) => (
+                            <option key={val} value={val}>
+                              {t(`builderSteps.family.categories.${val}`)}
                             </option>
                           ))}
                         </select>
@@ -456,7 +466,7 @@ export default function StepFamilyAndGallery({
                           className="inline-flex items-center gap-1 rounded-lg border border-amber-900/15 bg-white px-2 py-1 text-[11px] font-medium text-espresso hover:bg-champagne/40 disabled:opacity-50"
                         >
                           <RefreshCw className="w-3 h-3 text-wine" aria-hidden="true" />
-                          <span>Replace</span>
+                          <span>{t("builderSteps.family.replaceBtn")}</span>
                         </button>
 
                         {allowPhotoCrop ? (
@@ -472,7 +482,11 @@ export default function StepFamilyAndGallery({
                             }`}
                           >
                             <Crop className="w-3 h-3" aria-hidden="true" />
-                            <span>{isCropOpen ? "Hide Crop" : "Crop"}</span>
+                            <span>
+                              {isCropOpen
+                                ? t("builderSteps.family.hideCropBtn")
+                                : t("builderSteps.family.cropBtn")}
+                            </span>
                           </button>
                         ) : (
                           <button
@@ -481,7 +495,7 @@ export default function StepFamilyAndGallery({
                             className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-950 hover:bg-amber-100"
                           >
                             <Lock className="w-3 h-3 text-wine" aria-hidden="true" />
-                            <span>Crop (Premium)</span>
+                            <span>{t("builderSteps.family.cropPremiumBtn")}</span>
                           </button>
                         )}
                       </div>
@@ -490,7 +504,7 @@ export default function StepFamilyAndGallery({
                     <button
                       type="button"
                       onClick={() => removePhoto(idx)}
-                      aria-label={`Delete gallery photo ${idx + 1}`}
+                      aria-label={t("builderSteps.family.deletePhotoAriaLabel", { index: idx + 1 })}
                       className="p-1.5 text-rose-700 hover:bg-rose-50 rounded-lg shrink-0"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -501,7 +515,7 @@ export default function StepFamilyAndGallery({
                     <div className="rounded-lg border border-amber-900/10 bg-white p-2.5 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-semibold text-espresso">
-                          Framing &amp; Zoom
+                          {t("builderSteps.family.framingZoom")}
                         </span>
                         <button
                           type="button"
@@ -511,13 +525,13 @@ export default function StepFamilyAndGallery({
                           className="inline-flex items-center gap-1 text-[10px] font-semibold text-wine hover:underline"
                         >
                           <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                          <span>Reset</span>
+                          <span>{t("builderSteps.family.resetBtn")}</span>
                         </button>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                         <label className="space-y-0.5">
                           <span className="flex justify-between text-muted">
-                            <span>Horizontal</span>
+                            <span>{t("builderSteps.family.horizontal")}</span>
                             <span>{Math.round(fx)}%</span>
                           </span>
                           <input
@@ -534,7 +548,7 @@ export default function StepFamilyAndGallery({
                         </label>
                         <label className="space-y-0.5">
                           <span className="flex justify-between text-muted">
-                            <span>Vertical</span>
+                            <span>{t("builderSteps.family.vertical")}</span>
                             <span>{Math.round(fy)}%</span>
                           </span>
                           <input
@@ -551,7 +565,7 @@ export default function StepFamilyAndGallery({
                         </label>
                         <label className="space-y-0.5">
                           <span className="flex justify-between text-muted">
-                            <span>Zoom</span>
+                            <span>{t("builderSteps.family.zoom")}</span>
                             <span>{zm.toFixed(2)}&times;</span>
                           </span>
                           <input

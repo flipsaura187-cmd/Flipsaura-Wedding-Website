@@ -13,6 +13,7 @@ import {
   invalidateVendorServices,
   selectVendorSlice,
 } from "@/store/vendorSlice";
+import { useTranslation } from "react-i18next";
 
 const QUICK_SERVICE_CITIES = [
   "Patna",
@@ -28,6 +29,7 @@ const QUICK_SERVICE_CITIES = [
 ];
 
 export default function VendorVehiclesPage() {
+  const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useAuth();
@@ -202,7 +204,7 @@ export default function VendorVehiclesPage() {
         images: [...(prev.images || []), url],
       }));
     } catch (err) {
-      alert("Image upload failed: " + err.message);
+      alert(t("vendor.vehicles.uploadFailed") + err.message);
     } finally {
       setUploadingImg(false);
     }
@@ -219,12 +221,12 @@ export default function VendorVehiclesPage() {
     e.preventDefault();
     setError("");
     if (!Array.isArray(form.supportedServices) || form.supportedServices.length === 0) {
-      setError("Please select at least one service category (Normal, Wedding, or Rental).");
+      setError(t("vendor.vehicles.errSelectService"));
       return;
     }
     const resolvedVehicleType = String(form.vehicleType || "").trim();
     if (!resolvedVehicleType) {
-      setError("Please enter a vehicle type.");
+      setError(t("vendor.vehicles.errEnterVehicleType"));
       return;
     }
     setBusy(true);
@@ -278,7 +280,7 @@ export default function VendorVehiclesPage() {
       setModalOpen(false);
       loadVehicles();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || "Failed to save vehicle.");
+      setError(err.response?.data?.error || err.message || t("vendor.vehicles.errSaveFailed"));
     } finally {
       setBusy(false);
     }
@@ -290,17 +292,17 @@ export default function VendorVehiclesPage() {
       await api.patch(`/api/vehicles/${id}/status`, { availabilityStatus: nextStatus });
       loadVehicles();
     } catch (err) {
-      alert("Failed to toggle status: " + err.message);
+      alert(t("vendor.vehicles.errToggleStatus") + err.message);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Are you sure you want to deactivate this vehicle listing?")) return;
+    if (!confirm(t("vendor.vehicles.deactivateConfirm"))) return;
     try {
       await api.delete(`/api/vehicles/${id}`);
       loadVehicles();
     } catch (err) {
-      alert("Failed to deactivate: " + err.message);
+      alert(t("vendor.vehicles.errDeactivate") + err.message);
     }
   };
 
@@ -329,11 +331,11 @@ export default function VendorVehiclesPage() {
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/vendor/items"))}
             className="text-xs font-medium text-brand-700 hover:text-brand-900 mb-1.5 inline-flex items-center gap-1 cursor-pointer"
           >
-            ← Back
+            {t("common.back")}
           </button>
-          <h1 style={{ margin: "0 0 4px", fontSize: 24, fontWeight: 700, color: "#111827" }}>My Vehicle Fleet</h1>
+          <h1 style={{ margin: "0 0 4px", fontSize: 24, fontWeight: 700, color: "#111827" }}>{t("vendor.vehicles.title")}</h1>
           <p style={{ margin: 0, color: "#6B7280", fontSize: 14 }}>
-            Choose a category below to add or manage your normal, wedding & rental vehicles.
+            {t("vendor.vehicles.subtitle")}
           </p>
         </div>
 
@@ -342,7 +344,7 @@ export default function VendorVehiclesPage() {
           onClick={() => openAddModal()}
           className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer flex items-center gap-2"
         >
-          <span>+</span> Add New Vehicle
+          <span>+</span> {t("vendor.vehicles.addNewBtn")}
         </button>
       </div>
 
@@ -364,20 +366,20 @@ export default function VendorVehiclesPage() {
                 </div>
                 <div className="min-w-0">
                   <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider text-sky-800 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">
-                    Category 1 · Normal
+                    {t("vendor.vehicles.cat1Badge")}
                   </span>
                   <h3 className="font-serif text-[13px] leading-snug sm:text-lg font-bold text-ink sm:mt-1">
-                    <span className="sm:hidden">Normal Ride</span>
-                    <span className="hidden sm:inline">Normal Travel & Outstation</span>
+                    <span className="sm:hidden">{t("vendor.vehicles.cat1TitleShort")}</span>
+                    <span className="hidden sm:inline">{t("vendor.vehicles.cat1Title")}</span>
                   </h3>
                 </div>
               </div>
               <span className="text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-ink shrink-0">
-                {normalCount}<span className="hidden sm:inline"> listed</span>
+                {normalCount}<span className="hidden sm:inline"> {t("vendor.vehicles.listedSuffix")}</span>
               </span>
             </div>
             <p className="hidden sm:block text-xs text-muted mt-2.5 leading-relaxed">
-              Regular city rides, airport pickup/drop & outstation family trips with driver.
+              {t("vendor.vehicles.cat1Desc")}
             </p>
           </div>
 
@@ -387,8 +389,8 @@ export default function VendorVehiclesPage() {
               onClick={() => openAddModal(["normal"])}
               className="flex-1 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] sm:text-xs font-semibold transition-all cursor-pointer shadow-2xs"
             >
-              <span className="sm:hidden">+ Add Normal</span>
-              <span className="hidden sm:inline">+ Add Normal Vehicle</span>
+              <span className="sm:hidden">{t("vendor.vehicles.addNormalShort")}</span>
+              <span className="hidden sm:inline">{t("vendor.vehicles.addNormalBtn")}</span>
             </button>
             <button
               type="button"
@@ -403,11 +405,11 @@ export default function VendorVehiclesPage() {
             >
               {activeServiceFilter === "normal" ? (
                 <>
-                  <span className="sm:hidden">Active ✓</span>
-                  <span className="hidden sm:inline">Showing Normal ✓</span>
+                  <span className="sm:hidden">{t("vendor.vehicles.activeFilterShort")}</span>
+                  <span className="hidden sm:inline">{t("vendor.vehicles.showingNormal")}</span>
                 </>
               ) : (
-                "View Only"
+                t("vendor.vehicles.viewOnlyBtn")
               )}
             </button>
           </div>
@@ -429,20 +431,20 @@ export default function VendorVehiclesPage() {
                 </div>
                 <div className="min-w-0">
                   <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    Category 2 · Wedding
+                    {t("vendor.vehicles.cat2Badge")}
                   </span>
                   <h3 className="font-serif text-[13px] leading-snug sm:text-lg font-bold text-ink sm:mt-1">
-                    <span className="sm:hidden">Wedding Transport</span>
-                    <span className="hidden sm:inline">Wedding Transport (Chauffeur / Barat)</span>
+                    <span className="sm:hidden">{t("vendor.vehicles.cat2TitleShort")}</span>
+                    <span className="hidden sm:inline">{t("vendor.vehicles.cat2Title")}</span>
                   </h3>
                 </div>
               </div>
               <span className="text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-ink shrink-0">
-                {weddingCount}<span className="hidden sm:inline"> listed</span>
+                {weddingCount}<span className="hidden sm:inline"> {t("vendor.vehicles.listedSuffix")}</span>
               </span>
             </div>
             <p className="hidden sm:block text-xs text-muted mt-2.5 leading-relaxed">
-              Provide chauffeur-driven Barat cars, Dulha SUVs & Volvo buses with fixed or quoted trip rates.
+              {t("vendor.vehicles.cat2Desc")}
             </p>
           </div>
 
@@ -452,8 +454,8 @@ export default function VendorVehiclesPage() {
               onClick={() => openAddModal(["wedding"])}
               className="flex-1 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all cursor-pointer shadow-2xs"
             >
-              <span className="sm:hidden">+ Add Wedding</span>
-              <span className="hidden sm:inline">+ Add Wedding Vehicle</span>
+              <span className="sm:hidden">{t("vendor.vehicles.addWeddingShort")}</span>
+              <span className="hidden sm:inline">{t("vendor.vehicles.addWeddingBtn")}</span>
             </button>
             <button
               type="button"
@@ -468,11 +470,11 @@ export default function VendorVehiclesPage() {
             >
               {activeServiceFilter === "wedding" ? (
                 <>
-                  <span className="sm:hidden">Active ✓</span>
-                  <span className="hidden sm:inline">Showing Wedding ✓</span>
+                  <span className="sm:hidden">{t("vendor.vehicles.activeFilterShort")}</span>
+                  <span className="hidden sm:inline">{t("vendor.vehicles.showingWedding")}</span>
                 </>
               ) : (
-                "View Only"
+                t("vendor.vehicles.viewOnlyBtn")
               )}
             </button>
           </div>
@@ -494,20 +496,20 @@ export default function VendorVehiclesPage() {
                 </div>
                 <div className="min-w-0">
                   <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
-                    Category 3 · Rental
+                    {t("vendor.vehicles.cat3Badge")}
                   </span>
                   <h3 className="font-serif text-[13px] leading-snug sm:text-lg font-bold text-ink sm:mt-1">
-                    <span className="sm:hidden">Rent a Vehicle</span>
-                    <span className="hidden sm:inline">Rent a Vehicle (Self-Drive / Period)</span>
+                    <span className="sm:hidden">{t("vendor.vehicles.cat3TitleShort")}</span>
+                    <span className="hidden sm:inline">{t("vendor.vehicles.cat3Title")}</span>
                   </h3>
                 </div>
               </div>
               <span className="text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-ink shrink-0">
-                {rentalCount}<span className="hidden sm:inline"> listed</span>
+                {rentalCount}<span className="hidden sm:inline"> {t("vendor.vehicles.listedSuffix")}</span>
               </span>
             </div>
             <p className="hidden sm:block text-xs text-muted mt-2.5 leading-relaxed">
-              Rent out luxury cars, 4x4s, or autos on hourly/daily tariffs with security deposit & included KMs.
+              {t("vendor.vehicles.cat3Desc")}
             </p>
           </div>
 
@@ -517,8 +519,8 @@ export default function VendorVehiclesPage() {
               onClick={() => openAddModal(["rental"])}
               className="flex-1 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-[11px] sm:text-xs font-semibold transition-all cursor-pointer shadow-2xs"
             >
-              <span className="sm:hidden">+ Add Rental</span>
-              <span className="hidden sm:inline">+ Add Rental Vehicle</span>
+              <span className="sm:hidden">{t("vendor.vehicles.addRentalShort")}</span>
+              <span className="hidden sm:inline">{t("vendor.vehicles.addRentalBtn")}</span>
             </button>
             <button
               type="button"
@@ -533,11 +535,11 @@ export default function VendorVehiclesPage() {
             >
               {activeServiceFilter === "rental" ? (
                 <>
-                  <span className="sm:hidden">Active ✓</span>
-                  <span className="hidden sm:inline">Showing Rental ✓</span>
+                  <span className="sm:hidden">{t("vendor.vehicles.activeFilterShort")}</span>
+                  <span className="hidden sm:inline">{t("vendor.vehicles.showingRental")}</span>
                 </>
               ) : (
-                "View Only"
+                t("vendor.vehicles.viewOnlyBtn")
               )}
             </button>
           </div>
@@ -547,13 +549,13 @@ export default function VendorVehiclesPage() {
       {activeServiceFilter !== "all" && (
         <div className="mb-4 flex items-center justify-between bg-gray-50 border border-gray-200 px-4 py-2 rounded-xl text-xs">
           <span className="text-ink font-medium">
-            Filtered by:{" "}
+            {t("vendor.vehicles.filteredByLabel")}{" "}
             <b>
               {activeServiceFilter === "rental"
-                ? "Rent a Vehicle (Self-Drive / Period)"
+                ? t("vendor.vehicles.cat3Title")
                 : activeServiceFilter === "normal"
-                ? "Normal Travel & Outstation"
-                : "Wedding Transport (Chauffeur / Barat)"}
+                ? t("vendor.vehicles.cat1Title")
+                : t("vendor.vehicles.cat2Title")}
             </b>
           </span>
           <button
@@ -561,7 +563,7 @@ export default function VendorVehiclesPage() {
             onClick={() => setActiveServiceFilter("all")}
             className="text-brand-700 font-semibold hover:underline cursor-pointer"
           >
-            Show All Vehicles ({vehicles.length})
+            {t("vendor.vehicles.showAllVehicles", { count: vehicles.length })}
           </button>
         </div>
       )}
@@ -569,7 +571,7 @@ export default function VendorVehiclesPage() {
       {/* Vehicles Table / Cards */}
       {loading ? (
         <div style={{ padding: "60px 0", textAlign: "center", color: "#666" }}>
-          Loading your vehicles...
+          {t("vendor.vehicles.loading")}
         </div>
       ) : filteredVehicles.length === 0 ? (
         <div
@@ -584,20 +586,20 @@ export default function VendorVehiclesPage() {
           <div style={{ fontSize: 48, marginBottom: 12 }}>🚗</div>
           <h3 style={{ margin: "0 0 8px", color: "#374151" }}>
             {activeServiceFilter === "rental"
-              ? "No rental vehicles listed yet"
+              ? t("vendor.vehicles.emptyRental")
               : activeServiceFilter === "transport"
-              ? "No wedding transport vehicles listed yet"
-              : "No vehicles in your fleet yet"}
+              ? t("vendor.vehicles.emptyWedding")
+              : t("vendor.vehicles.emptyDefault")}
           </h3>
           <p style={{ color: "#6B7280", margin: "0 0 20px", fontSize: 14 }}>
-            Choose one of the 2 categories above or click below to add your vehicle.
+            {t("vendor.vehicles.emptyHint")}
           </p>
           <button
             type="button"
             onClick={() => openAddModal()}
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer"
           >
-            + Add First Vehicle
+            {t("vendor.vehicles.addFirstBtn")}
           </button>
         </div>
       ) : (
@@ -629,7 +631,7 @@ export default function VendorVehiclesPage() {
                         color: v.availabilityStatus === "available" ? "#065F46" : "#92400E",
                       }}
                     >
-                      {v.availabilityStatus === "available" ? "🟢 Operational" : "🟡 Maintenance"}
+                      {v.availabilityStatus === "available" ? t("vendor.vehicles.statusOperational") : t("vendor.vehicles.statusMaintenance")}
                     </span>
 
                     <span
@@ -651,17 +653,17 @@ export default function VendorVehiclesPage() {
                     >
                       <span className="sm:hidden">
                         {v.verificationStatus === "verified"
-                          ? "✓ Approved"
+                          ? `✓ ${t("common.approved")}`
                           : v.verificationStatus === "rejected"
-                          ? "✕ Rejected"
-                          : "⏳ Pending"}
+                          ? `✕ ${t("common.rejected")}`
+                          : `⏳ ${t("common.pending")}`}
                       </span>
                       <span className="hidden sm:inline">
                         {v.verificationStatus === "verified"
-                          ? "✓ Approved by Admin"
+                          ? t("vendor.vehicles.approvedByAdmin")
                           : v.verificationStatus === "rejected"
-                          ? "✕ Rejected by Admin"
-                          : "⏳ Pending Admin Approval"}
+                          ? t("vendor.vehicles.rejectedByAdmin")
+                          : t("vendor.vehicles.pendingAdminApproval")}
                       </span>
                     </span>
                   </div>
@@ -669,28 +671,28 @@ export default function VendorVehiclesPage() {
                   <div className="text-[11px] sm:text-[13px] text-gray-500 truncate sm:whitespace-normal">
                     <span className="sm:hidden">{v.vehicleType} · 📍 {v.city}</span>
                     <span className="hidden sm:inline">
-                      Plate: <b>{v.registrationNumber}</b> · Type: <b style={{ textTransform: "capitalize" }}>{v.vehicleType}</b> · 👥 {v.seatingCapacity} Seats · 📍 {v.city}
+                      {t("vendor.vehicles.plateLabel")} <b>{v.registrationNumber}</b> · {t("vendor.vehicles.typeLabel")} <b style={{ textTransform: "capitalize" }}>{v.vehicleType}</b> · 👥 {t("vendor.vehicles.seatsCount", { count: v.seatingCapacity })} · 📍 {v.city}
                     </span>
                   </div>
                   {(v.serviceArea || v.serviceAreas?.length > 0 || v.pickupLocation) && (
                     <div className="hidden sm:block text-xs text-gray-600 mt-0.5">
-                      Service Areas: <b>{v.serviceAreas?.length > 0 ? v.serviceAreas.join(", ") : v.serviceArea || v.city}</b>
-                      {v.pickupLocation ? ` · Pickup: ${v.pickupLocation}` : ""}
+                      {t("vendor.vehicles.serviceAreasLabel")} <b>{v.serviceAreas?.length > 0 ? v.serviceAreas.join(", ") : v.serviceArea || v.city}</b>
+                      {v.pickupLocation ? ` · ${t("vendor.vehicleBookings.pickupLabel")} ${v.pickupLocation}` : ""}
                     </div>
                   )}
                   <div className="hidden sm:block text-xs text-gray-400 mt-0.5">
-                    Services: {v.supportedServices?.join(" & ")} · Active Bookings: <b>{v.activeBookingsCount || 0}</b>
+                    {t("vendor.vehicles.servicesLabel")} {v.supportedServices?.join(" & ")} · {t("vendor.vehicles.activeBookingsLabel")} <b>{v.activeBookingsCount || 0}</b>
                   </div>
 
                   {v.verificationStatus === "rejected" && v.rejectionReason && (
                     <div className="hidden sm:block mt-1.5 px-2.5 py-1 bg-red-50 border border-red-200 rounded-md text-xs text-red-700">
-                      <b>Admin Notice:</b> {v.rejectionReason}
+                      <b>{t("vendor.vehicles.adminNoticeLabel")}</b> {v.rejectionReason}
                     </div>
                   )}
 
                   {v.verificationStatus === "pending" && (
                     <div className="hidden sm:block mt-1 text-[11px] text-amber-600">
-                      ℹ️ Vehicle is under review by admin and will appear on the public marketplace once approved.
+                      {t("vendor.vehicles.pendingReviewNotice")}
                     </div>
                   )}
                 </div>
@@ -701,17 +703,17 @@ export default function VendorVehiclesPage() {
                 <div className="text-left sm:text-right sm:mr-2 flex sm:block items-center gap-2 flex-wrap">
                   {v.rentalPricing?.pricePerDay > 0 && (
                     <div className="text-xs sm:text-sm font-bold text-brand-700">
-                      ₹{v.rentalPricing.pricePerDay}/day
+                      ₹{v.rentalPricing.pricePerDay}/{t("vendor.vehicles.unitDay")}
                     </div>
                   )}
                   {v.normalPricing?.baseTripPrice > 0 && (
                     <div className="text-[11px] sm:text-xs text-sky-700 font-semibold">
-                      ₹{v.normalPricing.baseTripPrice}/normal
+                      ₹{v.normalPricing.baseTripPrice}/{t("vendor.vehicles.unitNormal")}
                     </div>
                   )}
                   {v.transportPricing?.baseTripPrice > 0 && (
                     <div className="text-[11px] sm:text-xs text-gray-500">
-                      ₹{v.transportPricing.baseTripPrice}/wedding
+                      ₹{v.transportPricing.baseTripPrice}/{t("vendor.vehicles.unitWedding")}
                     </div>
                   )}
                 </div>
@@ -722,7 +724,7 @@ export default function VendorVehiclesPage() {
                     onClick={() => toggleStatus(v._id, v.availabilityStatus)}
                     className="hidden sm:inline-block px-3 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-semibold cursor-pointer"
                   >
-                    {v.availabilityStatus === "available" ? "Set Maintenance" : "Set Available"}
+                    {v.availabilityStatus === "available" ? t("vendor.vehicles.setMaintenanceBtn") : t("vendor.vehicles.setAvailableBtn")}
                   </button>
 
                   <button
@@ -730,7 +732,7 @@ export default function VendorVehiclesPage() {
                     onClick={() => openEditModal(v)}
                     className="btn btn-ghost flex-1 sm:flex-initial py-1 sm:py-1.5 px-2 sm:px-3 text-[11px] sm:text-xs"
                   >
-                    Edit ✏️
+                    {t("common.edit")} ✏️
                   </button>
 
                   <button
@@ -778,7 +780,7 @@ export default function VendorVehiclesPage() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#111827" }}>
-                {editingId ? "Edit Vehicle Listing" : "Add Vehicle to Fleet"}
+                {editingId ? t("vendor.vehicles.modalEditTitle") : t("vendor.vehicles.modalAddTitle")}
               </h2>
               <button
                 type="button"
@@ -800,11 +802,11 @@ export default function VendorVehiclesPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                    Brand *
+                    {t("vendor.vehicles.fieldBrand")}
                   </label>
                   <input
                     required
-                    placeholder="e.g. Mahindra, Toyota, Volvo"
+                    placeholder={t("vendor.vehicles.placeholderBrand")}
                     value={form.brand}
                     onChange={(e) => setForm({ ...form, brand: e.target.value })}
                     style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB" }}
@@ -813,11 +815,11 @@ export default function VendorVehiclesPage() {
 
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                    Model *
+                    {t("vendor.vehicles.fieldModel")}
                   </label>
                   <input
                     required
-                    placeholder="e.g. Thar 4x4, Innova, B11R"
+                    placeholder={t("vendor.vehicles.placeholderModel")}
                     value={form.model}
                     onChange={(e) => setForm({ ...form, model: e.target.value })}
                     style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB" }}
@@ -826,12 +828,12 @@ export default function VendorVehiclesPage() {
 
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                    Vehicle Type *
+                    {t("vendor.vehicles.fieldVehicleType")}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Type vehicle type (e.g. Sedan, SUV, Tempo Traveller, Bus)"
+                    placeholder={t("vendor.vehicles.placeholderVehicleType")}
                     value={form.vehicleType}
                     onChange={(e) => setForm({ ...form, vehicleType: e.target.value })}
                     style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", background: "#fff" }}
@@ -843,11 +845,11 @@ export default function VendorVehiclesPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                    Registration Plate *
+                    {t("vendor.vehicles.fieldPlate")}
                   </label>
                   <input
                     required
-                    placeholder="e.g. BR 01 CA 8899"
+                    placeholder={t("vendor.vehicles.placeholderPlate")}
                     value={form.registrationNumber}
                     onChange={(e) => setForm({ ...form, registrationNumber: e.target.value })}
                     style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB" }}
@@ -856,7 +858,7 @@ export default function VendorVehiclesPage() {
 
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                    Passenger Seats *
+                    {t("vendor.vehicles.fieldSeats")}
                   </label>
                   <input
                     type="number"
@@ -870,11 +872,11 @@ export default function VendorVehiclesPage() {
 
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                    Base City *
+                    {t("vendor.vehicles.fieldBaseCity")}
                   </label>
                   <input
                     required
-                    placeholder="e.g. Patna, Danapur"
+                    placeholder={t("vendor.vehicles.placeholderBaseCity")}
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB" }}
@@ -887,24 +889,24 @@ export default function VendorVehiclesPage() {
                   images={form.images}
                   onChange={(nextImages) => setForm((prev) => ({ ...prev, images: nextImages }))}
                   uploadFolder="flipsaura/vehicles"
-                  label="Cover Page / Main Vehicle Photo"
-                  subtitle="Shown as the main card photo on customer vehicle search"
+                  label={t("vendor.vehicles.coverImageLabel")}
+                  subtitle={t("vendor.vehicles.coverImageSubtitle")}
                 />
               </div>
 
               {/* Service Areas & Pickup Locations */}
               <div style={{ marginBottom: 16, background: "#FFF8FA", padding: "12px 14px", borderRadius: 10, border: "1px solid #F3D9E4" }}>
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#8B1E3F", display: "block", marginBottom: 6 }}>
-                  📍 Service Locations (Kahan-kahan se service denge)
+                  📍 {t("vendor.vehicles.serviceLocationsTitle")}
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr] gap-2.5 mb-2.5">
                   <div>
                     <label style={{ fontSize: 11, color: "#6B7280", display: "block", marginBottom: 3 }}>
-                      Pickup Point / Garage Address
+                      {t("vendor.vehicles.fieldPickupPoint")}
                     </label>
                     <input
-                      placeholder="e.g. Boring Road, Airport Gate, Railway Station"
+                      placeholder={t("vendor.vehicles.placeholderPickupPoint")}
                       value={form.pickupLocation || ""}
                       onChange={(e) => setForm({ ...form, pickupLocation: e.target.value })}
                       style={{ width: "100%", padding: "7px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
@@ -913,11 +915,11 @@ export default function VendorVehiclesPage() {
 
                   <div>
                     <label style={{ fontSize: 11, color: "#6B7280", display: "block", marginBottom: 3 }}>
-                      Add Service Cities / Areas (Multiple)
+                      {t("vendor.vehicles.fieldAddCities")}
                     </label>
                     <div style={{ display: "flex", gap: 6 }}>
                       <input
-                        placeholder="Type city/area & press Add (e.g. Gaya, Bihta)"
+                        placeholder={t("vendor.vehicles.placeholderAddCities")}
                         value={areaInput}
                         onChange={(e) => setAreaInput(e.target.value)}
                         onKeyDown={(e) => {
@@ -933,7 +935,7 @@ export default function VendorVehiclesPage() {
                         onClick={() => addServiceArea(areaInput)}
                         className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer shrink-0"
                       >
-                        + Add
+                        {t("common.addBtn")}
                       </button>
                     </div>
                   </div>
@@ -973,7 +975,7 @@ export default function VendorVehiclesPage() {
 
                 {/* Quick-pick city chips */}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
-                  <span style={{ fontSize: 11, color: "#6B7280", marginRight: 2 }}>Quick add:</span>
+                  <span style={{ fontSize: 11, color: "#6B7280", marginRight: 2 }}>{t("vendor.vehicles.quickAddLabel")}</span>
                   {QUICK_SERVICE_CITIES.map((cityName) => {
                     const added = (form.serviceAreas || []).includes(cityName);
                     return (
@@ -1002,7 +1004,7 @@ export default function VendorVehiclesPage() {
               {/* Supported Services */}
               <div style={{ marginBottom: 16, background: "#F9FAFB", padding: "12px 16px", borderRadius: 8 }}>
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#374151", display: "block", marginBottom: 8 }}>
-                  Supported Services (Select where customers should see this vehicle):
+                  {t("vendor.vehicles.supportedServicesLabel")}
                 </label>
                 <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                   <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
@@ -1016,7 +1018,7 @@ export default function VendorVehiclesPage() {
                         setForm({ ...form, supportedServices: next });
                       }}
                     />
-                    🚕 Normal Ride / Outstation
+                    🚕 {t("vendor.vehicles.supportedNormal")}
                   </label>
 
                   <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
@@ -1030,7 +1032,7 @@ export default function VendorVehiclesPage() {
                         setForm({ ...form, supportedServices: next });
                       }}
                     />
-                    💒 Wedding Transport (Chauffeur / Barat)
+                    💒 {t("vendor.vehicles.cat2Title")}
                   </label>
 
                   <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
@@ -1044,7 +1046,7 @@ export default function VendorVehiclesPage() {
                         setForm({ ...form, supportedServices: next });
                       }}
                     />
-                    ⏱️ Rent for a Period (Self-Drive / Timed)
+                    ⏱️ {t("vendor.vehicles.supportedRental")}
                   </label>
                 </div>
               </div>
@@ -1053,11 +1055,11 @@ export default function VendorVehiclesPage() {
               {form.supportedServices.includes("rental") && (
                 <div style={{ border: "1px solid #F3D9E4", borderRadius: 10, padding: 14, marginBottom: 16, background: "#FFFCFD" }}>
                   <h4 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: "var(--pink-700, #8B1E3F)" }}>
-                    Rental Pricing Configuration (Service A)
+                    {t("vendor.vehicles.rentalPricingTitle")}
                   </h4>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Price / Day (₹)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldPricePerDay")}</label>
                       <input
                         type="number"
                         value={form.rentalPricing.pricePerDay}
@@ -1071,7 +1073,7 @@ export default function VendorVehiclesPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Price / Hour (₹)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldPricePerHour")}</label>
                       <input
                         type="number"
                         value={form.rentalPricing.pricePerHour}
@@ -1085,7 +1087,7 @@ export default function VendorVehiclesPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Security Deposit (₹)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldSecurityDeposit")}</label>
                       <input
                         type="number"
                         value={form.rentalPricing.securityDeposit}
@@ -1099,7 +1101,7 @@ export default function VendorVehiclesPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Included KM / Day</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldIncludedKm")}</label>
                       <input
                         type="number"
                         value={form.rentalPricing.includedKmPerDay}
@@ -1113,7 +1115,7 @@ export default function VendorVehiclesPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Extra KM Rate (₹/km)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldExtraKmRate")}</label>
                       <input
                         type="number"
                         value={form.rentalPricing.extraKmRate}
@@ -1134,11 +1136,11 @@ export default function VendorVehiclesPage() {
               {form.supportedServices.includes("normal") && (
                 <div style={{ border: "1px solid #BAE6FD", borderRadius: 10, padding: 14, marginBottom: 16, background: "#F7FBFF" }}>
                   <h4 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: "#075985" }}>
-                    🚕 Normal Ride & Outstation Pricing
+                    🚕 {t("vendor.vehicles.normalPricingTitle")}
                   </h4>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 10 }}>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Pricing Type</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldPricingType")}</label>
                       <select
                         value={form.normalPricing?.pricingType || "fixed"}
                         onChange={(e) =>
@@ -1149,13 +1151,13 @@ export default function VendorVehiclesPage() {
                         }
                         style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc", background: "#fff" }}
                       >
-                        <option value="fixed">Fixed Price</option>
-                        <option value="per_km">Per KM Rate</option>
-                        <option value="quote">Quote on Request</option>
+                        <option value="fixed">{t("vendor.vehicles.pricingTypeFixed")}</option>
+                        <option value="per_km">{t("vendor.vehicles.pricingTypePerKm")}</option>
+                        <option value="quote">{t("vendor.vehicles.pricingTypeQuote")}</option>
                       </select>
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Base Trip Price (₹)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldBaseTripPrice")}</label>
                       <input
                         type="number"
                         value={form.normalPricing?.baseTripPrice ?? 0}
@@ -1169,7 +1171,7 @@ export default function VendorVehiclesPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Per KM Rate (₹/km)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldPerKmRate")}</label>
                       <input
                         type="number"
                         value={form.normalPricing?.perKmRate ?? 0}
@@ -1183,7 +1185,7 @@ export default function VendorVehiclesPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Driver Allowance (₹)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldDriverAllowance")}</label>
                       <input
                         type="number"
                         value={form.normalPricing?.driverAllowance ?? 0}
@@ -1204,11 +1206,11 @@ export default function VendorVehiclesPage() {
               {form.supportedServices.includes("wedding") && (
                 <div style={{ border: "1px solid #BBF7D0", borderRadius: 10, padding: 14, marginBottom: 16, background: "#F9FEFB" }}>
                   <h4 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: "#166534" }}>
-                    Wedding Transport (Chauffeur / Barat) Pricing (Service B)
+                    {t("vendor.vehicles.weddingPricingTitle")}
                   </h4>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 10 }}>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Pricing Type</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldPricingType")}</label>
                       <select
                         value={form.transportPricing.pricingType}
                         onChange={(e) =>
@@ -1219,13 +1221,13 @@ export default function VendorVehiclesPage() {
                         }
                         style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #ccc", background: "#fff" }}
                       >
-                        <option value="fixed">Fixed Price</option>
-                        <option value="per_km">Per KM Rate</option>
-                        <option value="quote">Quote on Request</option>
+                        <option value="fixed">{t("vendor.vehicles.pricingTypeFixed")}</option>
+                        <option value="per_km">{t("vendor.vehicles.pricingTypePerKm")}</option>
+                        <option value="quote">{t("vendor.vehicles.pricingTypeQuote")}</option>
                       </select>
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Base Trip Price (₹)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldBaseTripPrice")}</label>
                       <input
                         type="number"
                         value={form.transportPricing.baseTripPrice}
@@ -1239,7 +1241,7 @@ export default function VendorVehiclesPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Per KM Rate (₹/km)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldPerKmRate")}</label>
                       <input
                         type="number"
                         value={form.transportPricing.perKmRate}
@@ -1253,7 +1255,7 @@ export default function VendorVehiclesPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>Driver Allowance (₹)</label>
+                      <label style={{ fontSize: 11, color: "#666", display: "block" }}>{t("vendor.vehicles.fieldDriverAllowance")}</label>
                       <input
                         type="number"
                         value={form.transportPricing.driverAllowance}
@@ -1269,10 +1271,10 @@ export default function VendorVehiclesPage() {
                   </div>
                   <div>
                     <label style={{ fontSize: 11, color: "#666", display: "block", marginBottom: 2 }}>
-                      Transport / Barat Notes
+                      {t("vendor.vehicles.fieldTransportNotes")}
                     </label>
                     <input
-                      placeholder="e.g. Chauffeur included, night charges or outstation routes..."
+                      placeholder={t("vendor.vehicles.placeholderTransportNotes")}
                       value={form.transportPricing.transportNotes || ""}
                       onChange={(e) =>
                         setForm({
@@ -1289,7 +1291,7 @@ export default function VendorVehiclesPage() {
               {/* Image Upload */}
               <div style={{ marginBottom: 16 }}>
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 6 }}>
-                  Vehicle Images
+                  {t("vendor.vehicles.fieldVehicleImages")}
                 </label>
                 {Array.isArray(form.images) && form.images.length > 0 && (
                   <div className="mb-3">
@@ -1313,7 +1315,7 @@ export default function VendorVehiclesPage() {
                       color: "#4B5563",
                     }}
                   >
-                    {uploadingImg ? "Uploading..." : "📷 + Upload Photo"}
+                    {uploadingImg ? t("common.uploading") : t("vendor.vehicles.uploadPhotoBtn")}
                     <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: "none" }} />
                   </label>
                 </div>
@@ -1322,10 +1324,10 @@ export default function VendorVehiclesPage() {
               {/* Features & Description */}
               <div style={{ marginBottom: 16 }}>
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                  Features (comma-separated)
+                  {t("vendor.vehicles.fieldFeatures")}
                 </label>
                 <input
-                  placeholder="e.g. Air Conditioning, Bluetooth, Chauffeur Included, Floral Decor Ready"
+                  placeholder={t("vendor.vehicles.placeholderFeatures")}
                   value={form.featuresStr}
                   onChange={(e) => setForm({ ...form, featuresStr: e.target.value })}
                   style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB" }}
@@ -1334,13 +1336,13 @@ export default function VendorVehiclesPage() {
 
               <div style={{ marginBottom: 20 }}>
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#4B5563", display: "block", marginBottom: 4 }}>
-                  Vehicle Description
+                  {t("vendor.vehicles.fieldDescription")}
                 </label>
                 <textarea
                   rows={3}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Provide details about condition, wedding uses, and pickup instructions..."
+                  placeholder={t("vendor.vehicles.placeholderDescription")}
                   style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB" }}
                 />
               </div>
@@ -1352,14 +1354,14 @@ export default function VendorVehiclesPage() {
                   onClick={() => setModalOpen(false)}
                   className="px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-medium transition-colors cursor-pointer"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-wine hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {busy ? "Saving..." : editingId ? "Update Vehicle" : "Create Vehicle Listing"}
+                  {busy ? t("common.saving") : editingId ? t("vendor.vehicles.updateVehicleBtn") : t("vendor.vehicles.createVehicleBtn")}
                 </button>
               </div>
             </form>

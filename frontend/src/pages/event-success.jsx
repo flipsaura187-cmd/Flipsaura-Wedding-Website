@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 
 export default function EventSuccessPage() {
+  const { t } = useTranslation("marketplace");
   const sp = useSearchParams();
   const regId = sp.get("id");
 
@@ -87,10 +89,10 @@ export default function EventSuccessPage() {
               ✓
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl text-white font-bold mb-2">
-              Registration Confirmed!
+              {t("eventSuccess.title")}
             </h1>
             <p className="text-emerald-100 text-sm sm:text-base">
-              Thank you for registering for <strong>{eventTitle}</strong>.
+              {t("eventSuccess.thankYouBefore")} <strong>{eventTitle}</strong>.
             </p>
           </div>
 
@@ -99,39 +101,39 @@ export default function EventSuccessPage() {
             {/* Registration ID Strip */}
             <div className="bg-brand-50/50 border-2 border-dashed border-brand-300 rounded-2xl p-5 text-center mb-7">
               <div className="text-xs text-muted uppercase tracking-wider font-bold">
-                Official Registration ID
+                {t("eventSuccess.officialRegId")}
               </div>
               <div className="font-mono text-2xl sm:text-3xl font-extrabold text-brand-700 tracking-wide my-1">
-                {regId || details?.registrationId || "PENDING"}
+                {regId || details?.registrationId || t("eventSuccess.pending")}
               </div>
               <div className="text-xs text-muted">
-                Please save this registration ID for venue entry and verification.
+                {t("eventSuccess.saveIdNote")}
               </div>
             </div>
 
             {/* Details Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 bg-surface rounded-2xl mb-7 text-sm">
               <div>
-                <div className="text-[11px] text-muted uppercase font-semibold">Event</div>
+                <div className="text-[11px] text-muted uppercase font-semibold">{t("eventSuccess.eventLabel")}</div>
                 <div className="font-bold text-ink">{eventTitle}</div>
               </div>
 
               <div>
-                <div className="text-[11px] text-muted uppercase font-semibold">Participation</div>
+                <div className="text-[11px] text-muted uppercase font-semibold">{t("eventSuccess.participationLabel")}</div>
                 <div className="font-bold text-ink">
                   {participation} {details?.teamName ? `(${details.teamName})` : ""}
                 </div>
               </div>
 
               <div>
-                <div className="text-[11px] text-muted uppercase font-semibold">Amount Paid</div>
+                <div className="text-[11px] text-muted uppercase font-semibold">{t("eventSuccess.amountPaidLabel")}</div>
                 <div className="font-extrabold text-ink font-sans text-base">
                   ₹{Number(amount).toLocaleString("en-IN")}
                 </div>
               </div>
 
               <div>
-                <div className="text-[11px] text-muted uppercase font-semibold">Payment Status</div>
+                <div className="text-[11px] text-muted uppercase font-semibold">{t("eventSuccess.paymentStatusLabel")}</div>
                 <div>
                   <span className="bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full text-xs font-bold inline-block">
                     ● {paymentStatus}
@@ -140,13 +142,13 @@ export default function EventSuccessPage() {
               </div>
 
               <div>
-                <div className="text-[11px] text-muted uppercase font-semibold">Organized By</div>
+                <div className="text-[11px] text-muted uppercase font-semibold">{t("eventSuccess.organizedByLabel")}</div>
                 <div className="font-semibold text-ink">{organizer}</div>
               </div>
 
               {details?.city && (
                 <div>
-                  <div className="text-[11px] text-muted uppercase font-semibold">Venue / City</div>
+                  <div className="text-[11px] text-muted uppercase font-semibold">{t("eventSuccess.venueCityLabel")}</div>
                   <div className="font-semibold text-ink">
                     {details.city} {details.venue ? `• ${details.venue}` : ""}
                   </div>
@@ -155,7 +157,7 @@ export default function EventSuccessPage() {
 
               {details?.razorpayPaymentId && (
                 <div className="sm:col-span-2">
-                  <div className="text-[11px] text-muted uppercase font-semibold">Razorpay Payment ID</div>
+                  <div className="text-[11px] text-muted uppercase font-semibold">{t("eventSuccess.razorpayPaymentIdLabel")}</div>
                   <div className="font-mono text-xs text-muted">
                     {details.razorpayPaymentId}
                   </div>
@@ -166,7 +168,7 @@ export default function EventSuccessPage() {
             {/* Participants list if available */}
             {Array.isArray(details?.participants) && details.participants.length > 0 && (
               <div className="mb-7">
-                <h4 className="font-bold text-sm text-ink mb-3">Registered Participants</h4>
+                <h4 className="font-bold text-sm text-ink mb-3">{t("eventSuccess.registeredParticipants")}</h4>
                 <div className="space-y-2">
                   {details.participants.map((p, idx) => (
                     <div
@@ -175,7 +177,7 @@ export default function EventSuccessPage() {
                     >
                       <div>
                         <strong className="text-ink">{p.fullName}</strong>{" "}
-                        {p.isLeader && <span className="text-brand-600 font-bold">(Leader)</span>}
+                        {p.isLeader && <span className="text-brand-600 font-bold">{t("eventSuccess.leaderTag")}</span>}
                         <div className="text-xs text-muted">{p.college} • {p.course}</div>
                       </div>
                       <div className="text-right text-xs text-muted">
@@ -191,7 +193,7 @@ export default function EventSuccessPage() {
             {/* Tagline */}
             <div className="text-center py-4 border-t border-brand-100 mb-6">
               <div className="font-serif italic text-lg text-brand-700 font-bold">
-                Think. Compete. Conquer.
+                {t("eventSuccess.tagline")}
               </div>
             </div>
 
@@ -202,7 +204,7 @@ export default function EventSuccessPage() {
                 onClick={handlePrint}
                 className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-brand-200 text-ink hover:bg-brand-50 font-semibold text-sm transition"
               >
-                🖨️ Download / Print Confirmation
+                {t("eventSuccess.downloadPrint")}
               </button>
 
               <Link
@@ -210,7 +212,7 @@ export default function EventSuccessPage() {
                 to={`/events/${eventSlug}`}
                 className="flex-1 text-center py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-600/30 transition"
               >
-                Back to Event
+                {t("eventSuccess.backToEvent")}
               </Link>
             </div>
           </div>
@@ -218,7 +220,7 @@ export default function EventSuccessPage() {
 
         {/* Support note */}
         <div className="no-print text-center mt-6 text-muted text-xs">
-          A confirmation record has been generated. For any questions, contact FlipsAura Support.
+          {t("eventSuccess.supportNote")}
         </div>
       </div>
     </div>

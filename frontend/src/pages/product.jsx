@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { useParams, useRouter } from "@/compat/navigation";
 import { useDispatch, useSelector } from "react-redux";
@@ -23,6 +24,7 @@ import { cldUrl } from "@/lib/cloudinary";
 const WHATSAPP_ADMIN_PHONE = import.meta.env.VITE_WHATSAPP_ADMIN_PHONE || "916202442499";
 
 export default function ProductPage() {
+  const { t } = useTranslation("listings");
   const { id } = useParams();
   const router = useRouter();
   const dispatch = useDispatch();
@@ -331,30 +333,30 @@ export default function ProductPage() {
     if (Number(item.pricePerPlateVeg) > 0) {
       opts.push({
         key: "veg_plate",
-        label: "Pure Veg Thali",
-        title: "Pure Veg Thali (Per Plate)",
+        label: t("detail.musicAndCatering.pureVegThaliLabel"),
+        title: t("detail.musicAndCatering.pureVegThaliTitle"),
         price: Number(item.pricePerPlateVeg),
-        unitLabel: "/ plate",
+        unitLabel: t("detail.perPlateUnit"),
         deliverables: Array.isArray(item.vegMenu) ? item.vegMenu : [],
       });
     }
     if (Number(item.pricePerPlateNonVeg) > 0) {
       opts.push({
         key: "nonveg_plate",
-        label: "Non-Veg Thali",
-        title: "Non-Veg Thali (Per Plate)",
+        label: t("detail.musicAndCatering.nonVegThaliLabel"),
+        title: t("detail.musicAndCatering.nonVegThaliTitle"),
         price: Number(item.pricePerPlateNonVeg),
-        unitLabel: "/ plate",
+        unitLabel: t("detail.perPlateUnit"),
         deliverables: Array.isArray(item.nonVegMenu) ? item.nonVegMenu : [],
       });
     }
     if (Number(item.thaliConfig?.fullPlatePrice) > 0) {
       opts.push({
         key: "full_plate",
-        label: "Full Plate",
-        title: item.thaliConfig?.fullPlateLabel || "Full Feast Plate / Royal Thali",
+        label: t("detail.musicAndCatering.fullPlateLabel"),
+        title: item.thaliConfig?.fullPlateLabel || t("detail.musicAndCatering.fullFeastTitle"),
         price: Number(item.thaliConfig.fullPlatePrice),
-        unitLabel: "/ full plate",
+        unitLabel: t("detail.musicAndCatering.perFullPlateUnit"),
         deliverables: Array.isArray(item.thaliConfig?.fullPlateMenu)
           ? item.thaliConfig.fullPlateMenu
           : [],
@@ -363,10 +365,10 @@ export default function ProductPage() {
     if (item.startersConfig?.enabled && Number(item.startersConfig?.price) > 0) {
       opts.push({
         key: "starters",
-        label: "Starters",
-        title: "Starters & Live Appetizers",
+        label: t("detail.musicAndCatering.startersLabel"),
+        title: t("detail.musicAndCatering.startersTitle"),
         price: Number(item.startersConfig.price),
-        unitLabel: "/ guest",
+        unitLabel: t("detail.musicAndCatering.perGuestUnit"),
         deliverables: [
           ...(Array.isArray(item.startersConfig?.vegStarters) ? item.startersConfig.vegStarters : []),
           ...(Array.isArray(item.startersConfig?.nonVegStarters) ? item.startersConfig.nonVegStarters : []),
@@ -374,7 +376,7 @@ export default function ProductPage() {
       });
     }
     return opts;
-  }, [item, isCatering]);
+  }, [item, isCatering, t]);
 
   // Pre-select default package (standard or first valid tier, or catering per-plate option)
   useEffect(() => {
@@ -382,10 +384,10 @@ export default function ProductPage() {
     const pkgs = item.photographyPackages || item.mehandiPackages;
     if (pkgs) {
       const list = [
-        { key: "basic", label: "Basic", data: pkgs.basic },
-        { key: "standard", label: "Standard", data: pkgs.standard },
-        { key: "premium", label: "Premium", data: pkgs.premium },
-        { key: "luxury", label: "Luxury", data: pkgs.luxury },
+        { key: "basic", label: t("detail.tierBasic"), data: pkgs.basic },
+        { key: "standard", label: t("detail.tierStandard"), data: pkgs.standard },
+        { key: "premium", label: t("detail.tierPremium"), data: pkgs.premium },
+        { key: "luxury", label: t("detail.tierLuxury"), data: pkgs.luxury },
       ].filter((p) => p.data && (Number(p.data.price) > 0 || p.data.deliverables?.length > 0));
 
       if (list.length > 0) {
@@ -393,7 +395,7 @@ export default function ProductPage() {
         setSelectedPackage({
           key: defaultPkg.key,
           label: defaultPkg.label,
-          title: defaultPkg.data.title || `${defaultPkg.label} Package`,
+          title: defaultPkg.data.title || t("detail.packageTitleFallback", { label: defaultPkg.label }),
           price: Number(defaultPkg.data.price) || 0,
           description: defaultPkg.data.description || "",
           deliverables: defaultPkg.data.deliverables || [],
@@ -408,7 +410,7 @@ export default function ProductPage() {
     }
 
     setSelectedPackage(null);
-  }, [item, cateringOptions]);
+  }, [item, cateringOptions, t]);
 
   // Compute effective price based on package selection, base price, rentalPrice, or plate price
   const effectivePrice = useMemo(() => {
@@ -439,7 +441,7 @@ export default function ProductPage() {
 
   const handleBookingClick = () => {
     if (isMusicSinger && !selectedMusicDate) {
-      setMusicDateWarning("Please select an available green date from the availability calendar before booking.");
+      setMusicDateWarning(t("detail.musicAndCatering.selectDateWarning"));
       scrollToMusicCalendar();
       return;
     }
@@ -467,7 +469,7 @@ export default function ProductPage() {
     setQuoteError("");
     setQuoteSent(false);
     if (!quoteForm.name.trim() || !quoteForm.phone.trim()) {
-      setQuoteError("Please enter your name and phone number.");
+      setQuoteError(t("detail.quoteValidationError"));
       return;
     }
     setQuoteBusy(true);
@@ -481,11 +483,11 @@ export default function ProductPage() {
         selectedPackage: selectedPackage?.title || "",
         notes: quoteForm.notes.trim(),
       });
-      if (!data?.ok) throw new Error(data?.error || "Failed to send quote request");
+      if (!data?.ok) throw new Error(data?.error || t("detail.quoteSendFailed"));
       setQuoteSent(true);
       setQuoteForm((prev) => ({ ...prev, eventDate: "", notes: "" }));
     } catch (err) {
-      setQuoteError(err?.response?.data?.error || err.message || "Failed to send quote request");
+      setQuoteError(err?.response?.data?.error || err.message || t("detail.quoteSendFailed"));
     } finally {
       setQuoteBusy(false);
     }
@@ -498,14 +500,14 @@ export default function ProductPage() {
       return;
     }
     if (rating === 0) {
-      setSubmitError("Please select a rating");
+      setSubmitError(t("detail.reviewSelectRating"));
       return;
     }
     setSubmitting(true);
     setSubmitError("");
     try {
       const { data } = await api.post("/api/reviews", { itemId: id, rating, comment });
-      if (!data.ok) throw new Error(data.error || "Failed to submit");
+      if (!data.ok) throw new Error(data.error || t("detail.reviewSubmitFailed"));
       // Refresh reviews
       const { data: reviewData } = await api.get(`/api/reviews?itemId=${id}`);
       if (reviewData.ok) setReviews(reviewData.data.reviews);
@@ -523,7 +525,7 @@ export default function ProductPage() {
     return (
       <div className="max-w-container mx-auto px-4 py-20 text-center">
         <div className="py-20 text-brand-600 font-semibold animate-pulse text-lg">
-          Loading wedding experience...
+          {t("detail.loading")}
         </div>
       </div>
     );
@@ -533,7 +535,7 @@ export default function ProductPage() {
     return (
       <div className="max-w-container mx-auto px-4 py-20 text-center">
         <div className="p-12 bg-brand-50 rounded-2xl border border-brand-100 text-muted text-lg">
-          ✨ No such gem found.
+          ✨ {t("detail.notFound")}
         </div>
       </div>
     );
@@ -544,9 +546,9 @@ export default function ProductPage() {
       <div className="py-8 md:py-12 bg-white w-full pb-24 lg:pb-12">
         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
           {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs md:text-sm text-muted mb-8 flex-wrap">
+          <nav aria-label={t("detail.breadcrumbAria")} className="flex items-center gap-2 text-xs md:text-sm text-muted mb-8 flex-wrap">
             <Link href="/" className="hover:text-brand-600 transition-colors">
-              Home
+              {t("detail.home")}
             </Link>
             <span aria-hidden="true">›</span>
             {item.category?.slug ? (
@@ -554,10 +556,10 @@ export default function ProductPage() {
                 href={`/categories/${item.category.slug}`}
                 className="hover:text-brand-600 transition-colors"
               >
-                {item.category?.name || "Listings"}
+                {item.category?.name || t("detail.listings")}
               </Link>
             ) : (
-              <span>{item.category?.name || "Listings"}</span>
+              <span>{item.category?.name || t("detail.listings")}</span>
             )}
             <span aria-hidden="true">›</span>
             <span aria-current="page" className="font-semibold text-ink truncate max-w-xs">
@@ -573,20 +575,20 @@ export default function ProductPage() {
                 <div>
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="text-xs font-semibold text-muted bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100">
-                      📍 {item.city || "Pan India"}
+                      📍 {item.city || t("detail.panIndia")}
                     </span>
                     <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                      ✓ Verified Hotel Partner
+                      ✓ {t("detail.verifiedHotelPartner")}
                     </span>
                     <span className="text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100">
-                      🔒 Direct Room Reservation
+                      🔒 {t("detail.directRoomReservation")}
                     </span>
                   </div>
                   <h1 className="font-serif text-3xl md:text-4xl font-bold text-ink leading-tight">
                     {item.title}
                   </h1>
                   <p className="text-xs md:text-sm text-muted mt-1 max-w-2xl">
-                    Select your preferred room type below. Transparent nightly tariffs, verified guest amenities, and instant direct reservation.
+                    {t("detail.hotelSubtitle")}
                   </p>
                 </div>
 
@@ -599,7 +601,7 @@ export default function ProductPage() {
                     rel="noreferrer"
                     className="py-2.5 px-4 rounded-xl text-emerald-800 font-semibold text-xs md:text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shadow-xs inline-flex items-center gap-1.5 transition-all cursor-pointer"
                   >
-                    💬 Concierge Assistance
+                    💬 {t("detail.conciergeAssistance")}
                   </a>
                   <button
                     type="button"
@@ -609,7 +611,7 @@ export default function ProductPage() {
                     }}
                     className="py-2.5 px-4 rounded-xl text-brand-700 font-semibold text-xs md:text-sm bg-brand-50 hover:bg-brand-100/70 border border-brand-200 shadow-xs inline-flex items-center gap-1.5 transition-all cursor-pointer"
                   >
-                    <span>🏨 Hotel Info & Amenities</span>
+                    <span>🏨 {t("detail.hotelInfoAmenities")}</span>
                     <span>↓</span>
                   </button>
                 </div>
@@ -624,10 +626,10 @@ export default function ProductPage() {
               <section id="hotel-overview-section" className="mt-14 pt-10 border-t border-brand-100 scroll-mt-20">
                 <div className="mb-6">
                   <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1 block">
-                    Property Overview
+                    {t("detail.propertyOverview")}
                   </span>
                   <h2 className="font-serif text-2xl md:text-3xl font-bold text-ink">
-                    About {item.title}
+                    {t("detail.aboutTitle", { title: item.title })}
                   </h2>
                 </div>
 
@@ -650,16 +652,16 @@ export default function ProductPage() {
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-muted">
-                          📸 No image available
+                          📸 {t("detail.noImage")}
                         </div>
                       )}
                       <button
                         type="button"
                         onClick={() => setShowLightbox(true)}
-                        aria-label="Expand hotel photo"
+                        aria-label={t("detail.expandHotelAria")}
                         className="absolute bottom-2.5 right-2.5 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg text-xs font-semibold shadow group-hover:scale-105 transition-transform flex items-center gap-1 text-ink cursor-pointer"
                       >
-                        <span>🔍</span> Expand
+                        <span>🔍</span> {t("detail.expandBtn")}
                       </button>
                     </div>
 
@@ -678,7 +680,7 @@ export default function ProductPage() {
                           >
                             <img
                               src={cldUrl(src, "f_auto,q_auto,w_160")}
-                              alt={`thumbnail ${i + 1}`}
+                              alt={t("detail.thumbnailAlt", { index: i + 1 })}
                               width={56}
                               height={56}
                               loading="lazy"
@@ -693,10 +695,10 @@ export default function ProductPage() {
                     {/* Small description below image */}
                     <div className="p-4 bg-brand-50/60 rounded-2xl border border-brand-100/80 space-y-1.5">
                       <h4 className="font-serif font-bold text-ink text-sm">
-                        Property Description
+                        {t("detail.propertyDescription")}
                       </h4>
                       <p className="text-muted text-xs sm:text-sm leading-relaxed whitespace-pre-line">
-                        {item.description || item.about || "Enjoy a peaceful countryside retreat with comfortable rooms, hospitable service, and modern amenities."}
+                        {item.description || item.about || t("detail.defaultHotelDesc")}
                       </p>
                     </div>
                   </div>
@@ -715,11 +717,11 @@ export default function ProductPage() {
                           </h4>
                           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                             <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
-                              ✓ Verified Hotel Partner
+                              ✓ {t("detail.verifiedHotelPartner")}
                             </span>
                             <span className="text-muted text-xs">•</span>
                             <span className="text-xs text-brand-700 font-medium">
-                              Direct Room Booking
+                              {t("detail.directRoomBooking")}
                             </span>
                           </div>
                         </div>
@@ -733,7 +735,7 @@ export default function ProductPage() {
                         rel="noreferrer"
                         className="px-4 py-2.5 rounded-xl text-emerald-800 font-semibold text-xs sm:text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
                       >
-                        💬 Chat with Concierge
+                        💬 {t("detail.chatWithConcierge")}
                       </a>
                     </div>
 
@@ -741,7 +743,7 @@ export default function ProductPage() {
                     {/* Categorized Hotel Amenities & Facilities */}
                     <ServiceAmenities
                       facilities={facilitiesList}
-                      categoryName={item.category?.name || "Hotels"}
+                      categoryName={item.category?.name || t("detail.hotelsFallback")}
                     />
                   </div>
                 </div>
@@ -765,7 +767,7 @@ export default function ProductPage() {
                       <button
                         type="button"
                         onClick={() => setShowLightbox(true)}
-                        aria-label={`View full size photo ${activeImage + 1} of ${item.images.length} for ${item.title}`}
+                        aria-label={t("detail.viewFullPhotoAria", { current: activeImage + 1, total: item.images.length, title: item.title })}
                         className="relative z-10 w-full h-full flex items-center justify-center cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                       >
                         <img
@@ -784,7 +786,7 @@ export default function ProductPage() {
                     </>
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted">
-                      📸 No image available
+                      📸 {t("detail.noImage")}
                     </div>
                   )}
                   {item.images?.length > 1 && (
@@ -796,10 +798,10 @@ export default function ProductPage() {
                     <button
                       type="button"
                       onClick={() => setShowLightbox(true)}
-                      aria-label="Expand photo gallery"
+                      aria-label={t("detail.expandGalleryAria")}
                       className="absolute bottom-3 right-3 z-20 bg-white/95 hover:bg-white backdrop-blur-sm px-3 py-1.5 rounded-xl text-xs font-semibold shadow-md group-hover:scale-105 transition-transform flex items-center gap-1.5 text-ink cursor-pointer"
                     >
-                      <span>🔍</span> Expand
+                      <span>🔍</span> {t("detail.expandBtn")}
                     </button>
                   )}
                 </div>
@@ -819,7 +821,7 @@ export default function ProductPage() {
                       >
                         <img
                           src={cldUrl(src, "f_auto,q_auto,w_200")}
-                          alt={`thumbnail ${i + 1}`}
+                          alt={t("detail.thumbnailAlt", { index: i + 1 })}
                           width={80}
                           height={80}
                           loading="lazy"
@@ -884,7 +886,7 @@ export default function ProductPage() {
                   {!isHomeSetup && !isVenue && !isCatering && !isMusicSinger && !isPlanningDecor && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (
                     <section className="p-5 rounded-2xl border border-brand-100 bg-brand-50/40 space-y-3">
                       <h3 className="font-serif text-lg font-bold text-ink">
-                        Services &amp; Specializations
+                        {t("detail.servicesSpecializations")}
                       </h3>
                       <div className="flex flex-wrap gap-2">
                         {(item.mainCategories || []).map((cat, idx) => (
@@ -904,7 +906,7 @@ export default function ProductPage() {
                   {!isMusicSinger && !isPlanningDecor && (item.description || item.about) && (
                     <div>
                       <h3 className="font-serif text-xl font-bold text-ink mb-2">
-                        About this service
+                        {t("detail.aboutThisService")}
                       </h3>
                       <p className="text-muted text-sm md:text-base leading-relaxed whitespace-pre-line">
                         {item.description || item.about}
@@ -916,7 +918,7 @@ export default function ProductPage() {
                   {/* Categorized Amenities & Facilities */}
                   <ServiceAmenities
                     facilities={facilitiesList}
-                    categoryName={item.category?.name || "Service"}
+                    categoryName={item.category?.name || t("detail.serviceFallback")}
                   />
 
                   {/* Event Videos & Walkthroughs (for Planning & Decor, Catering, Venues, Makeup, Pandit, etc.) */}
@@ -925,10 +927,10 @@ export default function ProductPage() {
                       videos={item.videos}
                       title={
                         isCatering
-                          ? "Food Presentation & Live Counter Videos"
+                          ? t("detail.musicAndCatering.cateringVideosTitle")
                           : isVenue
-                          ? "Venue Tour & Event Videos"
-                          : "Event Videos & Showcase Reels"
+                          ? t("detail.musicAndCatering.venueVideosTitle")
+                          : t("detail.musicAndCatering.defaultVideosTitle")
                       }
                     />
                   )}
@@ -941,18 +943,21 @@ export default function ProductPage() {
                   <div>
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className="text-xs font-semibold text-muted bg-brand-50 px-2.5 py-1 rounded-lg">
-                        📍 {item.city || "Pan India"}
+                        📍 {item.city || t("detail.panIndia")}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 font-bold text-xs rounded-lg border border-amber-200/60">
                         {displayReviewsCount > 0 && displayRating > 0 ? (
                           <>★ {displayRating.toFixed(1)} ({displayReviewsCount})</>
                         ) : (
-                          <>★ New (No reviews yet)</>
+                          <>★ {t("detail.newNoReviews")}</>
                         )}
                       </span>
                       {(item.guestCapacity > 0 || item.capacity > 0) && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand-50 text-brand-800 font-semibold text-xs rounded-lg border border-brand-200/60">
-                          👥 {isCatering ? `Min. ${item.guestCapacity || item.capacity} Guests` : `${item.guestCapacity || item.capacity} Guests`}
+                          👥{" "}
+                          {isCatering
+                            ? t("detail.musicAndCatering.minGuestsBadge", { count: item.guestCapacity || item.capacity })
+                            : t("detail.musicAndCatering.guestsBadge", { count: item.guestCapacity || item.capacity })}
                         </span>
                       )}
                     </div>
@@ -971,35 +976,35 @@ export default function ProductPage() {
                           ₹{effectivePrice.toLocaleString("en-IN")}
                         </span>
                         <span className="text-xs text-muted font-medium">
-                          {selectedPackage?.unitLabel || (selectedPackage ? "plan price (all inclusive)" : "starting price")}
+                          {selectedPackage?.unitLabel || (selectedPackage ? t("detail.planPriceAllInclusive") : t("detail.startingPrice"))}
                         </span>
                       </div>
                       {selectedPackage && (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-brand-50 border border-brand-200 text-xs font-bold text-brand-700">
-                          <span>✓ Selected Plan:</span>
-                          <span>{selectedPackage.title || `${selectedPackage.label} Package`}</span>
+                          <span>✓ {t("detail.selectedPlanLabel")}</span>
+                          <span>{selectedPackage.title || t("detail.packageTitleFallback", { label: selectedPackage.label })}</span>
                         </div>
                       )}
                     </div>
                   ) : (
                     <div className="flex items-baseline gap-2 pt-2 border-t border-brand-50">
                       <span className="text-2xl font-bold text-brand-700">
-                        Price on Request
+                        {t("detail.priceOnRequest")}
                       </span>
-                      <span className="text-xs text-muted font-medium">Contact vendor for packages</span>
+                      <span className="text-xs text-muted font-medium">{t("detail.contactVendorPackages")}</span>
                     </div>
                   )}
 
                   {item.resolvedCategoryService?.priceRange && (
                     <p className="text-xs text-muted font-medium -mt-2">
-                      Pricing Model: <b className="text-ink font-semibold">{item.resolvedCategoryService.priceRange}</b>
+                      {t("detail.pricingModelLabel")} <b className="text-ink font-semibold">{item.resolvedCategoryService.priceRange}</b>
                     </p>
                   )}
 
                   {item.resolvedCategoryService?.additionalServices?.length > 0 && (
                     <div className="pt-2">
                       <span className="text-xs font-bold text-ink uppercase tracking-wider block mb-1.5">
-                        Included with this service:
+                        {t("detail.includedWithService")}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {item.resolvedCategoryService.additionalServices.map((inc, idx) => (
@@ -1024,15 +1029,15 @@ export default function ProductPage() {
                     </div>
                     <div>
                       <h4 className="font-bold text-ink text-sm leading-tight">
-                        {item.vendor?.vendorProfile?.businessName || item.vendor?.businessName || item.vendor?.name || "Trusted Wedding Partner"}
+                        {item.vendor?.vendorProfile?.businessName || item.vendor?.businessName || item.vendor?.name || t("detail.trustedPartner")}
                       </h4>
                       {isVerifiedVendor ? (
                         <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
-                          ✓ Verified Vendor
+                          ✓ {t("detail.verifiedVendor")}
                         </span>
                       ) : (
                         <span className="text-xs text-brand-600 font-medium flex items-center gap-1">
-                          📍 Public Business Listing
+                          📍 {t("detail.publicListing")}
                         </span>
                       )}
                     </div>
@@ -1053,14 +1058,14 @@ export default function ProductPage() {
                         <div className="min-w-0">
                           <span className="font-bold block">
                             {selectedMusicDate
-                              ? `📅 Date Selected: ${selectedMusicDate}`
-                              : "📅 Performance Date Required"}
+                              ? `📅 ${t("detail.musicAndCatering.dateSelected", { date: selectedMusicDate })}`
+                              : `📅 ${t("detail.musicAndCatering.performanceDateRequired")}`}
                           </span>
                           <span className="text-[11px] opacity-90 block">
                             {musicDateWarning ||
                               (selectedMusicDate
-                                ? "Available for booking"
-                                : "Choose any green date from the availability calendar")}
+                                ? t("detail.musicAndCatering.availableForBooking")
+                                : t("detail.musicAndCatering.chooseGreenDate"))}
                           </span>
                         </div>
                         <button
@@ -1068,7 +1073,9 @@ export default function ProductPage() {
                           onClick={scrollToMusicCalendar}
                           className="px-2.5 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-800 font-bold text-[11px] hover:bg-purple-50 shrink-0 cursor-pointer"
                         >
-                          {selectedMusicDate ? "Change" : "Pick Date"}
+                          {selectedMusicDate
+                            ? t("detail.musicAndCatering.changeDateBtn")
+                            : t("detail.musicAndCatering.pickDateBtn")}
                         </button>
                       </div>
                     )}
@@ -1082,9 +1089,13 @@ export default function ProductPage() {
                         >
                           {user
                             ? selectedPackage
-                              ? `Confirm Booking (${selectedPackage.label || "Plan"} – ₹${effectivePrice.toLocaleString("en-IN")}${selectedPackage.unitLabel || ""}) →`
-                              : "Confirm Booking →"
-                            : "Login to Book →"}
+                              ? t("detail.confirmBookingPkg", {
+                                  plan: selectedPackage.label || t("detail.planFallback"),
+                                  price: effectivePrice.toLocaleString("en-IN"),
+                                  unit: selectedPackage.unitLabel || "",
+                                })
+                              : t("detail.confirmBooking")
+                            : t("detail.loginToBook")}
                         </button>
                         <AddToCartButton
                           item={item}
@@ -1097,11 +1108,11 @@ export default function ProductPage() {
                     ) : (
                       <form onSubmit={handleQuoteSubmit} className="p-4 rounded-xl bg-brand-50/70 border border-brand-200 space-y-2.5">
                         <div className="text-xs font-bold uppercase tracking-wider text-brand-800">
-                          Request Custom Quote &amp; Availability
+                          {t("detail.requestCustomQuote")}
                         </div>
                         {quoteSent && (
                           <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                            ✓ Quote request sent! Our team will contact you shortly.
+                            ✓ {t("detail.quoteSentMsg")}
                           </div>
                         )}
                         {quoteError && (
@@ -1111,7 +1122,7 @@ export default function ProductPage() {
                         )}
                         <input
                           required
-                          placeholder="Your Full Name *"
+                          placeholder={t("detail.quoteNamePlaceholder")}
                           value={quoteForm.name}
                           onChange={(e) => setQuoteForm((p) => ({ ...p, name: e.target.value }))}
                           className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
@@ -1120,7 +1131,7 @@ export default function ProductPage() {
                           <input
                             required
                             type="tel"
-                            placeholder="Phone Number *"
+                            placeholder={t("detail.quotePhonePlaceholder")}
                             value={quoteForm.phone}
                             onChange={(e) => setQuoteForm((p) => ({ ...p, phone: e.target.value }))}
                             className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
@@ -1132,8 +1143,8 @@ export default function ProductPage() {
                               className="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs text-left font-medium text-ink hover:bg-purple-50 cursor-pointer"
                             >
                               {quoteForm.eventDate
-                                ? `📅 ${quoteForm.eventDate} (Available)`
-                                : "📅 Select Available Date"}
+                                ? `📅 ${t("detail.musicAndCatering.dateAvailableOption", { date: quoteForm.eventDate })}`
+                                : `📅 ${t("detail.musicAndCatering.selectAvailableDate")}`}
                             </button>
                           ) : (
                             <input
@@ -1146,7 +1157,7 @@ export default function ProductPage() {
                         </div>
                         <textarea
                           rows={2}
-                          placeholder="Share quantity, design choice, or event notes (optional)"
+                          placeholder={t("detail.quoteNotesPlaceholder")}
                           value={quoteForm.notes}
                           onChange={(e) => setQuoteForm((p) => ({ ...p, notes: e.target.value }))}
                           className="w-full px-3 py-2 rounded-lg border border-brand-200 bg-white text-xs text-ink"
@@ -1156,7 +1167,7 @@ export default function ProductPage() {
                           disabled={quoteBusy}
                           className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md disabled:opacity-50 cursor-pointer"
                         >
-                          {quoteBusy ? "Sending Request..." : "Request Free Quote →"}
+                          {quoteBusy ? t("detail.sendingRequest") : t("detail.requestFreeQuote")}
                         </button>
                       </form>
                     )}
@@ -1172,15 +1183,15 @@ export default function ProductPage() {
                         rel="noreferrer"
                         className="w-full py-3 px-4 rounded-xl text-emerald-800 font-bold text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-center flex items-center justify-center gap-2 transition-all cursor-pointer"
                       >
-                        <span>💬</span> Chat on WhatsApp
+                        <span>💬</span> {t("detail.chatOnWhatsapp")}
                       </a>
                     )}
                   </div>
 
                   <div className="text-center text-xs text-muted pt-2 border-t border-brand-50">
                     {isVerifiedVendor
-                      ? "✅ Safe Payments | ✓ Verified Service Partner"
-                      : "✅ Secure Razorpay Checkout • Details by Listing Partner"}
+                      ? t("detail.trustBadgeVerified")
+                      : t("detail.trustBadgeRazorpay")}
                   </div>
                 </div>
               </div>
@@ -1191,21 +1202,21 @@ export default function ProductPage() {
           <section className="mt-16 pt-12 border-t border-brand-100">
             <div className="max-w-3xl mb-10">
               <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1 block">
-                Feedback
+                {t("detail.feedbackEyebrow")}
               </span>
               <h2 className="font-serif text-2xl md:text-3xl font-bold text-ink">
-                ❤️ Real couples, real words
+                ❤️ {t("detail.realCouplesTitle")}
               </h2>
             </div>
 
             {/* Review Form Card */}
             <div className="bg-brand-50/60 p-6 sm:p-8 rounded-2xl border border-brand-100 mb-10 max-w-2xl">
-              <h3 className="font-serif text-lg font-bold text-ink mb-4">Share your experience</h3>
+              <h3 className="font-serif text-lg font-bold text-ink mb-4">{t("detail.shareExperience")}</h3>
               {user ? (
                 <form onSubmit={handleSubmitReview} className="space-y-4">
                   <div>
                     <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
-                      Your Rating
+                      {t("detail.yourRating")}
                     </label>
                     <div className="flex gap-2">
                       {[1, 2, 3, 4, 5].map((star) => (
@@ -1226,13 +1237,13 @@ export default function ProductPage() {
 
                   <div>
                     <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-                      Your Review
+                      {t("detail.yourReview")}
                     </label>
                     <textarea
                       rows={3}
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
-                      placeholder="What did you like about this wedding service?"
+                      placeholder={t("detail.reviewPlaceholder")}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
@@ -1248,21 +1259,21 @@ export default function ProductPage() {
                     disabled={submitting}
                     className="px-6 py-2.5 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all cursor-pointer"
                   >
-                    {submitting ? "Submitting..." : "Submit Review"}
+                    {submitting ? t("detail.submittingReview") : t("detail.submitReview")}
                   </button>
                 </form>
               ) : (
                 <div className="p-4 bg-white rounded-xl border border-brand-200 text-sm text-muted flex items-center gap-2">
                   <span>🔐</span>
                   <span>
-                    Please{" "}
+                    {t("detail.please")}{" "}
                     <button
                       onClick={() => router.push("/login?next=" + encodeURIComponent(window.location.pathname))}
                       className="text-brand-700 font-bold underline cursor-pointer"
                     >
-                      log in
+                      {t("detail.logInLink")}
                     </button>{" "}
-                    to leave a verified review.
+                    {t("detail.toLeaveReview")}
                   </span>
                 </div>
               )}
@@ -1271,7 +1282,7 @@ export default function ProductPage() {
             {/* Existing Reviews */}
             {reviews.length === 0 ? (
               <div className="p-8 text-center bg-brand-50/40 rounded-2xl border border-brand-100 text-muted text-sm">
-                ✨ Be the first couple to share your review for this service!
+                ✨ {t("detail.noReviewsYet")}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1294,7 +1305,7 @@ export default function ProductPage() {
                     </div>
                     <div className="mt-4 pt-3 border-t border-brand-50 flex items-center gap-2 text-xs font-bold text-ink">
                       <span>👰</span>
-                      <span>{r.name || "Happy Couple"}</span>
+                      <span>{r.name || t("detail.happyCouple")}</span>
                     </div>
                   </div>
                 ))}
@@ -1307,7 +1318,7 @@ export default function ProductPage() {
       {/* Mobile Sticky Booking Bar (Visible on < 1024px screens; retracts cleanly and becomes non-focusable when Footer enters view) */}
       {!isHotel && (
         <aside
-          aria-label="Mobile booking action bar"
+          aria-label={t("detail.mobileBarAria")}
           aria-hidden={isFooterVisible ? "true" : "false"}
           inert={isFooterVisible}
           className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-200 px-4 py-2.5 shadow-2xl shadow-brand-900/20 flex items-center justify-between gap-3 transition-all duration-200 ${isFooterVisible
@@ -1317,11 +1328,15 @@ export default function ProductPage() {
         >
           <div className="min-w-0 flex-1">
             <span className="text-[10px] text-muted font-medium block truncate">
-              {selectedPackage ? `Plan: ${selectedPackage.title || `${selectedPackage.label} Package`}` : "Starting Tariff"}
+              {selectedPackage
+                ? t("detail.mobilePlanLabel", {
+                    plan: selectedPackage.title || t("detail.packageTitleFallback", { label: selectedPackage.label }),
+                  })
+                : t("detail.startingTariff")}
             </span>
             <div className="flex items-baseline gap-1.5">
               <span className="text-xl font-bold text-brand-700">
-                {effectivePrice > 0 ? `₹${effectivePrice.toLocaleString("en-IN")}` : "On Request"}
+                {effectivePrice > 0 ? `₹${effectivePrice.toLocaleString("en-IN")}` : t("detail.onRequestShort")}
               </span>
               {selectedPackage && (
                 <span className="text-[10px] text-brand-700 font-bold bg-brand-50 px-1.5 py-0.2 rounded border border-brand-200">
@@ -1343,8 +1358,8 @@ export default function ProductPage() {
                 rel="noreferrer"
                 tabIndex={isFooterVisible ? -1 : undefined}
                 className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-lg active:scale-95 transition-transform"
-                title="Chat on WhatsApp"
-                aria-label="Chat on WhatsApp"
+                title={t("detail.chatOnWhatsapp")}
+                aria-label={t("detail.chatOnWhatsapp")}
               >
                 💬
               </a>
@@ -1356,7 +1371,7 @@ export default function ProductPage() {
               onClick={handleBookingClick}
               className="py-2.5 px-4 rounded-xl text-white font-bold text-xs sm:text-sm bg-gradient-to-r from-brand-600 to-brand-700 shadow-md shadow-brand-500/25 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
             >
-              {user ? "Book Now →" : "Login & Book"}
+              {user ? t("detail.bookNowBtn") : t("detail.loginBookBtn")}
             </button>
           </div>
         </aside>
@@ -1367,7 +1382,7 @@ export default function ProductPage() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Photo gallery for ${item.title}`}
+          aria-label={t("detail.lightboxAria", { title: item.title })}
           className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowLightbox(false)}
         >
@@ -1381,7 +1396,7 @@ export default function ProductPage() {
             />
             <button
               type="button"
-              aria-label="Close photo gallery"
+              aria-label={t("detail.closeGalleryAria")}
               onClick={() => setShowLightbox(false)}
               className="absolute -top-12 right-0 text-white hover:text-brand-300 text-2xl font-bold p-2 cursor-pointer"
             >
@@ -1394,7 +1409,7 @@ export default function ProductPage() {
                   onClick={() => setActiveImage((prev) => prev - 1)}
                   className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold text-sm rounded-xl backdrop-blur-sm cursor-pointer"
                 >
-                  ← Prev
+                  {t("detail.lightboxPrev")}
                 </button>
               )}
               {item.images?.length > 1 && (
@@ -1408,7 +1423,7 @@ export default function ProductPage() {
                   onClick={() => setActiveImage((prev) => prev + 1)}
                   className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold text-sm rounded-xl backdrop-blur-sm cursor-pointer"
                 >
-                  Next →
+                  {t("detail.lightboxNext")}
                 </button>
               )}
             </div>

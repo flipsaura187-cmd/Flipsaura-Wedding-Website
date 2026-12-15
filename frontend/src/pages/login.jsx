@@ -1,11 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 export default function LoginPage() {
+  const { t } = useTranslation("auth");
   const { login, loginWithGoogle, completeGoogleRedirect, user, logout } = useAuth();
   const router = useRouter();
   const [sp] = useSearchParams();
@@ -67,7 +69,7 @@ export default function LoginPage() {
     // Basic client-side validation
     const val = identifier.trim();
     if (!val) {
-      setError("Please enter your mobile number or email address.");
+      setError(t("login.errors.enterIdentifier"));
       return;
     }
 
@@ -76,7 +78,7 @@ export default function LoginPage() {
     if (isLikelyPhone) {
       const digits = val.replace(/\D/g, "");
       if (digits.length < 10) {
-        setError("Please enter a valid 10-digit mobile number.");
+        setError(t("login.errors.invalidPhone"));
         return;
       }
     }
@@ -86,7 +88,7 @@ export default function LoginPage() {
       const u = await login(val, password);
       navigateAfterLogin(u);
     } catch (err) {
-      setError(err.message || "Invalid credentials. Please check and try again.");
+      setError(err.message || t("login.errors.invalidCredentials"));
     } finally {
       setBusy(false);
     }
@@ -101,7 +103,7 @@ export default function LoginPage() {
         navigateAfterLogin(res.user);
       }
     } catch (err) {
-      setError(err.message || "Google sign-in failed. Please try again.");
+      setError(err.message || t("login.errors.googleFailed"));
     } finally {
       setGoogleBusy(false);
     }
@@ -115,10 +117,10 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <span className="text-4xl">💍</span>
           <h1 className="font-serif text-3xl font-bold text-ink mt-3 mb-1">
-            Welcome back
+            {t("login.title")}
           </h1>
           <p className="text-muted text-sm">
-            Sign in with your mobile number or email.
+            {t("login.subtitle")}
           </p>
         </div>
 
@@ -127,7 +129,7 @@ export default function LoginPage() {
           <div className="p-4 rounded-xl mb-6 bg-emerald-50 text-emerald-900 border border-emerald-200 text-sm">
             <div className="font-semibold text-emerald-950 mb-1 flex items-center gap-1.5">
               <span>✅</span>
-              <span>You are already signed in as {user.name}</span>
+              <span>{t("login.alreadySignedIn", { name: user.name })}</span>
             </div>
             <p className="text-xs text-emerald-800 mb-3">{user.email || user.phone}</p>
             <div className="flex flex-wrap gap-2">
@@ -135,20 +137,20 @@ export default function LoginPage() {
                 href="/"
                 className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs shadow-sm transition"
               >
-                Go to Home Page →
+                {t("login.goToHome")}
               </Link>
               <Link
                 href="/account"
                 className="px-3 py-2 rounded-lg border border-emerald-300 hover:bg-emerald-100/60 text-xs text-emerald-900 font-medium transition"
               >
-                My Account
+                {t("login.myAccount")}
               </Link>
               <button
                 type="button"
                 onClick={logout}
                 className="px-3 py-2 rounded-lg border border-emerald-300 hover:bg-emerald-100/60 text-xs text-emerald-900 font-medium transition cursor-pointer"
               >
-                Sign Out / Switch Account
+                {t("login.signOutSwitch")}
               </button>
             </div>
           </div>
@@ -159,9 +161,9 @@ export default function LoginPage() {
           <div className="p-3.5 rounded-xl mb-5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-medium flex items-start gap-2">
             <span>🎉</span>
             <div>
-              <strong>Account created successfully!</strong>
+              <strong>{t("login.registeredTitle")}</strong>
               <div className="text-xs text-emerald-700 mt-0.5">
-                Please sign in with your mobile number or email to continue.
+                {t("login.registeredSubtitle")}
               </div>
             </div>
           </div>
@@ -172,9 +174,9 @@ export default function LoginPage() {
           <div className="p-3.5 rounded-xl mb-5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-medium flex items-start gap-2">
             <span>✅</span>
             <div>
-              <strong>Account verified successfully!</strong>
+              <strong>{t("login.verifiedTitle")}</strong>
               <div className="text-xs text-emerald-700 mt-0.5">
-                Please enter your password below to sign in.
+                {t("login.verifiedSubtitle")}
               </div>
             </div>
           </div>
@@ -191,32 +193,32 @@ export default function LoginPage() {
           {/* Mobile / Email identifier */}
           <div>
             <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
-              Mobile Number or Email
+              {t("login.identifierLabel")}
             </label>
             <input
               type="text"
               required
               autoComplete="username"
-              placeholder="9876543210  or  name@example.com"
+              placeholder={t("login.identifierPlaceholder")}
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               disabled={busy}
               className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 disabled:opacity-50 transition-all"
             />
-            <p className="text-xs text-muted mt-1">Enter the mobile number or email used during signup.</p>
+            <p className="text-xs text-muted mt-1">{t("login.identifierHelp")}</p>
           </div>
 
           {/* Password */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-bold text-ink uppercase tracking-wider">
-                Password
+                {t("login.passwordLabel")}
               </label>
               <Link
                 href={`/forgot-password${identifier && identifier.includes("@") ? `?email=${encodeURIComponent(identifier)}` : ""}`}
                 className="text-xs text-brand-700 hover:text-brand-900 font-semibold hover:underline"
               >
-                Forgot password?
+                {t("login.forgotPassword")}
               </Link>
             </div>
             <div className="relative">
@@ -235,7 +237,7 @@ export default function LoginPage() {
                 tabIndex={-1}
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
               >
                 {showPassword ? (
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -263,10 +265,10 @@ export default function LoginPage() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Signing in…
+                {t("login.signingIn")}
               </span>
             ) : (
-              "Sign In →"
+              t("login.signInButton")
             )}
           </button>
         </form>
@@ -277,7 +279,7 @@ export default function LoginPage() {
             <div className="w-full border-t border-brand-100" />
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="bg-white px-3 text-muted uppercase tracking-wider font-medium">Or</span>
+            <span className="bg-white px-3 text-muted uppercase tracking-wider font-medium">{t("login.or")}</span>
           </div>
         </div>
 
@@ -285,7 +287,7 @@ export default function LoginPage() {
           onClick={handleGoogleSignIn}
           busy={googleBusy}
           disabled={busy}
-          label="Continue with Google"
+          label={t("login.continueWithGoogle")}
         />
 
         {/* Divider */}
@@ -294,7 +296,7 @@ export default function LoginPage() {
             <div className="w-full border-t border-brand-100" />
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="bg-white px-3 text-muted">Don't have an account?</span>
+            <span className="bg-white px-3 text-muted">{t("login.noAccount")}</span>
           </div>
         </div>
 
@@ -302,7 +304,7 @@ export default function LoginPage() {
           href="/register"
           className="block w-full py-2.5 px-4 rounded-xl text-center text-brand-700 font-bold text-sm border border-brand-200 hover:bg-brand-50 hover:border-brand-400 transition-all"
         >
-          Create Account →
+          {t("login.createAccount")}
         </Link>
       </div>
     </div>

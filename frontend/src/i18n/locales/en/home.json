@@ -1,0 +1,109 @@
+{
+  "openingVendorPortal": "Opening Vendor Portal...",
+  "hero": {
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "goToSlide": "Go to slide {{index}}",
+    "slides": {
+      "s1": {
+        "eyebrow": "Weddings, made effortless",
+        "title": "Find your perfect",
+        "highlight": "wedding venue",
+        "description": "Explore hand-picked venues that match your style, budget, and guest count. From heritage palaces to modern banquet halls.",
+        "primaryCta": "Explore Venue/Resorts",
+        "secondaryCta": "View Packages"
+      },
+      "s2": {
+        "eyebrow": "Plan with perfection",
+        "title": "Expert planners,",
+        "highlight": "seamless execution",
+        "description": "Award-winning wedding planners & designers who bring your vision to life. End-to-end coordination, decor, and more.",
+        "primaryCta": "Find a Planner",
+        "secondaryCta": "See Services"
+      },
+      "s3": {
+        "eyebrow": "Decor that dazzles",
+        "title": "Stunning decor,",
+        "highlight": "unforgettable moments",
+        "description": "Magical home wedding setups, floral arrangements, and thematic decor that leave your guests in awe.",
+        "primaryCta": "Browse Decor",
+        "secondaryCta": "Get Inspired"
+      }
+    },
+    "slide1Alt": "Beplanr is now Live in Bihar — Find and Book Trusted Wedding & Event Services across all Bihar Districts",
+    "slide2Alt": "Shaadi Hai? Search Karo. Book Karo. — 20+ Wedding & Events Services Category on Beplanr",
+    "slide3Alt": "Plan Your Dream Wedding in Bihar — Wedding Venues, Photography, Catering, Decor & More on Beplanr"
+  },
+  "categories": {
+    "eyebrow": "Curated Services",
+    "title": "Shop by category",
+    "names": {
+      "hotels": "Hotels",
+      "venues": "Venue/Resorts",
+      "home-setup-pandal-tent-dj": "Home Setup – Pandal / Tent / DJ / Full Ghar Setup",
+      "transport-car-bus-auto": "Transport – Car / Bus / Auto",
+      "pandit-priest": "Pandit / Priest",
+      "food-catering": "Food / Catering",
+      "photographer-videographer": "Photographer & Videographer",
+      "makeup-grooming": "Makeup & Grooming",
+      "mehndi-services": "Mehndi Services",
+      "music-dance": "Music & Dance",
+      "orchestra-live-band": "Orchestra & Live Band",
+      "virtual-planning": "Virtual Planning",
+      "planning-decor": "Planning & Decor",
+      "invites-gifts": "Invites & Gifts"
+    }
+  },
+  "digitalInvites": {
+    "badge": "New Digital Atelier",
+    "title": "Create Animated Digital Wedding Invitations",
+    "description": "Choose classic silk cards, waxed-seal envelopes, or 3D royal gate reveals. Customize ceremonies & manual venue details free — publish from ₹299.",
+    "exploreCta": "Explore Digital Invites",
+    "printedCta": "Printed Invites & Gifts"
+  },
+  "inspiration": {
+    "eyebrow": "Inspiration",
+    "title": "From real Beplanr weddings",
+    "alts": {
+      "venue": "Grand Wedding Venue",
+      "groom": "Indian groom and wedding celebrations",
+      "mehndi": "Traditional Mehndi ceremony",
+      "mandap": "Decorated mandap and stage",
+      "photography": "Cinematic wedding photography",
+      "catering": "Indian wedding food & catering feast"
+    }
+  },
+  "featured": {
+    "eyebrow": "Trending",
+    "title": "Featured listings",
+    "emptyPrefix": "No listings yet — admins can add categories & items from"
+  },
+  "reviews": {
+    "eyebrow": "Loved by couples",
+    "title": "Stories from our brides & grooms",
+    "items": {
+      "r1": {
+        "name": "Aisha & Rahul",
+        "text": "Beplanr made venue booking a breeze. Stunning decor, smooth process."
+      },
+      "r2": {
+        "name": "Priya & Karan",
+        "text": "The planners we booked were absolute magic. Worth every rupee."
+      },
+      "r3": {
+        "name": "Neha & Aman",
+        "text": "From mandap to lighting — everything was just perfect."
+      }
+    }
+  },
+  "about": {
+    "eyebrow": "About Beplanr",
+    "title": "Your Trusted Partner For Seamless Event Planning",
+    "p1": "Welcome to Beplanr — your trusted platform for seamless event and wedding planning solutions. Launched in May 2026, Beplanr was created with a clear vision to simplify how couples and families plan their dream celebrations, uniting trusted venues, planners, caterers, and decorators onto one reliable platform.",
+    "p2": "Founded by Abhishek Kumar, Beplanr is built with a strong entrepreneurial spirit to transform the event services industry, especially across North India. The idea behind Beplanr is simple — to eliminate the stress of managing multiple vendors by providing a curated, verified one-stop solution.",
+    "missionTitle": "Our Mission",
+    "missionBody": "To make wedding and event planning transparent, effortless, and stress-free by connecting you with verified, trusted vendors under one roof.",
+    "whyTitle": "Why Choose Beplanr",
+    "whyBody": "Curated venues, verified vendors, upfront pricing, dedicated support, and end-to-end coordination for unforgettable celebrations."
+  }
+}

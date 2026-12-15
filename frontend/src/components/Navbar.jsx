@@ -88,6 +88,7 @@ export default function Navbar() {
     : [
         { href: "/categories/home-setup-pandal-tent-dj", label: t("nav.homeSetup") },
         { href: "/categories/planning-decor", label: t("nav.planningDecor") },
+        { href: "/categories/music-singers", label: t("nav.musicSingers") },
         { href: "/invites", label: t("nav.digitalInvites") },
         { href: "/events", label: t("nav.events") },
         { href: "/blogs", label: t("nav.blogs") },

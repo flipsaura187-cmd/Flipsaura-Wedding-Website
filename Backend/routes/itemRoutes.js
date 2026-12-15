@@ -1,6 +1,14 @@
 import express from "express";
 import { requireAuth, requireRole } from "../middleware/auth.js";
-import { getItems, getFilterOptions, createItem, getItem, updateItem, deleteItem } from "../controllers/itemController.js";
+import {
+  getItems,
+  getFilterOptions,
+  createItem,
+  getItem,
+  updateItem,
+  updateItemPricing,
+  deleteItem,
+} from "../controllers/itemController.js";
 import {
   getMusicItemAvailability,
   updateMusicItemAvailability,
@@ -13,6 +21,8 @@ router.get("/filter-options", getFilterOptions);
 router.post("/", requireAuth, requireRole("admin", "vendor"), createItem);
 router.get("/:id/availability", getMusicItemAvailability);
 router.put("/:id/availability", requireAuth, updateMusicItemAvailability);
+router.patch("/:id/pricing", requireAuth, updateItemPricing);
+router.put("/:id/pricing", requireAuth, updateItemPricing);
 router.get("/:id", getItem);
 router.put("/:id", requireAuth, updateItem);
 router.delete("/:id", requireAuth, deleteItem);

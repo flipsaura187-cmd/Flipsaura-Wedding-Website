@@ -374,14 +374,21 @@ export async function createAdminPhotography(req, res) {
       albums: formattedAlbums,
       videos: formattedVideos,
       photographyPackages: formattedPackages,
-      mainCategories: Array.isArray(mainCategories) ? mainCategories : [],
-      subcategories: Array.isArray(subcategories) ? subcategories : [],
-      customSubcategoriesMap: customSubcategoriesMap || {},
+      mainCategories: Array.isArray(mainCategories)
+        ? Array.from(new Set(mainCategories.map((c) => String(c || "").trim()).filter(Boolean)))
+        : [],
+      subcategories: Array.isArray(subcategories)
+        ? Array.from(new Set(subcategories.map((s) => String(s || "").trim()).filter(Boolean)))
+        : [],
+      customSubcategoriesMap:
+        customSubcategoriesMap && typeof customSubcategoriesMap === "object"
+          ? customSubcategoriesMap
+          : {},
       rating: Math.min(5, Math.max(0, Number(rating) || 4.8)),
       reviewsCount: Math.max(0, Number(reviewsCount) || 0),
       active: active !== undefined ? Boolean(active) : true,
       featured: Boolean(featured),
-      source: "admin_manual",
+      source: req.user?.role === "vendor" ? "vendor_portal" : "admin_manual",
     });
 
     const populated = await Item.findById(newItem._id)
@@ -552,9 +559,28 @@ export async function updateAdminPhotography(req, res) {
     if (featured !== undefined) existing.featured = Boolean(featured);
     if (rating !== undefined) existing.rating = Math.min(5, Math.max(0, Number(rating) || 0));
     if (reviewsCount !== undefined) existing.reviewsCount = Math.max(0, Number(reviewsCount) || 0);
-    if (req.body.mainCategories !== undefined) existing.mainCategories = req.body.mainCategories;
-    if (req.body.subcategories !== undefined) existing.subcategories = req.body.subcategories;
-    if (req.body.customSubcategoriesMap !== undefined) existing.customSubcategoriesMap = req.body.customSubcategoriesMap;
+    if (req.body.mainCategories !== undefined) {
+      existing.mainCategories = Array.isArray(req.body.mainCategories)
+        ? Array.from(new Set(req.body.mainCategories.map((c) => String(c || "").trim()).filter(Boolean)))
+        : [];
+      existing.markModified("mainCategories");
+    }
+    if (req.body.subcategories !== undefined) {
+      existing.subcategories = Array.isArray(req.body.subcategories)
+        ? Array.from(new Set(req.body.subcategories.map((s) => String(s || "").trim()).filter(Boolean)))
+        : [];
+      existing.markModified("subcategories");
+    }
+    if (req.body.customSubcategoriesMap !== undefined) {
+      existing.customSubcategoriesMap =
+        req.body.customSubcategoriesMap && typeof req.body.customSubcategoriesMap === "object"
+          ? req.body.customSubcategoriesMap
+          : {};
+      existing.markModified("customSubcategoriesMap");
+    }
+    if (photographyPackages !== undefined || packages !== undefined) {
+      existing.markModified("photographyPackages");
+    }
 
     await existing.save();
 

@@ -1,7 +1,10 @@
 "use client";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cldUrl } from "@/lib/cloudinary";
+import { getDiscountSummary } from "@/lib/pricingUtils";
+import { DEFAULT_PHOTOGRAPHY_CATALOGUE } from "@/components/admin/AdminPhotographyFormModal";
+import VideoShowcaseSection from "@/components/VideoShowcaseSection";
 
 export default function PhotographyOverviewSection({
   item,
@@ -10,6 +13,7 @@ export default function PhotographyOverviewSection({
 }) {
   const { t } = useTranslation("listings");
   const [internalSelectedPkg, setInternalSelectedPkg] = useState("standard");
+  const [activeAlbumModal, setActiveAlbumModal] = useState(null); // { album, index }
   if (!item) return null;
 
   const pkg = item.photographyPackages || {};
@@ -18,6 +22,7 @@ export default function PhotographyOverviewSection({
   const catSlug = (item.category?.slug || "").toLowerCase();
   const isMakeup = catSlug.includes("makeup") || catSlug.includes("grooming");
   const isPandit = catSlug.includes("pandit") || catSlug.includes("priest");
+  const isPhotography = !isMakeup && !isPandit;
   const sectionMeta = isMakeup
     ? {
         eyebrow: `💄 ${t("photographyOverview.makeup.eyebrow")}`,
@@ -90,8 +95,213 @@ export default function PhotographyOverviewSection({
   const WHATSAPP_ADMIN_PHONE =
     import.meta.env.VITE_WHATSAPP_ADMIN_PHONE || "916202442499";
 
+  // Build grouped Photography Services, Equipment, Albums & Crew sections from vendor selection
+  const selectedSubs = useMemo(
+    () => (Array.isArray(item.subcategories) ? item.subcategories.map((s) => String(s || "").trim()).filter(Boolean) : []),
+    [item.subcategories]
+  );
+  const mainCats = useMemo(
+    () => (Array.isArray(item.mainCategories) ? item.mainCategories.map((c) => String(c || "").trim()).filter(Boolean) : []),
+    [item.mainCategories]
+  );
+  const customMap = useMemo(
+    () =>
+      item.customSubcategoriesMap && typeof item.customSubcategoriesMap === "object"
+        ? item.customSubcategoriesMap
+        : {},
+    [item.customSubcategoriesMap]
+  );
+
+  const groupedCatalogueSections = useMemo(() => {
+    if (!isPhotography) return [];
+    const sections = [];
+    const assignedSubs = new Set();
+
+    for (const grp of DEFAULT_PHOTOGRAPHY_CATALOGUE) {
+      const customInGroup = Array.isArray(customMap[grp.name]) ? customMap[grp.name] : [];
+      const knownInGroup = Array.from(new Set([...grp.subcategories, ...customInGroup]));
+      const matchingSubs = selectedSubs.filter((s) => knownInGroup.includes(s));
+      const itemsToShow = matchingSubs.length > 0 ? matchingSubs : customInGroup;
+
+      if (itemsToShow.length > 0 || mainCats.includes(grp.name)) {
+        itemsToShow.forEach((s) => assignedSubs.add(s));
+        sections.push({
+          key: grp.id || grp.name,
+          name: grp.name,
+          icon: grp.icon || "📷",
+          description: grp.description || "",
+          items: itemsToShow,
+        });
+      }
+    }
+
+    for (const catName of [...mainCats, ...Object.keys(customMap)]) {
+      if (sections.some((g) => g.name === catName)) continue;
+      const customItems = Array.isArray(customMap[catName]) ? customMap[catName] : [];
+      const matchingSubs = selectedSubs.filter((s) => customItems.includes(s));
+      const itemsToShow = Array.from(new Set([...matchingSubs, ...customItems]));
+      if (itemsToShow.length > 0 || mainCats.includes(catName)) {
+        itemsToShow.forEach((s) => assignedSubs.add(s));
+        sections.push({
+          key: catName,
+          name: catName,
+          icon: "✨",
+          description: "",
+          items: itemsToShow,
+        });
+      }
+    }
+
+    const remainingSubs = selectedSubs.filter((s) => !assignedSubs.has(s));
+    if (remainingSubs.length > 0) {
+      sections.push({
+        key: "additional-photography-services",
+        name: t("photographyOverview.additionalSpecializations"),
+        icon: "✨",
+        description: "",
+        items: remainingSubs,
+      });
+    }
+
+    return sections;
+  }, [isPhotography, customMap, mainCats, selectedSubs, t]);
+
+  const albumsList = Array.isArray(item.albums) ? item.albums : [];
+  const videosList = Array.isArray(item.videos) ? item.videos : [];
+  const positivePkgPrices = packagesList.map((p) => Number(p.data?.price) || 0).filter((p) => p > 0);
+  const startingRate =
+    positivePkgPrices.length > 0
+      ? Math.min(...positivePkgPrices)
+      : Number(item.startingPrice) || Number(item.price) || 0;
+
+  const openAlbumGallery = (album, index = 0) => {
+    const galleryImages = Array.from(
+      new Set([
+        ...(Array.isArray(album?.images) ? album.images : []),
+        ...(album?.coverImage ? [album.coverImage] : []),
+      ].filter(Boolean))
+    );
+    if (galleryImages.length === 0) return;
+    setActiveAlbumModal({
+      album: { ...album, galleryImages },
+      index: Math.min(Math.max(0, index), galleryImages.length - 1),
+    });
+  };
+
   return (
-    <div className="space-y-10 pt-4">
+    <div className="space-y-8 pt-2">
+      {/* 0. STUDIO HIGHLIGHTS SUMMARY BAR (Photography) */}
+      {isPhotography && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="bg-brand-50/60 p-3 sm:p-3.5 rounded-2xl border border-brand-100">
+            <span className="text-lg sm:text-xl mb-0.5 block">💰</span>
+            <span className="text-[11px] text-muted font-medium block">
+              {t("photographyOverview.statsStartingAt")}
+            </span>
+            <span className="text-sm sm:text-base font-bold text-ink">
+              {startingRate > 0 ? `₹${startingRate.toLocaleString("en-IN")}` : t("common.priceOnRequest")}
+            </span>
+          </div>
+          <div className="bg-purple-50/50 p-3 sm:p-3.5 rounded-2xl border border-purple-100">
+            <span className="text-lg sm:text-xl mb-0.5 block">📷</span>
+            <span className="text-[11px] text-muted font-medium block">
+              {t("photographyOverview.statsPackages")}
+            </span>
+            <span className="text-sm sm:text-base font-bold text-ink">
+              {packagesList.length > 0
+                ? t("photographyOverview.tiersCount", { count: packagesList.length })
+                : t("photographyOverview.customQuote")}
+            </span>
+          </div>
+          <div className="bg-emerald-50/50 p-3 sm:p-3.5 rounded-2xl border border-emerald-100">
+            <span className="text-lg sm:text-xl mb-0.5 block">🎥</span>
+            <span className="text-[11px] text-muted font-medium block">
+              {t("photographyOverview.statsServicesGear")}
+            </span>
+            <span className="text-sm sm:text-base font-bold text-ink">
+              {selectedSubs.length > 0
+                ? t("photographyOverview.optionsCount", { count: selectedSubs.length })
+                : t("photographyOverview.fullCoverage")}
+            </span>
+          </div>
+          <div className="bg-amber-50/50 p-3 sm:p-3.5 rounded-2xl border border-amber-100">
+            <span className="text-lg sm:text-xl mb-0.5 block">📖</span>
+            <span className="text-[11px] text-muted font-medium block">
+              {t("photographyOverview.statsPortfolio")}
+            </span>
+            <span className="text-sm sm:text-base font-bold text-ink">
+              {t("photographyOverview.albumsVideosSummary", {
+                albums: albumsList.length,
+                videos: videosList.length,
+              })}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* 0.5. CATEGORIZED STYLES, EQUIPMENT, ALBUMS & CREW */}
+      {isPhotography && groupedCatalogueSections.length > 0 && (
+        <section className="bg-white p-5 sm:p-6 rounded-3xl border border-brand-100 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 pb-3">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-600 block">
+                {t("photographyOverview.catalogueEyebrow")}
+              </span>
+              <h3 className="font-serif text-lg sm:text-xl font-bold text-ink flex items-center gap-2">
+                <span>🎬</span> {t("photographyOverview.catalogueTitle")}
+              </h3>
+              <p className="text-xs text-muted mt-0.5">
+                {t("photographyOverview.catalogueSubtitle")}
+              </p>
+            </div>
+            <span className="text-xs font-bold px-3 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
+              ✓ {t("photographyOverview.optionsCount", { count: selectedSubs.length || groupedCatalogueSections.length })}
+            </span>
+          </div>
+
+          <div className="space-y-3.5">
+            {groupedCatalogueSections.map((group) => (
+              <div
+                key={group.key}
+                className="p-4 rounded-2xl border border-brand-100 bg-brand-50/20 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-lg shrink-0">{group.icon}</span>
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-sm text-ink truncate">{group.name}</h4>
+                      {group.description && (
+                        <p className="text-[11px] text-muted truncate">{group.description}</p>
+                      )}
+                    </div>
+                  </div>
+                  {group.items.length > 0 && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-brand-200 text-brand-700 shrink-0">
+                      {group.items.length}
+                    </span>
+                  )}
+                </div>
+
+                {group.items.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    {group.items.map((sub) => (
+                      <div
+                        key={sub}
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-brand-100 text-xs font-semibold text-ink shadow-2xs"
+                      >
+                        <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                          ✓
+                        </span>
+                        <span className="leading-snug">{sub}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {/* 1. TIERED PACKAGES PRICING SECTION */}
       {packagesList.length > 0 && (
         <section className="space-y-4">
@@ -147,14 +357,37 @@ export default function PhotographyOverviewSection({
                     </div>
 
                     <div className="pt-2 border-t border-brand-50">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-2xl font-bold text-brand-700">
-                          {data.price > 0 ? `₹${Number(data.price).toLocaleString("en-IN")}` : t("common.priceOnRequest")}
-                        </span>
-                        {data.price > 0 && (
-                          <span className="text-xs text-muted font-normal">{t("common.allInclusive")}</span>
-                        )}
-                      </div>
+                      {(() => {
+                        const tierPrice = Number(data.price) || 0;
+                        const discount = getDiscountSummary(item, tierPrice);
+                        return (
+                          <div className="space-y-1">
+                            <div className="flex items-baseline flex-wrap gap-1.5">
+                              <span className="text-2xl font-bold text-brand-700">
+                                {tierPrice > 0 ? `₹${tierPrice.toLocaleString("en-IN")}` : t("common.priceOnRequest")}
+                              </span>
+                              {discount.hasDiscount && (
+                                <>
+                                  <span className="text-xs text-muted line-through font-medium">
+                                    ₹{discount.mrp.toLocaleString("en-IN")}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                                    {discount.percent}% OFF
+                                  </span>
+                                </>
+                              )}
+                              {tierPrice > 0 && (
+                                <span className="text-xs text-muted font-normal">{t("common.allInclusive")}</span>
+                              )}
+                            </div>
+                            {discount.hasDiscount && (
+                              <span className="inline-block text-[11px] font-bold text-emerald-700">
+                                🏷️ Save ₹{discount.savings.toLocaleString("en-IN")}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Deliverables Checklist */}
@@ -224,24 +457,43 @@ export default function PhotographyOverviewSection({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {item.albums.map((alb, aIdx) => (
+            {item.albums.map((alb, aIdx) => {
+              const allAlbumImgs = Array.from(
+                new Set([
+                  ...(Array.isArray(alb.images) ? alb.images : []),
+                  ...(alb.coverImage ? [alb.coverImage] : []),
+                ].filter(Boolean))
+              );
+              const coverSrc = alb.coverImage || allAlbumImgs[0] || "";
+              const canOpenGallery = allAlbumImgs.length > 0;
+
+              return (
               <div
                 key={aIdx}
                 className="p-4 rounded-2xl border border-brand-100 bg-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div className="space-y-3">
-                  {alb.coverImage ? (
-                    <div className="aspect-[16/10] rounded-xl overflow-hidden bg-brand-50 border border-brand-100">
+                  {coverSrc ? (
+                    <button
+                      type="button"
+                      onClick={() => openAlbumGallery(alb, 0)}
+                      className="block w-full aspect-[16/10] rounded-xl overflow-hidden bg-brand-50 border border-brand-100 relative group cursor-pointer"
+                    >
                       <img
-                        src={cldUrl(alb.coverImage, "f_auto,q_auto,w_600")}
+                        src={cldUrl(coverSrc, "f_auto,q_auto,w_600")}
                         alt={alb.title}
                         width={600}
                         height={375}
                         loading="lazy"
                         decoding="async"
-                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                    </div>
+                      {allAlbumImgs.length > 0 && (
+                        <span className="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+                          📸 {t("photographyOverview.albumPhotosCount", { count: allAlbumImgs.length })}
+                        </span>
+                      )}
+                    </button>
                   ) : (
                     <div className="aspect-[16/10] rounded-xl bg-brand-50 flex items-center justify-center text-3xl border border-brand-100">
                       📖
@@ -262,115 +514,74 @@ export default function PhotographyOverviewSection({
                   {Array.isArray(alb.images) && alb.images.length > 0 && (
                     <div className="flex gap-1.5 overflow-x-auto py-1">
                       {alb.images.slice(0, 4).map((img, i) => (
-                        <img
+                        <button
                           key={i}
-                          src={cldUrl(img, "f_auto,q_auto,w_160")}
-                          alt=""
-                          width={56}
-                          height={56}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-14 h-14 rounded-lg object-cover border border-brand-100 shrink-0"
-                        />
+                          type="button"
+                          onClick={() => openAlbumGallery(alb, i)}
+                          className="w-14 h-14 rounded-lg overflow-hidden border border-brand-100 hover:border-brand-400 shrink-0 cursor-pointer"
+                        >
+                          <img
+                            src={cldUrl(img, "f_auto,q_auto,w_160")}
+                            alt={`${alb.title} ${i + 1}`}
+                            width={56}
+                            height={56}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
                       ))}
                       {alb.images.length > 4 && (
-                        <div className="w-14 h-14 rounded-lg bg-brand-50 border border-brand-100 text-[10px] font-bold text-brand-700 flex items-center justify-center shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openAlbumGallery(alb, 4)}
+                          className="w-14 h-14 rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-100 text-[10px] font-bold text-brand-700 flex items-center justify-center shrink-0 cursor-pointer"
+                        >
                           +{alb.images.length - 4}
-                        </div>
+                        </button>
                       )}
                     </div>
                   )}
                 </div>
 
-                {alb.link && (
-                  <div className="pt-3 mt-3 border-t border-brand-50">
-                    <a
-                      href={alb.link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800"
-                    >
-                      <span>🔗 {t("photographyOverview.openAlbumPortfolio")}</span>
-                      <span>↗</span>
-                    </a>
+                {(alb.link || canOpenGallery) && (
+                  <div className="pt-3 mt-3 border-t border-brand-50 flex items-center justify-between gap-2 flex-wrap">
+                    {canOpenGallery && (
+                      <button
+                        type="button"
+                        onClick={() => openAlbumGallery(alb, 0)}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-900 cursor-pointer"
+                      >
+                        <span>🖼️ {t("photographyOverview.viewAlbumPhotos")}</span>
+                      </button>
+                    )}
+                    {alb.link && (
+                      <a
+                        href={alb.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800"
+                      >
+                        <span>🔗 {t("photographyOverview.openAlbumPortfolio")}</span>
+                        <span>↗</span>
+                      </a>
+                    )}
                   </div>
                 )}
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 3. SHOWCASE VIDEOS */}
-      {Array.isArray(item.videos) && item.videos.length > 0 && (
-        <section className="space-y-4 pt-4 border-t border-brand-100">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-brand-600 block">
-              {t("photographyOverview.cinematography")}
-            </span>
-            <h3 className="font-serif text-2xl font-bold text-ink">
-              {t("photographyOverview.featuredVideosTitle", { count: item.videos.length })}
-            </h3>
-            <p className="text-xs text-muted mt-0.5">
-              {t("photographyOverview.featuredVideosDesc")}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {item.videos.map((vid, vIdx) => {
-              // Convert YouTube watch URL to embed if applicable
-              const getEmbedUrl = (url) => {
-                if (!url) return null;
-                if (url.includes("youtube.com/watch?v=")) {
-                  const id = url.split("watch?v=")[1]?.split("&")[0];
-                  return `https://www.youtube.com/embed/${id}`;
-                }
-                if (url.includes("youtu.be/")) {
-                  const id = url.split("youtu.be/")[1]?.split("?")[0];
-                  return `https://www.youtube.com/embed/${id}`;
-                }
-                return null;
-              };
-
-              const embedUrl = getEmbedUrl(vid.url);
-
-              return (
-                <div
-                  key={vIdx}
-                  className="rounded-2xl border border-brand-100 bg-white overflow-hidden shadow-xs space-y-2.5 p-3"
-                >
-                  {embedUrl ? (
-                    <div className="aspect-video rounded-xl overflow-hidden bg-black">
-                      <iframe
-                        src={embedUrl}
-                        title={vid.title}
-                        allowFullScreen
-                        className="w-full h-full border-0"
-                      />
-                    </div>
-                  ) : (
-                    <div className="aspect-video rounded-xl bg-ink/90 flex flex-col items-center justify-center text-white p-4 text-center">
-                      <span className="text-3xl mb-2 text-rose-500">▶</span>
-                      <span className="font-bold text-xs">{vid.title}</span>
-                    </div>
-                  )}
-
-                  <div className="px-1 flex items-center justify-between gap-2">
-                    <h5 className="font-bold text-xs text-ink truncate">{vid.title}</h5>
-                    <a
-                      href={vid.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-bold text-brand-600 hover:underline shrink-0"
-                    >
-                      {t("common.watch")} ↗
-                    </a>
-                  </div>
-                </div>
               );
             })}
           </div>
         </section>
+      )}
+
+      {/* 3. SHOWCASE VIDEOS (YouTube Watch/Shorts, Vimeo, MP4 & Reels) */}
+      {videosList.length > 0 && (
+        <VideoShowcaseSection
+          videos={videosList}
+          title={t("photographyOverview.featuredVideosTitle", { count: videosList.length })}
+          subtitle={t("photographyOverview.featuredVideosDesc")}
+        />
       )}
 
       {/* 4. ADDRESS & LOCATION CARD */}
@@ -388,6 +599,99 @@ export default function PhotographyOverviewSection({
           </p>
         )}
       </section>
+
+      {/* Album Photo Lightbox Modal */}
+      {activeAlbumModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          onClick={() => setActiveAlbumModal(null)}
+        >
+          <div
+            className="bg-white rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl border border-brand-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-brand-50/70 border-b border-brand-100 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h4 className="font-serif font-bold text-base sm:text-lg text-ink truncate">
+                  {activeAlbumModal.album.title || t("photographyOverview.portfolio")}
+                </h4>
+                <p className="text-xs text-muted">
+                  {activeAlbumModal.index + 1} / {activeAlbumModal.album.galleryImages.length}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveAlbumModal(null)}
+                aria-label="Close album viewer"
+                className="w-8 h-8 rounded-full bg-white border border-brand-200 text-ink font-bold flex items-center justify-center hover:bg-brand-50 cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="relative bg-black flex items-center justify-center aspect-[16/10] max-h-[65vh]">
+              <img
+                src={cldUrl(activeAlbumModal.album.galleryImages[activeAlbumModal.index], "f_auto,q_auto,w_1200")}
+                alt={`${activeAlbumModal.album.title || "Album"} ${activeAlbumModal.index + 1}`}
+                className="w-full h-full object-contain"
+              />
+              {activeAlbumModal.album.galleryImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveAlbumModal((prev) => ({
+                        ...prev,
+                        index:
+                          (prev.index - 1 + prev.album.galleryImages.length) %
+                          prev.album.galleryImages.length,
+                      }))
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-ink font-bold shadow-md flex items-center justify-center cursor-pointer"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveAlbumModal((prev) => ({
+                        ...prev,
+                        index: (prev.index + 1) % prev.album.galleryImages.length,
+                      }))
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-ink font-bold shadow-md flex items-center justify-center cursor-pointer"
+                  >
+                    ›
+                  </button>
+                </>
+              )}
+            </div>
+
+            {activeAlbumModal.album.description && (
+              <p className="px-5 pt-3 text-xs text-muted">{activeAlbumModal.album.description}</p>
+            )}
+
+            <div className="p-4 flex items-center gap-2 overflow-x-auto">
+              {activeAlbumModal.album.galleryImages.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveAlbumModal((prev) => ({ ...prev, index: idx }))}
+                  className={`w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer ${
+                    idx === activeAlbumModal.index ? "border-brand-600" : "border-transparent opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <img
+                    src={cldUrl(img, "f_auto,q_auto,w_160")}
+                    alt=""
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

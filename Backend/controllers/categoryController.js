@@ -69,6 +69,9 @@ export const CATEGORY_SLUG_ALIASES = {
   "mehandi": "mehndi-services",
   "mehandi-services": "mehndi-services",
   "vehicles": "transport-car-bus-auto",
+  "music-singers": "orchestra-live-band",
+  "music-and-singers": "orchestra-live-band",
+  "live-singers": "orchestra-live-band",
 };
 
 export function resolveCategorySlug(rawSlug) {

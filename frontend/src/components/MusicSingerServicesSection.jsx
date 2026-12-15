@@ -1,8 +1,10 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Clock, CalendarCheck, Music2, Sparkles, CreditCard, Users, Languages, PlayCircle } from "lucide-react";
+import { Check, Clock, CalendarCheck, Music2, Sparkles, CreditCard, Users, Languages } from "lucide-react";
 import { MUSIC_SINGER_GROUPS } from "@/components/admin/AdminMusicSingerFormModal";
+import { getDiscountSummary } from "@/lib/pricingUtils";
+import VideoShowcaseSection from "@/components/VideoShowcaseSection";
 
 export default function MusicSingerServicesSection({
   item,
@@ -34,26 +36,43 @@ export default function MusicSingerServicesSection({
   const customMap = item.customSubcategoriesMap || {};
 
   const groupedServices = useMemo(() => {
-    const knownAllSubs = new Set(MUSIC_SINGER_GROUPS.flatMap((g) => g.subcategories));
+    const groups = [];
+    const assigned = new Set();
 
-    const groups = MUSIC_SINGER_GROUPS.map((group) => {
+    for (const group of MUSIC_SINGER_GROUPS) {
       const matched = group.subcategories.filter((s) => subcats.includes(s));
       const customSubs = Array.isArray(customMap[group.name]) ? customMap[group.name] : [];
       const itemsList = Array.from(new Set([...matched, ...customSubs]));
-      if (itemsList.length === 0 && !mainCats.includes(group.name)) return null;
-      return {
+      if (itemsList.length === 0 && !mainCats.includes(group.name)) continue;
+      itemsList.forEach((s) => assigned.add(s));
+      groups.push({
         key: group.key,
         name: group.name,
         icon: group.icon,
         description: group.description,
         items: itemsList,
-      };
-    }).filter(Boolean);
+      });
+    }
+
+    // Preserve any custom category groups added by the vendor
+    for (const catName of [...mainCats, ...Object.keys(customMap)]) {
+      if (groups.some((g) => g.name === catName)) continue;
+      const customSubs = Array.isArray(customMap[catName]) ? customMap[catName] : [];
+      const matched = subcats.filter((s) => customSubs.includes(s));
+      const itemsList = Array.from(new Set([...matched, ...customSubs]));
+      if (itemsList.length === 0 && !mainCats.includes(catName)) continue;
+      itemsList.forEach((s) => assigned.add(s));
+      groups.push({
+        key: catName,
+        name: catName,
+        icon: "🎶",
+        description: "",
+        items: itemsList,
+      });
+    }
 
     // Any extra custom tags not mapped to a group
-    const leftover = subcats.filter(
-      (s) => !knownAllSubs.has(s) && !Object.values(customMap).flat().includes(s)
-    );
+    const leftover = subcats.filter((s) => !assigned.has(s));
     if (leftover.length > 0) {
       groups.push({
         key: "additional",
@@ -224,11 +243,34 @@ export default function MusicSingerServicesSection({
                     <div className="font-bold text-sm sm:text-base text-ink">
                       {p.data?.title || t("musicServices.showTitleFallback", { label: p.label })}
                     </div>
-                    {Number(p.data?.price) > 0 && (
-                      <div className="text-2xl font-extrabold text-brand-700 mt-0.5">
-                        ₹{Number(p.data.price).toLocaleString("en-IN")}
-                      </div>
-                    )}
+                    {Number(p.data?.price) > 0 && (() => {
+                      const tierPrice = Number(p.data.price);
+                      const discount = getDiscountSummary(item, tierPrice);
+                      return (
+                        <div className="mt-0.5 space-y-0.5">
+                          <div className="flex items-baseline flex-wrap gap-1.5">
+                            <span className="text-2xl font-extrabold text-brand-700">
+                              ₹{tierPrice.toLocaleString("en-IN")}
+                            </span>
+                            {discount.hasDiscount && (
+                              <>
+                                <span className="text-xs text-muted line-through font-medium">
+                                  ₹{discount.mrp.toLocaleString("en-IN")}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                                  {discount.percent}% OFF
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          {discount.hasDiscount && (
+                            <span className="inline-block text-[11px] font-bold text-emerald-700">
+                              🏷️ Save ₹{discount.savings.toLocaleString("en-IN")}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {p.data?.description && (
@@ -252,30 +294,13 @@ export default function MusicSingerServicesSection({
         </section>
       )}
 
-      {/* 4. Performance Video Links */}
+      {/* 4. Performance Video Highlights (Inline YouTube/Shorts/Vimeo/MP4 Player) */}
       {Array.isArray(item.videos) && item.videos.length > 0 && (
-        <section className="p-5 rounded-2xl border border-brand-100 bg-white space-y-3">
-          <h3 className="font-serif text-lg font-bold text-ink flex items-center gap-2">
-            <PlayCircle className="w-5 h-5 text-purple-600" />
-            {t("musicServices.videosHeading")}
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {item.videos.map((v, i) => (
-              <a
-                key={i}
-                href={v.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-purple-50/50 border border-purple-100 hover:border-purple-300 text-xs font-bold text-purple-900 transition"
-              >
-                <span className="truncate">
-                  ▶ {v.title || t("musicServices.performanceVideoFallback", { number: i + 1 })}
-                </span>
-                <span className="shrink-0 text-purple-600">{t("musicServices.watchCta")}</span>
-              </a>
-            ))}
-          </div>
-        </section>
+        <VideoShowcaseSection
+          videos={item.videos}
+          title={t("musicServices.videosHeading")}
+          subtitle={t("musicServices.videosSubtitle")}
+        />
       )}
     </div>
   );

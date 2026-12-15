@@ -19,6 +19,9 @@ const ItemSchema = new mongoose.Schema(
     ],
     images: [String], // CloudFront URLs
     price: { type: Number, default: 0, min: 0, index: true },
+    mrp: { type: Number, default: 0, min: 0 },
+    discountPercent: { type: Number, default: 0, min: 0, max: 95 },
+    discountAmount: { type: Number, default: 0, min: 0 },
     city: { type: String, trim: true, index: true },
     state: { type: String, trim: true, index: true },
     address: { type: String, trim: true },

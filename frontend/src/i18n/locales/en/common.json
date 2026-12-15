@@ -18,6 +18,7 @@
     "foodCatering": "Food & Catering",
     "homeSetup": "Home Setup",
     "planningDecor": "Planning & Decor",
+    "musicSingers": "Music & Singers",
     "digitalInvites": "Digital Invites",
     "events": "Events",
     "blogs": "Blogs",
@@ -137,7 +138,10 @@
     "starters": "Starters",
     "thali": "Thali",
     "thaliPlateFrom": "Thali / Plate from",
-    "startersFrom": "Starters from"
+    "startersFrom": "Starters from",
+    "stylesAndGear": "{{count}} Styles & Gear",
+    "albumsCount": "{{count}} Albums",
+    "videosCount": "{{count}} Videos"
   },
   "banner": {
     "upcomingEvent": "UPCOMING EVENT",

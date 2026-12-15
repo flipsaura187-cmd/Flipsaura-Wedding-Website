@@ -221,6 +221,7 @@ function StandardCategoryPage({ slug }) {
     if (s.includes("photo")) return t("category.titles.photo");
     if (s.includes("makeup") || s.includes("grooming")) return t("category.titles.makeup");
     if (s.includes("mehndi") || s.includes("mehandi")) return t("category.titles.mehndi");
+    if (s.includes("singer")) return t("category.titles.musicSingers");
     if (s.includes("music")) return t("category.titles.music");
     if (s.includes("pandit") || s.includes("priest")) return t("category.titles.pandit");
     if (s.includes("catering") || s.includes("food")) return t("category.titles.catering");

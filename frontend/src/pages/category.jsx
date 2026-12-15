@@ -61,7 +61,6 @@ const ALL_BIHAR_DISTRICTS = [
 ];
 
 export default function CategoryPage() {
-  const { t } = useTranslation("listings");
   const { slug } = useParams();
   if (slug === "venues") {
     return <VenueListingView key={slug} />;
@@ -81,6 +80,7 @@ export default function CategoryPage() {
 }
 
 function StandardCategoryPage({ slug }) {
+  const { t } = useTranslation("listings");
   const router = useRouter();
   const sp = useSearchParams();
   const dispatch = useDispatch();

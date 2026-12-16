@@ -435,7 +435,7 @@ export default function InviteBuilderPage() {
     if (boundedTarget > currentStep && draft) {
       const newlyCompleted = [];
       for (let stepIdx = currentStep; stepIdx < boundedTarget; stepIdx += 1) {
-        const errs = validateBuilderStep(stepIdx, draft);
+        const errs = validateBuilderStep(stepIdx, draft, t);
         if (errs.length > 0) {
           setCompletedSteps((prev) => {
             const updated = new Set([...prev, ...newlyCompleted]);

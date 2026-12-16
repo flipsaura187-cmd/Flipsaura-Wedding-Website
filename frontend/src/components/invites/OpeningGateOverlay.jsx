@@ -108,6 +108,9 @@ export default function OpeningGateOverlay({
   const isDarkOrPalace = profile.isDark || layoutKey === "royal-palace-gates";
   const trackLabel =
     CURATED_MUSIC_LABELS[musicTrackKey] || t("openingGate.defaultTrackLabel");
+  const unlockCtaText = t(`renderer.unlockCta.${layoutKey}`, {
+    defaultValue: profile.unlockCtaLabel,
+  });
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -432,7 +435,7 @@ export default function OpeningGateOverlay({
                 >
                   <RoyalSealMedallion
                     monogram={monogram}
-                    label={profile.unlockCtaLabel}
+                    label={unlockCtaText}
                     isDarkOrPalace={true}
                     accentGold={accentGold}
                     primaryWine={primaryWine}
@@ -541,7 +544,7 @@ export default function OpeningGateOverlay({
                   >
                     <RoyalSealMedallion
                       monogram={monogram}
-                      label={profile.unlockCtaLabel}
+                      label={unlockCtaText}
                       isDarkOrPalace={true}
                       accentGold="#DEC089"
                       primaryWine={primaryWine}
@@ -619,7 +622,7 @@ export default function OpeningGateOverlay({
                   >
                     <RoyalSealMedallion
                       monogram={monogram}
-                      label={profile.unlockCtaLabel}
+                      label={unlockCtaText}
                       isDarkOrPalace={false}
                       accentGold={accentGold}
                       primaryWine={primaryWine}
@@ -691,7 +694,7 @@ export default function OpeningGateOverlay({
                     borderColor: accentGold,
                   }}
                 >
-                  <span>{profile.unlockCtaLabel}</span>
+                  <span>{unlockCtaText}</span>
                 </button>
               </div>
             </div>

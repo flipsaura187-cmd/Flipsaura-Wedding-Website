@@ -8,7 +8,7 @@ import CoverImageField from "@/components/vendor/CoverImageField";
 import VideoLinksField from "@/components/admin/VideoLinksField";
 
 // Default Photography Catalogue Options
-const DEFAULT_PHOTOGRAPHY_CATALOGUE = [
+export const DEFAULT_PHOTOGRAPHY_CATALOGUE = [
   {
     id: "styles",
     name: "A. Photography & Coverage Styles",

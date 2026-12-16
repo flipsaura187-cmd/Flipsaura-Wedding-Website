@@ -40,6 +40,37 @@ function getPhotographyPackagePrices(item) {
   );
 }
 
+async function findCategoriesByResolvedSlug(slug, rawSlug) {
+  const normalizedRaw = String(rawSlug || "").toLowerCase().trim();
+  const isUnifiedMusicSingers =
+    slug === "orchestra-live-band" ||
+    slug === "music-dance" ||
+    normalizedRaw === "music-singers" ||
+    normalizedRaw === "music-and-singers" ||
+    normalizedRaw === "live-singers";
+
+  const orConditions = [
+    { slug },
+    ...(rawSlug && rawSlug !== slug ? [{ slug: rawSlug }] : []),
+  ];
+  if (slug === "photographer-videographer") {
+    orConditions.push(
+      { slug: "photography" },
+      { slug: "photography-video" },
+      { name: /photograph/i }
+    );
+  }
+  if (isUnifiedMusicSingers) {
+    orConditions.push(
+      { slug: "orchestra-live-band" },
+      { slug: "music-dance" },
+      { slug: "music-singers" },
+      { name: /music|singer|orchestra|live band/i }
+    );
+  }
+  return Category.find({ $or: orConditions }).lean();
+}
+
 function getEffectivePhotographyPrice(item) {
   const packagePrices = getPhotographyPackagePrices(item);
   if (packagePrices.length > 0) {
@@ -331,13 +362,8 @@ export async function getItems(req, res) {
     const rawSlug = req.query.category;
     const slug = resolveCategorySlug(rawSlug);
     resolvedCategorySlug = slug;
-    const cat = await Category.findOne({
-      $or: [
-        { slug },
-        ...(rawSlug && rawSlug !== slug ? [{ slug: rawSlug }] : []),
-      ],
-    }).lean();
-    if (!cat) {
+    const cats = await findCategoriesByResolvedSlug(slug, rawSlug);
+    if (cats.length === 0) {
       const emptyPayload = { ok: true, data: { items: [], total: 0, page, totalPages: 0 } };
       if (isPublicList) {
         await cacheSetJSON(cacheKey, emptyPayload, 120);
@@ -346,7 +372,7 @@ export async function getItems(req, res) {
       }
       return res.json(emptyPayload);
     }
-    q.category = cat._id;
+    q.category = cats.length === 1 ? cats[0]._id : { $in: cats.map((c) => c._id) };
   }
 
   const andConditions = [];
@@ -569,7 +595,9 @@ export async function getItems(req, res) {
 
   const sortKey = req.query.sort;
   const usePhotographyPackageSort =
-    resolvedCategorySlug === "photographer-videographer" &&
+    (resolvedCategorySlug === "photographer-videographer" ||
+      resolvedCategorySlug === "orchestra-live-band" ||
+      resolvedCategorySlug === "music-dance") &&
     (sortKey === "priceAsc" || sortKey === "priceDesc");
 
   const [rawItems, total] = await Promise.all([
@@ -687,10 +715,9 @@ export async function getFilterOptions(req, res) {
   const slug = resolveCategorySlug(rawSlug);
 
   if (rawSlug) {
-    categoryDoc = await Category.findOne({
-      $or: [{ slug }, ...(rawSlug !== slug ? [{ slug: rawSlug }] : [])],
-    }).lean();
-    if (!categoryDoc) {
+    const cats = await findCategoriesByResolvedSlug(slug, rawSlug);
+    categoryDoc = cats.find((c) => c.slug === slug) || cats[0] || null;
+    if (cats.length === 0) {
       const emptyMeta = {
         ok: true,
         data: {
@@ -710,7 +737,7 @@ export async function getFilterOptions(req, res) {
       res.setHeader("X-Cache", "MISS");
       return res.json(emptyMeta);
     }
-    catQuery.category = categoryDoc._id;
+    catQuery.category = cats.length === 1 ? cats[0]._id : { $in: cats.map((c) => c._id) };
   }
 
   const baseMatch = { active: true, ...catQuery };
@@ -1233,6 +1260,18 @@ export async function updateItem(req, res) {
   delete updateData.rooms;
 
   Object.assign(item, updateData);
+  for (const field of [
+    "customSubcategoriesMap",
+    "photographyPackages",
+    "specifications",
+    "mainCategories",
+    "subcategories",
+    "videos",
+  ]) {
+    if (Object.prototype.hasOwnProperty.call(updateData, field)) {
+      item.markModified(field);
+    }
+  }
   await item.save();
 
   if (Array.isArray(req.body.rooms)) {
@@ -1304,4 +1343,163 @@ export async function deleteItem(req, res) {
   await invalidateRoomCache(null, item._id);
   await invalidateItemCache(item._id);
   return res.json({ ok: true, data: { deleted: true } });
+}
+
+function getEffectiveItemTariff(item) {
+  if (!item) return 0;
+  const direct = Number(item.rentalPrice) || Number(item.price) || 0;
+  if (direct > 0) return direct;
+
+  const pkgBags = [item.photographyPackages, item.mehandiPackages].filter(Boolean);
+  const pkgPrices = [];
+  for (const bag of pkgBags) {
+    for (const k of ["basic", "standard", "premium", "luxury"]) {
+      const p = Number(bag?.[k]?.price) || 0;
+      if (p > 0) pkgPrices.push(p);
+    }
+  }
+  if (pkgPrices.length > 0) return Math.min(...pkgPrices);
+  return (
+    Number(item.pricePerPlateVeg) ||
+    Number(item.pricePerPlateNonVeg) ||
+    Number(item.thaliConfig?.fullPlatePrice) ||
+    Number(item.startersConfig?.price) ||
+    0
+  );
+}
+
+/**
+ * Update MRP, Discount %, Discount Amount & Selling Price for a vendor/admin item.
+ * Supports both:
+ *  - keeping selling price fixed and adjusting MRP from discount
+ *  - keeping MRP fixed and adjusting selling price from discount
+ */
+export async function updateItemPricing(req, res) {
+  if (!req.user) return res.status(401).json({ ok: false, error: "Unauthorized" });
+
+  await dbConnect();
+
+  if (req.user.role === "vendor") {
+    const dbUser = await User.findById(req.user.id).lean();
+    const cleanPhone = (dbUser?.phone || "").replace(/\D/g, "").slice(-10);
+    const hasLinkedItems =
+      cleanPhone.length >= 10
+        ? await Item.exists({ contactPhone: new RegExp(cleanPhone + "$") })
+        : false;
+    const isApproved = Boolean(
+      (dbUser?.vendorProfile?.approved &&
+        dbUser?.vendorProfile?.verificationStatus === "approved") ||
+        hasLinkedItems
+    );
+    if (!isApproved) {
+      return res.status(403).json({
+        ok: false,
+        error:
+          "Vendor account is not approved yet. All vendor features are locked until admin verification and approval.",
+      });
+    }
+  }
+
+  const item = await Item.findById(req.params.id).populate("category", "name slug");
+  if (!item) return res.status(404).json({ ok: false, error: "Listing not found." });
+
+  const userPhone = (req.user.phone || "").replace(/\D/g, "").slice(-10);
+  const itemPhone = (item.contactPhone || "").replace(/\D/g, "").slice(-10);
+  const isOwner =
+    req.user.role === "admin" ||
+    String(item.vendor) === String(req.user.id) ||
+    (userPhone.length >= 10 && itemPhone === userPhone);
+
+  if (!isOwner) {
+    return res.status(403).json({ ok: false, error: "Forbidden" });
+  }
+
+  const prevEffective = getEffectiveItemTariff(item);
+  const rawMrp = Number(req.body?.mrp);
+  const rawSelling = Number(req.body?.sellingPrice);
+  const rawPct = Number(req.body?.discountPercent);
+  const rawAmt = Number(req.body?.discountAmount);
+  const mode = String(req.body?.mode || "from_discount_update_mrp");
+
+  if (
+    [rawMrp, rawSelling, rawPct, rawAmt].some(
+      (v) => Number.isNaN(v) && v !== undefined && String(v) !== "NaN"
+    )
+  ) {
+    return res.status(400).json({ ok: false, error: "Invalid numeric pricing values." });
+  }
+
+  let nextSelling = Number.isFinite(rawSelling) && rawSelling >= 0 ? Math.round(rawSelling) : prevEffective;
+  let nextPct = Number.isFinite(rawPct) ? Math.min(95, Math.max(0, rawPct)) : 0;
+  let nextMrp = Number.isFinite(rawMrp) && rawMrp >= 0 ? Math.round(rawMrp) : 0;
+
+  if (mode === "from_mrp_update_selling") {
+    if (nextMrp <= 0) {
+      nextMrp = nextSelling;
+    }
+    if (Number.isFinite(rawPct) && rawPct > 0) {
+      nextSelling = Math.max(0, Math.round(nextMrp * (1 - nextPct / 100)));
+    } else if (Number.isFinite(rawAmt) && rawAmt > 0 && rawMrp > 0) {
+      nextSelling = Math.max(0, Math.round(nextMrp - rawAmt));
+    } else if (nextSelling > nextMrp) {
+      nextMrp = nextSelling;
+    }
+  } else {
+    // Default: adjust MRP according to discount & selling price
+    if (nextSelling > 0 && nextPct > 0 && (!Number.isFinite(rawMrp) || rawMrp <= 0)) {
+      nextMrp = Math.round(nextSelling / (1 - nextPct / 100));
+    } else if (nextSelling > 0 && Number.isFinite(rawAmt) && rawAmt > 0 && (!Number.isFinite(rawMrp) || rawMrp <= 0)) {
+      nextMrp = Math.round(nextSelling + rawAmt);
+    } else if (nextMrp > 0 && nextMrp < nextSelling) {
+      nextMrp = nextSelling;
+    }
+  }
+
+  const clearDiscount = nextPct <= 0 && (nextMrp <= 0 || nextMrp <= nextSelling);
+  const finalSelling = Math.max(0, Math.round(nextSelling));
+  const finalMrp = clearDiscount ? 0 : Math.max(finalSelling, Math.round(nextMrp));
+  const finalSavings = clearDiscount ? 0 : Math.max(0, finalMrp - finalSelling);
+  const finalPct =
+    clearDiscount || finalMrp <= 0
+      ? 0
+      : Math.min(95, Math.max(0, Math.round((finalSavings / finalMrp) * 100)));
+
+  item.mrp = finalMrp;
+  item.discountPercent = finalPct;
+  item.discountAmount = finalSavings;
+  item.price = finalSelling;
+
+  const catSlug = String(item.category?.slug || "").toLowerCase();
+  const isVenue = catSlug.includes("venue") || Boolean(item.venueType);
+  if (isVenue || Number(item.rentalPrice) > 0) {
+    item.rentalPrice = finalSelling;
+  }
+
+  // Scale package prices cleanly when vendor updates selling price via MRP->Selling mode
+  if (
+    mode === "from_mrp_update_selling" &&
+    prevEffective > 0 &&
+    finalSelling > 0 &&
+    finalSelling !== prevEffective
+  ) {
+    const ratio = finalSelling / prevEffective;
+    for (const bagKey of ["photographyPackages", "mehandiPackages"]) {
+      const bag = item[bagKey];
+      if (!bag) continue;
+      let updatedBag = false;
+      for (const tierKey of ["basic", "standard", "premium", "luxury"]) {
+        if (bag[tierKey] && Number(bag[tierKey].price) > 0) {
+          bag[tierKey].price = Math.max(1, Math.round(Number(bag[tierKey].price) * ratio));
+          updatedBag = true;
+        }
+      }
+      if (updatedBag) {
+        item.markModified(bagKey);
+      }
+    }
+  }
+
+  await item.save();
+  await invalidateItemCache(item._id);
+  return res.json({ ok: true, data: { item } });
 }

@@ -13,6 +13,7 @@ import { CATALOGUE_GROUPS } from "@/constants/catalogue";
 import { fetchItemDetail, selectItemDetail } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
+import { getDiscountSummary } from "@/lib/pricingUtils";
 
 export default function VenueDetailPage() {
   const { t } = useTranslation("listings");
@@ -546,10 +547,24 @@ export default function VenueDetailPage() {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-muted block">
                   {t("venueDetail.sidebar.rentalTariff")}
                 </span>
-                <div className="flex items-baseline gap-2 mt-1">
+                <div className="flex items-baseline flex-wrap gap-2 mt-1">
                   <span className="text-3xl font-extrabold text-brand-700">
                     {rental > 0 ? `₹${rental.toLocaleString("en-IN")}` : t("common.priceOnRequest")}
                   </span>
+                  {(() => {
+                    const discount = getDiscountSummary(venue, rental);
+                    if (!discount.hasDiscount) return null;
+                    return (
+                      <>
+                        <span className="text-base text-muted line-through font-medium">
+                          ₹{discount.mrp.toLocaleString("en-IN")}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">
+                          {discount.percent}% OFF · Save ₹{discount.savings.toLocaleString("en-IN")}
+                        </span>
+                      </>
+                    );
+                  })()}
                   {rental > 0 && <span className="text-xs text-muted">{t("common.perDay")}</span>}
                 </div>
               </div>

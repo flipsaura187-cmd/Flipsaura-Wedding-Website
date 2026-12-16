@@ -24,6 +24,8 @@ import AdminMakeupFormModal from "@/components/admin/AdminMakeupFormModal";
 import AdminPanditFormModal from "@/components/admin/AdminPanditFormModal";
 import AdminMusicSingerFormModal from "@/components/admin/AdminMusicSingerFormModal";
 import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
+import MrpDiscountModal from "@/components/vendor/MrpDiscountModal";
+import { getDiscountSummary, getEffectiveItemTariff } from "@/lib/pricingUtils";
 import { HOME_SETUP_CATEGORIES } from "@/components/vendor/HomeSetupOnboarding";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
@@ -212,6 +214,7 @@ export default function VendorItems() {
   const [selectedVehicleRole, setSelectedVehicleRole] = useState("Vehicle Owner");
   const [settingVehicleRole, setSettingVehicleRole] = useState(false);
   const [scheduleTargetItem, setScheduleTargetItem] = useState(null);
+  const [pricingTargetItem, setPricingTargetItem] = useState(null);
 
   const handleConfirmVehicleRole = async () => {
     try {
@@ -591,7 +594,8 @@ export default function VendorItems() {
             : roomCount > 0
               ? t("vendor.items.roomsCount", { count: roomCount })
               : "",
-        price: it.rentalPrice || it.price || 0,
+        price: getEffectiveItemTariff(it),
+        discount: getDiscountSummary(it),
         city: it.city || t("vendor.items.panIndia"),
         active: Boolean(it.active),
         image: it.images?.[0] || "",
@@ -832,9 +836,21 @@ export default function VendorItems() {
                 <div className="pt-2 border-t border-line/70 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <span className="text-[10px] text-muted block leading-none mb-0.5">{t("vendor.items.tariffPriceLabel")}</span>
-                    <span className="text-sm sm:text-base font-bold text-brand-700 truncate block">
-                      ₹{Number(svc.price || 0).toLocaleString("en-IN")}
-                    </span>
+                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                      <span className="text-sm sm:text-base font-bold text-brand-700 truncate">
+                        ₹{Number(svc.price || 0).toLocaleString("en-IN")}
+                      </span>
+                      {svc.discount?.hasDiscount && (
+                        <>
+                          <span className="text-[11px] text-muted line-through">
+                            ₹{svc.discount.mrp.toLocaleString("en-IN")}
+                          </span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                            {svc.discount.percent}% OFF
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
@@ -859,6 +875,16 @@ export default function VendorItems() {
                         className="px-2.5 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800 hover:bg-purple-100 transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         📅 Availability
+                      </button>
+                    )}
+                    {svc.source === "item" && (
+                      <button
+                        type="button"
+                        disabled={!isApproved}
+                        onClick={() => setPricingTargetItem(svc.raw)}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        🏷️ MRP &amp; Discount
                       </button>
                     )}
                     <Link
@@ -937,7 +963,17 @@ export default function VendorItems() {
                         </div>
                       </td>
                       <td className="py-3.5 px-4 md:px-6 font-semibold text-brand-700 whitespace-nowrap">
-                        ₹{Number(svc.price || 0).toLocaleString("en-IN")}
+                        <div>₹{Number(svc.price || 0).toLocaleString("en-IN")}</div>
+                        {svc.discount?.hasDiscount && (
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="text-[11px] font-normal text-muted line-through">
+                              ₹{svc.discount.mrp.toLocaleString("en-IN")}
+                            </span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {svc.discount.percent}% OFF (Save ₹{svc.discount.savings.toLocaleString("en-IN")})
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 md:px-6 text-muted whitespace-nowrap">{svc.city || "—"}</td>
                       <td className="py-3.5 px-4 md:px-6 whitespace-nowrap">
@@ -973,6 +1009,16 @@ export default function VendorItems() {
                               className="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800 hover:bg-purple-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                             >
                               📅 Availability
+                            </button>
+                          )}
+                          {svc.source === "item" && (
+                            <button
+                              type="button"
+                              disabled={!isApproved}
+                              onClick={() => setPricingTargetItem(svc.raw)}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              🏷️ MRP &amp; Discount
                             </button>
                           )}
                           <Link
@@ -1291,6 +1337,16 @@ export default function VendorItems() {
           </div>
         </div>
       )}
+
+      <MrpDiscountModal
+        isOpen={Boolean(pricingTargetItem)}
+        item={pricingTargetItem}
+        onClose={() => setPricingTargetItem(null)}
+        onSaved={() => {
+          dispatch(invalidateVendorServices());
+          load(true);
+        }}
+      />
 
       {/* Transportation / Vehicle Role Modal */}
       {isVehicleRoleModalOpen && (

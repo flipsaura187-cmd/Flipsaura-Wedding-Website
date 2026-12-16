@@ -20,6 +20,7 @@ import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import api from "@/api/axios";
 import { fetchItemDetail, selectItemDetail, selectItemDetailLoading } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
+import { getDiscountSummary } from "@/lib/pricingUtils";
 
 const WHATSAPP_ADMIN_PHONE = import.meta.env.VITE_WHATSAPP_ADMIN_PHONE || "916202442499";
 
@@ -883,7 +884,7 @@ export default function ProductPage() {
                     <PlanningDecorOverviewSection item={item} />
                   )}
 
-                  {!isHomeSetup && !isVenue && !isCatering && !isMusicSinger && !isPlanningDecor && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (
+                  {!isHomeSetup && !isVenue && !isCatering && !isMusicSinger && !isPlanningDecor && !isPhotography && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (
                     <section className="p-5 rounded-2xl border border-brand-100 bg-brand-50/40 space-y-3">
                       <h3 className="font-serif text-lg font-bold text-ink">
                         {t("detail.servicesSpecializations")}
@@ -904,13 +905,20 @@ export default function ProductPage() {
                   )}
 
                   {!isMusicSinger && !isPlanningDecor && (item.description || item.about) && (
-                    <div>
-                      <h3 className="font-serif text-xl font-bold text-ink mb-2">
+                    <div className="space-y-2">
+                      <h3 className="font-serif text-xl font-bold text-ink">
                         {t("detail.aboutThisService")}
                       </h3>
-                      <p className="text-muted text-sm md:text-base leading-relaxed whitespace-pre-line">
-                        {item.description || item.about}
-                      </p>
+                      {item.about && (
+                        <p className="text-muted text-sm md:text-base leading-relaxed whitespace-pre-line">
+                          {item.about}
+                        </p>
+                      )}
+                      {item.description && item.description.trim() !== (item.about || "").trim() && (
+                        <p className="text-muted text-sm md:text-base leading-relaxed whitespace-pre-line">
+                          {item.description}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -971,14 +979,37 @@ export default function ProductPage() {
 
                   {effectivePrice > 0 ? (
                     <div className="pt-2 border-t border-brand-50 space-y-2">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-3xl font-bold text-brand-700">
-                          ₹{effectivePrice.toLocaleString("en-IN")}
-                        </span>
-                        <span className="text-xs text-muted font-medium">
-                          {selectedPackage?.unitLabel || (selectedPackage ? t("detail.planPriceAllInclusive") : t("detail.startingPrice"))}
-                        </span>
-                      </div>
+                      {(() => {
+                        const discount = getDiscountSummary(item, effectivePrice);
+                        return (
+                          <>
+                            <div className="flex items-baseline flex-wrap gap-2">
+                              <span className="text-3xl font-bold text-brand-700">
+                                ₹{effectivePrice.toLocaleString("en-IN")}
+                              </span>
+                              {discount.hasDiscount && (
+                                <>
+                                  <span className="text-base text-muted line-through font-medium">
+                                    ₹{discount.mrp.toLocaleString("en-IN")}
+                                  </span>
+                                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">
+                                    {discount.percent}% OFF
+                                  </span>
+                                </>
+                              )}
+                              <span className="text-xs text-muted font-medium">
+                                {selectedPackage?.unitLabel || (selectedPackage ? t("detail.planPriceAllInclusive") : t("detail.startingPrice"))}
+                              </span>
+                            </div>
+                            {discount.hasDiscount && (
+                              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+                                <span>🏷️ You Save ₹{discount.savings.toLocaleString("en-IN")}</span>
+                                <span>({discount.percent}% off on MRP ₹{discount.mrp.toLocaleString("en-IN")})</span>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                       {selectedPackage && (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-brand-50 border border-brand-200 text-xs font-bold text-brand-700">
                           <span>✓ {t("detail.selectedPlanLabel")}</span>
@@ -1334,10 +1365,24 @@ export default function ProductPage() {
                   })
                 : t("detail.startingTariff")}
             </span>
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
               <span className="text-xl font-bold text-brand-700">
                 {effectivePrice > 0 ? `₹${effectivePrice.toLocaleString("en-IN")}` : t("detail.onRequestShort")}
               </span>
+              {(() => {
+                const d = getDiscountSummary(item, effectivePrice);
+                if (!d.hasDiscount) return null;
+                return (
+                  <>
+                    <span className="text-xs text-muted line-through">
+                      ₹{d.mrp.toLocaleString("en-IN")}
+                    </span>
+                    <span className="text-[10px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded">
+                      {d.percent}% OFF
+                    </span>
+                  </>
+                );
+              })()}
               {selectedPackage && (
                 <span className="text-[10px] text-brand-700 font-bold bg-brand-50 px-1.5 py-0.2 rounded border border-brand-200">
                   {selectedPackage.label}

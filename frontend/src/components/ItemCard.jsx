@@ -4,6 +4,7 @@ import { cldUrl } from "@/lib/cloudinary";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
+import { getDiscountSummary } from "@/lib/pricingUtils";
 
 export default function ItemCard({ item }) {
   const { t } = useTranslation("common");
@@ -106,7 +107,7 @@ export default function ItemCard({ item }) {
       ).length
     : 0;
 
-  const packageStartingPrice = isPhotography || isMusicSinger
+  const packageStartingPrice = isPhotography || isMusicSinger || isMakeup
     ? getMinPackagePrice(item.photographyPackages) || Number(item.startingPrice) || Number(item.price) || 0
     : isMehandi
     ? getMinPackagePrice(item.mehandiPackages) || Number(item.price) || 0
@@ -152,6 +153,7 @@ export default function ItemCard({ item }) {
     : "";
 
   const detailHref = isVenue ? `/venue_details/${item._id}` : `/product/${item._id}`;
+  const discount = getDiscountSummary(item, cardDisplayPrice);
 
   return (
     <div className="group flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-brand-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
@@ -188,6 +190,15 @@ export default function ItemCard({ item }) {
           {item.featured && (
             <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">
               {t("itemCard.featured")}
+            </span>
+          )}
+          {discount.hasDiscount && (
+            <span
+              className={`absolute ${
+                item.featured ? "top-11" : "top-3"
+              } left-3 bg-emerald-600 text-white text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full shadow-md`}
+            >
+              {discount.percent}% OFF · Save ₹{discount.savings.toLocaleString("en-IN")}
             </span>
           )}
           <div className="absolute top-2.5 right-2.5 z-10">
@@ -263,22 +274,47 @@ export default function ItemCard({ item }) {
             </div>
           )}
 
-          {isPackageService && activeTierCount > 0 && (
-            <div className="pt-0.5">
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">
-                <span>{isMakeup ? "💄" : isPandit ? "🪔" : isMusicSinger ? "🎵" : "📷"}</span>{" "}
-                {activeTierCount === 1
-                  ? t("itemCard.packageSingle", { count: activeTierCount })
-                  : t("itemCard.packageTiers", { count: activeTierCount })}
-              </span>
+          {((isPackageService && activeTierCount > 0) ||
+            (isPhotography && (item.subcategories?.length > 0 || item.albums?.length > 0 || item.videos?.length > 0))) && (
+            <div className="pt-0.5 flex flex-wrap gap-1">
+              {isPackageService && activeTierCount > 0 && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">
+                  <span>{isMakeup ? "💄" : isPandit ? "🪔" : isMusicSinger ? "🎵" : "📷"}</span>{" "}
+                  {activeTierCount === 1
+                    ? t("itemCard.packageSingle", { count: activeTierCount })
+                    : t("itemCard.packageTiers", { count: activeTierCount })}
+                </span>
+              )}
+              {isPhotography && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-brand-50 text-brand-800 border border-brand-200 px-2 py-0.5 rounded-full">
+                  <span>🎥</span> {t("itemCard.stylesAndGear", { count: item.subcategories.length })}
+                </span>
+              )}
+              {isPhotography && Array.isArray(item.albums) && item.albums.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                  <span>📖</span> {t("itemCard.albumsCount", { count: item.albums.length })}
+                </span>
+              )}
+              {isPhotography && Array.isArray(item.videos) && item.videos.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">
+                  <span>🎬</span> {t("itemCard.videosCount", { count: item.videos.length })}
+                </span>
+              )}
             </div>
           )}
 
-          {isMusicSinger && Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
-            <div className="pt-0.5">
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-full">
-                <span>🎤</span> {t("itemCard.servicesOffered", { count: item.subcategories.length })}
-              </span>
+          {isMusicSinger && (Array.isArray(item.subcategories) && item.subcategories.length > 0 || (Array.isArray(item.videos) && item.videos.length > 0)) && (
+            <div className="pt-0.5 flex flex-wrap gap-1">
+              {Array.isArray(item.subcategories) && item.subcategories.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-full">
+                  <span>🎤</span> {t("itemCard.servicesOffered", { count: item.subcategories.length })}
+                </span>
+              )}
+              {Array.isArray(item.videos) && item.videos.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">
+                  <span>🎬</span> {t("itemCard.videosCount", { count: item.videos.length })}
+                </span>
+              )}
             </div>
           )}
 
@@ -379,7 +415,7 @@ export default function ItemCard({ item }) {
                 </span>
               )}
             </div>
-          ) : isPhotography || isMehandi || isMusicSinger ? (
+          ) : isPhotography || isMehandi || isMusicSinger || isMakeup ? (
             <div className="leading-tight">
               {packageStartingPrice > 0 ? (
                 <>
@@ -417,6 +453,16 @@ export default function ItemCard({ item }) {
             <span className="text-xs font-semibold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">
               {t("itemCard.priceOnRequest")}
             </span>
+          )}
+          {discount.hasDiscount && (
+            <div className="mt-1 flex items-center flex-wrap gap-1.5 leading-none">
+              <span className="text-[11px] text-muted line-through">
+                ₹{discount.mrp.toLocaleString("en-IN")}
+              </span>
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                Save ₹{discount.savings.toLocaleString("en-IN")} ({discount.percent}% OFF)
+              </span>
+            </div>
           )}
         </Link>
 

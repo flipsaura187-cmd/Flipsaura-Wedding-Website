@@ -232,10 +232,21 @@ export default function AdminMakeupPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredItems.map((item) => {
             const pkg = item.photographyPackages || {};
-            const hasBasic = pkg.basic?.price > 0;
-            const hasStd = pkg.standard?.price > 0;
-            const hasPrem = pkg.premium?.price > 0;
-            const hasLux = pkg.luxury?.price > 0;
+            const basicPrice = Number(pkg.basic?.price) || 0;
+            const stdPrice = Number(pkg.standard?.price) || 0;
+            const premPrice = Number(pkg.premium?.price) || 0;
+            const luxPrice = Number(pkg.luxury?.price) || 0;
+            const hasBasic = basicPrice > 0;
+            const hasStd = stdPrice > 0;
+            const hasPrem = premPrice > 0;
+            const hasLux = luxPrice > 0;
+            const positivePkgPrices = [basicPrice, stdPrice, premPrice, luxPrice].filter((p) => p > 0);
+            const startingTariff =
+              basicPrice > 0
+                ? basicPrice
+                : positivePkgPrices.length > 0
+                ? Math.min(...positivePkgPrices)
+                : Number(item.price) || 0;
 
             return (
               <div
@@ -311,7 +322,7 @@ export default function AdminMakeupPage() {
                       <div className="flex items-center justify-between text-muted">
                         <span>💰 {t("admin.makeup.startingTariff")}</span>
                         <span className="font-bold text-wine">
-                          {item.price > 0 ? `₹${item.price.toLocaleString("en-IN")}` : t("admin.makeup.priceOnRequest")}
+                          {startingTariff > 0 ? `₹${startingTariff.toLocaleString("en-IN")}` : t("admin.makeup.priceOnRequest")}
                         </span>
                       </div>
                     </div>

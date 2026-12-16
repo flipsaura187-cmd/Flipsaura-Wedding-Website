@@ -9,6 +9,7 @@ import WishlistButton from "@/components/WishlistButton";
 import { useDispatch, useSelector } from "react-redux";
 import { cldUrl } from "@/lib/cloudinary";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
+import { getDiscountSummary } from "@/lib/pricingUtils";
 import {
   fetchCategoryItems,
   fetchFilterMeta,
@@ -815,6 +816,7 @@ export default function VenueListingView() {
                     allSpaces,
                   } = getVenueCapacityStats(venue);
                   const rental = venue.rentalPrice || venue.price || 0;
+                  const discount = getDiscountSummary(venue, rental > 0 ? rental : venue.pricePerPlateVeg || 0);
 
                   return (
                     <div
@@ -840,6 +842,15 @@ export default function VenueListingView() {
                         {venue.featured && (
                           <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">
                             ★ {t("venueList.featuredBadge")}
+                          </span>
+                        )}
+                        {discount.hasDiscount && (
+                          <span
+                            className={`absolute ${
+                              venue.featured ? "top-8 sm:top-11" : "top-2 sm:top-3"
+                            } left-2 sm:left-3 bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full shadow-md`}
+                          >
+                            {discount.percent}% OFF · Save ₹{discount.savings.toLocaleString("en-IN")}
                           </span>
                         )}
 
@@ -988,6 +999,16 @@ export default function VenueListingView() {
                               <span className="text-[11px] sm:text-xs font-semibold text-brand-600 bg-brand-50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full">
                                 {t("venueList.priceOnRequest")}
                               </span>
+                            )}
+                            {discount.hasDiscount && (
+                              <div className="mt-1 flex items-center flex-wrap gap-1.5">
+                                <span className="text-[11px] text-muted line-through">
+                                  ₹{discount.mrp.toLocaleString("en-IN")}
+                                </span>
+                                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                                  Save ₹{discount.savings.toLocaleString("en-IN")} ({discount.percent}% OFF)
+                                </span>
+                              </div>
                             )}
                           </div>
 

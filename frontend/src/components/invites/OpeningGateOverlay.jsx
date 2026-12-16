@@ -6,6 +6,7 @@ import {
   CURATED_MUSIC_LABELS,
   createAmbientSoundscapeController,
 } from "./ambientAudio";
+import PlumVelvetEnvelope3D from "./cinema/PlumVelvetEnvelope3D";
 import { resolveTemplateProfile } from "./invitationThemes";
 
 const PETAL_POSITIONS = [
@@ -76,7 +77,10 @@ export default function OpeningGateOverlay({
   brideName = "Meera",
   monogramInitials = "",
   headerBlessing = "With the blessings of our families",
+  coverHeadline = "",
+  venueName = "",
   weddingDate = "",
+  compact = false,
   replayKey = 0,
   audioUrl = "",
   musicTrackKey = "shehnai-soft",
@@ -196,7 +200,13 @@ export default function OpeningGateOverlay({
     setPhase("opening");
     onPhaseChange?.("opening");
     const durationMs =
-      animationStyle === "gates" ? 950 : animationStyle === "envelope" ? 850 : 620;
+      animationStyle === "gates"
+        ? 950
+        : layoutKey === "plum-velvet-envelope"
+        ? 1400
+        : animationStyle === "envelope"
+        ? 850
+        : 620;
 
     timerRef.current = setTimeout(() => {
       setPhase("open");
@@ -445,114 +455,23 @@ export default function OpeningGateOverlay({
             </div>
           )}
 
-          {/* ENVELOPE: Sunlit Textured Paper OR Royal Plum Velvet Floral Envelope + Wax Seal */}
+          {/* ENVELOPE: Royal Plum Velvet 3D Layered Envelope + Wax Seal */}
           {animationStyle === "envelope" && layoutKey === "plum-velvet-envelope" && (
-            <div
-              className={`relative h-full w-full flex items-center justify-center transition-opacity duration-700 ${
-                isAnimatingOpen ? "opacity-0" : "opacity-100"
-              }`}
-              style={{
-                background:
-                  "radial-gradient(circle at 50% 38%, #541230 0%, #2B0818 56%, #18040E 100%)",
-              }}
-            >
-              {/* Drifting Golden-Blush Botanical Petals */}
-              <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
-                {PETAL_POSITIONS.map((petal, idx) => (
-                  <span
-                    key={idx}
-                    className="animate-invite-petal absolute top-0 rounded-full opacity-75"
-                    style={{
-                      left: petal.left,
-                      width: `${petal.size}px`,
-                      height: `${petal.size * 1.4}px`,
-                      backgroundColor: idx % 2 === 0 ? "#E6C687" : "#D47A96",
-                      animationDelay: petal.delay,
-                      animationDuration: petal.duration,
-                    }}
-                  />
-                ))}
-              </div>
-
-              {/* Plum Velvet Envelope Card */}
-              <div
-                className="relative z-10 w-[90%] max-w-md overflow-hidden rounded-2xl border shadow-[0_24px_70px_-14px_rgba(0,0,0,0.75)]"
-                style={{
-                  borderColor: "rgba(222, 192, 137, 0.55)",
-                  background:
-                    "linear-gradient(175deg, #3C0D22 0%, #260715 58%, #340B1D 100%)",
-                }}
-              >
-                {/* Botanical Gold Corner Swirls */}
-                <svg
-                  viewBox="0 0 80 80"
-                  className="pointer-events-none absolute top-2 left-2 h-12 w-12 opacity-85"
-                  aria-hidden="true"
-                >
-                  <path d="M5 72 C8 38 22 14 72 6" fill="none" stroke="#DEC089" strokeWidth="1.25" />
-                  <circle cx="15" cy="15" r="5.5" fill="#8C1D46" stroke="#DEC089" strokeWidth="0.9" />
-                  <ellipse cx="32" cy="20" rx="7" ry="2.8" transform="rotate(-24 32 20)" fill="#DEC089" opacity="0.65" />
-                </svg>
-                <svg
-                  viewBox="0 0 80 80"
-                  className="pointer-events-none absolute top-2 right-2 h-12 w-12 -scale-x-100 opacity-85"
-                  aria-hidden="true"
-                >
-                  <path d="M5 72 C8 38 22 14 72 6" fill="none" stroke="#DEC089" strokeWidth="1.25" />
-                  <circle cx="15" cy="15" r="5.5" fill="#8C1D46" stroke="#DEC089" strokeWidth="0.9" />
-                  <ellipse cx="32" cy="20" rx="7" ry="2.8" transform="rotate(-24 32 20)" fill="#DEC089" opacity="0.65" />
-                </svg>
-
-                {/* Hinged Burgundy Velvet V-Flap */}
-                <div
-                  className="relative z-20 h-32 w-full origin-top preserve-3d transition-transform duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col items-center justify-center border-b"
-                  style={{
-                    borderColor: "rgba(222, 192, 137, 0.48)",
-                    background:
-                      "linear-gradient(180deg, #561331 0%, #3E0D23 100%)",
-                    transform: isAnimatingOpen ? "rotateX(170deg)" : "rotateX(0deg)",
-                  }}
-                >
-                  <span className="font-royal text-[9.5px] font-semibold uppercase tracking-[0.34em] text-[#EED29A]">
-                    {t("openingGate.privateSuite")}
-                  </span>
-                </div>
-
-                {/* Inner Invitation Face */}
-                <div className="relative px-6 pb-8 pt-6 text-center text-[#FAF1E4]">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#DEC089]">
-                    {headerBlessing}
-                  </p>
-                  <h3 className="mt-2.5 font-editorial text-3xl sm:text-4xl font-semibold text-[#FCF7EE] flex flex-wrap items-center justify-center gap-x-3">
-                    <span>{groomName}</span>
-                    <span className="font-script text-[1.18em] font-normal text-[#E6C687] inline-block pl-1 pr-2">
-                      &amp;
-                    </span>
-                    <span>{brideName}</span>
-                  </h3>
-                  {formattedShortDate && (
-                    <p className="mt-2 font-royal text-[11px] uppercase tracking-[0.24em] text-[#E6D5C0]">
-                      {formattedShortDate}
-                    </p>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => triggerOpen(false)}
-                    data-testid="plum-envelope-seal-btn"
-                    className="mt-6 group mx-auto inline-flex flex-col items-center focus:outline-none"
-                  >
-                    <RoyalSealMedallion
-                      monogram={monogram}
-                      label={unlockCtaText}
-                      isDarkOrPalace={true}
-                      accentGold="#DEC089"
-                      primaryWine={primaryWine}
-                    />
-                  </button>
-                </div>
-              </div>
-            </div>
+            <PlumVelvetEnvelope3D
+              groomName={groomName}
+              brideName={brideName}
+              monogram={monogram}
+              headerBlessing={headerBlessing}
+              coverHeadline={coverHeadline}
+              weddingDate={formattedShortDate}
+              venueName={venueName}
+              formalInvitationLabel={t("renderer.formalInvitation")}
+              unlockCtaText={unlockCtaText}
+              phase={phase}
+              reducedMotion={reducedMotion}
+              compact={compact}
+              onRequestOpen={() => triggerOpen(false)}
+            />
           )}
 
           {/* ENVELOPE: Sunlit Textured Paper + Hinged V-Flap + Wax Seal */}

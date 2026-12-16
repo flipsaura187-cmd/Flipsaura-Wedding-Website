@@ -1125,7 +1125,10 @@ export default function InvitationRenderer({
           brideName={merged.brideName}
           monogramInitials={merged.monogramInitials}
           headerBlessing={merged.headerBlessing}
+          coverHeadline={merged.coverHeadline}
+          venueName={merged.primaryVenue?.venueName || ""}
           weddingDate={formatReadableDate(merged.weddingDate, t("renderer.saveTheDate"))}
+          compact={Boolean(compact || heroSummaryMode)}
           replayKey={replayKey + localReplayNonce}
           audioUrl={audioUrl}
           musicTrackKey={merged.musicTrackKey}

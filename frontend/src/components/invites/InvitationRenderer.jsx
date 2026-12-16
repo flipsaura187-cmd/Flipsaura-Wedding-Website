@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   Check,
   ChevronLeft,
@@ -55,8 +56,8 @@ function computeCountdownParts(weddingDate, weddingTime) {
   return { passed: false, days, hours, minutes, seconds };
 }
 
-function formatReadableDate(dateStr) {
-  if (!dateStr) return "Save The Date";
+function formatReadableDate(dateStr, saveDateFallback = "Save The Date") {
+  if (!dateStr) return saveDateFallback;
   const parsed = Date.parse(dateStr);
   if (Number.isNaN(parsed)) return String(dateStr);
   return new Intl.DateTimeFormat("en-IN", {
@@ -285,9 +286,15 @@ const PLUM_GALLERY_CATEGORY_LABELS = {
   other: "Moment",
 };
 
-function formatGalleryCategoryLabel(category) {
+function formatGalleryCategoryLabel(category, t) {
   const key = String(category || "").trim().toLowerCase();
-  return PLUM_GALLERY_CATEGORY_LABELS[key] || "Moment";
+  const fallback = PLUM_GALLERY_CATEGORY_LABELS[key] || "Moment";
+  if (typeof t === "function") {
+    return t(`renderer.galleryCategories.${key || "other"}`, {
+      defaultValue: fallback,
+    });
+  }
+  return fallback;
 }
 
 /**
@@ -300,6 +307,7 @@ function PlumGalleryShowcase({
   onSelectIndex,
   accentGold = "#DEC089",
 }) {
+  const { t } = useTranslation("invites");
   const [failedUrls, setFailedUrls] = useState({});
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -353,7 +361,7 @@ function PlumGalleryShowcase({
           const fx = Math.min(100, Math.max(0, Number(item.focalX ?? 50)));
           const fy = Math.min(100, Math.max(0, Number(item.focalY ?? 50)));
           const zm = Math.min(2.5, Math.max(1, Number(item.zoom ?? 1)));
-          const catLabel = formatGalleryCategoryLabel(item.category);
+          const catLabel = formatGalleryCategoryLabel(item.category, t);
 
           return (
             <div
@@ -368,14 +376,14 @@ function PlumGalleryShowcase({
                 <button
                   type="button"
                   onClick={() => setLightboxOpen(true)}
-                  aria-label={`Open full-screen preview of ${
-                    item.caption || `${catLabel} photo ${idx + 1}`
-                  }`}
+                  aria-label={t("renderer.openPhotoPreviewAria", {
+                    label: item.caption || `${catLabel} ${idx + 1}`,
+                  })}
                   className="block h-full w-full cursor-zoom-in focus:outline-none"
                 >
                   <img
                     src={cldUrl(cleanUrl, "f_auto,q_auto,w_1200")}
-                    alt={item.caption || `${catLabel} highlight ${idx + 1}`}
+                    alt={item.caption || `${catLabel} ${idx + 1}`}
                     loading={idx === 0 ? "eager" : "lazy"}
                     decoding="async"
                     onError={() => markBroken(cleanUrl)}
@@ -434,7 +442,7 @@ function PlumGalleryShowcase({
             className="font-editorial text-sm sm:text-base tracking-wide drop-shadow-sm"
           >
             {activeItem.caption ||
-              `${formatGalleryCategoryLabel(activeItem.category)} Highlight`}
+              `${formatGalleryCategoryLabel(activeItem.category, t)} ${t("renderer.highlightLabel")}`}
           </p>
         </div>
 
@@ -456,7 +464,7 @@ function PlumGalleryShowcase({
               color: "#F6DCAA",
             }}
           >
-            {formatGalleryCategoryLabel(activeItem.category)}
+            {formatGalleryCategoryLabel(activeItem.category, t)}
           </span>
 
           <div className="pointer-events-auto flex items-center gap-1.5">
@@ -475,7 +483,7 @@ function PlumGalleryShowcase({
               type="button"
               onClick={() => setLightboxOpen(true)}
               data-testid="plum-gallery-expand-btn"
-              aria-label="View gallery photo full-screen"
+              aria-label={t("renderer.viewGalleryFullscreenAria")}
               className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DEC089]/65 bg-[#1C0611]/85 text-[#FAF1E4] shadow transition-colors hover:bg-[#4B122B]"
             >
               <Expand className="w-3.5 h-3.5" aria-hidden="true" />
@@ -491,7 +499,7 @@ function PlumGalleryShowcase({
               onClick={() =>
                 onSelectIndex((safeIdx - 1 + photos.length) % photos.length)
               }
-              aria-label="Previous gallery photo"
+              aria-label={t("renderer.prevGalleryAria")}
               className="absolute left-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-[#DEC089]/70 bg-[#250816]/85 text-[#FAF1E4] shadow-lg transition-colors hover:bg-[#5B1330]"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -499,7 +507,7 @@ function PlumGalleryShowcase({
             <button
               type="button"
               onClick={() => onSelectIndex((safeIdx + 1) % photos.length)}
-              aria-label="Next gallery photo"
+              aria-label={t("renderer.nextGalleryAria")}
               className="absolute right-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-[#DEC089]/70 bg-[#250816]/85 text-[#FAF1E4] shadow-lg transition-colors hover:bg-[#5B1330]"
             >
               <ChevronRight className="w-4 h-4" />
@@ -514,7 +522,7 @@ function PlumGalleryShowcase({
           className="mt-4 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto px-1 py-1.5"
           data-testid="plum-gallery-thumbnails"
           role="tablist"
-          aria-label="Gallery slide thumbnails"
+          aria-label={t("renderer.galleryThumbnailsAria")}
         >
           {photos.map((item, idx) => {
             const isActive = idx === safeIdx;
@@ -530,9 +538,10 @@ function PlumGalleryShowcase({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                aria-label={`Select photo ${idx + 1}: ${
-                  item.caption || formatGalleryCategoryLabel(item.category)
-                }`}
+                aria-label={t("renderer.selectPhotoAria", {
+                  num: idx + 1,
+                  label: item.caption || formatGalleryCategoryLabel(item.category, t),
+                })}
                 data-testid={`plum-gallery-thumb-${idx}`}
                 onClick={() => onSelectIndex(idx)}
                 className={`relative shrink-0 h-14 w-14 sm:h-[60px] sm:w-[60px] overflow-hidden rounded-t-2xl rounded-b-lg border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#DEC089] ${
@@ -574,7 +583,7 @@ function PlumGalleryShowcase({
             className="fixed inset-0 z-[70] flex flex-col justify-between bg-[#14030B]/95 backdrop-blur-md p-3 sm:p-6 text-[#FAF1E4]"
             role="dialog"
             aria-modal="true"
-            aria-label="Wedding Gallery Full-Screen Lightbox"
+            aria-label={t("renderer.lightboxAria")}
             data-testid="plum-gallery-lightbox"
             onClick={(e) => {
               if (e.target === e.currentTarget) setLightboxOpen(false);
@@ -591,7 +600,7 @@ function PlumGalleryShowcase({
                     color: "#F6DCAA",
                   }}
                 >
-                  {formatGalleryCategoryLabel(activeItem.category)}
+                  {formatGalleryCategoryLabel(activeItem.category, t)}
                 </span>
                 <span
                   className="font-royal text-xs font-semibold tabular-nums tracking-[0.2em]"
@@ -604,11 +613,11 @@ function PlumGalleryShowcase({
                 type="button"
                 onClick={() => setLightboxOpen(false)}
                 data-testid="plum-lightbox-close-btn"
-                aria-label="Close full-screen gallery"
+                aria-label={t("renderer.closeLightboxAria")}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#DEC089]/65 bg-[#2A0918] px-3.5 py-1.5 font-royal text-[10px] font-semibold uppercase tracking-[0.18em] text-[#FAF1E4] hover:bg-[#4B122B]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
-                <span>Close</span>
+                <span>{t("renderer.close")}</span>
               </button>
             </div>
 
@@ -620,7 +629,7 @@ function PlumGalleryShowcase({
                   onClick={() =>
                     onSelectIndex((safeIdx - 1 + photos.length) % photos.length)
                   }
-                  aria-label="Previous lightbox photo"
+                  aria-label={t("renderer.prevLightboxAria")}
                   className="absolute left-1 sm:left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#DEC089]/70 bg-[#250816]/90 text-[#FAF1E4] shadow-xl hover:bg-[#5B1330]"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -633,7 +642,7 @@ function PlumGalleryShowcase({
                   src={cldUrl(sanitizeAssetUrl(activeItem.url), "f_auto,q_auto,w_1400")}
                   alt={
                     activeItem.caption ||
-                    `${formatGalleryCategoryLabel(activeItem.category)} photo ${
+                    `${formatGalleryCategoryLabel(activeItem.category, t)} ${
                       safeIdx + 1
                     }`
                   }
@@ -644,10 +653,10 @@ function PlumGalleryShowcase({
               ) : (
                 <div className="flex h-64 w-full max-w-md flex-col items-center justify-center rounded-2xl border border-[#DEC089]/45 bg-[#250816] p-6 text-center">
                   <p className="font-royal text-xs uppercase tracking-[0.22em] text-[#DEC089]">
-                    {formatGalleryCategoryLabel(activeItem.category)}
+                    {formatGalleryCategoryLabel(activeItem.category, t)}
                   </p>
                   <p className="mt-2 font-editorial text-lg text-[#FAF1E4]">
-                    {activeItem.caption || `Moment ${safeIdx + 1}`}
+                    {activeItem.caption || t("renderer.momentNum", { num: safeIdx + 1 })}
                   </p>
                 </div>
               )}
@@ -656,7 +665,7 @@ function PlumGalleryShowcase({
                 <button
                   type="button"
                   onClick={() => onSelectIndex((safeIdx + 1) % photos.length)}
-                  aria-label="Next lightbox photo"
+                  aria-label={t("renderer.nextLightboxAria")}
                   className="absolute right-1 sm:right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#DEC089]/70 bg-[#250816]/90 text-[#FAF1E4] shadow-xl hover:bg-[#5B1330]"
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -681,7 +690,7 @@ function PlumGalleryShowcase({
                         key={`lb-thumb-${cleanUrl}-${idx}`}
                         type="button"
                         onClick={() => onSelectIndex(idx)}
-                        aria-label={`Jump to lightbox photo ${idx + 1}`}
+                        aria-label={t("renderer.jumpLightboxAria", { num: idx + 1 })}
                         className={`shrink-0 h-12 w-12 overflow-hidden rounded-lg border transition-all ${
                           activeThumb
                             ? "border-2 border-[#DEC089] opacity-100 scale-105"
@@ -743,6 +752,7 @@ export default function InvitationRenderer({
   onSubmitWish,
   onExpandFullPreview,
 }) {
+  const { t } = useTranslation("invites");
   const resolvedTierCode = useMemo(() => {
     if (packageTier) return String(packageTier).toLowerCase();
     if (allowRsvp || allowGuestWishes) return "luxury";
@@ -798,7 +808,7 @@ export default function InvitationRenderer({
       manualAddress:
         source?.primaryVenue?.manualAddress ||
         sample?.primaryVenue?.manualAddress ||
-        "Venue address shared personally by the host",
+        t("renderer.defaultVenueAddressHint"),
       landmark:
         source?.primaryVenue?.landmark || sample?.primaryVenue?.landmark || "",
       mapUrl:
@@ -1115,7 +1125,7 @@ export default function InvitationRenderer({
           brideName={merged.brideName}
           monogramInitials={merged.monogramInitials}
           headerBlessing={merged.headerBlessing}
-          weddingDate={formatReadableDate(merged.weddingDate)}
+          weddingDate={formatReadableDate(merged.weddingDate, t("renderer.saveTheDate"))}
           replayKey={replayKey + localReplayNonce}
           audioUrl={audioUrl}
           musicTrackKey={merged.musicTrackKey}
@@ -1202,7 +1212,7 @@ export default function InvitationRenderer({
                     isStarlightTheme || isPalaceHeroDark ? "#F3D79B" : palette.primaryWine,
                 }}
               >
-                {profile.taglinePrefix}
+                {t(`renderer.tagline.${layoutKey}`, { defaultValue: profile.taglinePrefix })}
               </p>
             )}
 
@@ -1306,7 +1316,7 @@ export default function InvitationRenderer({
                 borderColor: `${accentGold}66`,
               }}
             >
-              <span>{formatReadableDate(merged.weddingDate)}</span>
+              <span>{formatReadableDate(merged.weddingDate, t("renderer.saveTheDate"))}</span>
               {merged.weddingTime && (
                 <>
                   <span style={{ color: accentGold }}>&bull;</span>
@@ -1338,16 +1348,16 @@ export default function InvitationRenderer({
                       }
                     : {}),
                 }}
-                aria-label="Wedding countdown"
+                aria-label={t("renderer.countdownAria")}
               >
                 {[
-                  { label: "Days", value: countdown.days },
-                  { label: "Hours", value: countdown.hours },
-                  { label: "Mins", value: countdown.minutes },
-                  { label: "Secs", value: countdown.seconds },
+                  { key: "days", label: t("renderer.days"), value: countdown.days },
+                  { key: "hours", label: t("renderer.hours"), value: countdown.hours },
+                  { key: "mins", label: t("renderer.mins"), value: countdown.minutes },
+                  { key: "secs", label: t("renderer.secs"), value: countdown.seconds },
                 ].map((unit) => (
                   <div
-                    key={unit.label}
+                    key={unit.key}
                     className="text-center px-2"
                     style={{ borderColor: `${accentGold}35` }}
                   >
@@ -1382,7 +1392,7 @@ export default function InvitationRenderer({
                 className="font-royal text-[10px] font-semibold uppercase tracking-[0.24em]"
                 style={{ color: accentGold }}
               >
-                {merged.events.length} Sacred Ceremonies
+                {t("renderer.sacredCeremoniesCount", { count: merged.events.length })}
               </p>
               <p className="mt-1 font-editorial text-xl font-semibold" style={bodyHeadingStyle}>
                 {merged.primaryVenue.venueName}
@@ -1403,7 +1413,7 @@ export default function InvitationRenderer({
                   borderColor: accentGold,
                 }}
               >
-                Experience Full Invitation &rarr;
+                {t("renderer.experienceFullInvitation")} &rarr;
               </button>
             )}
           </section>
@@ -1460,7 +1470,7 @@ export default function InvitationRenderer({
                     className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
                     style={{ color: accentGold }}
                   >
-                    Formal Wedding Invitation
+                    {t("renderer.formalInvitation")}
                   </p>
                   <SectionCrownDivider
                     motifKind={profile.motifKind}
@@ -1492,13 +1502,13 @@ export default function InvitationRenderer({
                         className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
                         style={{ color: accentGold }}
                       >
-                        The Bride &amp; Groom
+                        {t("renderer.brideAndGroom")}
                       </p>
                       <h2
                         className="mt-1.5 font-editorial text-2xl sm:text-3xl font-semibold"
                         style={bodyHeadingStyle}
                       >
-                        Hearts United in Celebration
+                        {t("renderer.heartsUnited")}
                       </h2>
                     </div>
 
@@ -1510,7 +1520,7 @@ export default function InvitationRenderer({
                       }`}
                     >
                       <RoyalPlumPortraitCard
-                        roleLabel="The Bride"
+                        roleLabel={t("renderer.theBride")}
                         personName={merged.brideName}
                         bio={merged.brideBio}
                         photoSlot={merged.bridePhoto}
@@ -1547,7 +1557,7 @@ export default function InvitationRenderer({
                       </div>
 
                       <RoyalPlumPortraitCard
-                        roleLabel="The Groom"
+                        roleLabel={t("renderer.theGroom")}
                         personName={merged.groomName}
                         bio={merged.groomBio}
                         photoSlot={merged.groomPhoto}
@@ -1565,7 +1575,7 @@ export default function InvitationRenderer({
                         className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                         style={{ color: accentGold }}
                       >
-                        The Bride &amp; Groom
+                        {t("renderer.brideAndGroom")}
                       </p>
                     </div>
                     <div
@@ -1604,7 +1614,7 @@ export default function InvitationRenderer({
                               className="font-royal text-[10px] uppercase tracking-[0.22em]"
                               style={{ color: accentGold }}
                             >
-                              The Bride
+                              {t("renderer.theBride")}
                             </p>
                             <p
                               className="font-editorial text-xl font-semibold"
@@ -1650,7 +1660,7 @@ export default function InvitationRenderer({
                               className="font-royal text-[10px] uppercase tracking-[0.22em]"
                               style={{ color: accentGold }}
                             >
-                              The Groom
+                              {t("renderer.theGroom")}
                             </p>
                             <p
                               className="font-editorial text-xl font-semibold"
@@ -1684,13 +1694,13 @@ export default function InvitationRenderer({
                       className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                       style={{ color: accentGold }}
                     >
-                      Our Chapter
+                      {t("renderer.ourChapter")}
                     </p>
                     <h2
                       className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
                       style={bodyHeadingStyle}
                     >
-                      {merged.loveStory.title || "Our Love Story"}
+                      {merged.loveStory.title || t("renderer.defaultLoveStoryTitle")}
                     </h2>
                   </div>
 
@@ -1723,8 +1733,8 @@ export default function InvitationRenderer({
                   style={{ color: accentGold }}
                 >
                   {resolvedTierCode === "luxury"
-                    ? "With Elder Blessings & Warm Hospitality"
-                    : "With Love From Our Families"}
+                    ? t("renderer.elderBlessings")
+                    : t("renderer.familyLove")}
                 </p>
 
                 <div
@@ -1740,7 +1750,7 @@ export default function InvitationRenderer({
                         className="font-royal text-[9.5px] uppercase tracking-[0.26em] opacity-75"
                         style={{ color: accentGold }}
                       >
-                        Var Paksha &bull; Groom&apos;s Family
+                        {t("renderer.groomSide")}
                       </p>
                       <p className="mt-2 font-editorial text-xl font-semibold" style={bodyHeadingStyle}>
                         {merged.familyDetails.groomParents}
@@ -1761,7 +1771,7 @@ export default function InvitationRenderer({
                         className="font-royal text-[9.5px] uppercase tracking-[0.26em] opacity-75"
                         style={{ color: accentGold }}
                       >
-                        Vadhu Paksha &bull; Bride&apos;s Family
+                        {t("renderer.brideSide")}
                       </p>
                       <p className="mt-2 font-editorial text-xl font-semibold" style={bodyHeadingStyle}>
                         {merged.familyDetails.brideParents}
@@ -1798,24 +1808,28 @@ export default function InvitationRenderer({
                     style={{ color: accentGold }}
                   >
                     {resolvedTierCode === "luxury"
-                      ? "Royal Celebration Chronicle"
+                      ? t("renderer.chronicleLuxury")
                       : resolvedTierCode === "premium"
-                      ? "The Wedding Itinerary"
-                      : "Ceremony Schedule"}
+                      ? t("renderer.chroniclePremium")
+                      : t("renderer.chronicleBasic")}
                   </p>
                   <h2
                     className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
                     style={bodyHeadingStyle}
                   >
                     {resolvedTierCode === "luxury"
-                      ? "Sacred Moments & Processions"
-                      : "Wedding Celebrations"}
+                      ? t("renderer.ceremoniesTitleLuxury")
+                      : t("renderer.ceremoniesTitleDefault")}
                   </h2>
                   {isPlumVelvet && (
                     <p className="mt-2 mx-auto max-w-md text-xs sm:text-sm opacity-80">
-                      {merged.events.length}{" "}
-                      {merged.events.length === 1 ? "Celebration Chapter" : "Curated Celebrations"}{" "}
-                      &bull; {formatReadableDate(merged.weddingDate)}
+                      {t(
+                        merged.events.length === 1
+                          ? "renderer.celebrationChapterSingular"
+                          : "renderer.celebrationChapterPlural",
+                        { count: merged.events.length }
+                      )}{" "}
+                      &bull; {formatReadableDate(merged.weddingDate, t("renderer.saveTheDate"))}
                       {merged.primaryVenue?.venueName && (
                         <>
                           {" "}
@@ -1848,7 +1862,7 @@ export default function InvitationRenderer({
                           className="font-royal text-[10px] uppercase tracking-[0.28em]"
                           style={{ color: accentGold }}
                         >
-                          {toRomanNumeral(idx)}. {eventItem.type || "Ceremony"}
+                          {toRomanNumeral(idx)}. {eventItem.type || t("renderer.defaultCeremony")}
                         </span>
                         <h3
                           className="mt-1 font-editorial text-2xl font-semibold"
@@ -1891,7 +1905,7 @@ export default function InvitationRenderer({
                             className="font-royal text-[10px] font-semibold uppercase tracking-[0.26em]"
                             style={{ color: accentGold }}
                           >
-                            0{idx + 1} &mdash; {eventItem.type || "Ceremony"}
+                            0{idx + 1} &mdash; {eventItem.type || t("renderer.defaultCeremony")}
                           </span>
                           <span className="text-xs font-medium opacity-75">
                             {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
@@ -1904,7 +1918,12 @@ export default function InvitationRenderer({
                           {eventItem.title || eventItem.type}
                         </h3>
                         <p className="mt-1.5 text-xs opacity-80">
-                          {[eventItem.venueName, eventItem.dressCode ? `Attire: ${eventItem.dressCode}` : ""]
+                          {[
+                            eventItem.venueName,
+                            eventItem.dressCode
+                              ? t("renderer.attireLabel", { dressCode: eventItem.dressCode })
+                              : "",
+                          ]
                             .filter(Boolean)
                             .join("  •  ")}
                         </p>
@@ -1930,7 +1949,7 @@ export default function InvitationRenderer({
                             className="font-royal text-xs font-semibold uppercase tracking-[0.24em]"
                             style={{ color: accentGold }}
                           >
-                            {toRomanNumeral(idx)}. {eventItem.type || "Ceremony"}
+                            {toRomanNumeral(idx)}. {eventItem.type || t("renderer.defaultCeremony")}
                           </p>
                           <p className="mt-1 text-xs opacity-75">
                             {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
@@ -1948,7 +1967,7 @@ export default function InvitationRenderer({
                             {eventItem.venueName && <p>{eventItem.venueName}</p>}
                             {eventItem.dressCode && (
                               <p className="italic" style={{ color: accentGold }}>
-                                Attire: {eventItem.dressCode}
+                                {t("renderer.attireLabel", { dressCode: eventItem.dressCode })}
                               </p>
                             )}
                           </div>
@@ -1967,7 +1986,7 @@ export default function InvitationRenderer({
                   className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                   style={{ color: accentGold }}
                 >
-                  Celebration Venue
+                  {t("renderer.celebrationVenue")}
                 </p>
                 <h3
                   className="mt-2 font-editorial text-2xl sm:text-3xl font-semibold"
@@ -1980,7 +1999,7 @@ export default function InvitationRenderer({
                 </p>
                 {merged.primaryVenue.landmark && (
                   <p className="mt-1.5 text-xs opacity-70">
-                    Near {merged.primaryVenue.landmark}
+                    {t("renderer.nearLandmark", { landmark: merged.primaryVenue.landmark })}
                   </p>
                 )}
                 {venueInstructions && (
@@ -2026,12 +2045,12 @@ export default function InvitationRenderer({
                     {copiedAddress ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                        <span>Address Copied</span>
+                        <span>{t("renderer.addressCopied")}</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Copy Venue Address</span>
+                        <span>{t("renderer.copyAddress")}</span>
                       </>
                     )}
                   </button>
@@ -2052,7 +2071,7 @@ export default function InvitationRenderer({
                       }}
                     >
                       <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Open Google Maps</span>
+                      <span>{t("renderer.openGoogleMaps")}</span>
                       <ExternalLink className="w-3 h-3 opacity-80" aria-hidden="true" />
                     </a>
                   )}
@@ -2072,13 +2091,13 @@ export default function InvitationRenderer({
                     className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                     style={{ color: accentGold }}
                   >
-                    Captured Moments
+                    {t("renderer.capturedMoments")}
                   </p>
                   <h2
                     className="mt-1 font-editorial text-3xl font-semibold"
                     style={bodyHeadingStyle}
                   >
-                    Couple Gallery
+                    {t("renderer.coupleGallery")}
                   </h2>
                 </div>
                 {isPlumVelvet ? (
@@ -2172,13 +2191,13 @@ export default function InvitationRenderer({
                       style={{ color: accentGold }}
                     >
                       <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Attire &amp; Special Notes</span>
+                      <span>{t("renderer.attireSpecialNotes")}</span>
                     </p>
                     <h3
                       className="mt-1.5 font-editorial text-2xl sm:text-3xl font-semibold"
                       style={bodyHeadingStyle}
                     >
-                      Dress Code &amp; Hospitality
+                      {t("renderer.dressCodeHospitality")}
                     </h3>
                     {merged.dressCodeNote && (
                       <p className="mt-3 text-sm font-medium leading-relaxed opacity-95">
@@ -2241,7 +2260,7 @@ export default function InvitationRenderer({
                     className="mt-2 font-royal text-[10px] font-semibold uppercase tracking-[0.34em]"
                     style={{ color: accentGold }}
                   >
-                    With Endless Gratitude
+                    {t("renderer.endlessGratitude")}
                   </p>
                 )}
                 <p className="mt-4 mx-auto max-w-lg font-editorial italic text-xl sm:text-2xl leading-relaxed opacity-90">
@@ -2249,7 +2268,7 @@ export default function InvitationRenderer({
                   {isPlumVelvet
                     ? merged.thankYouNote ||
                       merged.personalMessage ||
-                      "Thank you for blessing our celebration with your love and presence."
+                      t("renderer.defaultThankYouNote")
                     : merged.thankYouNote || merged.personalMessage}
                   &rdquo;
                 </p>
@@ -2290,7 +2309,7 @@ export default function InvitationRenderer({
                     }}
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                    <span>Replay Envelope</span>
+                    <span>{t("renderer.replayEnvelope")}</span>
                   </button>
                 )}
               </footer>

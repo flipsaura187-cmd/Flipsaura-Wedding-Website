@@ -338,30 +338,50 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
 /**
  * Validates current step fields cleanly before advancing or saving.
  */
-export function validateBuilderStep(stepIndex, draft) {
+export function validateBuilderStep(stepIndex, draft, t = null) {
   const c = draft?.content || {};
   const errors = [];
+  const msg = (key, fallback) =>
+    typeof t === "function" ? t(key, { defaultValue: fallback }) : fallback;
 
   if (stepIndex === 0) {
-    if (!String(c.brideName || "").trim()) errors.push("Please enter the bride's name.");
-    if (!String(c.groomName || "").trim()) errors.push("Please enter the groom's name.");
+    if (!String(c.brideName || "").trim()) {
+      errors.push(msg("builder.validation.brideNameRequired", "Please enter the bride's name."));
+    }
+    if (!String(c.groomName || "").trim()) {
+      errors.push(msg("builder.validation.groomNameRequired", "Please enter the groom's name."));
+    }
   }
   if (stepIndex === 1) {
-    if (!String(c.weddingDate || "").trim()) errors.push("Please select a wedding date.");
+    if (!String(c.weddingDate || "").trim()) {
+      errors.push(msg("builder.validation.weddingDateRequired", "Please select a wedding date."));
+    }
   }
   if (stepIndex === 2) {
     if (!Array.isArray(c.events) || c.events.length === 0) {
-      errors.push("Add at least one wedding ceremony.");
+      errors.push(msg("builder.validation.ceremonyRequired", "Add at least one wedding ceremony."));
     } else if (c.events.some((e) => !String(e.title || "").trim())) {
-      errors.push("Please enter a title for each ceremony card.");
+      errors.push(
+        msg(
+          "builder.validation.ceremonyTitleRequired",
+          "Please enter a title for each ceremony card."
+        )
+      );
     }
   }
   if (stepIndex === 3) {
     if (!String(c.primaryVenue?.venueName || "").trim()) {
-      errors.push("Please enter the main venue name.");
+      errors.push(
+        msg("builder.validation.venueNameRequired", "Please enter the main venue name.")
+      );
     }
     if (!String(c.primaryVenue?.manualAddress || "").trim()) {
-      errors.push("Please enter the full manual venue address.");
+      errors.push(
+        msg(
+          "builder.validation.venueAddressRequired",
+          "Please enter the full manual venue address."
+        )
+      );
     }
   }
 

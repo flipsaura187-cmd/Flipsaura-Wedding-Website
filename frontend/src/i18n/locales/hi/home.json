@@ -1,109 +1,109 @@
 {
-  "openingVendorPortal": "वेंडर पोर्टल खुल रहा है...",
+  "openingVendorPortal": "Vendor Portal खुल रहा है...",
   "hero": {
-    "previousSlide": "पिछली स्लाइड",
-    "nextSlide": "अगली स्लाइड",
-    "goToSlide": "स्लाइड {{index}} पर जाएँ",
+    "previousSlide": "पिछली Slide",
+    "nextSlide": "अगली Slide",
+    "goToSlide": "Slide {{index}} पर जाएं",
     "slides": {
       "s1": {
-        "eyebrow": "शादी की तैयारी, अब बेहद आसान",
+        "eyebrow": "शादी की तैयारी, अब बिल्कुल आसान",
         "title": "खोजें अपना मनपसंद",
-        "highlight": "वेडिंग वेन्यू",
-        "description": "अपनी शैली, बजट और मेहमानों की संख्या के अनुसार चुनिंदा वेन्यू देखें — शाही महलों से लेकर आधुनिक बैंक्वेट हॉल तक।",
-        "primaryCta": "वेन्यू और रिज़ॉर्ट देखें",
-        "secondaryCta": "पैकेज देखें"
+        "highlight": "Wedding Venue",
+        "description": "अपनी Style, Budget और Guest Count के अनुसार चुनिंदा Venues देखें — शाही महलों से लेकर आधुनिक Banquet Halls तक।",
+        "primaryCta": "Venue और Resorts देखें",
+        "secondaryCta": "Packages देखें"
       },
       "s2": {
-        "eyebrow": "संपूर्ण और सटीक आयोजन",
-        "title": "अनुभवी प्लानर्स,",
-        "highlight": "सुगम आयोजन",
-        "description": "प्रसिद्ध वेडिंग प्लानर्स और डिज़ाइनर्स जो आपके सपनों को साकार करते हैं — संपूर्ण समन्वय, सजावट और हर व्यवस्था।",
-        "primaryCta": "प्लानर खोजें",
-        "secondaryCta": "सेवाएँ देखें"
+        "eyebrow": "हर काम परफेक्शन के साथ",
+        "title": "अनुभवी Planners,",
+        "highlight": "आसान Planning",
+        "description": "भरोसेमंद Wedding Planners और Designers जो आपके सपनों को सच बनाएं — पूरा Coordination, Decor और हर व्यवस्था।",
+        "primaryCta": "Planner खोजें",
+        "secondaryCta": "Services देखें"
       },
       "s3": {
         "eyebrow": "मनमोहक सजावट",
-        "title": "भव्य सजावट,",
-        "highlight": "अविस्मरणीय पल",
-        "description": "घर में शादी का आकर्षक सेटअप, फूलों की सजावट और थीम आधारित डेकोर जो हर मेहमान का मन मोह ले।",
-        "primaryCta": "सजावट देखें",
-        "secondaryCta": "प्रेरणा लें"
+        "title": "शानदार Decor,",
+        "highlight": "यादगार पल",
+        "description": "घर में शादी का आकर्षक Setup, फूलों की सजावट और Theme Decor जो हर मेहमान का दिल जीत ले।",
+        "primaryCta": "Decor देखें",
+        "secondaryCta": "Ideas देखें"
       }
     },
-    "slide1Alt": "Beplanr अब बिहार में लाइव है — बिहार के सभी ज़िलों में भरोसेमंद शादी और इवेंट सेवाएँ खोजें और बुक करें",
-    "slide2Alt": "शादी है? सर्च करो। बुक करो। — Beplanr पर 20+ शादी और इवेंट सेवा श्रेणियाँ",
-    "slide3Alt": "बिहार में अपने सपनों की शादी की योजना बनाएँ — Beplanr पर वेडिंग वेन्यू, फ़ोटोग्राफ़ी, केटरिंग, सजावट और बहुत कुछ"
+    "slide1Alt": "Beplanr अब बिहार में Live है — बिहार के सभी जिलों में भरोसेमंद शादी और Event Services खोजें और Book करें",
+    "slide2Alt": "Shaadi Hai? Search Karo. Book Karo. — Beplanr पर 20+ Wedding और Events Services Categories",
+    "slide3Alt": "बिहार में अपने सपनों की शादी की Planning करें — Beplanr पर Wedding Venues, Photography, Catering, Decor और बहुत कुछ"
   },
   "categories": {
-    "eyebrow": "चुनिंदा सेवाएँ",
-    "title": "श्रेणी के अनुसार चुनें",
+    "eyebrow": "चुनिंदा Services",
+    "title": "Category के अनुसार चुनें",
     "names": {
-      "hotels": "होटल",
-      "venues": "वेन्यू / रिज़ॉर्ट",
-      "home-setup-pandal-tent-dj": "होम सेटअप – पंडाल / टेंट / डीजे / संपूर्ण घर सेटअप",
-      "transport-car-bus-auto": "वाहन – कार / बस / ऑटो",
+      "hotels": "Hotels",
+      "venues": "Venue / Resorts",
+      "home-setup-pandal-tent-dj": "Home Setup – पंडाल / टेंट / DJ / पूरा घर Setup",
+      "transport-car-bus-auto": "Transport – कार / बस / ऑटो",
       "pandit-priest": "पंडित जी / पुरोहित",
-      "food-catering": "भोजन और कैटरिंग",
-      "photographer-videographer": "फोटोग्राफर और वीडियोग्राफर",
-      "makeup-grooming": "मेकअप और ग्रूमिंग",
-      "mehndi-services": "मेहंदी सेवाएँ",
-      "music-dance": "संगीत और नृत्य",
-      "orchestra-live-band": "ऑर्केस्ट्रा और लाइव बैंड",
-      "virtual-planning": "वर्चुअल प्लानिंग",
-      "planning-decor": "प्लानिंग और सजावट",
-      "invites-gifts": "निमंत्रण और उपहार"
+      "food-catering": "Food और Catering",
+      "photographer-videographer": "Photographer और Videographer",
+      "makeup-grooming": "Makeup और Grooming",
+      "mehndi-services": "मेहंदी Services",
+      "music-dance": "Music और Dance",
+      "orchestra-live-band": "Orchestra और Live Band",
+      "virtual-planning": "Virtual Planning",
+      "planning-decor": "Planning और Decor",
+      "invites-gifts": "Invites और Gifts"
     }
   },
   "digitalInvites": {
-    "badge": "नया डिजिटल स्टूडियो",
-    "title": "एनिमेटेड डिजिटल विवाह निमंत्रण बनाएँ",
-    "description": "क्लासिक सिल्क कार्ड, वैक्स-सील लिफ़ाफ़े या 3D शाही द्वार थीम चुनें। समारोह और वेन्यू विवरण निःशुल्क सजाएँ — केवल ₹299 से प्रकाशित करें।",
-    "exploreCta": "डिजिटल निमंत्रण देखें",
-    "printedCta": "प्रिंटेड निमंत्रण और उपहार"
+    "badge": "नया Digital Studio",
+    "title": "Animated Digital Wedding Invitation बनाएं",
+    "description": "Classic Silk Cards, Wax-Seal Envelopes या 3D Royal Gate Themes चुनें। अपने फंक्शन और Venue Details मुफ़्त सजाएं — सिर्फ़ ₹299 से Publish करें।",
+    "exploreCta": "Digital Invites देखें",
+    "printedCta": "Printed Invites और Gifts"
   },
   "inspiration": {
-    "eyebrow": "प्रेरणा",
-    "title": "Beplanr की वास्तविक शादियों की झलकियाँ",
+    "eyebrow": "Inspiration",
+    "title": "Beplanr की असली शादियों की झलकियाँ",
     "alts": {
-      "venue": "भव्य वेडिंग वेन्यू",
-      "groom": "भारतीय दूल्हा और विवाह उत्सव",
+      "venue": "भव्य Wedding Venue",
+      "groom": "भारतीय दूल्हा और शादी का जश्न",
       "mehndi": "पारंपरिक मेहंदी समारोह",
-      "mandap": "सुसज्जित मंडप और मंच",
-      "photography": "सिनेमैटिक वेडिंग फोटोग्राफी",
-      "catering": "भारतीय विवाह भोज और कैटरिंग"
+      "mandap": "सुंदर सजा मंडप और स्टेज",
+      "photography": "सिनेमैटिक Wedding Photography",
+      "catering": "भारतीय शादी का खाना और Catering"
     }
   },
   "featured": {
     "eyebrow": "लोकप्रिय",
-    "title": "प्रमुख लिस्टिंग",
-    "emptyPrefix": "अभी कोई लिस्टिंग उपलब्ध नहीं है — एडमिन श्रेणियाँ और सेवाएँ यहाँ से जोड़ सकते हैं:"
+    "title": "Featured Listings",
+    "emptyPrefix": "अभी कोई Listing Available नहीं है — Admin Categories और Services यहाँ से जोड़ सकते हैं:"
   },
   "reviews": {
-    "eyebrow": "जोड़ों की पहली पसंद",
+    "eyebrow": "Couples की पहली पसंद",
     "title": "हमारे दूल्हा-दुल्हन के अनुभव",
     "items": {
       "r1": {
         "name": "आयशा और राहुल",
-        "text": "Beplanr ने वेन्यू बुकिंग को बेहद आसान बना दिया। शानदार सजावट और सहज प्रक्रिया।"
+        "text": "Beplanr ने Venue Booking को बेहद आसान बना दिया। शानदार Decor और बहुत आसान Process।"
       },
       "r2": {
         "name": "प्रिया और करण",
-        "text": "हमने जो प्लानर्स बुक किए वे वाकई लाजवाब थे। हर एक रुपया सार्थक रहा।"
+        "text": "हमने जो Planners Book किए वे वाकई लाजवाब थे। हर एक रुपया वसूल रहा।"
       },
       "r3": {
         "name": "नेहा और अमन",
-        "text": "मंडप से लेकर लाइटिंग तक — हर व्यवस्था एकदम परिपूर्ण थी।"
+        "text": "मंडप से लेकर Lighting तक — हर व्यवस्था बिल्कुल परफ़ेक्ट थी।"
       }
     }
   },
   "about": {
     "eyebrow": "Beplanr के बारे में",
-    "title": "सुगम इवेंट प्लानिंग के लिए आपका विश्वसनीय साथी",
-    "p1": "Beplanr में आपका स्वागत है — सहज इवेंट और वेडिंग प्लानिंग समाधान के लिए आपका भरोसेमंद मंच। मई 2026 में शुरू हुआ Beplanr इस स्पष्ट उद्देश्य के साथ बनाया गया है कि जोड़ों और परिवारों के लिए उनके सपनों के उत्सव की योजना बनाना सरल हो सके, जहाँ विश्वसनीय वेन्यू, प्लानर्स, कैटरर्स और डेकोरेटर्स एक ही मंच पर उपलब्ध हैं।",
-    "p2": "अभिषेक कुमार द्वारा स्थापित Beplanr, विशेष रूप से उत्तर भारत में इवेंट सेवाओं के क्षेत्र में सकारात्मक बदलाव लाने की मजबूत सोच के साथ बनाया गया है। Beplanr का उद्देश्य सरल है — कई वेंडरों के प्रबंधन का तनाव दूर करके एक सत्यापित और भरोसेमंद वन-स्टॉप समाधान प्रदान करना।",
-    "missionTitle": "हमारा मिशन",
-    "missionBody": "एक ही छत के नीचे सत्यापित और विश्वसनीय वेंडरों से जोड़कर शादी व इवेंट की योजना को पारदर्शी, सहज और तनावमुक्त बनाना।",
+    "title": "आसान Event Planning का आपका भरोसेमंद Partner",
+    "p1": "Beplanr में आपका स्वागत है — आसान Event और Wedding Planning के लिए आपका भरोसेमंद Platform। मई 2026 में शुरू हुआ Beplanr इस सोच के साथ बनाया गया है कि Couples और परिवार अपने सपनों की शादी को बिना परेशानी के प्लान कर सकें, जहाँ भरोसेमंद Venues, Planners, Caterers और Decorators एक ही जगह मिलें।",
+    "p2": "अभिषेक कुमार द्वारा स्थापित Beplanr, विशेष रूप से उत्तर भारत में Event Services को बेहतर बनाने की सोच के साथ बनाया गया है। Beplanr का मकसद बिल्कुल सरल है — अलग-अलग Vendors को संभालने की चिंता खत्म करके आपको एक भरोसेमंद One-Stop Solution देना।",
+    "missionTitle": "हमारा Mission",
+    "missionBody": "आपको एक ही जगह Verified और भरोसेमंद Vendors से जोड़कर शादी और Event Planning को Transparent, आसान और चिंता-मुक्त बनाना।",
     "whyTitle": "Beplanr क्यों चुनें",
-    "whyBody": "चुनिंदा वेन्यू, सत्यापित वेंडर, पारदर्शी मूल्य, समर्पित सहायता और यादगार उत्सवों के लिए संपूर्ण समन्वय।"
+    "whyBody": "चुनिंदा Venues, Verified Vendors, साफ-साफ Pricing, पूरा Support और यादगार जश्न के लिए बेहतरीन Coordination।"
   }
 }

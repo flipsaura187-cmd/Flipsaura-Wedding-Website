@@ -64,6 +64,11 @@ function hasKey(obj, dotPath) {
   return true;
 }
 
+function extractPlaceholders(str) {
+  const matches = String(str || "").match(/\{\{[a-zA-Z0-9_]+\}\}/g) || [];
+  return Array.from(new Set(matches)).sort();
+}
+
 function main() {
   const enData = {};
   const hiData = {};
@@ -74,6 +79,9 @@ function main() {
   const missingInEn = [];
   const emptyInEn = [];
   const emptyInHi = [];
+  const placeholderMismatches = [];
+
+  let totalDevanagariKeysInHi = 0;
 
   for (const ns of NAMESPACES) {
     const enPath = path.join(LOCALES_DIR, "en", `${ns}.json`);
@@ -92,12 +100,28 @@ function main() {
     totalHiKeys += hiKeys.length;
 
     for (const k of enKeys) {
-      if (!(k in flatHi)) missingInHi.push(`${ns}:${k}`);
+      if (!(k in flatHi)) {
+        missingInHi.push(`${ns}:${k}`);
+      } else {
+        const enVars = extractPlaceholders(flatEn[k]);
+        const hiVars = extractPlaceholders(flatHi[k]);
+        if (JSON.stringify(enVars) !== JSON.stringify(hiVars)) {
+          placeholderMismatches.push({
+            key: `${ns}:${k}`,
+            enVars,
+            hiVars,
+          });
+        }
+      }
       if (String(flatEn[k] ?? "").trim() === "") emptyInEn.push(`${ns}:${k}`);
     }
     for (const k of hiKeys) {
       if (!(k in flatEn)) missingInEn.push(`${ns}:${k}`);
-      if (String(flatHi[k] ?? "").trim() === "") emptyInHi.push(`${ns}:${k}`);
+      const hiVal = String(flatHi[k] ?? "");
+      if (hiVal.trim() === "") emptyInHi.push(`${ns}:${k}`);
+      if (/[\u0900-\u097F]/.test(hiVal)) {
+        totalDevanagariKeysInHi += 1;
+      }
     }
 
     namespaceSummary[ns] = {
@@ -181,9 +205,12 @@ function main() {
     missingInEnCount: missingInEn.length,
     emptyInEnCount: emptyInEn.length,
     emptyInHiCount: emptyInHi.length,
+    devanagariKeysInHiCount: totalDevanagariKeysInHi,
+    placeholderMismatchCount: placeholderMismatches.length,
     missingReferencedKeysCount: missingReferencedKeys.length,
     missingInHi: missingInHi.slice(0, 30),
     missingInEn: missingInEn.slice(0, 30),
+    placeholderMismatches: placeholderMismatches.slice(0, 30),
     missingReferencedKeys: missingReferencedKeys.slice(0, 30),
     namespaces: namespaceSummary,
   };
@@ -209,6 +236,7 @@ function main() {
     missingInEn.length > 0 ||
     emptyInEn.length > 0 ||
     emptyInHi.length > 0 ||
+    placeholderMismatches.length > 0 ||
     missingReferencedKeys.length > 0
   ) {
     process.exitCode = 1;

@@ -58,14 +58,15 @@ import {
 } from "@/components/invites/builder/builderSchema";
 
 /**
- * Environment-aware Razorpay client key guard.
+ * Razorpay client key validator.
  *
- * Defaults strictly to Razorpay Test Mode ("test"), requiring `rzp_test_...`.
- * Live payments require BOTH:
- *   1. Explicit frontend build flag: `VITE_RAZORPAY_MODE=live`
- *   2. Authoritative backend Razorpay key prefix `rzp_live_...`
- * Never accepts secret keys on the client; server-side pricing, order creation,
- * and HMAC verification remain unchanged.
+ * By default ("auto" / when VITE_RAZORPAY_MODE is not locked), accepts whichever
+ * valid Razorpay public key (`rzp_live_...` or `rzp_test_...`) the authoritative
+ * backend returns — matching standard checkout across the entire platform so real
+ * live payments work without extra frontend flags.
+ *
+ * If `VITE_RAZORPAY_MODE` (or `razorpayMode`) is explicitly set to `"live"` or `"test"`,
+ * enforces that specific prefix. Secret keys are never accepted on the client.
  */
 export function evaluateRazorpayKeyPolicy({ keyId, razorpayMode } = {}) {
   const cleanKey = String(keyId || "").trim();
@@ -74,41 +75,53 @@ export function evaluateRazorpayKeyPolicy({ keyId, razorpayMode } = {}) {
       ? razorpayMode
       : typeof import.meta !== "undefined" && import.meta.env
       ? import.meta.env.VITE_RAZORPAY_MODE
-      : "test";
+      : "";
 
-  const normalizedMode =
-    String(configuredMode || "test").trim().toLowerCase() === "live" ? "live" : "test";
+  const rawMode = String(configuredMode || "").trim().toLowerCase();
+  const explicitMode = rawMode === "live" || rawMode === "test" ? rawMode : "auto";
 
   if (!cleanKey) {
     return {
       allowed: false,
-      mode: normalizedMode,
+      mode: explicitMode,
       error: "Payment order initialization returned incomplete details.",
     };
   }
 
-  if (normalizedMode === "live") {
-    if (!cleanKey.startsWith("rzp_live_")) {
-      return {
-        allowed: false,
-        mode: normalizedMode,
-        error:
-          "Safety guard: Live checkout mode requires a Razorpay live key (rzp_live_...).",
-      };
-    }
-    return { allowed: true, mode: normalizedMode, keyId: cleanKey };
-  }
+  const isLiveKey = cleanKey.startsWith("rzp_live_");
+  const isTestKey = cleanKey.startsWith("rzp_test_");
 
-  if (!cleanKey.startsWith("rzp_test_")) {
+  if (!isLiveKey && !isTestKey) {
     return {
       allowed: false,
-      mode: normalizedMode,
-      error:
-        "Safety guard: Checkout is locked to Razorpay Test Mode (rzp_test_... required unless VITE_RAZORPAY_MODE=live).",
+      mode: explicitMode,
+      error: "Payment order initialization returned an invalid Razorpay key.",
     };
   }
 
-  return { allowed: true, mode: normalizedMode, keyId: cleanKey };
+  if (explicitMode === "live" && !isLiveKey) {
+    return {
+      allowed: false,
+      mode: "live",
+      error:
+        "Safety guard: Live checkout mode requires a Razorpay live key (rzp_live_...).",
+    };
+  }
+
+  if (explicitMode === "test" && !isTestKey) {
+    return {
+      allowed: false,
+      mode: "test",
+      error:
+        "Safety guard: Checkout is locked to Razorpay Test Mode (rzp_test_... required when VITE_RAZORPAY_MODE=test).",
+    };
+  }
+
+  return {
+    allowed: true,
+    mode: isLiveKey ? "live" : "test",
+    keyId: cleanKey,
+  };
 }
 
 export default function InviteBuilderPage() {
@@ -582,7 +595,7 @@ export default function InviteBuilderPage() {
       }
 
       const rzp = new window.Razorpay({
-        key: keyId,
+        key: keyPolicy.keyId,
         amount: orderData.amount,
         currency: orderData.currency || "INR",
         order_id: orderData.orderId,

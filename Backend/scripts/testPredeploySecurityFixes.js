@@ -248,30 +248,41 @@ try {
       "Upgrade flow must enforce evaluateRazorpayKeyPolicy before loading SDK or opening Razorpay"
     );
 
-    // Default env path (omitting razorpayMode, matching production calls in builder & upgrade)
+    // Default env path (omitting razorpayMode) allows both live (real) & test Razorpay keys cleanly
     const defaultEnvTest = evaluateRazorpayKeyPolicy({ keyId: "rzp_test_default_env_ok" });
     assert.equal(defaultEnvTest.allowed, true);
     assert.equal(defaultEnvTest.mode, "test");
-    const defaultEnvLive = evaluateRazorpayKeyPolicy({ keyId: "rzp_live_default_env_block" });
-    assert.equal(defaultEnvLive.allowed, false);
-    assert.equal(defaultEnvLive.mode, "test");
-    assert.match(defaultEnvLive.error, /Test Mode/i);
+    const defaultEnvLive = evaluateRazorpayKeyPolicy({ keyId: "rzp_live_default_env_ok" });
+    assert.equal(defaultEnvLive.allowed, true);
+    assert.equal(defaultEnvLive.mode, "live");
 
-    // Default / test modes allow rzp_test_ and reject rzp_live_
-    for (const defaultMode of [undefined, "", "test", "TEST", "staging", "dev"]) {
+    for (const defaultMode of [undefined, "", "auto"]) {
       const okTest = evaluateRazorpayKeyPolicy({
         keyId: "rzp_test_1DP5mmOlF5G5ag",
         razorpayMode: defaultMode,
       });
       assert.equal(okTest.allowed, true, `Mode ${String(defaultMode)} should allow rzp_test_`);
-      assert.equal(okTest.mode, "test");
 
-      const blockedLive = evaluateRazorpayKeyPolicy({
+      const okLiveDefault = evaluateRazorpayKeyPolicy({
         keyId: "rzp_live_1DP5mmOlF5G5ag",
         razorpayMode: defaultMode,
       });
-      assert.equal(blockedLive.allowed, false, `Mode ${String(defaultMode)} must block rzp_live_`);
+      assert.equal(okLiveDefault.allowed, true, `Mode ${String(defaultMode)} should allow rzp_live_`);
     }
+
+    // Explicit test mode allows rzp_test_ and rejects rzp_live_
+    const okExplicitTest = evaluateRazorpayKeyPolicy({
+      keyId: "rzp_test_1DP5mmOlF5G5ag",
+      razorpayMode: "test",
+    });
+    assert.equal(okExplicitTest.allowed, true);
+    assert.equal(okExplicitTest.mode, "test");
+    const blockedLiveInTest = evaluateRazorpayKeyPolicy({
+      keyId: "rzp_live_1DP5mmOlF5G5ag",
+      razorpayMode: "test",
+    });
+    assert.equal(blockedLiveInTest.allowed, false);
+    assert.match(blockedLiveInTest.error, /Test Mode/i);
 
     // Explicit live mode allows rzp_live_ and rejects rzp_test_
     const okLive = evaluateRazorpayKeyPolicy({

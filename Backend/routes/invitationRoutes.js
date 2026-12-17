@@ -48,7 +48,7 @@ const slugCheckLimiter = createInvitationRateLimiter({
   scope: "slug_check",
   windowMs: 60_000,
   max: 30,
-  outagePolicy: "fail_closed",
+  outagePolicy: "bounded_memory",
 });
 const draftWriteLimiter = createInvitationRateLimiter({
   scope: "draft_write",
@@ -60,13 +60,13 @@ const uploadSignatureLimiter = createInvitationRateLimiter({
   scope: "upload_sig",
   windowMs: 60_000,
   max: 20,
-  outagePolicy: "fail_closed",
+  outagePolicy: "bounded_memory",
 });
 const paymentLimiter = createInvitationRateLimiter({
   scope: "payment",
   windowMs: 60_000,
   max: 12,
-  outagePolicy: "fail_closed",
+  outagePolicy: "bounded_memory",
 });
 const guestSubmitLimiter = createInvitationRateLimiter({
   scope: "guest_submit",

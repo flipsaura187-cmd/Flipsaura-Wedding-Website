@@ -5,6 +5,7 @@ import api from "@/api/axios";
 import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -93,6 +94,7 @@ export default function VendorVehiclesPage() {
   };
 
   const [form, setForm] = useState(initialForm);
+  const [scheduleVehicle, setScheduleVehicle] = useState(null);
 
   const loadVehicles = async (force = true) => {
     try {
@@ -718,7 +720,15 @@ export default function VendorVehiclesPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-3">
+                <div className="flex items-center gap-1.5 sm:gap-3 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setScheduleVehicle(v)}
+                    className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] sm:text-xs font-bold cursor-pointer"
+                  >
+                    📅 Availability
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => toggleStatus(v._id, v.availabilityStatus)}
@@ -1365,6 +1375,48 @@ export default function VendorVehiclesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Vehicle Availability Schedule Modal */}
+      {scheduleVehicle && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          onClick={() => setScheduleVehicle(null)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl border border-purple-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-purple-100 bg-gradient-to-r from-indigo-700 via-purple-700 to-brand-600 text-white flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-serif text-base sm:text-lg font-bold truncate">
+                  🚗 {scheduleVehicle.name}
+                </h3>
+                <p className="text-xs text-purple-100 truncate">
+                  Mark Available or Busy dates for this vehicle
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScheduleVehicle(null)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm font-bold cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-4 sm:p-5 overflow-y-auto">
+              <MusicAvailabilityCalendar
+                itemId={scheduleVehicle._id}
+                endpoint={`/api/vehicles/${scheduleVehicle._id}/schedule`}
+                mode="vendor"
+                initialAvailability={{
+                  busyDates: scheduleVehicle.unavailableDates || [],
+                  bookedDates: scheduleVehicle.bookedDates || [],
+                }}
+                onScheduleSaved={() => loadVehicles(true)}
+              />
+            </div>
           </div>
         </div>
       )}

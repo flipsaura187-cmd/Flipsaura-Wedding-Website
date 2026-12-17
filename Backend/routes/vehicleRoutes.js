@@ -1,8 +1,10 @@
-﻿import express from "express";
+import express from "express";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import {
   getVehicles,
   getVehicleById,
+  getVehicleSchedule,
+  updateVehicleSchedule,
   checkAvailability,
   createVehicleBooking,
   getCustomerVehicleBookings,
@@ -55,6 +57,8 @@ router.patch("/admin/bookings/:id/status", requireAuth, requireRole("admin"), up
 // Specific Vehicle Item Endpoints
 // ============================================
 router.get("/:id", getVehicleById);
+router.get("/:id/schedule", getVehicleSchedule);
+router.put("/:id/schedule", requireAuth, updateVehicleSchedule);
 router.get("/:id/check-availability", checkAvailability);
 router.post("/:id/book", requireAuth, createVehicleBooking);
 router.put("/:id", requireAuth, updateVehicle);

@@ -24,9 +24,9 @@ import {
 } from "../lib/redis.js";
 import { sendPaymentWhatsAppNotifications } from "../lib/whatsapp.js";
 import {
-  assertMusicSingerDateAvailable,
+  assertItemDateAvailable,
   isMusicSingerItem,
-  syncMusicSingerBookedDates,
+  syncItemBookedDates,
 } from "../lib/musicAvailability.js";
 
 const CreateCheckoutOrderSchema = z
@@ -120,11 +120,13 @@ async function finalizeCheckoutOrder({
     const totalSubtotal = Math.max(1, Number(freshOrder.subtotal || 0));
     const orderDiscount = Number(freshOrder.discountAmount || 0);
 
-    // Re-verify Music & Singers availability inside distributed lock before creating bookings
+    // Re-verify schedule availability across categories inside distributed lock before creating bookings
     for (const line of freshOrder.items) {
-      if (isMusicSingerItem({ categorySlug: line.categorySlug })) {
-        const avail = await assertMusicSingerDateAvailable(line.item, line.serviceDate, {
-          requireDate: true,
+      const requireDate = isMusicSingerItem({ categorySlug: line.categorySlug });
+      if (requireDate || line.serviceDate) {
+        const avail = await assertItemDateAvailable(line.item, line.serviceDate, {
+          requireDate,
+          allowMultipleRooms: line.itemType === "room",
         });
         if (!avail.ok) {
           const err = new Error(avail.error);
@@ -244,9 +246,7 @@ async function finalizeCheckoutOrder({
     await Promise.all([
       invalidateCustomerCartCache(freshOrder.user),
       invalidateCustomerDashboardCache(freshOrder.user),
-      ...freshOrder.items
-        .filter((line) => isMusicSingerItem({ categorySlug: line.categorySlug }))
-        .map((line) => syncMusicSingerBookedDates(line.item)),
+      ...freshOrder.items.map((line) => syncItemBookedDates(line.item)),
     ]);
 
     // Dispatch async WhatsApp/vendor/admin notifications without blocking response
@@ -680,7 +680,7 @@ export async function handleCheckoutRazorpayWebhook(req, res) {
             timestamp: new Date(),
           });
           await booking.save();
-          await syncMusicSingerBookedDates(booking.item);
+          await syncItemBookedDates(booking.item);
           await invalidateCustomerDashboardCache(booking.user);
         }
       } else if (booking && eventType === "payment.failed" && booking.paymentStatus !== "paid") {

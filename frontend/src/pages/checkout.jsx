@@ -673,19 +673,60 @@ export default function CheckoutPageCom() {
                   </div>
 
                   {/* Primary Date (& optional Secondary Date / Time) */}
-                  {categoryType === "music" && item?._id ? (
-                    <div className="space-y-2">
-                      <label className="block text-xs font-semibold text-ink">
-                        {config.dateLabel}
-                      </label>
-                      <MusicAvailabilityCalendar
-                        itemId={item._id}
-                        mode="customer"
-                        compact={true}
-                        selectedDate={form.date}
-                        onSelectDate={(d) => setForm((prev) => ({ ...prev, date: d }))}
-                        initialAvailability={item.musicAvailability || null}
-                      />
+                  {item?._id ? (
+                    <div className="space-y-3">
+                      <div className="space-y-2">
+                        <label className="block text-xs font-semibold text-ink">
+                          {catT("dateLabel", config.dateLabel)}
+                        </label>
+                        <MusicAvailabilityCalendar
+                          itemId={item._id}
+                          endpoint={`/api/items/${item._id}/schedule`}
+                          mode="customer"
+                          compact={true}
+                          selectedDate={form.date}
+                          onSelectDate={(d) => setForm((prev) => ({ ...prev, date: d }))}
+                          initialAvailability={item.scheduleAvailability || item.musicAvailability || null}
+                        />
+                        {config.dateHelp && (
+                          <p className="text-[11px] text-muted mt-1">{catT("dateHelp", config.dateHelp)}</p>
+                        )}
+                      </div>
+
+                      {(config.showCheckOut || config.showTime) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {config.showCheckOut && (
+                            <div>
+                              <label className="block text-xs font-semibold text-ink mb-1">
+                                {catT("checkOutLabel", config.checkOutLabel)}
+                              </label>
+                              <input
+                                type="date"
+                                min={form.date || todayStr}
+                                value={form.secondaryDate}
+                                onChange={(e) => setForm({ ...form, secondaryDate: e.target.value })}
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                              />
+                              <p className="text-[11px] text-muted mt-1">{t("checkout.optionalDepartureDate")}</p>
+                            </div>
+                          )}
+
+                          {config.showTime && (
+                            <div>
+                              <label className="block text-xs font-semibold text-ink mb-1">
+                                {catT("timeLabel", config.timeLabel)}
+                              </label>
+                              <input
+                                type="text"
+                                value={form.time}
+                                onChange={(e) => setForm({ ...form, time: e.target.value })}
+                                placeholder={catT("timePlaceholder", config.timePlaceholder)}
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

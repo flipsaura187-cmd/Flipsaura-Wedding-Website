@@ -134,6 +134,14 @@ const VehicleSchema = new mongoose.Schema(
       default: "available",
       index: true,
     },
+    unavailableDates: {
+      type: [String],
+      default: [],
+    },
+    bookedDates: {
+      type: [String],
+      default: [],
+    },
     verificationStatus: {
       type: String,
       enum: ["pending", "verified", "rejected"],

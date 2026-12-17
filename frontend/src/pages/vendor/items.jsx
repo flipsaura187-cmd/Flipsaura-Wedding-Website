@@ -867,11 +867,17 @@ export default function VendorItems() {
                         {t("vendor.items.addRoomsBtn")}
                       </button>
                     )}
-                    {svc.isMusicSinger && (
+                    {(svc.source === "item" || svc.source === "vehicle") && (
                       <button
                         type="button"
                         disabled={!isApproved}
-                        onClick={() => setScheduleTargetItem(svc.raw)}
+                        onClick={() =>
+                          setScheduleTargetItem({
+                            ...svc.raw,
+                            _isVehicle: svc.source === "vehicle",
+                            _categoryIcon: svc.badge?.icon || "📅",
+                          })
+                        }
                         className="px-2.5 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800 hover:bg-purple-100 transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         📅 Availability
@@ -1001,11 +1007,17 @@ export default function VendorItems() {
                               {t("vendor.items.addRoomsBtn")}
                             </button>
                           )}
-                          {svc.isMusicSinger && (
+                          {(svc.source === "item" || svc.source === "vehicle") && (
                             <button
                               type="button"
                               disabled={!isApproved}
-                              onClick={() => setScheduleTargetItem(svc.raw)}
+                              onClick={() =>
+                                setScheduleTargetItem({
+                                  ...svc.raw,
+                                  _isVehicle: svc.source === "vehicle",
+                                  _categoryIcon: svc.badge?.icon || "📅",
+                                })
+                              }
                               className="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800 hover:bg-purple-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                             >
                               📅 Availability
@@ -1296,7 +1308,7 @@ export default function VendorItems() {
         preselectedHotelId={roomTargetHotelId}
       />
 
-      {/* Music & Singers Availability Calendar Modal */}
+      {/* Universal Availability Calendar Modal (All Service Categories & Vehicles) */}
       {scheduleTargetItem && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
@@ -1309,10 +1321,10 @@ export default function VendorItems() {
             <div className="px-5 py-4 border-b border-purple-100 bg-gradient-to-r from-indigo-700 via-purple-700 to-brand-600 text-white flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h3 className="font-serif text-base sm:text-lg font-bold truncate">
-                  🎵 {scheduleTargetItem.title}
+                  {scheduleTargetItem._categoryIcon || "📅"} {scheduleTargetItem.title || scheduleTargetItem.name}
                 </h3>
                 <p className="text-xs text-purple-100 truncate">
-                  Mark Available or Busy dates for this Music &amp; Singers listing
+                  Mark Available or Busy dates for this listing
                 </p>
               </div>
               <button
@@ -1326,12 +1338,20 @@ export default function VendorItems() {
             <div className="p-4 sm:p-5 overflow-y-auto">
               <MusicAvailabilityCalendar
                 itemId={scheduleTargetItem._id}
+                endpoint={
+                  scheduleTargetItem._isVehicle
+                    ? `/api/vehicles/${scheduleTargetItem._id}/schedule`
+                    : `/api/items/${scheduleTargetItem._id}/schedule`
+                }
                 mode="vendor"
                 initialAvailability={{
                   busyDates: scheduleTargetItem.unavailableDates || [],
                   bookedDates: scheduleTargetItem.bookedDates || [],
                 }}
-                onScheduleSaved={() => load(true)}
+                onScheduleSaved={() => {
+                  dispatch(invalidateVendorServices());
+                  load(true);
+                }}
               />
             </div>
           </div>

@@ -5,6 +5,7 @@ import User from "../models/User.js";
 import { getCurrentUser } from "../middleware/auth.js";
 import { invalidateItemCache } from "../lib/redis.js";
 import {
+  getItemScheduleData,
   getMusicItemAvailabilityData,
   getTodayIsoDate,
   isDateInPastIst,
@@ -72,15 +73,13 @@ async function checkItemWriteAuthorization(req, item) {
   return { ok: true };
 }
 
-/**
- * GET /api/items/:id/availability
- * Public availability calendar endpoint strictly scoped to Music & Singers items.
- */
-export async function getMusicItemAvailability(req, res) {
+async function handleGetAvailability(req, res, { musicOnly = false } = {}) {
   try {
     await dbConnect();
     const viewer = await getCurrentUser(req);
-    const data = await getMusicItemAvailabilityData(req.params.id);
+    const data = musicOnly
+      ? await getMusicItemAvailabilityData(req.params.id)
+      : await getItemScheduleData(req.params.id);
 
     if (!data.ok) {
       return res.status(data.status || 404).json({ ok: false, error: data.error });
@@ -126,16 +125,12 @@ export async function getMusicItemAvailability(req, res) {
     res.setHeader("Cache-Control", "no-store");
     return res.json({ ok: true, data: payload });
   } catch (err) {
-    console.error("getMusicItemAvailability error:", err);
+    console.error("getAvailability error:", err);
     return res.status(500).json({ ok: false, error: "Failed to load availability schedule." });
   }
 }
 
-/**
- * PUT /api/items/:id/availability
- * Vendor / Admin schedule editor exclusively for Music & Singers listings.
- */
-export async function updateMusicItemAvailability(req, res) {
+async function handleUpdateAvailability(req, res, { musicOnly = false } = {}) {
   try {
     if (!req.user) {
       return res.status(401).json({ ok: false, error: "Unauthorized" });
@@ -155,7 +150,7 @@ export async function updateMusicItemAvailability(req, res) {
       return res.status(404).json({ ok: false, error: "Service not found." });
     }
 
-    if (!isMusicSingerItem(item)) {
+    if (musicOnly && !isMusicSingerItem(item)) {
       return res.status(400).json({
         ok: false,
         error: "Calendar availability scheduling is exclusively enabled for Music & Singers listings.",
@@ -167,7 +162,7 @@ export async function updateMusicItemAvailability(req, res) {
       return res.status(authCheck.status || 403).json({ ok: false, error: authCheck.error });
     }
 
-    const liveData = await getMusicItemAvailabilityData(item);
+    const liveData = await getItemScheduleData(item);
     const bookedSet = new Set(liveData.bookedDates || []);
     let nextBusySet = new Set(normalizeUniqueDates(item.unavailableDates));
 
@@ -237,7 +232,7 @@ export async function updateMusicItemAvailability(req, res) {
 
     return res.json({
       ok: true,
-      message: "Music & Singers schedule updated successfully.",
+      message: musicOnly ? "Music & Singers schedule updated successfully." : "Availability schedule updated successfully.",
       data: {
         supported: true,
         itemId: String(item._id),
@@ -248,7 +243,27 @@ export async function updateMusicItemAvailability(req, res) {
       },
     });
   } catch (err) {
-    console.error("updateMusicItemAvailability error:", err);
+    console.error("updateAvailability error:", err);
     return res.status(500).json({ ok: false, error: "Failed to update availability schedule." });
   }
+}
+
+export async function getMusicItemAvailability(req, res) {
+  return handleGetAvailability(req, res, { musicOnly: true });
+}
+
+export async function updateMusicItemAvailability(req, res) {
+  return handleUpdateAvailability(req, res, { musicOnly: true });
+}
+
+/**
+ * Universal schedule endpoints for ALL Item categories (Hotels, Venues, Photography,
+ * Planning & Decor, Catering, Makeup, Mehndi, Pandit, Home Setup, Invites & Gifts, Music & Singers).
+ */
+export async function getItemSchedule(req, res) {
+  return handleGetAvailability(req, res, { musicOnly: false });
+}
+
+export async function updateItemSchedule(req, res) {
+  return handleUpdateAvailability(req, res, { musicOnly: false });
 }

@@ -9,10 +9,10 @@ import {
 } from "../lib/whatsapp.js";
 import { invalidateCustomerDashboardCache } from "../lib/redis.js";
 import {
-  assertMusicSingerDateAvailable,
+  assertItemDateAvailable,
   isMusicSingerItem,
-  syncMusicSingerBookedDates,
-  withMusicDateLock,
+  syncItemBookedDates,
+  withItemDateLock,
 } from "../lib/musicAvailability.js";
 
 export async function createOrder(req, res) {
@@ -26,9 +26,10 @@ export async function createOrder(req, res) {
     return res.status(403).json({ ok: false, error: "Forbidden" });
   }
 
-  const avail = await assertMusicSingerDateAvailable(booking.item, booking.eventDate, {
+  const bookingItem = await Item.findById(booking.item).populate("category", "name slug").lean();
+  const avail = await assertItemDateAvailable(bookingItem || booking.item, booking.eventDate, {
     excludeBookingId: booking._id,
-    requireDate: true,
+    requireDate: isMusicSingerItem(bookingItem),
   });
   if (!avail.ok) {
     return res.status(avail.status || 409).json({ ok: false, error: avail.error });
@@ -84,9 +85,9 @@ export async function verifyPayment(req, res) {
   const itemForLock = await Item.findById(existingBooking.item).populate("category", "name slug").lean();
   const isMusicListing = isMusicSingerItem(itemForLock);
 
-  const lockResult = await withMusicDateLock(
-    isMusicListing ? existingBooking.item : null,
-    isMusicListing ? existingBooking.eventDate : null,
+  const lockResult = await withItemDateLock(
+    existingBooking.item,
+    existingBooking.eventDate || null,
     async () => {
       const booking = await Booking.findById(bookingId);
       if (!booking) return { status: 404, body: { ok: false, error: "Booking not found" } };
@@ -97,10 +98,10 @@ export async function verifyPayment(req, res) {
         return { status: 200, body: { ok: true, data: { booking } }, alreadyPaid: true };
       }
 
-      if (isMusicListing) {
-        const avail = await assertMusicSingerDateAvailable(itemForLock, booking.eventDate, {
+      if (itemForLock) {
+        const avail = await assertItemDateAvailable(itemForLock, booking.eventDate, {
           excludeBookingId: booking._id,
-          requireDate: true,
+          requireDate: isMusicListing,
         });
         if (!avail.ok) {
           booking.status = "failed";
@@ -135,9 +136,7 @@ export async function verifyPayment(req, res) {
         timestamp: new Date(),
       });
       await booking.save();
-      if (isMusicListing) {
-        await syncMusicSingerBookedDates(booking.item);
-      }
+      await syncItemBookedDates(booking.item);
       await invalidateCustomerDashboardCache(booking.user);
       return { status: 200, booking, alreadyPaid: false };
     }

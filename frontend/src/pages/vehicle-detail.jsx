@@ -6,6 +6,7 @@ import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 
 export default function VehicleDetailPage() {
   const { t } = useTranslation("listings");
@@ -649,6 +650,40 @@ export default function VehicleDetailPage() {
                 )}
 
                 <form onSubmit={handleBookingSubmit}>
+                  {vehicle?._id && (
+                    <div style={{ marginBottom: 16 }}>
+                      <MusicAvailabilityCalendar
+                        itemId={vehicle._id}
+                        endpoint={`/api/vehicles/${vehicle._id}/schedule`}
+                        mode="customer"
+                        compact={true}
+                        selectedDate={
+                          activeTab === "rental"
+                            ? rentalForm.startDate
+                            : transportForm.travelDate
+                        }
+                        onSelectDate={(d) => {
+                          if (activeTab === "rental") {
+                            setRentalForm((prev) => ({
+                              ...prev,
+                              startDate: d || "",
+                              endDate:
+                                prev.endDate && d && prev.endDate >= d
+                                  ? prev.endDate
+                                  : d || "",
+                            }));
+                          } else {
+                            setTransportForm((prev) => ({
+                              ...prev,
+                              travelDate: d || "",
+                            }));
+                          }
+                        }}
+                        initialAvailability={vehicle.scheduleAvailability || null}
+                      />
+                    </div>
+                  )}
+
                   {/* TAB 1: RENT FOR A PERIOD */}
                   {activeTab === "rental" && (
                     <div>

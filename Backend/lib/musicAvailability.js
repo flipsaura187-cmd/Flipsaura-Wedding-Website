@@ -71,10 +71,10 @@ export function isMusicSingerItem(itemOrCategory) {
 }
 
 /**
- * Compute authoritative schedule data (busyDates, bookedDates, union unavailableDates)
- * strictly for Music & Singers items.
+ * Core schedule loader for any Item listing (Hotels, Venues, Photography,
+ * Planning & Decor, Catering, Makeup, Invites & Gifts, Music & Singers, etc.).
  */
-export async function getMusicItemAvailabilityData(itemOrId) {
+export async function getItemScheduleData(itemOrId) {
   let item = itemOrId;
   if (!item || typeof item === "string" || !item.category || typeof item.category === "string") {
     const id = item?._id || itemOrId;
@@ -86,11 +86,6 @@ export async function getMusicItemAvailabilityData(itemOrId) {
 
   if (!item) {
     return { ok: false, status: 404, error: "Service not found." };
-  }
-
-  const supported = isMusicSingerItem(item);
-  if (!supported) {
-    return { ok: true, supported: false, item };
   }
 
   const activeBookings = await Booking.find({
@@ -117,17 +112,30 @@ export async function getMusicItemAvailabilityData(itemOrId) {
 }
 
 /**
- * Synchronize Item.bookedDates from active bookings whenever a Music & Singers booking
- * is confirmed, paid, cancelled, or rejected, and invalidate cached item payloads.
+ * Compute authoritative schedule data (busyDates, bookedDates, union unavailableDates)
+ * strictly for Music & Singers items.
  */
-export async function syncMusicSingerBookedDates(itemId) {
+export async function getMusicItemAvailabilityData(itemOrId) {
+  const schedule = await getItemScheduleData(itemOrId);
+  if (!schedule.ok) return schedule;
+  if (!isMusicSingerItem(schedule.item)) {
+    return { ok: true, supported: false, item: schedule.item };
+  }
+  return schedule;
+}
+
+/**
+ * Synchronize Item.bookedDates from active bookings across ALL Item categories
+ * whenever a booking is paid, confirmed, cancelled, or rejected.
+ */
+export async function syncItemBookedDates(itemId) {
   if (!itemId) return null;
   const item = await Item.findById(itemId)
     .select("_id category unavailableDates bookedDates")
     .populate("category", "name slug")
     .lean();
 
-  if (!item || !isMusicSingerItem(item)) {
+  if (!item) {
     return null;
   }
 
@@ -146,6 +154,97 @@ export async function syncMusicSingerBookedDates(itemId) {
 
   await invalidateItemCache(item._id);
   return bookedDates;
+}
+
+export async function syncMusicSingerBookedDates(itemId) {
+  return syncItemBookedDates(itemId);
+}
+
+/**
+ * Universal availability check before creating or confirming any Item booking.
+ * Rejects past dates, vendor-marked busy dates, and conflicting active bookings.
+ */
+export async function assertItemDateAvailable(
+  itemOrId,
+  eventDate,
+  { excludeBookingId = null, requireDate = false, allowMultipleRooms = false } = {}
+) {
+  let item = itemOrId;
+  if (!item || typeof item === "string" || !item.category || typeof item.category === "string") {
+    const id = item?._id || itemOrId;
+    item = await Item.findById(id)
+      .select("title category unavailableDates bookedDates active")
+      .populate("category", "name slug")
+      .lean();
+  }
+
+  if (!item) {
+    return { ok: false, status: 404, error: "Service not found." };
+  }
+
+  const cleanDate = String(eventDate || "").trim();
+  if (!cleanDate) {
+    if (requireDate) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Please select an available date for "${item.title}".`,
+      };
+    }
+    return { ok: true, supported: true };
+  }
+
+  if (!isValidIsoDateStr(cleanDate)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Invalid date format (use YYYY-MM-DD).",
+    };
+  }
+
+  if (isDateInPastIst(cleanDate)) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Selected date ${cleanDate} is in the past. Please choose an upcoming date.`,
+    };
+  }
+
+  const busyDates = normalizeUniqueDates(item.unavailableDates);
+  if (busyDates.includes(cleanDate)) {
+    return {
+      ok: false,
+      status: 409,
+      reason: "busy",
+      error: `"${item.title}" is marked Busy on ${cleanDate}. Please pick an Available date from the calendar.`,
+    };
+  }
+
+  const catSlug = String(item.category?.slug || "").toLowerCase();
+  const isHotel = allowMultipleRooms || catSlug === "hotels" || catSlug === "hotels-resorts";
+
+  if (!isHotel) {
+    const conflictFilter = {
+      item: item._id,
+      eventDate: cleanDate,
+      status: { $in: ACTIVE_MUSIC_BOOKING_STATUSES },
+    };
+    if (excludeBookingId) {
+      conflictFilter._id = { $ne: excludeBookingId };
+    }
+
+    const conflict = await Booking.findOne(conflictFilter).select("_id").lean();
+    if (conflict) {
+      return {
+        ok: false,
+        status: 409,
+        reason: "booked",
+        error: `"${item.title}" is already booked on ${cleanDate}. Please select another available date.`,
+      };
+    }
+  }
+
+  return { ok: true, supported: true, date: cleanDate };
 }
 
 /**
@@ -174,73 +273,12 @@ export async function assertMusicSingerDateAvailable(
     return { ok: true, supported: false };
   }
 
-  const cleanDate = String(eventDate || "").trim();
-  if (!cleanDate) {
-    if (requireDate) {
-      return {
-        ok: false,
-        status: 400,
-        error: `Please select an available performance date for "${item.title}".`,
-      };
-    }
-    return { ok: true, supported: true };
-  }
-
-  if (!isValidIsoDateStr(cleanDate)) {
-    return {
-      ok: false,
-      status: 400,
-      error: "Invalid performance date format (use YYYY-MM-DD).",
-    };
-  }
-
-  if (isDateInPastIst(cleanDate)) {
-    return {
-      ok: false,
-      status: 400,
-      error: `Selected date ${cleanDate} is in the past. Please choose an upcoming date.`,
-    };
-  }
-
-  const busyDates = normalizeUniqueDates(item.unavailableDates);
-  if (busyDates.includes(cleanDate)) {
-    return {
-      ok: false,
-      status: 409,
-      reason: "busy",
-      error: `"${item.title}" is marked Busy on ${cleanDate}. Please pick an Available date from the schedule.`,
-    };
-  }
-
-  const conflictFilter = {
-    item: item._id,
-    eventDate: cleanDate,
-    status: { $in: ACTIVE_MUSIC_BOOKING_STATUSES },
-  };
-  if (excludeBookingId) {
-    conflictFilter._id = { $ne: excludeBookingId };
-  }
-
-  const conflict = await Booking.findOne(conflictFilter).select("_id").lean();
-  if (conflict) {
-    return {
-      ok: false,
-      status: 409,
-      reason: "booked",
-      error: `"${item.title}" is already booked on ${cleanDate}. Please select another available date.`,
-    };
-  }
-
-  return { ok: true, supported: true, date: cleanDate };
+  return assertItemDateAvailable(item, eventDate, { excludeBookingId, requireDate });
 }
 
-/**
- * Acquire a short per-(item, date) lock around booking/payment confirmation
- * to eliminate double-booking races between concurrent customers.
- */
-export async function withMusicDateLock(itemId, eventDate, fn) {
+export async function withItemDateLock(itemId, eventDate, fn) {
   if (!itemId || !eventDate) return fn();
-  const lockKey = `music:date:${String(itemId)}:${String(eventDate)}`;
+  const lockKey = `item:date:${String(itemId)}:${String(eventDate)}`;
   const token = crypto.randomBytes(8).toString("hex");
   const acquired = await redisAcquireLock(lockKey, 15, token);
   try {
@@ -250,4 +288,12 @@ export async function withMusicDateLock(itemId, eventDate, fn) {
       await redisReleaseLock(lockKey, token).catch(() => {});
     }
   }
+}
+
+/**
+ * Acquire a short per-(item, date) lock around booking/payment confirmation
+ * to eliminate double-booking races between concurrent customers.
+ */
+export async function withMusicDateLock(itemId, eventDate, fn) {
+  return withItemDateLock(itemId, eventDate, fn);
 }

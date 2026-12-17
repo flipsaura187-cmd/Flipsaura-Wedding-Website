@@ -21,7 +21,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/ToastProvider";
 import { cldUrl } from "@/lib/cloudinary";
-import MusicAvailabilityCalendar, { isMusicSingerCategory } from "@/components/MusicAvailabilityCalendar";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import {
   fetchCart,
   updateCartItem,
@@ -387,7 +387,7 @@ export default function CartPage() {
                               <Calendar className="w-3 h-3 text-brand-600" />
                               {entry.itemType === "room" ? t("cartPage.checkInDateLabel") : t("cartPage.eventDateLabel")}
                             </label>
-                            {isMusicSingerCategory(entry) ? (
+                            {entry.itemId ? (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -501,10 +501,11 @@ export default function CartPage() {
                           className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs text-ink placeholder:text-muted/70 focus:outline-none focus:border-brand-300"
                         />
 
-                        {isMusicSingerCategory(entry) && openCalendarId === entry._id && (
+                        {entry.itemId && openCalendarId === entry._id && (
                           <div className="pt-2">
                             <MusicAvailabilityCalendar
                               itemId={entry.itemId}
+                              endpoint={`/api/items/${entry.itemId}/schedule`}
                               mode="customer"
                               compact={true}
                               selectedDate={entry.serviceDate || ""}

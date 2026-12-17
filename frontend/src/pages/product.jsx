@@ -447,7 +447,7 @@ export default function ProductPage() {
       return;
     }
     let checkoutUrl = `/checkout?itemId=${item?._id}`;
-    if (isMusicSinger && selectedMusicDate) {
+    if (selectedMusicDate) {
       checkoutUrl += `&date=${encodeURIComponent(selectedMusicDate)}`;
     }
     if (selectedPackage && effectivePrice > 0) {
@@ -621,6 +621,18 @@ export default function ProductPage() {
               {/* ROOMS PRIORITY: DIRECTLY VISIBLE FIRST AT TOP */}
               <div id="hotel-rooms-section">
                 <HotelRoomsSection item={item} isTopPriority={true} />
+              </div>
+
+              {/* LIVE AVAILABILITY CALENDAR FOR HOTEL */}
+              <div id="music-availability-calendar" className="mt-8 scroll-mt-24">
+                <MusicAvailabilityCalendar
+                  itemId={item._id}
+                  endpoint={`/api/items/${item._id}/schedule`}
+                  mode="customer"
+                  selectedDate={selectedMusicDate}
+                  onSelectDate={handleSelectMusicDate}
+                  initialAvailability={item.scheduleAvailability || item.musicAvailability || null}
+                />
               </div>
 
               {/* HOTEL OVERVIEW SECTION: MOVED DOWN BELOW ROOMS WITH SMALL IMAGE & SMALL DESCRIPTION BELOW IT */}
@@ -862,10 +874,11 @@ export default function ProductPage() {
                       <div id="music-availability-calendar" className="scroll-mt-24">
                         <MusicAvailabilityCalendar
                           itemId={item._id}
+                          endpoint={`/api/items/${item._id}/schedule`}
                           mode="customer"
                           selectedDate={selectedMusicDate}
                           onSelectDate={handleSelectMusicDate}
-                          initialAvailability={item.musicAvailability || null}
+                          initialAvailability={item.scheduleAvailability || item.musicAvailability || null}
                         />
                       </div>
                     </>
@@ -941,6 +954,20 @@ export default function ProductPage() {
                           : t("detail.musicAndCatering.defaultVideosTitle")
                       }
                     />
+                  )}
+
+                  {/* Live Availability Schedule for all non-music categories */}
+                  {!isMusicSinger && item?._id && (
+                    <div id="music-availability-calendar" className="scroll-mt-24">
+                      <MusicAvailabilityCalendar
+                        itemId={item._id}
+                        endpoint={`/api/items/${item._id}/schedule`}
+                        mode="customer"
+                        selectedDate={selectedMusicDate}
+                        onSelectDate={handleSelectMusicDate}
+                        initialAvailability={item.scheduleAvailability || null}
+                      />
+                    </div>
                   )}
                 </div>
               </div>
@@ -1076,40 +1103,42 @@ export default function ProductPage() {
 
                   {/* Booking buttons or Price-on-Request Quote Form */}
                   <div className="space-y-3 pt-2">
-                    {isMusicSinger && (
-                      <div
-                        className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
-                          selectedMusicDate
-                            ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
-                            : musicDateWarning
-                            ? "bg-rose-50 border-rose-200 text-rose-800"
-                            : "bg-purple-50/70 border-purple-200 text-purple-900"
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <span className="font-bold block">
-                            {selectedMusicDate
-                              ? `📅 ${t("detail.musicAndCatering.dateSelected", { date: selectedMusicDate })}`
-                              : `📅 ${t("detail.musicAndCatering.performanceDateRequired")}`}
-                          </span>
-                          <span className="text-[11px] opacity-90 block">
-                            {musicDateWarning ||
-                              (selectedMusicDate
-                                ? t("detail.musicAndCatering.availableForBooking")
-                                : t("detail.musicAndCatering.chooseGreenDate"))}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={scrollToMusicCalendar}
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-800 font-bold text-[11px] hover:bg-purple-50 shrink-0 cursor-pointer"
-                        >
+                    <div
+                      className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                        selectedMusicDate
+                          ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                          : musicDateWarning
+                          ? "bg-rose-50 border-rose-200 text-rose-800"
+                          : "bg-purple-50/70 border-purple-200 text-purple-900"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold block">
                           {selectedMusicDate
-                            ? t("detail.musicAndCatering.changeDateBtn")
-                            : t("detail.musicAndCatering.pickDateBtn")}
-                        </button>
+                            ? `📅 ${t("detail.musicAndCatering.dateSelected", { date: selectedMusicDate })}`
+                            : isMusicSinger
+                            ? `📅 ${t("detail.musicAndCatering.performanceDateRequired")}`
+                            : `📅 ${t("musicCalendar.customerTitle")}`}
+                        </span>
+                        <span className="text-[11px] opacity-90 block">
+                          {musicDateWarning ||
+                            (selectedMusicDate
+                              ? t("detail.musicAndCatering.availableForBooking")
+                              : isMusicSinger
+                              ? t("detail.musicAndCatering.chooseGreenDate")
+                              : t("musicCalendar.pickPrompt"))}
+                        </span>
                       </div>
-                    )}
+                      <button
+                        type="button"
+                        onClick={scrollToMusicCalendar}
+                        className="px-2.5 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-800 font-bold text-[11px] hover:bg-purple-50 shrink-0 cursor-pointer"
+                      >
+                        {selectedMusicDate
+                          ? t("detail.musicAndCatering.changeDateBtn")
+                          : t("detail.musicAndCatering.pickDateBtn")}
+                      </button>
+                    </div>
 
                     {effectivePrice > 0 ? (
                       <div className="space-y-2.5">
@@ -1132,7 +1161,7 @@ export default function ProductPage() {
                           item={item}
                           packageKey={selectedPackage?.key || ""}
                           packageName={selectedPackage?.title || selectedPackage?.label || ""}
-                          serviceDate={isMusicSinger ? selectedMusicDate : ""}
+                          serviceDate={selectedMusicDate}
                           price={effectivePrice}
                         />
                       </div>

@@ -82,16 +82,20 @@ export function isMusicSingerCategory(meta) {
  */
 export default function MusicAvailabilityCalendar({
   itemId,
+  endpoint = "",
   mode = "customer",
   selectedDate = "",
   onSelectDate,
   initialAvailability = null,
   onScheduleSaved,
   compact = false,
+  title = "",
+  subtitle = "",
 }) {
   const { t, i18n } = useTranslation("listings");
   const dateLocale = i18n.language === "hi" ? "hi-IN" : "en-IN";
   const isVendorMode = mode === "vendor";
+  const resolvedEndpoint = endpoint || (itemId ? `/api/items/${itemId}/schedule` : "");
 
   const weekdays = [
     t("musicCalendar.weekdays.sun"),
@@ -140,11 +144,11 @@ export default function MusicAvailabilityCalendar({
 
   const fetchAvailability = useCallback(
     async ({ silent = false } = {}) => {
-      if (!itemId) return;
+      if (!resolvedEndpoint) return;
       if (!silent) setLoading(true);
       setError("");
       try {
-        const { data: res } = await api.get(`/api/items/${itemId}/availability`);
+        const { data: res } = await api.get(resolvedEndpoint);
         if (res?.ok && res.data) {
           const nextBusy = Array.isArray(res.data.busyDates) ? res.data.busyDates : [];
           const nextBooked = Array.isArray(res.data.bookedDates) ? res.data.bookedDates : [];
@@ -164,7 +168,7 @@ export default function MusicAvailabilityCalendar({
         setLoading(false);
       }
     },
-    [itemId, t]
+    [resolvedEndpoint, t]
   );
 
   useEffect(() => {
@@ -266,12 +270,12 @@ export default function MusicAvailabilityCalendar({
   };
 
   const handleSaveSchedule = async () => {
-    if (!isVendorMode || !itemId) return;
+    if (!isVendorMode || !resolvedEndpoint) return;
     setSaving(true);
     setError("");
     setSaveMessage("");
     try {
-      const { data: res } = await api.put(`/api/items/${itemId}/availability`, {
+      const { data: res } = await api.put(resolvedEndpoint, {
         busyDates: draftBusyDates,
       });
       if (!res?.ok) throw new Error(res?.error || t("musicCalendar.errors.updateFailed"));
@@ -309,12 +313,13 @@ export default function MusicAvailabilityCalendar({
           </span>
           <div>
             <h3 className="font-serif text-base sm:text-lg font-bold text-ink leading-tight">
-              {isVendorMode ? t("musicCalendar.vendorTitle") : t("musicCalendar.customerTitle")}
+              {title || (isVendorMode ? t("musicCalendar.vendorTitle") : t("musicCalendar.customerTitle"))}
             </h3>
             <p className="text-[11px] sm:text-xs text-muted">
-              {isVendorMode
-                ? t("musicCalendar.vendorSubtitle")
-                : t("musicCalendar.customerSubtitle")}
+              {subtitle ||
+                (isVendorMode
+                  ? t("musicCalendar.vendorSubtitle")
+                  : t("musicCalendar.customerSubtitle"))}
             </p>
           </div>
         </div>

@@ -7,10 +7,10 @@ import { sendBookingWhatsAppNotifications } from "../lib/whatsapp.js";
 import { invalidateCustomerDashboardCache } from "../lib/redis.js";
 import {
   ACTIVE_MUSIC_BOOKING_STATUSES,
-  assertMusicSingerDateAvailable,
+  assertItemDateAvailable,
   isMusicSingerItem,
-  syncMusicSingerBookedDates,
-  withMusicDateLock,
+  syncItemBookedDates,
+  withItemDateLock,
 } from "../lib/musicAvailability.js";
 
 const STATUS_LABELS = {
@@ -71,17 +71,15 @@ export async function createBooking(req, res) {
   const eventDate = String(req.body.eventDate || "").trim();
   const isMusicListing = isMusicSingerItem(item);
 
-  return withMusicDateLock(
-    isMusicListing ? item._id : null,
-    isMusicListing ? eventDate : null,
+  return withItemDateLock(
+    item._id,
+    eventDate || null,
     async () => {
-      if (isMusicListing) {
-        const avail = await assertMusicSingerDateAvailable(item, eventDate, {
-          requireDate: true,
-        });
-        if (!avail.ok) {
-          return res.status(avail.status || 409).json({ ok: false, error: avail.error });
-        }
+      const avail = await assertItemDateAvailable(item, eventDate, {
+        requireDate: isMusicListing,
+      });
+      if (!avail.ok) {
+        return res.status(avail.status || 409).json({ ok: false, error: avail.error });
       }
 
       // Prevent duplicate bookings from rapid double-clicks / repeated submissions (within 10s)
@@ -126,8 +124,8 @@ export async function createBooking(req, res) {
         ],
       });
 
-      if (isMusicListing && (booking.status === "paid" || booking.amount === 0)) {
-        await syncMusicSingerBookedDates(item._id);
+      if (booking.status === "paid" || booking.amount === 0) {
+        await syncItemBookedDates(item._id);
       }
 
       await invalidateCustomerDashboardCache(req.user.id);
@@ -219,7 +217,7 @@ export async function updateBooking(req, res) {
     }
     if (booking.status !== nextStatus) {
       if (ACTIVE_MUSIC_BOOKING_STATUSES.includes(nextStatus)) {
-        const availCheck = await assertMusicSingerDateAvailable(booking.item, booking.eventDate, {
+        const availCheck = await assertItemDateAvailable(booking.item, booking.eventDate, {
           excludeBookingId: booking._id,
           requireDate: false,
         });
@@ -248,7 +246,7 @@ export async function updateBooking(req, res) {
     }
   }
   await booking.save();
-  await syncMusicSingerBookedDates(booking.item);
+  await syncItemBookedDates(booking.item);
   await invalidateCustomerDashboardCache(booking.user);
 
   res.json({ ok: true, data: { booking } });
@@ -297,7 +295,7 @@ export async function cancelBooking(req, res) {
     timestamp: now,
   });
   await booking.save();
-  await syncMusicSingerBookedDates(booking.item);
+  await syncItemBookedDates(booking.item);
   await invalidateCustomerDashboardCache(booking.user);
 
   return res.json({ ok: true, message: "Booking cancelled successfully.", data: { booking } });

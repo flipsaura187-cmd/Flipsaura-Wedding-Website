@@ -2,6 +2,7 @@ import { dbConnect } from "../lib/db.js";
 import Vehicle from "../models/Vehicle.js";
 import VehicleBooking from "../models/VehicleBooking.js";
 import User from "../models/User.js";
+import { getCurrentUser } from "../middleware/auth.js";
 import { sendMail } from "../lib/mailer.js";
 import {
   cacheGetJSON,
@@ -9,6 +10,96 @@ import {
   hashQuery,
   invalidateVehicleCache,
 } from "../lib/redis.js";
+import {
+  getTodayIsoDate,
+  isDateInPastIst,
+  isValidIsoDateStr,
+  normalizeUniqueDates,
+} from "../lib/musicAvailability.js";
+
+function toIstIsoDate(dateObj) {
+  const dt = new Date(dateObj);
+  if (Number.isNaN(dt.getTime())) return "";
+  return new Date(dt.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function expandIsoDateRange(startInput, endInput) {
+  const startIso = isValidIsoDateStr(startInput) ? String(startInput).trim() : toIstIsoDate(startInput);
+  if (!startIso) return [];
+  const endIso = endInput
+    ? isValidIsoDateStr(endInput)
+      ? String(endInput).trim()
+      : toIstIsoDate(endInput)
+    : startIso;
+  if (!endIso || endIso < startIso) return [startIso];
+
+  const dates = [];
+  let cursor = new Date(`${startIso}T00:00:00Z`);
+  const endDt = new Date(`${endIso}T00:00:00Z`);
+  let guard = 0;
+  while (cursor <= endDt && guard < 90) {
+    dates.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    guard++;
+  }
+  return dates;
+}
+
+async function getVehicleBookedDatesList(vehicleId) {
+  const activeBookings = await VehicleBooking.find({
+    vehicle: vehicleId,
+    status: { $in: ["CONFIRMED", "IN_PROGRESS"] },
+  })
+    .select("serviceType rentalDetails transportDetails status bookingRef")
+    .lean();
+
+  const dates = [];
+  for (const b of activeBookings) {
+    if (b.serviceType === "RENTAL" && b.rentalDetails?.startDate) {
+      dates.push(...expandIsoDateRange(b.rentalDetails.startDate, b.rentalDetails.endDate || b.rentalDetails.startDate));
+    } else if (b.transportDetails?.travelDate) {
+      dates.push(
+        ...expandIsoDateRange(
+          b.transportDetails.travelDate,
+          b.transportDetails.returnDate || b.transportDetails.travelDate
+        )
+      );
+    }
+  }
+  return { bookedDates: normalizeUniqueDates(dates), activeBookings };
+}
+
+async function syncVehicleBookedDates(vehicleId) {
+  if (!vehicleId) return [];
+  const { bookedDates } = await getVehicleBookedDatesList(vehicleId);
+  await Vehicle.findByIdAndUpdate(vehicleId, { $set: { bookedDates } });
+  await invalidateVehicleCache(vehicleId);
+  return bookedDates;
+}
+
+function checkVehicleScheduleConflicts(vehicle, bookedDates, startDate, endDate = null) {
+  const requestedDates = expandIsoDateRange(startDate, endDate || startDate);
+  const busySet = new Set(normalizeUniqueDates(vehicle?.unavailableDates));
+  const bookedSet = new Set(normalizeUniqueDates(bookedDates));
+
+  const busyHit = requestedDates.find((d) => busySet.has(d));
+  if (busyHit) {
+    return {
+      available: false,
+      reason: "busy",
+      error: `Vehicle is marked Busy on ${busyHit}. Please choose an Available date from the schedule.`,
+    };
+  }
+  const bookedHit = requestedDates.find((d) => bookedSet.has(d));
+  if (bookedHit) {
+    return {
+      available: false,
+      reason: "booked",
+      error: `Vehicle is already booked on ${bookedHit}. Please choose another available date.`,
+    };
+  }
+  return { available: true };
+}
 
 // Helper: Generate Unique Human-Readable Booking Ref
 function generateBookingRef() {
@@ -328,6 +419,16 @@ export async function getVehicleById(req, res) {
         reg.length > 4 ? `${reg.slice(0, 2)} ** **** ${reg.slice(-4)}` : "** ****";
     }
 
+    const { bookedDates } = await getVehicleBookedDatesList(vehicle._id);
+    const busyDates = normalizeUniqueDates(vehicle.unavailableDates);
+    vehicle.scheduleAvailability = {
+      supported: true,
+      busyDates,
+      bookedDates,
+      unavailableDates: normalizeUniqueDates([...busyDates, ...bookedDates]),
+      today: getTodayIsoDate(),
+    };
+
     res.json({ ok: true, data: { vehicle } });
   } catch (err) {
     console.error("getVehicleById error:", err);
@@ -359,6 +460,12 @@ export async function checkAvailability(req, res) {
     if (serviceType === "RENTAL" || startDate) {
       if (!startDate || !endDate) {
         return res.status(400).json({ ok: false, error: "Start date and end date are required." });
+      }
+
+      const { bookedDates } = await getVehicleBookedDatesList(id);
+      const schedCheck = checkVehicleScheduleConflicts(vehicle, bookedDates, startDate, endDate);
+      if (!schedCheck.available) {
+        return res.json({ ok: true, data: { available: false, reason: schedCheck.error } });
       }
 
       const result = await checkRentalAvailability(id, startDate, endDate);
@@ -457,7 +564,13 @@ export async function createVehicleBooking(req, res) {
         return res.status(400).json({ ok: false, error: "End date must be after start date." });
       }
 
-      // Check backend availability
+      // Check backend availability & vendor schedule calendar
+      const { bookedDates } = await getVehicleBookedDatesList(vehicleId);
+      const schedCheck = checkVehicleScheduleConflicts(vehicle, bookedDates, start, end);
+      if (!schedCheck.available) {
+        return res.status(409).json({ ok: false, error: schedCheck.error });
+      }
+
       const availCheck = await checkRentalAvailability(vehicleId, start, end);
       if (!availCheck.available) {
         return res.status(409).json({ ok: false, error: availCheck.error });
@@ -488,6 +601,17 @@ export async function createVehicleBooking(req, res) {
       const travelDate = new Date(transportDetails.travelDate);
       if (travelDate < new Date(Date.now() - 24 * 60 * 60 * 1000)) {
         return res.status(400).json({ ok: false, error: "Travel date cannot be in the past." });
+      }
+
+      const { bookedDates } = await getVehicleBookedDatesList(vehicleId);
+      const schedCheck = checkVehicleScheduleConflicts(
+        vehicle,
+        bookedDates,
+        travelDate,
+        transportDetails.returnDate || travelDate
+      );
+      if (!schedCheck.available) {
+        return res.status(409).json({ ok: false, error: schedCheck.error });
       }
 
       const passengers = Number(transportDetails.passengers || 1);
@@ -623,6 +747,7 @@ export async function cancelCustomerVehicleBooking(req, res) {
     booking.cancellationReason = reason || "Cancelled by customer";
     booking.cancelledAt = new Date();
     await booking.save();
+    await syncVehicleBookedDates(booking.vehicle);
 
     res.json({ ok: true, data: { booking } });
   } catch (err) {
@@ -655,6 +780,7 @@ export async function acceptVehicleQuote(req, res) {
       booking.priceBreakdown.totalAmount = booking.priceBreakdown.quotedAmount;
     }
     await booking.save();
+    await syncVehicleBookedDates(booking.vehicle);
 
     res.json({ ok: true, data: { booking } });
   } catch (err) {
@@ -942,7 +1068,21 @@ export async function respondToVehicleBooking(req, res) {
     }
 
     if (action === "CONFIRM") {
-      // Re-verify availability to prevent race conditions & double-booking
+      // Re-verify availability & vendor schedule to prevent race conditions & double-booking
+      const vehDoc = await Vehicle.findById(booking.vehicle).lean();
+      const { bookedDates } = await getVehicleBookedDatesList(booking.vehicle);
+      const startRef = booking.serviceType === "RENTAL" ? booking.rentalDetails?.startDate : booking.transportDetails?.travelDate;
+      const endRef = booking.serviceType === "RENTAL" ? booking.rentalDetails?.endDate : booking.transportDetails?.returnDate || startRef;
+      if (vehDoc && startRef) {
+        const schedCheck = checkVehicleScheduleConflicts(vehDoc, bookedDates, startRef, endRef);
+        if (!schedCheck.available) {
+          return res.status(409).json({
+            ok: false,
+            error: `Cannot confirm: ${schedCheck.error}`,
+          });
+        }
+      }
+
       if (booking.serviceType === "RENTAL") {
         const availCheck = await checkRentalAvailability(
           booking.vehicle,
@@ -984,6 +1124,7 @@ export async function respondToVehicleBooking(req, res) {
     }
 
     await booking.save();
+    await syncVehicleBookedDates(booking.vehicle);
 
     // Notify customer
     sendMail({
@@ -1148,9 +1289,173 @@ export async function updateAdminVehicleBookingStatus(req, res) {
     if (notes) booking.ownerResponseNotes = notes;
 
     await booking.save();
+    await syncVehicleBookedDates(booking.vehicle);
     res.json({ ok: true, data: { booking } });
   } catch (err) {
     console.error("updateAdminVehicleBookingStatus error:", err);
     res.status(500).json({ ok: false, error: err.message });
+  }
+}
+
+/**
+ * GET /api/vehicles/:id/schedule
+ * Public schedule endpoint returning busy & booked dates for Transportation Vehicles.
+ */
+export async function getVehicleSchedule(req, res) {
+  try {
+    await dbConnect();
+    const viewer = await getCurrentUser(req);
+    const vehicle = await Vehicle.findById(req.params.id)
+      .select("name owner unavailableDates bookedDates availabilityStatus active")
+      .lean();
+
+    if (!vehicle) {
+      return res.status(404).json({ ok: false, error: "Vehicle not found." });
+    }
+
+    const { bookedDates, activeBookings } = await getVehicleBookedDatesList(vehicle._id);
+    const busyDates = normalizeUniqueDates(vehicle.unavailableDates);
+    const unavailableDates = normalizeUniqueDates([...busyDates, ...bookedDates]);
+
+    const viewerRole = String(viewer?.role || "").toLowerCase();
+    const viewerIsOwnerOrAdmin = Boolean(
+      viewer &&
+        (viewerRole === "admin" || String(vehicle.owner || "") === String(viewer.id))
+    );
+
+    const payload = {
+      supported: true,
+      itemId: String(vehicle._id),
+      title: vehicle.name,
+      busyDates,
+      bookedDates,
+      unavailableDates,
+      today: getTodayIsoDate(),
+    };
+
+    if (viewerIsOwnerOrAdmin) {
+      payload.bookedSummary = (activeBookings || []).map((b) => ({
+        date:
+          b.serviceType === "RENTAL"
+            ? toIstIsoDate(b.rentalDetails?.startDate)
+            : toIstIsoDate(b.transportDetails?.travelDate),
+        status: b.status,
+        packageName: b.serviceType || "",
+      }));
+    }
+
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ ok: true, data: payload });
+  } catch (err) {
+    console.error("getVehicleSchedule error:", err);
+    return res.status(500).json({ ok: false, error: "Failed to load vehicle schedule." });
+  }
+}
+
+/**
+ * PUT /api/vehicles/:id/schedule
+ * Owner / Admin schedule editor for Transportation Vehicles.
+ */
+export async function updateVehicleSchedule(req, res) {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ ok: false, error: "Unauthorized" });
+    }
+
+    await dbConnect();
+    const vehicle = await Vehicle.findById(req.params.id);
+    if (!vehicle) {
+      return res.status(404).json({ ok: false, error: "Vehicle not found." });
+    }
+
+    const role = String(req.user.role || "").toLowerCase();
+    const isOwner = role === "admin" || String(vehicle.owner) === String(req.user.id);
+    if (!isOwner) {
+      return res.status(403).json({
+        ok: false,
+        error: "You are not authorized to update this vehicle's schedule.",
+      });
+    }
+
+    const { bookedDates } = await getVehicleBookedDatesList(vehicle._id);
+    const bookedSet = new Set(bookedDates);
+    let nextBusySet = new Set(normalizeUniqueDates(vehicle.unavailableDates));
+
+    const { busyDates, updates, date, status } = req.body || {};
+
+    if (Array.isArray(busyDates)) {
+      nextBusySet = new Set();
+      for (const d of busyDates) {
+        const clean = String(d || "").trim();
+        if (!isValidIsoDateStr(clean)) {
+          return res.status(400).json({ ok: false, error: `Invalid date format: "${clean}". Use YYYY-MM-DD.` });
+        }
+        if (!isDateInPastIst(clean) && !bookedSet.has(clean)) {
+          nextBusySet.add(clean);
+        }
+      }
+    } else {
+      const changeList = Array.isArray(updates)
+        ? updates
+        : date && status
+        ? [{ date, status }]
+        : null;
+
+      if (!changeList || changeList.length === 0) {
+        return res.status(400).json({
+          ok: false,
+          error: "Provide busyDates array or date updates to save schedule.",
+        });
+      }
+
+      for (const entry of changeList) {
+        const clean = String(entry.date || "").trim();
+        if (!isValidIsoDateStr(clean)) {
+          return res.status(400).json({ ok: false, error: `Invalid date format: "${clean}". Use YYYY-MM-DD.` });
+        }
+        if (isDateInPastIst(clean)) {
+          return res.status(400).json({ ok: false, error: `Past date ${clean} cannot be edited.` });
+        }
+        if (bookedSet.has(clean) && entry.status === "available") {
+          return res.status(409).json({
+            ok: false,
+            error: `Date ${clean} has an active confirmed booking and cannot be marked available unless cancelled.`,
+          });
+        }
+        if (entry.status === "busy") {
+          if (!bookedSet.has(clean)) nextBusySet.add(clean);
+        } else {
+          nextBusySet.delete(clean);
+        }
+      }
+    }
+
+    const today = getTodayIsoDate();
+    const cleanedBusyDates = Array.from(nextBusySet)
+      .filter((d) => d >= today && !bookedSet.has(d))
+      .sort();
+
+    vehicle.unavailableDates = cleanedBusyDates;
+    vehicle.bookedDates = bookedDates;
+    await vehicle.save();
+    await invalidateVehicleCache(vehicle._id);
+
+    const unavailableDates = normalizeUniqueDates([...cleanedBusyDates, ...bookedDates]);
+
+    return res.json({
+      ok: true,
+      message: "Vehicle schedule updated successfully.",
+      data: {
+        supported: true,
+        itemId: String(vehicle._id),
+        busyDates: cleanedBusyDates,
+        bookedDates,
+        unavailableDates,
+        today,
+      },
+    });
+  } catch (err) {
+    console.error("updateVehicleSchedule error:", err);
+    return res.status(500).json({ ok: false, error: "Failed to update vehicle schedule." });
   }
 }

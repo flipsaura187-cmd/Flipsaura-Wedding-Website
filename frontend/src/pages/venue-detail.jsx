@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from "react-redux";
 import VenueOverviewSection from "@/components/VenueOverviewSection";
 import VideoShowcaseSection from "@/components/VideoShowcaseSection";
 import AddToCartButton from "@/components/AddToCartButton";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import WishlistButton from "@/components/WishlistButton";
 import { CATALOGUE_GROUPS } from "@/constants/catalogue";
 import { fetchItemDetail, selectItemDetail } from "@/store/listingsSlice";
@@ -34,6 +35,7 @@ export default function VenueDetailPage() {
   const [inquiryName, setInquiryName] = useState("");
   const [inquiryPhone, setInquiryPhone] = useState("");
   const [inquiryDate, setInquiryDate] = useState("");
+  const [selectedVenueDate, setSelectedVenueDate] = useState("");
   const [inquiryGuests, setInquiryGuests] = useState("");
   const [inquirySent, setInquirySent] = useState(false);
 
@@ -525,6 +527,23 @@ export default function VenueDetailPage() {
               subtitle={t("venueDetail.extras.videosSubtitle")}
             />
 
+            {/* LIVE AVAILABILITY CALENDAR */}
+            {venue?._id && (
+              <div id="venue-availability-calendar" className="scroll-mt-24">
+                <MusicAvailabilityCalendar
+                  itemId={venue._id}
+                  endpoint={`/api/items/${venue._id}/schedule`}
+                  mode="customer"
+                  selectedDate={selectedVenueDate}
+                  onSelectDate={(d) => {
+                    setSelectedVenueDate(d || "");
+                    if (d) setInquiryDate(d);
+                  }}
+                  initialAvailability={venue.scheduleAvailability || null}
+                />
+              </div>
+            )}
+
             {/* LOCATION DETAILS */}
             <div className="bg-white p-6 sm:p-7 rounded-3xl border border-brand-100 shadow-xs space-y-3">
               <h3 className="font-serif text-xl font-bold text-ink flex items-center gap-2">
@@ -624,6 +643,7 @@ export default function VenueDetailPage() {
                     item={venue}
                     packageKey={rental > 0 ? "rental" : "veg_plate"}
                     packageName={rental > 0 ? t("venueDetail.extras.fullVenueRental") : t("venueDetail.extras.vegCateringPerPlate")}
+                    serviceDate={selectedVenueDate}
                     price={rental > 0 ? rental : vegPlate}
                   />
                 )}

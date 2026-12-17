@@ -7,7 +7,7 @@ import Review from "../models/Review.js";
 import { getCurrentUser } from "../middleware/auth.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { resolveCategorySlug } from "./categoryController.js";
-import { getMusicItemAvailabilityData, getTodayIsoDate } from "../lib/musicAvailability.js";
+import { getItemScheduleData, getMusicItemAvailabilityData, getTodayIsoDate } from "../lib/musicAvailability.js";
 import {
   cacheGetJSON,
   cacheSetJSON,
@@ -1156,6 +1156,17 @@ export async function getItem(req, res) {
 
   if (itemCatSlug === "photographer-videographer" || getPhotographyPackagePrices(itemPayload).length > 0) {
     itemPayload.startingPrice = getEffectivePhotographyPrice(itemPayload);
+  }
+
+  const universalAvail = await getItemScheduleData(itemPayload);
+  if (universalAvail?.ok && universalAvail.supported) {
+    itemPayload.scheduleAvailability = {
+      supported: true,
+      busyDates: universalAvail.busyDates,
+      bookedDates: universalAvail.bookedDates,
+      unavailableDates: universalAvail.unavailableDates,
+      today: getTodayIsoDate(),
+    };
   }
 
   const isMusicSingerCat =

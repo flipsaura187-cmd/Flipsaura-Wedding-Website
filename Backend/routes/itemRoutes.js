@@ -12,6 +12,8 @@ import {
 import {
   getMusicItemAvailability,
   updateMusicItemAvailability,
+  getItemSchedule,
+  updateItemSchedule,
 } from "../controllers/musicAvailabilityController.js";
 
 const router = express.Router();
@@ -21,6 +23,8 @@ router.get("/filter-options", getFilterOptions);
 router.post("/", requireAuth, requireRole("admin", "vendor"), createItem);
 router.get("/:id/availability", getMusicItemAvailability);
 router.put("/:id/availability", requireAuth, updateMusicItemAvailability);
+router.get("/:id/schedule", getItemSchedule);
+router.put("/:id/schedule", requireAuth, updateItemSchedule);
 router.patch("/:id/pricing", requireAuth, updateItemPricing);
 router.put("/:id/pricing", requireAuth, updateItemPricing);
 router.get("/:id", getItem);

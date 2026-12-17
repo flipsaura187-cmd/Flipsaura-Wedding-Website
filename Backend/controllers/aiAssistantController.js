@@ -35,6 +35,17 @@ const GUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_STORED_MESSAGES = 20;
 
+function getGuestCookieOptions() {
+  const isProd = String(process.env.NODE_ENV || "").toLowerCase() === "production";
+  return {
+    httpOnly: true,
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
+    maxAge: GUEST_TTL_MS,
+    path: "/",
+  };
+}
+
 async function resolveSessionIdentity(req, res, { issueCookieIfMissing = true } = {}) {
   const user = await getCurrentUser(req);
   if (user?.id) {
@@ -44,6 +55,7 @@ async function resolveSessionIdentity(req, res, { issueCookieIfMissing = true } 
       ownerUserId: String(user.id),
       userRole: String(user.role || "user").toLowerCase(),
       guestTokenHash: "",
+      guestToken: null,
       ttlMs: CUSTOMER_TTL_MS,
     };
   }
@@ -52,19 +64,15 @@ async function resolveSessionIdentity(req, res, { issueCookieIfMissing = true } 
     req.cookies?.[AI_GUEST_COOKIE_NAME] ||
     req.headers["x-ai-session-token"] ||
     "";
-  let guestId = verifySignedGuestSessionToken(String(rawToken));
+  const cleanedRawToken = String(rawToken || "").trim();
+  let guestId = verifySignedGuestSessionToken(cleanedRawToken);
+  let activeGuestToken = guestId ? cleanedRawToken : "";
 
   if (!guestId && issueCookieIfMissing) {
     const created = createSignedGuestSessionToken();
     guestId = created.guestId;
-    const isProd = String(process.env.NODE_ENV || "").toLowerCase() === "production";
-    res.cookie(AI_GUEST_COOKIE_NAME, created.token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isProd,
-      maxAge: GUEST_TTL_MS,
-      path: "/",
-    });
+    activeGuestToken = created.token;
+    res.cookie(AI_GUEST_COOKIE_NAME, created.token, getGuestCookieOptions());
   }
 
   if (!guestId) {
@@ -77,6 +85,7 @@ async function resolveSessionIdentity(req, res, { issueCookieIfMissing = true } 
     ownerUserId: null,
     userRole: "guest",
     guestTokenHash: hashIdentifier(guestId),
+    guestToken: activeGuestToken || null,
     ttlMs: GUEST_TTL_MS,
   };
 }
@@ -481,6 +490,9 @@ export async function sendChatMessage(req, res) {
         followUpQuestions,
         quickReplies,
         memory: nextContext,
+        ...(identity.sessionType === "guest" && identity.guestToken
+          ? { guestToken: identity.guestToken }
+          : {}),
       },
     });
   } catch (err) {
@@ -672,6 +684,9 @@ export async function getActiveConversation(req, res) {
       ok: true,
       data: {
         sessionType: identity.sessionType,
+        ...(identity.sessionType === "guest" && identity.guestToken
+          ? { guestToken: identity.guestToken }
+          : {}),
         preferredLanguage: conversation?.preferredLanguage || "en",
         context: conversation?.context || {},
         messages: boundConversationHistory(conversation?.messages || [], 20),
@@ -696,6 +711,15 @@ export async function clearActiveConversation(req, res) {
     const identity = await resolveSessionIdentity(req, res, { issueCookieIfMissing: false });
     if (identity) {
       await AiConversation.deleteOne({ sessionKey: identity.sessionKey });
+      if (identity.sessionType === "guest") {
+        const cookieOpts = getGuestCookieOptions();
+        res.clearCookie(AI_GUEST_COOKIE_NAME, {
+          httpOnly: cookieOpts.httpOnly,
+          sameSite: cookieOpts.sameSite,
+          secure: cookieOpts.secure,
+          path: cookieOpts.path,
+        });
+      }
     }
     return res.json({ ok: true, data: { cleared: true } });
   } catch (err) {

@@ -14,6 +14,16 @@ const CATEGORY_OPTIONS = [
   "general",
 ];
 
+export function isSafeInternalRoute(pathVal) {
+  const raw = String(pathVal ?? "");
+  if (!raw || /[\u0000-\u001F\u007F]/.test(raw)) return false;
+  const clean = raw.trim();
+  if (!clean.startsWith("/")) return false;
+  if (clean.startsWith("//") || clean.includes("\\")) return false;
+  if (/(?:javascript|data|vbscript|file|https?):/i.test(clean)) return false;
+  return true;
+}
+
 export default function AdminAiFaqEditorModal({
   initialEntry = null,
   prefillQuestion = "",
@@ -88,7 +98,7 @@ export default function AdminAiFaqEditorModal({
         setFormError(t("adminAi.faq.validationRoutePair"));
         return;
       }
-      if (row.path && (!row.path.trim().startsWith("/") || row.path.trim().startsWith("//"))) {
+      if (row.path && !isSafeInternalRoute(row.path)) {
         setFormError(t("adminAi.faq.validationRouteInternal"));
         return;
       }

@@ -14,6 +14,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import {
   clearAiConversation,
+  clearStoredGuestToken,
   compareAiVendors,
   fetchAiConversation,
   sendAiMessage,
@@ -84,6 +85,9 @@ export default function BeplanrChatWidget() {
 
   // Re-sync isolated session when logged-in customer changes or logs out
   useEffect(() => {
+    if (userKey !== "guest") {
+      clearStoredGuestToken();
+    }
     setMessages([]);
     setMemory({});
     setQuickReplies([]);

@@ -267,7 +267,9 @@
       "viewProfile": "View Profile",
       "sendEnquiry": "Send Enquiry",
       "selectCompare": "Compare",
-      "selectedCompare": "Added"
+      "selectedCompare": "Added",
+      "topFitBadge": "Top Fit",
+      "portfolioCountLabel": "Portfolio: {{count}}"
     },
     "enquiry": {
       "title": "Send Booking Enquiry",

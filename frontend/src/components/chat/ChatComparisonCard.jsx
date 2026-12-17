@@ -54,7 +54,7 @@ export default function ChatComparisonCard({
                     )}
                     {isBest && (
                       <span className="rounded-full bg-wine text-white px-1.5 py-0.2 text-[9px] font-semibold">
-                        Top Fit
+                        {t("aiChat.vendorCard.topFitBadge")}
                       </span>
                     )}
                   </div>
@@ -73,7 +73,7 @@ export default function ChatComparisonCard({
                     ? `${Number(v.rating).toFixed(1)} (${v.reviewsCount})`
                     : t("aiChat.vendorCard.newListing")}
                 </span>
-                <span>• Portfolio: {v.portfolioCount || 0}</span>
+                <span>• {t("aiChat.vendorCard.portfolioCountLabel", { count: v.portfolioCount || 0 })}</span>
                 <span>• {v.availabilityNote}</span>
               </div>
 

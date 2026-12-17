@@ -6,12 +6,31 @@ export const MAX_CHAT_MESSAGE_LENGTH = 600;
 export const MAX_BOUNDED_HISTORY_TURNS = 12;
 
 const DEV_EPHEMERAL_AI_SECRET = crypto.randomBytes(32).toString("hex");
+const PLACEHOLDER_SESSION_SECRET_RE = /^(?:your[_-]|changeme|change-me|replace[_-]|placeholder|dummy|example|dev-only)/i;
+const WEAK_SESSION_SECRETS = new Set([
+  "secret",
+  "password",
+  "admin",
+  "test",
+  "default",
+  "123456",
+  "ai-session-secret",
+  "replace_with_random_ai_session_secret",
+]);
 
-function getAiSessionHmacSecret() {
+export function isUsableAiSessionSecret(value) {
+  const clean = String(value || "").trim();
+  if (clean.length < 32) return false;
+  if (WEAK_SESSION_SECRETS.has(clean.toLowerCase())) return false;
+  if (PLACEHOLDER_SESSION_SECRET_RE.test(clean)) return false;
+  return true;
+}
+
+export function getAiSessionHmacSecret() {
   const dedicated = String(process.env.AI_SESSION_SECRET || "").trim();
-  if (dedicated.length >= 16) return dedicated;
+  if (isUsableAiSessionSecret(dedicated)) return dedicated;
   const jwtSecret = String(process.env.JWT_SECRET || "").trim();
-  if (jwtSecret.length >= 32) {
+  if (isUsableAiSessionSecret(jwtSecret)) {
     return crypto
       .createHmac("sha256", jwtSecret)
       .update("beplanr-ai-guest-session-v1")

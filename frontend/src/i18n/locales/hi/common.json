@@ -267,7 +267,9 @@
       "viewProfile": "Profile देखें",
       "sendEnquiry": "Enquiry भेजें",
       "selectCompare": "Compare",
-      "selectedCompare": "जुड़ा हुआ"
+      "selectedCompare": "जुड़ा हुआ",
+      "topFitBadge": "सबसे उपयुक्त",
+      "portfolioCountLabel": "Portfolio: {{count}}"
     },
     "enquiry": {
       "title": "Booking Enquiry भेजें",

@@ -44,8 +44,13 @@ function slugifyKnowledge(text) {
 }
 
 function isSafeInternalRoute(pathVal) {
-  const clean = String(pathVal || "").trim();
-  return clean.startsWith("/") && !clean.startsWith("//") && !/javascript:/i.test(clean);
+  const raw = String(pathVal ?? "");
+  if (!raw || /[\u0000-\u001F\u007F]/.test(raw)) return false;
+  const clean = raw.trim();
+  if (!clean.startsWith("/")) return false;
+  if (clean.startsWith("//") || clean.includes("\\")) return false;
+  if (/(?:javascript|data|vbscript|file|https?):/i.test(clean)) return false;
+  return true;
 }
 
 const RelatedRouteSchema = z
@@ -305,7 +310,7 @@ export async function updateAdminKnowledgeEntry(req, res) {
           active: d.active,
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!updated) {

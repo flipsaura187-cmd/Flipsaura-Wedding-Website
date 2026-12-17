@@ -1,6 +1,22 @@
+import mongoose from "mongoose";
 import { dbConnect } from "../lib/db.js";
 import BookingEnquiry from "../models/BookingEnquiry.js";
 import Item from "../models/Item.js";
+import { getCurrentUser } from "../middleware/auth.js";
+import {
+  AI_GUEST_COOKIE_NAME,
+  hashIdentifier,
+  verifySignedGuestSessionToken,
+} from "../lib/aiPromptGuard.js";
+
+function sanitizeEnquiryText(val, maxLen = 200) {
+  return String(val ?? "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
 
 /**
  * Public: Customer submits a booking enquiry for a venue or service
@@ -8,6 +24,7 @@ import Item from "../models/Item.js";
 export async function createBookingEnquiry(req, res) {
   try {
     await dbConnect();
+    const body = req.body && typeof req.body === "object" ? req.body : {};
     const {
       item: itemId,
       customerName,
@@ -19,15 +36,33 @@ export async function createBookingEnquiry(req, res) {
       selectedServices = [],
       notes = "",
       source = "web",
-    } = req.body;
+    } = body;
 
     if (!itemId) {
       return res.status(400).json({ ok: false, error: "Venue / Item ID is required" });
     }
-    if (!customerName || !customerName.trim()) {
+    if (!mongoose.Types.ObjectId.isValid(String(itemId))) {
+      return res.status(400).json({ ok: false, error: "Invalid Venue / Item ID" });
+    }
+
+    const cleanName = sanitizeEnquiryText(customerName, 120);
+    const cleanPhone = sanitizeEnquiryText(customerPhone, 24);
+    const cleanEmail = sanitizeEnquiryText(customerEmail, 160).toLowerCase();
+    const cleanDate = sanitizeEnquiryText(eventDate, 40);
+    const cleanPkg = sanitizeEnquiryText(selectedPackage, 120);
+    const cleanNotes = sanitizeEnquiryText(notes, 2000);
+    const cleanServices = Array.isArray(selectedServices)
+      ? selectedServices
+          .map((s) => sanitizeEnquiryText(s, 120))
+          .filter(Boolean)
+          .slice(0, 30)
+      : [];
+    const safeGuests = Math.min(100000, Math.max(0, Math.round(Number(guestCount) || 0)));
+
+    if (!cleanName) {
       return res.status(400).json({ ok: false, error: "Your name is required" });
     }
-    if (!customerPhone || !customerPhone.trim()) {
+    if (!cleanPhone) {
       return res.status(400).json({ ok: false, error: "Valid phone number is required" });
     }
 
@@ -37,25 +72,48 @@ export async function createBookingEnquiry(req, res) {
     }
 
     // Check if event date is available
-    if (eventDate && item.unavailableDates && item.unavailableDates.includes(eventDate)) {
+    if (cleanDate && item.unavailableDates && item.unavailableDates.includes(cleanDate)) {
       return res.status(400).json({
         ok: false,
-        error: `Sorry, this venue is marked unavailable on ${eventDate}. Please choose another date or contact support.`,
+        error: `Sorry, this venue is marked unavailable on ${cleanDate}. Please choose another date or contact support.`,
       });
+    }
+
+    const normalizedSource = source === "ai_chatbox" ? "ai_chatbox" : "web";
+    let aiSessionHash = "";
+    if (normalizedSource === "ai_chatbox") {
+      try {
+        const user = await getCurrentUser(req);
+        if (user?.id) {
+          aiSessionHash = hashIdentifier(`u:${String(user.id)}`);
+        } else {
+          const rawGuestTok =
+            req.cookies?.[AI_GUEST_COOKIE_NAME] ||
+            req.headers["x-ai-session-token"] ||
+            "";
+          const verifiedGuestId = verifySignedGuestSessionToken(String(rawGuestTok || "").trim());
+          if (verifiedGuestId) {
+            aiSessionHash = hashIdentifier(`g:${verifiedGuestId}`);
+          }
+        }
+      } catch {
+        aiSessionHash = "";
+      }
     }
 
     const enquiry = await BookingEnquiry.create({
       item: item._id,
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      customerEmail: customerEmail.trim().toLowerCase(),
-      eventDate: eventDate.trim(),
-      guestCount: Math.max(0, Number(guestCount) || 0),
-      selectedPackage: selectedPackage.trim(),
-      selectedServices: Array.isArray(selectedServices) ? selectedServices : [],
-      notes: notes.trim(),
+      customerName: cleanName,
+      customerPhone: cleanPhone,
+      customerEmail: cleanEmail,
+      eventDate: cleanDate,
+      guestCount: safeGuests,
+      selectedPackage: cleanPkg,
+      selectedServices: cleanServices,
+      notes: cleanNotes,
       status: "pending",
-      source: source === "ai_chatbox" ? "ai_chatbox" : "web",
+      source: normalizedSource,
+      aiSessionHash,
     });
 
     return res.status(201).json({

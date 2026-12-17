@@ -17,7 +17,7 @@ const slidesMeta = [
         id: 2,
         altKey: "hero.slide2Alt",
         link: "/#categories",
-        image: "/images/hero/BEPLANR_billboard_6x4ft_phone_purple.jpg.jpeg",
+        image: "/images/hero/Beplanr_Shaadi_Hai_2x1.jpg",
     },
     {
         id: 3,
@@ -131,7 +131,7 @@ const HeroSlideshow = () => {
                                         : "z-0 opacity-0 pointer-events-none"
                                     }`}
                             >
-                                {/* Full-width image filling the entire banner edge-to-edge without cutting text */}
+                                {/* Full-width 2:1 image filling the entire banner edge-to-edge */}
                                 <Image
                                     src={slide.image}
                                     alt={slideAlt}

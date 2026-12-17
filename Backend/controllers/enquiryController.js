@@ -18,6 +18,7 @@ export async function createBookingEnquiry(req, res) {
       selectedPackage = "",
       selectedServices = [],
       notes = "",
+      source = "web",
     } = req.body;
 
     if (!itemId) {
@@ -54,6 +55,7 @@ export async function createBookingEnquiry(req, res) {
       selectedServices: Array.isArray(selectedServices) ? selectedServices : [],
       notes: notes.trim(),
       status: "pending",
+      source: source === "ai_chatbox" ? "ai_chatbox" : "web",
     });
 
     return res.status(201).json({

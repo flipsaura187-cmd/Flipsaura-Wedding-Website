@@ -7,10 +7,10 @@ import { getEffectiveItemTariff } from "@/lib/pricingUtils";
 const QUICK_DISCOUNT_CHIPS = [0, 5, 10, 15, 20, 25, 30, 40, 50];
 
 export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
-  const [mode, setMode] = useState("from_discount_update_mrp"); // "from_discount_update_mrp" | "from_mrp_update_selling"
   const [sellingPrice, setSellingPrice] = useState("");
   const [mrp, setMrp] = useState("");
   const [discountPercent, setDiscountPercent] = useState("");
+  const [discountAmount, setDiscountAmount] = useState("0");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -19,16 +19,26 @@ export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
     setError("");
     const currentSelling = getEffectiveItemTariff(item);
     const currentMrp = Number(item.mrp) || 0;
+    const effectiveMrp =
+      currentMrp > currentSelling
+        ? Math.round(currentMrp)
+        : currentSelling > 0
+        ? Math.round(currentSelling)
+        : 0;
     const currentPct =
       Number(item.discountPercent) ||
-      (currentMrp > currentSelling && currentMrp > 0
-        ? Math.round(((currentMrp - currentSelling) / currentMrp) * 100)
+      (effectiveMrp > currentSelling && effectiveMrp > 0
+        ? Math.round(((effectiveMrp - currentSelling) / effectiveMrp) * 100)
         : 0);
+    const currentAmt =
+      effectiveMrp > currentSelling && currentSelling > 0
+        ? Math.round(effectiveMrp - currentSelling)
+        : 0;
 
     setSellingPrice(currentSelling > 0 ? String(Math.round(currentSelling)) : "");
-    setMrp(currentMrp > currentSelling ? String(Math.round(currentMrp)) : currentSelling > 0 ? String(Math.round(currentSelling)) : "");
+    setMrp(effectiveMrp > 0 ? String(effectiveMrp) : "");
     setDiscountPercent(currentPct > 0 ? String(currentPct) : "0");
-    setMode("from_discount_update_mrp");
+    setDiscountAmount(String(currentAmt));
   }, [isOpen, item]);
 
   const preview = useMemo(() => {
@@ -43,78 +53,110 @@ export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
   if (!isOpen || !item) return null;
 
   const applyDiscountPercent = (rawPct) => {
+    if (rawPct === "") {
+      setDiscountPercent("");
+      const m = Math.max(0, Math.round(Number(mrp) || 0));
+      setDiscountAmount("0");
+      if (m > 0) setSellingPrice(String(m));
+      return;
+    }
+
     const pct = Math.min(95, Math.max(0, Number(rawPct) || 0));
     setDiscountPercent(String(pct));
 
-    if (mode === "from_discount_update_mrp") {
-      const s = Math.max(0, Number(sellingPrice) || 0);
-      if (pct <= 0) {
-        setMrp(s > 0 ? String(Math.round(s)) : "");
-      } else if (s > 0) {
-        const nextMrp = Math.round(s / (1 - pct / 100));
-        setMrp(String(nextMrp));
-      }
+    const m = Math.max(0, Math.round(Number(mrp) || 0));
+    const s = Math.max(0, Math.round(Number(sellingPrice) || 0));
+
+    if (m > 0) {
+      const amt = pct <= 0 ? 0 : Math.round((m * pct) / 100);
+      const nextSelling = Math.max(0, m - amt);
+      setDiscountAmount(String(amt));
+      setSellingPrice(String(nextSelling));
+    } else if (s > 0) {
+      const nextMrp = pct <= 0 ? s : Math.round(s / (1 - pct / 100));
+      const amt = Math.max(0, nextMrp - s);
+      setMrp(String(nextMrp));
+      setDiscountAmount(String(amt));
     } else {
-      const m = Math.max(0, Number(mrp) || Number(sellingPrice) || 0);
-      if (m > 0) {
-        setMrp(String(Math.round(m)));
-        const nextSelling = pct <= 0 ? Math.round(m) : Math.max(0, Math.round(m * (1 - pct / 100)));
-        setSellingPrice(String(nextSelling));
-      }
+      setDiscountAmount("0");
     }
   };
 
   const handleSellingChange = (val) => {
     setSellingPrice(val);
-    const s = Math.max(0, Number(val) || 0);
-    const pct = Math.min(95, Math.max(0, Number(discountPercent) || 0));
-    const m = Math.max(0, Number(mrp) || 0);
+    if (val === "") {
+      setDiscountAmount("0");
+      return;
+    }
+    const s = Math.max(0, Math.round(Number(val) || 0));
+    const m = Math.max(0, Math.round(Number(mrp) || 0));
 
-    if (mode === "from_discount_update_mrp") {
-      if (pct > 0 && s > 0) {
-        setMrp(String(Math.round(s / (1 - pct / 100))));
-      } else {
-        setMrp(s > 0 ? String(Math.round(s)) : "");
-      }
-    } else if (m > 0 && m >= s) {
-      setDiscountPercent(String(Math.round(((m - s) / m) * 100)));
+    if (m > 0 && m >= s) {
+      const amt = m - s;
+      const nextPct = Math.min(95, Math.round((amt / m) * 100));
+      setDiscountAmount(String(amt));
+      setDiscountPercent(String(nextPct));
+    } else if (s > 0) {
+      setMrp(String(s));
+      setDiscountAmount("0");
+      setDiscountPercent("0");
     } else {
-      setMrp(s > 0 ? String(Math.round(s)) : "");
+      setDiscountAmount("0");
       setDiscountPercent("0");
     }
   };
 
   const handleMrpChange = (val) => {
     setMrp(val);
-    const m = Math.max(0, Number(val) || 0);
-    const pct = Math.min(95, Math.max(0, Number(discountPercent) || 0));
-    const s = Math.max(0, Number(sellingPrice) || 0);
+    if (val === "") {
+      setDiscountAmount("0");
+      setSellingPrice("");
+      return;
+    }
 
-    if (mode === "from_mrp_update_selling") {
-      if (m > 0) {
-        setSellingPrice(String(pct > 0 ? Math.round(m * (1 - pct / 100)) : Math.round(m)));
-      }
-    } else if (m > 0 && m >= s && s > 0) {
-      setDiscountPercent(String(Math.round(((m - s) / m) * 100)));
+    const m = Math.max(0, Math.round(Number(val) || 0));
+    const pct = Math.min(95, Math.max(0, Number(discountPercent) || 0));
+    const curAmt = Math.max(0, Math.round(Number(discountAmount) || 0));
+
+    if (m <= 0) {
+      setDiscountAmount("0");
+      setSellingPrice("");
+      return;
+    }
+
+    if (pct > 0) {
+      const amt = Math.round((m * pct) / 100);
+      const nextSelling = Math.max(0, m - amt);
+      setDiscountAmount(String(amt));
+      setSellingPrice(String(nextSelling));
+    } else if (curAmt > 0 && curAmt < m) {
+      const nextSelling = Math.max(0, m - curAmt);
+      const nextPct = Math.min(95, Math.round((curAmt / m) * 100));
+      setSellingPrice(String(nextSelling));
+      setDiscountPercent(String(nextPct));
     } else {
-      setDiscountPercent("0");
+      setDiscountAmount("0");
+      setSellingPrice(String(m));
     }
   };
 
   const handleSavingsAmountChange = (val) => {
-    const amt = Math.max(0, Number(val) || 0);
-    if (mode === "from_discount_update_mrp") {
-      const s = Math.max(0, Number(sellingPrice) || 0);
-      const nextMrp = Math.round(s + amt);
+    setDiscountAmount(val);
+    const rawAmt = Math.max(0, Math.round(Number(val) || 0));
+    const m = Math.max(0, Math.round(Number(mrp) || 0));
+    const s = Math.max(0, Math.round(Number(sellingPrice) || 0));
+
+    if (m > 0) {
+      const clampedAmt = Math.min(m, rawAmt);
+      const nextSelling = Math.max(0, m - clampedAmt);
+      const nextPct = Math.min(95, Math.round((clampedAmt / m) * 100));
+      setSellingPrice(String(nextSelling));
+      setDiscountPercent(String(nextPct));
+    } else if (s > 0) {
+      const nextMrp = Math.round(s + rawAmt);
+      const nextPct = nextMrp > 0 ? Math.min(95, Math.round((rawAmt / nextMrp) * 100)) : 0;
       setMrp(String(nextMrp));
-      setDiscountPercent(nextMrp > 0 ? String(Math.min(95, Math.round((amt / nextMrp) * 100))) : "0");
-    } else {
-      const m = Math.max(0, Number(mrp) || 0);
-      if (m > 0) {
-        const nextSelling = Math.max(0, Math.round(m - amt));
-        setSellingPrice(String(nextSelling));
-        setDiscountPercent(String(Math.min(95, Math.round(((m - nextSelling) / m) * 100))));
-      }
+      setDiscountPercent(String(nextPct));
     }
   };
 
@@ -126,18 +168,26 @@ export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
     const pct = Math.min(95, Math.max(0, Math.round(Number(discountPercent) || 0)));
 
     if (s <= 0 && m <= 0) {
-      setError("Please enter a valid price or MRP greater than 0.");
+      setError("Please enter a valid MRP or price greater than 0.");
       return;
     }
+
+    const finalMrp = m > 0 ? m : s;
+    const finalSelling = s > 0 ? Math.min(s, finalMrp) : finalMrp;
+    const finalSavings = Math.max(0, finalMrp - finalSelling);
+    const finalPct =
+      finalSavings > 0 && finalMrp > 0
+        ? Math.min(95, Math.max(0, pct > 0 ? pct : Math.round((finalSavings / finalMrp) * 100)))
+        : 0;
 
     setSaving(true);
     try {
       const { data } = await api.patch(`/api/items/${item._id}/pricing`, {
-        mrp: pct === 0 && m <= s ? 0 : Math.max(s, m),
-        sellingPrice: s,
-        discountPercent: pct,
-        discountAmount: Math.max(0, m - s),
-        mode,
+        mrp: finalSavings > 0 ? finalMrp : 0,
+        sellingPrice: finalSelling,
+        discountPercent: finalPct,
+        discountAmount: finalSavings,
+        mode: "from_mrp_update_selling",
       });
       if (!data?.ok) throw new Error(data?.error || "Could not update MRP & Discount.");
       onSaved?.(data.data?.item);
@@ -153,13 +203,13 @@ export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
     setError("");
     setSaving(true);
     try {
-      const s = Math.max(0, Math.round(Number(sellingPrice) || getEffectiveItemTariff(item)));
+      const basePrice = Math.max(0, Math.round(Number(mrp) || Number(sellingPrice) || getEffectiveItemTariff(item)));
       const { data } = await api.patch(`/api/items/${item._id}/pricing`, {
         mrp: 0,
-        sellingPrice: s,
+        sellingPrice: basePrice,
         discountPercent: 0,
         discountAmount: 0,
-        mode: "from_discount_update_mrp",
+        mode: "from_mrp_update_selling",
       });
       if (!data?.ok) throw new Error(data?.error || "Could not clear discount.");
       onSaved?.(data.data?.item);
@@ -209,43 +259,6 @@ export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
             </div>
           )}
 
-          {/* Mode Toggle */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted block">
-              Calculation Mode
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setMode("from_discount_update_mrp")}
-                className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${
-                  mode === "from_discount_update_mrp"
-                    ? "bg-emerald-50 border-emerald-500 text-emerald-950 font-bold shadow-2xs"
-                    : "bg-surface border-line text-muted hover:text-ink"
-                }`}
-              >
-                <div>Discount → Update MRP</div>
-                <div className="text-[10px] font-normal opacity-80">
-                  Keep selling price, auto-update MRP from discount %
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("from_mrp_update_selling")}
-                className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${
-                  mode === "from_mrp_update_selling"
-                    ? "bg-emerald-50 border-emerald-500 text-emerald-950 font-bold shadow-2xs"
-                    : "bg-surface border-line text-muted hover:text-ink"
-                }`}
-              >
-                <div>MRP → Reduce Offer Price</div>
-                <div className="text-[10px] font-normal opacity-80">
-                  Keep MRP fixed, discount reduces customer price
-                </div>
-              </button>
-            </div>
-          </div>
-
           {/* Quick Discount % Chips */}
           <div className="space-y-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted flex items-center gap-1">
@@ -276,6 +289,20 @@ export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-ink mb-1">
+                MRP (Original Price ₹)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={mrp}
+                onChange={(e) => handleMrpChange(e.target.value)}
+                placeholder="e.g. 50000"
+                className="w-full px-3 py-2 rounded-xl border border-line text-sm font-bold text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1">
                 Discount (%)
               </label>
               <input
@@ -296,24 +323,10 @@ export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
               <input
                 type="number"
                 min={0}
-                value={preview.savings}
+                value={discountAmount}
                 onChange={(e) => handleSavingsAmountChange(e.target.value)}
                 placeholder="e.g. 5000"
                 className="w-full px-3 py-2 rounded-xl border border-line text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-ink mb-1">
-                MRP (Original Price ₹)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={mrp}
-                onChange={(e) => handleMrpChange(e.target.value)}
-                placeholder="e.g. 50000"
-                className="w-full px-3 py-2 rounded-xl border border-line text-sm font-bold text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
@@ -326,7 +339,7 @@ export default function MrpDiscountModal({ isOpen, item, onClose, onSaved }) {
                 min={0}
                 value={sellingPrice}
                 onChange={(e) => handleSellingChange(e.target.value)}
-                placeholder="e.g. 45000"
+                placeholder="Auto calculated"
                 className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-brand-50/30 text-sm font-bold text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>

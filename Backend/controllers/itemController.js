@@ -1475,9 +1475,8 @@ export async function updateItemPricing(req, res) {
     item.rentalPrice = finalSelling;
   }
 
-  // Scale package prices cleanly when vendor updates selling price via MRP->Selling mode
+  // Scale package prices cleanly whenever effective selling price changes across multi-tier items
   if (
-    mode === "from_mrp_update_selling" &&
     prevEffective > 0 &&
     finalSelling > 0 &&
     finalSelling !== prevEffective

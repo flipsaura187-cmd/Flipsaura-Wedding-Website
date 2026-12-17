@@ -29,6 +29,7 @@ import {
   resolveTemplateProfile,
   resolveTierVisualSystem,
 } from "./invitationThemes";
+import { resolveEventDisplay } from "./builder/builderSchema";
 
 function computeCountdownParts(weddingDate, weddingTime) {
   if (!weddingDate) return null;
@@ -890,6 +891,9 @@ export default function InvitationRenderer({
           : null
       ),
       venuePhoto: normalizePhotoSlot(source?.venuePhoto || sample?.venuePhoto),
+      backgroundPhoto: normalizePhotoSlot(
+        source?.backgroundPhoto || sample?.backgroundPhoto
+      ),
       coverHeadline:
         source?.coverHeadline ||
         sample?.coverHeadline ||
@@ -897,6 +901,26 @@ export default function InvitationRenderer({
       coverTagline: String(source?.coverTagline || sample?.coverTagline || "").trim(),
       sealCtaLabel: String(source?.sealCtaLabel || sample?.sealCtaLabel || "").trim(),
       formalInviteLabel: String(source?.formalInviteLabel || sample?.formalInviteLabel || "").trim(),
+      weddingEndTime: weddingEndTime || source?.weddingEndTime || sample?.weddingEndTime || "",
+      timeZone: timeZone || source?.timeZone || sample?.timeZone || "",
+      venueInstructions:
+        venueInstructions || source?.venueInstructions || sample?.venueInstructions || "",
+      hostNames: source?.hostNames || sample?.hostNames || "",
+      rsvpDetails: {
+        contactName: source?.rsvpDetails?.contactName || sample?.rsvpDetails?.contactName || "",
+        contactPhone: source?.rsvpDetails?.contactPhone || sample?.rsvpDetails?.contactPhone || "",
+        contactEmail: source?.rsvpDetails?.contactEmail || sample?.rsvpDetails?.contactEmail || "",
+        deadline: source?.rsvpDetails?.deadline || sample?.rsvpDetails?.deadline || "",
+        note: source?.rsvpDetails?.note || sample?.rsvpDetails?.note || "",
+      },
+      customLabels:
+        source?.customLabels && typeof source.customLabels === "object"
+          ? source.customLabels
+          : {},
+      designStyle:
+        source?.designStyle && typeof source.designStyle === "object"
+          ? source.designStyle
+          : {},
       loveStory: {
         title:
           source?.loveStory?.title ||
@@ -945,38 +969,123 @@ export default function InvitationRenderer({
         "",
       musicTrackKey: source?.music?.trackKey || "shehnai-soft",
     };
-  }, [template, content, demoShowcase, resolvedTierCode]);
+  }, [template, content, demoShowcase, resolvedTierCode, weddingEndTime, timeZone, venueInstructions]);
 
-  const palette = {
-    ivoryBg: template?.designConfig?.palette?.ivoryBg || profile.surfaceBg || "#FBF8F2",
-    champagneBg:
-      template?.designConfig?.palette?.champagneBg || profile.secondaryBg || "#F4EDE2",
-    primaryWine:
-      designOverrides?.primaryWine ||
-      template?.designConfig?.palette?.primaryWine ||
-      "#6D2846",
-    accentGold:
-      designOverrides?.accentGold ||
-      template?.designConfig?.palette?.accentGold ||
-      "#C89D54",
-    inkText: template?.designConfig?.palette?.inkText || "#2A1726",
+  const effectiveDesign = useMemo(
+    () => ({
+      ...(merged.designStyle || {}),
+      ...(designOverrides || {}),
+    }),
+    [merged.designStyle, designOverrides]
+  );
+
+  const pickHex = (val, fallback) => {
+    const raw = String(val || "").trim();
+    return /^#[0-9A-Fa-f]{6}$/.test(raw) ? raw : fallback;
   };
 
+  const customLabels = merged.customLabels || {};
+  const coupleSeparator = String(customLabels.coupleSeparator || "").trim() || "&";
+
+  const customInk = pickHex(effectiveDesign.inkText, "");
+  const customGold = pickHex(effectiveDesign.accentGold, "");
+  const resolvedSurfaceBg = pickHex(effectiveDesign.surfaceBg, profile.surfaceBg);
+
+  const palette = {
+    ivoryBg:
+      resolvedSurfaceBg ||
+      template?.designConfig?.palette?.ivoryBg ||
+      profile.surfaceBg ||
+      "#FBF8F2",
+    champagneBg:
+      template?.designConfig?.palette?.champagneBg || profile.secondaryBg || "#F4EDE2",
+    primaryWine: pickHex(
+      effectiveDesign.primaryWine,
+      template?.designConfig?.palette?.primaryWine || "#6D2846"
+    ),
+    accentGold:
+      customGold ||
+      template?.designConfig?.palette?.accentGold ||
+      "#C89D54",
+    inkText:
+      customInk || template?.designConfig?.palette?.inkText || "#2A1726",
+  };
+
+  const resolvedHeadingFont = effectiveDesign.headingFont;
   const headingFontClass =
-    designOverrides?.headingFont === "Cormorant Garamond"
+    resolvedHeadingFont === "Cormorant Garamond"
       ? "font-editorial"
-      : designOverrides?.headingFont === "Playfair Display"
+      : resolvedHeadingFont === "Playfair Display"
       ? "font-serif"
+      : resolvedHeadingFont === "Cinzel"
+      ? "font-royal"
+      : resolvedHeadingFont === "Great Vibes"
+      ? "font-script"
       : profile.displayFontClass || "font-editorial";
 
-  const accentGold = isStarlightTheme ? "#EED29A" : palette.accentGold;
-  const heroTextStyle =
-    isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)
-      ? { color: "#FAF4EB" }
-      : { color: "#2A1726" };
-  const bodyHeadingStyle = isStarlightTheme
+  const bodyFontClass =
+    effectiveDesign.bodyFont === "Cormorant Garamond"
+      ? "font-editorial"
+      : effectiveDesign.bodyFont === "Playfair Display"
+      ? "font-serif"
+      : effectiveDesign.bodyFont === "DM Sans"
+      ? "font-sans"
+      : "";
+
+  const fontScaleClass =
+    effectiveDesign.fontSizeScale === "sm"
+      ? "text-[13px]"
+      : effectiveDesign.fontSizeScale === "lg"
+      ? "text-[17px]"
+      : "";
+
+  const showTextureEffective =
+    Boolean(tierSystem.showTexture) && effectiveDesign.showTexture !== false;
+  const showCornerOrnamentsEffective =
+    Boolean(tierSystem.showCornerOrnaments) && effectiveDesign.showCornerOrnaments !== false;
+  const dividerStyleEffective = effectiveDesign.dividerStyle || "ornament";
+  const borderStyleClass =
+    effectiveDesign.borderStyle === "none"
+      ? "border-0"
+      : effectiveDesign.borderStyle === "double"
+      ? "border-4 border-double"
+      : "border";
+  const backdropOpacityRatio = Number.isFinite(Number(effectiveDesign.backdropOpacity))
+    ? Math.min(0.9, Math.max(0.1, Number(effectiveDesign.backdropOpacity) / 100))
+    : 0.55;
+
+  const accentGold = customGold || (isStarlightTheme ? "#EED29A" : palette.accentGold);
+  const heroTextStyle = customInk
+    ? { color: customInk }
+    : isStarlightTheme || (isPalaceHeroDark && (tierSystem.showFullBleedHeroArt || merged.backgroundPhoto.url))
     ? { color: "#FAF4EB" }
     : { color: "#2A1726" };
+  const bodyHeadingStyle = customInk
+    ? { color: customInk }
+    : isStarlightTheme
+    ? { color: "#FAF4EB" }
+    : { color: "#2A1726" };
+
+  const renderSectionDivider = (dividerGold = accentGold) => {
+    if (dividerStyleEffective === "minimal") return null;
+    if (dividerStyleEffective === "hairline") {
+      return (
+        <div
+          className="mx-auto my-3 h-px w-20 opacity-75"
+          style={{ backgroundColor: dividerGold }}
+          aria-hidden="true"
+        />
+      );
+    }
+    return (
+      <SectionCrownDivider
+        motifKind={profile.motifKind}
+        tier={resolvedTierCode}
+        accentGold={dividerGold}
+        primaryWine={palette.primaryWine}
+      />
+    );
+  };
 
   const [countdown, setCountdown] = useState(() =>
     computeCountdownParts(merged.weddingDate, merged.weddingTime)
@@ -1094,10 +1203,10 @@ export default function InvitationRenderer({
   return (
     <div
       ref={rendererRef}
-      className={`relative w-full overflow-hidden border shadow-2xl transition-[height] duration-300 ${outerRadiusClass} ${stageClosedClass}`}
+      className={`relative w-full overflow-hidden ${borderStyleClass} shadow-2xl transition-[height] duration-300 ${outerRadiusClass} ${stageClosedClass} ${bodyFontClass} ${fontScaleClass}`}
       style={{
-        backgroundColor: profile.surfaceBg,
-        color: isStarlightTheme ? "#FAF4EB" : palette.inkText,
+        backgroundColor: resolvedSurfaceBg,
+        color: customInk || (isStarlightTheme ? "#FAF4EB" : palette.inkText),
         borderColor:
           resolvedTierCode === "luxury"
             ? `${accentGold}BB`
@@ -1109,7 +1218,7 @@ export default function InvitationRenderer({
       data-opened={isOpened ? "true" : "false"}
     >
       {/* Subtle Texture Film for Premium & Luxury */}
-      {tierSystem.showTexture && (
+      {showTextureEffective && (
         <InvitationTextureLayer
           patternKind={profile.patternKind}
           accentGold={accentGold}
@@ -1129,9 +1238,12 @@ export default function InvitationRenderer({
           monogramInitials={merged.monogramInitials}
           headerBlessing={merged.headerBlessing}
           coverHeadline={merged.coverHeadline}
-          coverTagline={isPlumVelvet ? merged.coverTagline : ""}
-          sealCtaLabel={isPlumVelvet ? merged.sealCtaLabel : ""}
-          formalInviteLabel={isPlumVelvet ? merged.formalInviteLabel : ""}
+          coverTagline={merged.coverTagline}
+          sealCtaLabel={merged.sealCtaLabel}
+          formalInviteLabel={merged.formalInviteLabel}
+          customLabels={customLabels}
+          headingFontClass={headingFontClass}
+          backgroundPhotoUrl={merged.backgroundPhoto?.url || ""}
           venueName={merged.primaryVenue?.venueName || ""}
           weddingDate={formatReadableDate(merged.weddingDate, t("renderer.saveTheDate"))}
           compact={Boolean(compact || heroSummaryMode)}
@@ -1165,30 +1277,67 @@ export default function InvitationRenderer({
                   allowMusic ? "pt-14 sm:pt-16" : "pt-9 sm:pt-11"
                 }`
               : "px-5 py-8 sm:px-10 sm:py-10"
-          } ${isFolioLeft && resolvedTierCode === "premium" ? "text-left" : "text-center"}`}
+          } ${
+            effectiveDesign.textAlign === "left"
+              ? "text-left"
+              : effectiveDesign.textAlign === "center"
+              ? "text-center"
+              : isFolioLeft && resolvedTierCode === "premium"
+              ? "text-left"
+              : "text-center"
+          }`}
           style={{
             borderBottom: `1px solid ${accentGold}38`,
           }}
         >
-          {/* Full-Bleed Atmospheric Artwork Backdrop for Premium & Luxury */}
-          {tierSystem.showFullBleedHeroArt && (
+          {/* Full-Bleed Atmospheric Artwork or Custom Background Backdrop */}
+          {(merged.backgroundPhoto?.url || tierSystem.showFullBleedHeroArt) && (
             <>
-              {profile.artworkImage && (
-                <img
-                  src={profile.artworkImage}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                />
+              {merged.backgroundPhoto?.url ? (
+                <>
+                  <img
+                    src={cldUrl(merged.backgroundPhoto.url, "f_auto,q_auto,w_1200")}
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    style={{
+                      objectPosition: `${merged.backgroundPhoto.focalX}% ${merged.backgroundPhoto.focalY}%`,
+                      transform:
+                        merged.backgroundPhoto.zoom > 1
+                          ? `scale(${merged.backgroundPhoto.zoom})`
+                          : undefined,
+                      transformOrigin: `${merged.backgroundPhoto.focalX}% ${merged.backgroundPhoto.focalY}%`,
+                    }}
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        isStarlightTheme || isPalaceHeroDark
+                          ? `rgba(18, 7, 14, ${backdropOpacityRatio})`
+                          : `rgba(252, 248, 242, ${backdropOpacityRatio})`,
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  {profile.artworkImage && (
+                    <img
+                      src={profile.artworkImage}
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    />
+                  )}
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{ background: profile.headerOverlay }}
+                  />
+                </>
               )}
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{ background: profile.headerOverlay }}
-              />
             </>
           )}
 
           {/* Subtle Corner Architectural Flourishes */}
-          {tierSystem.showCornerOrnaments && (
+          {showCornerOrnamentsEffective && (
             <>
               <TemplateCornerOrnament
                 motifKind={profile.motifKind}
@@ -1213,7 +1362,7 @@ export default function InvitationRenderer({
                 : "opacity-100 scale-100"
             }`}
           >
-            {resolvedTierCode === "luxury" && (
+            {(merged.coverTagline || resolvedTierCode === "luxury") && (
               <p
                 className="mb-3 font-royal text-[10px] font-semibold uppercase tracking-[0.36em] break-words"
                 style={{
@@ -1221,7 +1370,7 @@ export default function InvitationRenderer({
                     isStarlightTheme || isPalaceHeroDark ? "#F3D79B" : palette.primaryWine,
                 }}
               >
-                {(isPlumVelvet && merged.coverTagline) ||
+                {merged.coverTagline ||
                   t(`renderer.tagline.${layoutKey}`, { defaultValue: profile.taglinePrefix })}
               </p>
             )}
@@ -1295,21 +1444,16 @@ export default function InvitationRenderer({
                       : accentGold,
                 }}
               >
-                &amp;
+                {coupleSeparator}
               </span>
               <span>{merged.brideName}</span>
             </h1>
 
-            <SectionCrownDivider
-              motifKind={profile.motifKind}
-              tier={resolvedTierCode}
-              accentGold={
-                isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)
-                  ? "#EED29A"
-                  : accentGold
-              }
-              primaryWine={palette.primaryWine}
-            />
+            {renderSectionDivider(
+              isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)
+                ? "#EED29A"
+                : accentGold
+            )}
 
             <p
               className="mt-2 font-editorial italic text-base sm:text-lg opacity-90 max-w-md mx-auto"
@@ -1332,8 +1476,11 @@ export default function InvitationRenderer({
                   <span style={{ color: accentGold }}>&bull;</span>
                   <span>
                     {merged.weddingTime}
-                    {weddingEndTime ? ` – ${weddingEndTime}` : ""}
-                    {timeZone ? ` ${timeZone.split(" ")[0]}` : ""}
+                    {merged.weddingEndTime &&
+                    !String(merged.weddingTime || "").includes(merged.weddingEndTime)
+                      ? ` – ${merged.weddingEndTime}`
+                      : ""}
+                    {merged.timeZone ? ` ${String(merged.timeZone).split(" ")[0]}` : ""}
                   </span>
                 </>
               )}
@@ -1464,15 +1611,18 @@ export default function InvitationRenderer({
               </section>
             )}
 
-            {/* 3A. WEDDING ANNOUNCEMENT & INVITATION MESSAGE (Royal Plum Velvet Signature) */}
-            {isPlumVelvet && merged.personalMessage && (
+            {/* 3A. WEDDING ANNOUNCEMENT & INVITATION MESSAGE */}
+            {merged.personalMessage && (
               <section
                 className="px-6 py-10 sm:px-12 text-center"
                 data-testid="plum-announcement-section"
                 style={{
                   borderColor: `${accentGold}24`,
-                  background:
-                    "radial-gradient(ellipse at 50% 50%, rgba(107,18,53,0.22) 0%, rgba(37,8,22,0) 75%)",
+                  background: isPlumVelvet
+                    ? "radial-gradient(ellipse at 50% 50%, rgba(107,18,53,0.22) 0%, rgba(37,8,22,0) 75%)"
+                    : isStarlightTheme
+                    ? "rgba(255,244,224,0.025)"
+                    : `${palette.champagneBg}45`,
                 }}
               >
                 <div className="mx-auto max-w-xl">
@@ -1480,15 +1630,14 @@ export default function InvitationRenderer({
                     className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em] break-words"
                     style={{ color: accentGold }}
                   >
-                    {(isPlumVelvet && merged.formalInviteLabel) || t("renderer.formalInvitation")}
+                    {merged.formalInviteLabel || t("renderer.formalInvitation")}
                   </p>
-                  <SectionCrownDivider
-                    motifKind={profile.motifKind}
-                    tier={resolvedTierCode}
-                    accentGold={accentGold}
-                    primaryWine={palette.primaryWine}
-                  />
-                  <p className="mt-4 font-editorial italic text-xl sm:text-2xl leading-relaxed text-[#FAF1E4]/95">
+                  {renderSectionDivider()}
+                  <p
+                    className={`mt-4 font-editorial italic text-xl sm:text-2xl leading-relaxed ${
+                      isStarlightTheme ? "text-[#FAF1E4]/95" : "opacity-90"
+                    }`}
+                  >
                     &ldquo;{merged.personalMessage}&rdquo;
                   </p>
                 </div>
@@ -1512,13 +1661,13 @@ export default function InvitationRenderer({
                         className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
                         style={{ color: accentGold }}
                       >
-                        {t("renderer.brideAndGroom")}
+                        {customLabels.portraitsEyebrow || t("renderer.brideAndGroom")}
                       </p>
                       <h2
-                        className="mt-1.5 font-editorial text-2xl sm:text-3xl font-semibold"
+                        className={`mt-1.5 ${headingFontClass} text-2xl sm:text-3xl font-semibold`}
                         style={bodyHeadingStyle}
                       >
-                        {t("renderer.heartsUnited")}
+                        {customLabels.portraitsHeading || t("renderer.heartsUnited")}
                       </h2>
                     </div>
 
@@ -1530,7 +1679,7 @@ export default function InvitationRenderer({
                       }`}
                     >
                       <RoyalPlumPortraitCard
-                        roleLabel={t("renderer.theBride")}
+                        roleLabel={customLabels.brideRoleLabel || t("renderer.theBride")}
                         personName={merged.brideName}
                         bio={merged.brideBio}
                         photoSlot={merged.bridePhoto}
@@ -1558,7 +1707,7 @@ export default function InvitationRenderer({
                             backgroundColor: "rgba(37,8,22,0.86)",
                           }}
                         >
-                          &amp;
+                          {coupleSeparator}
                         </div>
                         <div
                           className="h-10 w-px"
@@ -1567,7 +1716,7 @@ export default function InvitationRenderer({
                       </div>
 
                       <RoyalPlumPortraitCard
-                        roleLabel={t("renderer.theGroom")}
+                        roleLabel={customLabels.groomRoleLabel || t("renderer.theGroom")}
                         personName={merged.groomName}
                         bio={merged.groomBio}
                         photoSlot={merged.groomPhoto}
@@ -1585,8 +1734,16 @@ export default function InvitationRenderer({
                         className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                         style={{ color: accentGold }}
                       >
-                        {t("renderer.brideAndGroom")}
+                        {customLabels.portraitsEyebrow || t("renderer.brideAndGroom")}
                       </p>
+                      {customLabels.portraitsHeading && (
+                        <h2
+                          className={`mt-1.5 ${headingFontClass} text-2xl sm:text-3xl font-semibold`}
+                          style={bodyHeadingStyle}
+                        >
+                          {customLabels.portraitsHeading}
+                        </h2>
+                      )}
                     </div>
                     <div
                       className={`grid gap-6 ${
@@ -1624,10 +1781,10 @@ export default function InvitationRenderer({
                               className="font-royal text-[10px] uppercase tracking-[0.22em]"
                               style={{ color: accentGold }}
                             >
-                              {t("renderer.theBride")}
+                              {customLabels.brideRoleLabel || t("renderer.theBride")}
                             </p>
                             <p
-                              className="font-editorial text-xl font-semibold"
+                              className={`font-editorial text-xl font-semibold ${headingFontClass}`}
                               style={bodyHeadingStyle}
                             >
                               {merged.brideName}
@@ -1670,10 +1827,10 @@ export default function InvitationRenderer({
                               className="font-royal text-[10px] uppercase tracking-[0.22em]"
                               style={{ color: accentGold }}
                             >
-                              {t("renderer.theGroom")}
+                              {customLabels.groomRoleLabel || t("renderer.theGroom")}
                             </p>
                             <p
-                              className="font-editorial text-xl font-semibold"
+                              className={`font-editorial text-xl font-semibold ${headingFontClass}`}
                               style={bodyHeadingStyle}
                             >
                               {merged.groomName}
@@ -1699,15 +1856,22 @@ export default function InvitationRenderer({
                 style={{ borderColor: `${accentGold}24` }}
               >
                 <div className="mx-auto max-w-xl">
-                  <div className={isFolioLeft ? "text-left" : "text-center"}>
+                  <div
+                    className={
+                      effectiveDesign.textAlign === "left" ||
+                      (effectiveDesign.textAlign !== "center" && isFolioLeft)
+                        ? "text-left"
+                        : "text-center"
+                    }
+                  >
                     <p
                       className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                       style={{ color: accentGold }}
                     >
-                      {t("renderer.ourChapter")}
+                      {customLabels.loveStoryEyebrow || t("renderer.ourChapter")}
                     </p>
                     <h2
-                      className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
+                      className={`mt-1.5 ${headingFontClass} text-3xl sm:text-4xl font-semibold`}
                       style={bodyHeadingStyle}
                     >
                       {merged.loveStory.title || t("renderer.defaultLoveStoryTitle")}
@@ -1733,7 +1897,8 @@ export default function InvitationRenderer({
 
             {/* 5. FAMILY BLESSINGS DIPTYCH (Hairline Split — Zero Card Boxes) */}
             {(merged.familyDetails?.brideParents ||
-              merged.familyDetails?.groomParents) && (
+              merged.familyDetails?.groomParents ||
+              merged.hostNames) && (
               <section
                 className="px-6 py-10 sm:px-12"
                 style={{ borderColor: `${accentGold}24` }}
@@ -1742,11 +1907,23 @@ export default function InvitationRenderer({
                   className="text-center font-royal text-[10px] font-semibold uppercase tracking-[0.3em] mb-7"
                   style={{ color: accentGold }}
                 >
-                  {resolvedTierCode === "luxury"
-                    ? t("renderer.elderBlessings")
-                    : t("renderer.familyLove")}
+                  {customLabels.familyHeading ||
+                    (resolvedTierCode === "luxury"
+                      ? t("renderer.elderBlessings")
+                      : t("renderer.familyLove"))}
                 </p>
 
+                {merged.hostNames && (
+                  <p
+                    className={`mb-6 text-center ${headingFontClass} text-lg sm:text-xl font-medium opacity-90`}
+                    style={bodyHeadingStyle}
+                  >
+                    {merged.hostNames}
+                  </p>
+                )}
+
+                {(merged.familyDetails?.brideParents ||
+                  merged.familyDetails?.groomParents) && (
                 <div
                   className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x max-w-2xl mx-auto"
                   style={{ borderColor: `${accentGold}40` }}
@@ -1760,9 +1937,9 @@ export default function InvitationRenderer({
                         className="font-royal text-[9.5px] uppercase tracking-[0.26em] opacity-75"
                         style={{ color: accentGold }}
                       >
-                        {t("renderer.groomSide")}
+                        {customLabels.groomFamilyLabel || t("renderer.groomSide")}
                       </p>
-                      <p className="mt-2 font-editorial text-xl font-semibold" style={bodyHeadingStyle}>
+                      <p className={`mt-2 ${headingFontClass} text-xl font-semibold`} style={bodyHeadingStyle}>
                         {merged.familyDetails.groomParents}
                       </p>
                       {merged.familyDetails.groomFamilyNote && (
@@ -1781,9 +1958,9 @@ export default function InvitationRenderer({
                         className="font-royal text-[9.5px] uppercase tracking-[0.26em] opacity-75"
                         style={{ color: accentGold }}
                       >
-                        {t("renderer.brideSide")}
+                        {customLabels.brideFamilyLabel || t("renderer.brideSide")}
                       </p>
-                      <p className="mt-2 font-editorial text-xl font-semibold" style={bodyHeadingStyle}>
+                      <p className={`mt-2 ${headingFontClass} text-xl font-semibold`} style={bodyHeadingStyle}>
                         {merged.familyDetails.brideParents}
                       </p>
                       {merged.familyDetails.brideFamilyNote && (
@@ -1794,6 +1971,7 @@ export default function InvitationRenderer({
                     </div>
                   )}
                 </div>
+                )}
               </section>
             )}
 
@@ -1817,19 +1995,21 @@ export default function InvitationRenderer({
                     className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                     style={{ color: accentGold }}
                   >
-                    {resolvedTierCode === "luxury"
-                      ? t("renderer.chronicleLuxury")
-                      : resolvedTierCode === "premium"
-                      ? t("renderer.chroniclePremium")
-                      : t("renderer.chronicleBasic")}
+                    {customLabels.eventsEyebrow ||
+                      (resolvedTierCode === "luxury"
+                        ? t("renderer.chronicleLuxury")
+                        : resolvedTierCode === "premium"
+                        ? t("renderer.chroniclePremium")
+                        : t("renderer.chronicleBasic"))}
                   </p>
                   <h2
-                    className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
+                    className={`mt-1.5 ${headingFontClass} text-3xl sm:text-4xl font-semibold`}
                     style={bodyHeadingStyle}
                   >
-                    {resolvedTierCode === "luxury"
-                      ? t("renderer.ceremoniesTitleLuxury")
-                      : t("renderer.ceremoniesTitleDefault")}
+                    {customLabels.eventsHeading ||
+                      (resolvedTierCode === "luxury"
+                        ? t("renderer.ceremoniesTitleLuxury")
+                        : t("renderer.ceremoniesTitleDefault"))}
                   </h2>
                   {isPlumVelvet && (
                     <p className="mt-2 mx-auto max-w-md text-xs sm:text-sm opacity-80">
@@ -1848,12 +2028,7 @@ export default function InvitationRenderer({
                       )}
                     </p>
                   )}
-                  <SectionCrownDivider
-                    motifKind={profile.motifKind}
-                    tier={resolvedTierCode}
-                    accentGold={accentGold}
-                    primaryWine={palette.primaryWine}
-                  />
+                  {renderSectionDivider()}
                 </div>
 
                 {/* BASIC (₹299): Clean Centered Ruled Stationery Ledger */}
@@ -1862,31 +2037,49 @@ export default function InvitationRenderer({
                     className="mx-auto max-w-lg divide-y"
                     style={{ borderColor: `${accentGold}40` }}
                   >
-                    {merged.events.map((eventItem, idx) => (
-                      <div
-                        key={eventItem.id || `${eventItem.type}-${idx}`}
-                        className="py-5 text-center"
-                        style={{ borderColor: `${accentGold}35` }}
-                      >
-                        <span
-                          className="font-royal text-[10px] uppercase tracking-[0.28em]"
-                          style={{ color: accentGold }}
+                    {merged.events.map((eventItem, idx) => {
+                      const timeSpan = [eventItem.time, eventItem.endTime]
+                        .filter(Boolean)
+                        .join(" – ");
+                      const { heading: evHeading, eyebrowType } = resolveEventDisplay(
+                        eventItem,
+                        t("renderer.defaultCeremony")
+                      );
+                      return (
+                        <div
+                          key={eventItem.id || `${eventItem.type}-${idx}`}
+                          className="py-5 text-center"
+                          style={{ borderColor: `${accentGold}35` }}
                         >
-                          {toRomanNumeral(idx)}. {eventItem.type || t("renderer.defaultCeremony")}
-                        </span>
-                        <h3
-                          className="mt-1 font-editorial text-2xl font-semibold"
-                          style={bodyHeadingStyle}
-                        >
-                          {eventItem.title || eventItem.type}
-                        </h3>
-                        <p className="mt-1.5 text-xs tracking-wide opacity-80">
-                          {[eventItem.date, eventItem.time, eventItem.venueName]
-                            .filter(Boolean)
-                            .join("  ·  ")}
-                        </p>
-                      </div>
-                    ))}
+                          <span
+                            className="font-royal text-[10px] uppercase tracking-[0.28em]"
+                            style={{ color: accentGold }}
+                          >
+                            {toRomanNumeral(idx)}
+                            {eyebrowType ? `. ${eyebrowType}` : ""}
+                          </span>
+                          <h3
+                            className={`mt-1 ${headingFontClass} text-2xl font-semibold`}
+                            style={bodyHeadingStyle}
+                          >
+                            {evHeading}
+                          </h3>
+                          <p className="mt-1.5 text-xs tracking-wide opacity-80">
+                            {[eventItem.date, timeSpan, eventItem.venueName]
+                              .filter(Boolean)
+                              .join("  ·  ")}
+                          </p>
+                          {eventItem.manualAddress && (
+                            <p className="mt-1 text-[11px] opacity-70">{eventItem.manualAddress}</p>
+                          )}
+                          {eventItem.description && (
+                            <p className="mt-1.5 mx-auto max-w-md text-xs italic opacity-75">
+                              {eventItem.description}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1896,49 +2089,67 @@ export default function InvitationRenderer({
                     className="mx-auto max-w-xl border-l pl-6 sm:pl-8 space-y-7"
                     style={{ borderColor: `${accentGold}75` }}
                   >
-                    {merged.events.map((eventItem, idx) => (
-                      <div
-                        key={eventItem.id || `${eventItem.type}-${idx}`}
-                        className="relative pb-6 border-b last:border-b-0 last:pb-0 text-left"
-                        style={{ borderColor: `${accentGold}30` }}
-                      >
-                        <span
-                          className="absolute -left-[29px] sm:-left-[37px] top-1.5 h-2.5 w-2.5 rounded-full border-2"
-                          style={{
-                            borderColor: palette.primaryWine,
-                            backgroundColor: isStarlightTheme ? "#120D1A" : profile.surfaceBg,
-                          }}
-                          aria-hidden="true"
-                        />
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span
-                            className="font-royal text-[10px] font-semibold uppercase tracking-[0.26em]"
-                            style={{ color: accentGold }}
-                          >
-                            0{idx + 1} &mdash; {eventItem.type || t("renderer.defaultCeremony")}
-                          </span>
-                          <span className="text-xs font-medium opacity-75">
-                            {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
-                          </span>
-                        </div>
-                        <h3
-                          className="mt-1.5 font-editorial text-2xl font-semibold"
-                          style={bodyHeadingStyle}
+                    {merged.events.map((eventItem, idx) => {
+                      const timeSpan = [eventItem.time, eventItem.endTime]
+                        .filter(Boolean)
+                        .join(" – ");
+                      const { heading: evHeading, eyebrowType } = resolveEventDisplay(
+                        eventItem,
+                        t("renderer.defaultCeremony")
+                      );
+                      return (
+                        <div
+                          key={eventItem.id || `${eventItem.type}-${idx}`}
+                          className="relative pb-6 border-b last:border-b-0 last:pb-0 text-left"
+                          style={{ borderColor: `${accentGold}30` }}
                         >
-                          {eventItem.title || eventItem.type}
-                        </h3>
-                        <p className="mt-1.5 text-xs opacity-80">
-                          {[
-                            eventItem.venueName,
-                            eventItem.dressCode
-                              ? t("renderer.attireLabel", { dressCode: eventItem.dressCode })
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join("  •  ")}
-                        </p>
-                      </div>
-                    ))}
+                          <span
+                            className="absolute -left-[29px] sm:-left-[37px] top-1.5 h-2.5 w-2.5 rounded-full border-2"
+                            style={{
+                              borderColor: palette.primaryWine,
+                              backgroundColor: isStarlightTheme ? "#120D1A" : resolvedSurfaceBg,
+                            }}
+                            aria-hidden="true"
+                          />
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span
+                              className="font-royal text-[10px] font-semibold uppercase tracking-[0.26em]"
+                              style={{ color: accentGold }}
+                            >
+                              0{idx + 1}
+                              {eyebrowType ? ` — ${eyebrowType}` : ""}
+                            </span>
+                            <span className="text-xs font-medium opacity-75">
+                              {[eventItem.date, timeSpan].filter(Boolean).join(" • ")}
+                            </span>
+                          </div>
+                          <h3
+                            className={`mt-1.5 ${headingFontClass} text-2xl font-semibold`}
+                            style={bodyHeadingStyle}
+                          >
+                            {evHeading}
+                          </h3>
+                          <p className="mt-1.5 text-xs opacity-80">
+                            {[
+                              eventItem.venueName,
+                              eventItem.dressCode
+                                ? t("renderer.attireLabel", { dressCode: eventItem.dressCode })
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join("  •  ")}
+                          </p>
+                          {eventItem.manualAddress && (
+                            <p className="mt-1 text-[11px] opacity-70">{eventItem.manualAddress}</p>
+                          )}
+                          {eventItem.description && (
+                            <p className="mt-1.5 text-xs italic opacity-75">
+                              {eventItem.description}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1948,42 +2159,58 @@ export default function InvitationRenderer({
                     className="mx-auto max-w-2xl divide-y"
                     style={{ borderColor: `${accentGold}45` }}
                   >
-                    {merged.events.map((eventItem, idx) => (
-                      <div
-                        key={eventItem.id || `${eventItem.type}-${idx}`}
-                        className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-baseline text-left"
-                        style={{ borderColor: `${accentGold}35` }}
-                      >
-                        <div className="sm:col-span-4">
-                          <p
-                            className="font-royal text-xs font-semibold uppercase tracking-[0.24em]"
-                            style={{ color: accentGold }}
-                          >
-                            {toRomanNumeral(idx)}. {eventItem.type || t("renderer.defaultCeremony")}
-                          </p>
-                          <p className="mt-1 text-xs opacity-75">
-                            {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
-                          </p>
-                        </div>
+                    {merged.events.map((eventItem, idx) => {
+                      const timeSpan = [eventItem.time, eventItem.endTime]
+                        .filter(Boolean)
+                        .join(" – ");
+                      const { heading: evHeading, eyebrowType } = resolveEventDisplay(
+                        eventItem,
+                        t("renderer.defaultCeremony")
+                      );
+                      return (
+                        <div
+                          key={eventItem.id || `${eventItem.type}-${idx}`}
+                          className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-baseline text-left"
+                          style={{ borderColor: `${accentGold}35` }}
+                        >
+                          <div className="sm:col-span-4">
+                            <p
+                              className="font-royal text-xs font-semibold uppercase tracking-[0.24em]"
+                              style={{ color: accentGold }}
+                            >
+                              {toRomanNumeral(idx)}
+                              {eyebrowType ? `. ${eyebrowType}` : "."}
+                            </p>
+                            <p className="mt-1 text-xs opacity-75">
+                              {[eventItem.date, timeSpan].filter(Boolean).join(" • ")}
+                            </p>
+                          </div>
 
-                        <div className="sm:col-span-8">
-                          <h3
-                            className="font-editorial text-2xl sm:text-3xl font-semibold leading-snug"
-                            style={bodyHeadingStyle}
-                          >
-                            {eventItem.title || eventItem.type}
-                          </h3>
-                          <div className="mt-2 space-y-0.5 text-xs opacity-85">
-                            {eventItem.venueName && <p>{eventItem.venueName}</p>}
-                            {eventItem.dressCode && (
-                              <p className="italic" style={{ color: accentGold }}>
-                                {t("renderer.attireLabel", { dressCode: eventItem.dressCode })}
-                              </p>
-                            )}
+                          <div className="sm:col-span-8">
+                            <h3
+                              className={`${headingFontClass} text-2xl sm:text-3xl font-semibold leading-snug`}
+                              style={bodyHeadingStyle}
+                            >
+                              {evHeading}
+                            </h3>
+                            <div className="mt-2 space-y-0.5 text-xs opacity-85">
+                              {eventItem.venueName && <p>{eventItem.venueName}</p>}
+                              {eventItem.manualAddress && (
+                                <p className="opacity-75">{eventItem.manualAddress}</p>
+                              )}
+                              {eventItem.dressCode && (
+                                <p className="italic" style={{ color: accentGold }}>
+                                  {t("renderer.attireLabel", { dressCode: eventItem.dressCode })}
+                                </p>
+                              )}
+                              {eventItem.description && (
+                                <p className="pt-1 italic opacity-80">{eventItem.description}</p>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -1996,10 +2223,10 @@ export default function InvitationRenderer({
                   className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                   style={{ color: accentGold }}
                 >
-                  {t("renderer.celebrationVenue")}
+                  {customLabels.venueEyebrow || t("renderer.celebrationVenue")}
                 </p>
                 <h3
-                  className="mt-2 font-editorial text-2xl sm:text-3xl font-semibold"
+                  className={`mt-2 ${headingFontClass} text-2xl sm:text-3xl font-semibold`}
                   style={bodyHeadingStyle}
                 >
                   {merged.primaryVenue.venueName}
@@ -2012,9 +2239,9 @@ export default function InvitationRenderer({
                     {t("renderer.nearLandmark", { landmark: merged.primaryVenue.landmark })}
                   </p>
                 )}
-                {venueInstructions && (
+                {merged.venueInstructions && (
                   <p className="mt-1.5 text-xs italic opacity-75">
-                    {venueInstructions}
+                    {merged.venueInstructions}
                   </p>
                 )}
 
@@ -2060,7 +2287,7 @@ export default function InvitationRenderer({
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{t("renderer.copyAddress")}</span>
+                        <span>{customLabels.copyAddressLabel || t("renderer.copyAddress")}</span>
                       </>
                     )}
                   </button>
@@ -2081,7 +2308,7 @@ export default function InvitationRenderer({
                       }}
                     >
                       <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{t("renderer.openGoogleMaps")}</span>
+                      <span>{customLabels.mapButtonLabel || t("renderer.openGoogleMaps")}</span>
                       <ExternalLink className="w-3 h-3 opacity-80" aria-hidden="true" />
                     </a>
                   )}
@@ -2101,13 +2328,13 @@ export default function InvitationRenderer({
                     className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
                     style={{ color: accentGold }}
                   >
-                    {t("renderer.capturedMoments")}
+                    {customLabels.galleryEyebrow || t("renderer.capturedMoments")}
                   </p>
                   <h2
-                    className="mt-1 font-editorial text-3xl font-semibold"
+                    className={`mt-1 ${headingFontClass} text-3xl font-semibold`}
                     style={bodyHeadingStyle}
                   >
-                    {t("renderer.coupleGallery")}
+                    {customLabels.galleryHeading || t("renderer.coupleGallery")}
                   </h2>
                 </div>
                 {isPlumVelvet ? (
@@ -2201,13 +2428,13 @@ export default function InvitationRenderer({
                       style={{ color: accentGold }}
                     >
                       <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{t("renderer.attireSpecialNotes")}</span>
+                      <span>{customLabels.notesEyebrow || t("renderer.attireSpecialNotes")}</span>
                     </p>
                     <h3
-                      className="mt-1.5 font-editorial text-2xl sm:text-3xl font-semibold"
+                      className={`mt-1.5 ${headingFontClass} text-2xl sm:text-3xl font-semibold`}
                       style={bodyHeadingStyle}
                     >
-                      {t("renderer.dressCodeHospitality")}
+                      {customLabels.notesHeading || t("renderer.dressCodeHospitality")}
                     </h3>
                     {merged.dressCodeNote && (
                       <p className="mt-3 text-sm font-medium leading-relaxed opacity-95">
@@ -2224,13 +2451,65 @@ export default function InvitationRenderer({
                         <p className="mt-3 text-xs sm:text-sm leading-relaxed opacity-85">
                           {merged.events
                             .filter((e) => e.dressCode)
-                            .map((e) => `${e.type}: ${e.dressCode}`)
+                            .map((e) => {
+                              const { heading: evName } = resolveEventDisplay(
+                                e,
+                                t("renderer.defaultCeremony")
+                              );
+                              return `${evName}: ${e.dressCode}`;
+                            })
                             .join("  •  ")}
                         </p>
                       )}
                   </div>
                 </section>
               )}
+
+            {/* 8C. HOST RSVP & HOSPITALITY CONTACT DETAILS */}
+            {(merged.rsvpDetails?.contactName ||
+              merged.rsvpDetails?.contactPhone ||
+              merged.rsvpDetails?.contactEmail ||
+              merged.rsvpDetails?.deadline ||
+              merged.rsvpDetails?.note) && (
+              <section
+                className="px-6 py-8 sm:px-12 text-center"
+                data-testid="renderer-rsvp-contact-section"
+                style={{ borderColor: `${accentGold}24` }}
+              >
+                <div className="mx-auto max-w-lg space-y-2">
+                  <p
+                    className="font-royal text-[10px] font-semibold uppercase tracking-[0.3em]"
+                    style={{ color: accentGold }}
+                  >
+                    {customLabels.rsvpEyebrow || t("guestInteractions.rsvpEyebrow")}
+                  </p>
+                  {merged.rsvpDetails.deadline && (
+                    <p className="text-xs font-semibold uppercase tracking-wider opacity-85">
+                      {t("renderer.rsvpDeadlineLabel", {
+                        defaultValue: "Kindly reply by",
+                      })}{" "}
+                      {merged.rsvpDetails.deadline}
+                    </p>
+                  )}
+                  {(merged.rsvpDetails.contactName ||
+                    merged.rsvpDetails.contactPhone ||
+                    merged.rsvpDetails.contactEmail) && (
+                    <p className="text-xs sm:text-sm opacity-90">
+                      {[
+                        merged.rsvpDetails.contactName,
+                        merged.rsvpDetails.contactPhone,
+                        merged.rsvpDetails.contactEmail,
+                      ]
+                        .filter(Boolean)
+                        .join("  ·  ")}
+                    </p>
+                  )}
+                  {merged.rsvpDetails.note && (
+                    <p className="text-xs italic opacity-75">{merged.rsvpDetails.note}</p>
+                  )}
+                </div>
+              </section>
+            )}
 
             {/* 9. LUXURY RSVP & WISHES SALON */}
             <LuxuryGuestInteractions
@@ -2241,13 +2520,20 @@ export default function InvitationRenderer({
               interactiveGuestActions={interactiveGuestActions}
               isStarlightTheme={isStarlightTheme}
               palette={palette}
+              customLabels={customLabels}
+              headingFontClass={headingFontClass}
+              inkText={customInk}
               wishes={wishes}
               onSubmitRsvp={onSubmitRsvp}
               onSubmitWish={onSubmitWish}
             />
 
             {/* 10. FINAL THANK-YOU SCREEN & CLOSING BLESSING FOOTER */}
-            {(merged.personalMessage || merged.thankYouNote || isPlumVelvet) && (
+            {(merged.personalMessage ||
+              merged.thankYouNote ||
+              isPlumVelvet ||
+              customLabels.footerSignature ||
+              interactiveOpening) && (
               <footer
                 className={`px-6 sm:px-12 text-center ${
                   isPlumVelvet && watermark ? "pt-12 pb-20 sm:pb-24" : "py-12"
@@ -2258,51 +2544,48 @@ export default function InvitationRenderer({
                 {isPlumVelvet ? (
                   <BotanicalWreathSpray accentGold={accentGold} />
                 ) : (
-                  <SectionCrownDivider
-                    motifKind={profile.motifKind}
-                    tier={resolvedTierCode}
-                    accentGold={accentGold}
-                    primaryWine={palette.primaryWine}
-                  />
+                  renderSectionDivider()
                 )}
-                {isPlumVelvet && (
+                {(customLabels.footerEyebrow || isPlumVelvet) && (
                   <p
                     className="mt-2 font-royal text-[10px] font-semibold uppercase tracking-[0.34em]"
                     style={{ color: accentGold }}
                   >
-                    {t("renderer.endlessGratitude")}
+                    {customLabels.footerEyebrow || t("renderer.endlessGratitude")}
                   </p>
                 )}
-                <p className="mt-4 mx-auto max-w-lg font-editorial italic text-xl sm:text-2xl leading-relaxed opacity-90">
-                  &ldquo;
-                  {isPlumVelvet
-                    ? merged.thankYouNote ||
-                      merged.personalMessage ||
-                      t("renderer.defaultThankYouNote")
-                    : merged.thankYouNote || merged.personalMessage}
-                  &rdquo;
-                </p>
+                {(merged.thankYouNote || isPlumVelvet) && (
+                  <p className="mt-4 mx-auto max-w-lg font-editorial italic text-xl sm:text-2xl leading-relaxed opacity-90">
+                    &ldquo;
+                    {merged.thankYouNote || t("renderer.defaultThankYouNote")}
+                    &rdquo;
+                  </p>
+                )}
                 <p
                   className={`mt-4 font-script text-2xl sm:text-3xl ${
-                    isPlumVelvet
+                    customLabels.footerSignature
+                      ? ""
+                      : isPlumVelvet
                       ? "flex flex-wrap items-center justify-center gap-x-2"
                       : ""
                   }`}
                   style={{ color: accentGold }}
                 >
-                  {isPlumVelvet ? (
+                  {customLabels.footerSignature ? (
+                    <span>{customLabels.footerSignature}</span>
+                  ) : isPlumVelvet ? (
                     <>
                       <span>{merged.groomName}</span>
-                      <span className="inline-block pl-0.5 pr-1.5">&amp;</span>
+                      <span className="inline-block pl-0.5 pr-1.5">{coupleSeparator}</span>
                       <span>{merged.brideName}</span>
                     </>
                   ) : (
                     <>
-                      {merged.groomName} &amp; {merged.brideName}
+                      {merged.groomName} {coupleSeparator} {merged.brideName}
                     </>
                   )}
                 </p>
-                {isPlumVelvet && interactiveOpening && (
+                {interactiveOpening && (
                   <button
                     type="button"
                     onClick={() => {
@@ -2319,7 +2602,7 @@ export default function InvitationRenderer({
                     }}
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                    <span>{t("renderer.replayEnvelope")}</span>
+                    <span>{customLabels.replayCtaLabel || t("renderer.replayEnvelope")}</span>
                   </button>
                 )}
               </footer>

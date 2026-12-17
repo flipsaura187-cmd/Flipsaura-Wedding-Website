@@ -26,7 +26,14 @@ function checkReducedMotion() {
 /**
  * Embossed architectural crest medallion serving as interactive wax seal or brass palace lock.
  */
-function RoyalSealMedallion({ monogram, label, isDarkOrPalace, accentGold, primaryWine }) {
+function RoyalSealMedallion({
+  monogram,
+  label,
+  sealBrandLabel = "BEPLANR",
+  isDarkOrPalace,
+  accentGold,
+  primaryWine,
+}) {
   return (
     <div className="relative flex flex-col items-center">
       <div
@@ -49,8 +56,8 @@ function RoyalSealMedallion({ monogram, label, isDarkOrPalace, accentGold, prima
           <span className="font-royal text-base font-bold tracking-[0.12em]">
             {monogram}
           </span>
-          <span className="mt-0.5 text-[7.5px] font-semibold uppercase tracking-[0.22em] opacity-85">
-            BEPLANR
+          <span className="mt-0.5 text-[7.5px] font-semibold uppercase tracking-[0.22em] opacity-85 max-w-[66px] truncate">
+            {String(sealBrandLabel || "").trim() || "BEPLANR"}
           </span>
         </div>
       </div>
@@ -78,8 +85,12 @@ export default function OpeningGateOverlay({
   monogramInitials = "",
   headerBlessing = "With the blessings of our families",
   coverHeadline = "",
+  coverTagline = "",
   sealCtaLabel = "",
   formalInviteLabel = "",
+  customLabels = {},
+  headingFontClass = "",
+  backgroundPhotoUrl = "",
   venueName = "",
   weddingDate = "",
   compact = false,
@@ -105,6 +116,7 @@ export default function OpeningGateOverlay({
   const profile = resolveTemplateProfile(layoutKey);
   const primaryWine = palette?.primaryWine || "#6D2846";
   const accentGold = palette?.accentGold || "#C89D54";
+  const safeLabels = customLabels && typeof customLabels === "object" ? customLabels : {};
 
   const monogram =
     String(monogramInitials || "").trim() ||
@@ -117,12 +129,17 @@ export default function OpeningGateOverlay({
   const unlockCtaText = t(`renderer.unlockCta.${layoutKey}`, {
     defaultValue: profile.unlockCtaLabel,
   });
-  const resolvedUnlockCtaText =
-    (layoutKey === "plum-velvet-envelope" && String(sealCtaLabel || "").trim()) ||
-    unlockCtaText;
+  const resolvedUnlockCtaText = String(sealCtaLabel || "").trim() || unlockCtaText;
   const resolvedFormalInvitationLabel =
-    (layoutKey === "plum-velvet-envelope" && String(formalInviteLabel || "").trim()) ||
-    t("renderer.formalInvitation");
+    String(formalInviteLabel || "").trim() || t("renderer.formalInvitation");
+  const resolvedCoverTagline = String(coverTagline || "").trim();
+  const resolvedSkipIntroLabel =
+    String(safeLabels.skipIntroLabel || "").trim() || t("openingGate.skipIntro");
+  const resolvedSealBrandLabel =
+    String(safeLabels.sealBrandLabel || "").trim() || "BEPLANR";
+  const resolvedCoupleSep = String(safeLabels.coupleSeparator || "").trim() || "&";
+  const resolvedGateFont = headingFontClass || profile.displayFontClass || "font-editorial";
+  const resolvedArtworkSrc = sanitizeAssetUrl(backgroundPhotoUrl) || profile.artworkImage;
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -262,9 +279,9 @@ export default function OpeningGateOverlay({
 
   const isRevealed = phase === "open";
   const isAnimatingOpen = phase === "opening" || phase === "open";
-  const formattedShortDate = weddingDate
-    ? String(weddingDate).trim()
-    : "";
+  const formattedShortDate =
+    String(safeLabels.coverDateBadge || "").trim() ||
+    (weddingDate ? String(weddingDate).trim() : "");
 
   const musicButtonNode = allowMusic ? (
     <div className="flex flex-col items-start gap-1">
@@ -350,7 +367,7 @@ export default function OpeningGateOverlay({
               className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-espresso shadow-md border border-black/15 hover:bg-white transition-colors shrink-0"
             >
               <X className="w-3 h-3" aria-hidden="true" />
-              <span>{t("openingGate.skipIntro")}</span>
+              <span>{resolvedSkipIntroLabel}</span>
             </button>
           </div>
 
@@ -386,7 +403,7 @@ export default function OpeningGateOverlay({
                 }}
               >
                 <img
-                  src={profile.artworkImage}
+                  src={resolvedArtworkSrc}
                   alt=""
                   className="h-full w-[200%] max-w-none object-cover object-left"
                 />
@@ -408,7 +425,7 @@ export default function OpeningGateOverlay({
                 }}
               >
                 <img
-                  src={profile.artworkImage}
+                  src={resolvedArtworkSrc}
                   alt=""
                   className="h-full w-[200%] max-w-none object-cover object-right -translate-x-1/2"
                 />
@@ -428,14 +445,19 @@ export default function OpeningGateOverlay({
                   isAnimatingOpen ? "opacity-0 scale-95 pointer-events-none" : "opacity-100"
                 }`}
               >
+                {resolvedCoverTagline && (
+                  <p className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.28em] text-[#EED29A]">
+                    {resolvedCoverTagline}
+                  </p>
+                )}
                 <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#F3D79B]">
                   {headerBlessing}
                 </p>
 
-                <h3 className="mt-3 font-editorial text-3xl sm:text-5xl font-semibold text-[#FCF7EE] drop-shadow flex flex-wrap items-center justify-center gap-x-3">
+                <h3 className={`mt-3 ${resolvedGateFont} text-3xl sm:text-5xl font-semibold text-[#FCF7EE] drop-shadow flex flex-wrap items-center justify-center gap-x-3`}>
                   <span>{groomName}</span>
                   <span className="font-script text-[1.15em] font-normal text-[#EED29A] inline-block pl-1 pr-2">
-                    &amp;
+                    {resolvedCoupleSep}
                   </span>
                   <span>{brideName}</span>
                 </h3>
@@ -453,7 +475,8 @@ export default function OpeningGateOverlay({
                 >
                   <RoyalSealMedallion
                     monogram={monogram}
-                    label={unlockCtaText}
+                    label={resolvedUnlockCtaText}
+                    sealBrandLabel={resolvedSealBrandLabel}
                     isDarkOrPalace={true}
                     accentGold={accentGold}
                     primaryWine={primaryWine}
@@ -471,10 +494,16 @@ export default function OpeningGateOverlay({
               monogram={monogram}
               headerBlessing={headerBlessing}
               coverHeadline={coverHeadline}
+              coverTagline={resolvedCoverTagline}
               weddingDate={formattedShortDate}
               venueName={venueName}
               formalInvitationLabel={resolvedFormalInvitationLabel}
               unlockCtaText={resolvedUnlockCtaText}
+              coupleSeparator={resolvedCoupleSep}
+              sealBrandLabel={resolvedSealBrandLabel}
+              headingFontClass={resolvedGateFont}
+              accentGold={accentGold}
+              inkText={palette?.inkText || ""}
               phase={phase}
               reducedMotion={reducedMotion}
               compact={compact}
@@ -515,10 +544,12 @@ export default function OpeningGateOverlay({
                   }}
                 >
                   <span
-                    className="text-[9px] font-semibold uppercase tracking-[0.32em]"
+                    className="text-[9px] font-semibold uppercase tracking-[0.32em] px-3 text-center truncate max-w-full"
                     style={{ color: primaryWine }}
                   >
-                    {t("openingGate.privateSuite")}
+                    {resolvedCoverTagline ||
+                      String(formalInviteLabel || "").trim() ||
+                      t("openingGate.privateSuite")}
                   </span>
                 </div>
 
@@ -526,13 +557,13 @@ export default function OpeningGateOverlay({
                   <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#7A6470]">
                     {headerBlessing}
                   </p>
-                  <h3 className="mt-2.5 font-editorial text-3xl sm:text-4xl font-semibold text-[#2A1726]">
+                  <h3 className={`mt-2.5 ${resolvedGateFont} text-3xl sm:text-4xl font-semibold text-[#2A1726]`}>
                     {groomName}{" "}
                     <span
                       className="font-script text-[1.15em] font-normal"
                       style={{ color: primaryWine }}
                     >
-                      &amp;
+                      {resolvedCoupleSep}
                     </span>{" "}
                     {brideName}
                   </h3>
@@ -549,7 +580,8 @@ export default function OpeningGateOverlay({
                   >
                     <RoyalSealMedallion
                       monogram={monogram}
-                      label={unlockCtaText}
+                      label={resolvedUnlockCtaText}
+                      sealBrandLabel={resolvedSealBrandLabel}
                       isDarkOrPalace={false}
                       accentGold={accentGold}
                       primaryWine={primaryWine}
@@ -568,7 +600,7 @@ export default function OpeningGateOverlay({
               }`}
             >
               <img
-                src={profile.artworkImage}
+                src={resolvedArtworkSrc}
                 alt=""
                 className="absolute inset-0 h-full w-full object-cover"
               />
@@ -581,6 +613,14 @@ export default function OpeningGateOverlay({
               />
 
               <div className="relative z-10 max-w-sm px-6 py-8 text-center">
+                {resolvedCoverTagline && (
+                  <p
+                    className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.28em]"
+                    style={{ color: accentGold }}
+                  >
+                    {resolvedCoverTagline}
+                  </p>
+                )}
                 <p
                   className="text-[10px] font-semibold uppercase tracking-[0.3em]"
                   style={{ color: primaryWine }}
@@ -589,14 +629,14 @@ export default function OpeningGateOverlay({
                 </p>
 
                 <h3
-                  className={`mt-3 ${profile.displayFontClass} text-3xl sm:text-4xl font-semibold text-[#2A1726] leading-tight`}
+                  className={`mt-3 ${resolvedGateFont} text-3xl sm:text-4xl font-semibold text-[#2A1726] leading-tight`}
                 >
                   {groomName}
                   <span
                     className="block font-script text-3xl font-normal my-0.5"
                     style={{ color: accentGold }}
                   >
-                    {t("openingGate.andWord")}
+                    {safeLabels.coupleSeparator ? resolvedCoupleSep : t("openingGate.andWord")}
                   </span>
                   {brideName}
                 </h3>
@@ -621,7 +661,7 @@ export default function OpeningGateOverlay({
                     borderColor: accentGold,
                   }}
                 >
-                  <span>{unlockCtaText}</span>
+                  <span>{resolvedUnlockCtaText}</span>
                 </button>
               </div>
             </div>

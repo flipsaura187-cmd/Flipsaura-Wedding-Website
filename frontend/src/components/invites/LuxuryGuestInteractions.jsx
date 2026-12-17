@@ -14,6 +14,9 @@ export default function LuxuryGuestInteractions({
   interactiveGuestActions = false,
   isStarlightTheme = false,
   palette = {},
+  customLabels = {},
+  headingFontClass = "font-editorial",
+  inkText = "",
   wishes = [],
   onSubmitRsvp,
   onSubmitWish,
@@ -21,6 +24,8 @@ export default function LuxuryGuestInteractions({
   const { t } = useTranslation("invites");
   const showRsvp = Boolean(allowRsvp && rsvpEnabled);
   const showWishes = Boolean(allowGuestWishes && guestWishesEnabled);
+  const safeLabels = customLabels && typeof customLabels === "object" ? customLabels : {};
+  const resolvedHeadingFont = headingFontClass || "font-editorial";
 
   const [rsvpForm, setRsvpForm] = useState({
     guestName: "",
@@ -43,7 +48,9 @@ export default function LuxuryGuestInteractions({
 
   const accentGold = isStarlightTheme ? "#EED29A" : palette.accentGold || "#C89D54";
   const primaryWine = palette.primaryWine || "#7F1734";
-  const headingStyle = isStarlightTheme ? { color: "#FAF4EB" } : { color: "#2A1726" };
+  const headingStyle = isStarlightTheme
+    ? { color: inkText || "#FAF4EB" }
+    : { color: inkText || "#2A1726" };
 
   const underlineInputClass = isStarlightTheme
     ? "w-full bg-transparent border-b border-amber-200/30 py-2 text-sm text-ivory placeholder:text-amber-100/40 focus:outline-none focus:border-amber-200 transition-colors"
@@ -154,13 +161,13 @@ export default function LuxuryGuestInteractions({
               className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
               style={{ color: accentGold }}
             >
-              {t("guestInteractions.rsvpEyebrow")}
+              {safeLabels.rsvpEyebrow || t("guestInteractions.rsvpEyebrow")}
             </p>
             <h2
-              className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
+              className={`mt-1.5 ${resolvedHeadingFont} text-3xl sm:text-4xl font-semibold`}
               style={headingStyle}
             >
-              {t("guestInteractions.rsvpTitle")}
+              {safeLabels.rsvpHeading || t("guestInteractions.rsvpTitle")}
             </h2>
             <p className="mt-1.5 text-xs opacity-70 max-w-sm mx-auto">
               {t("guestInteractions.rsvpPrivacy")}
@@ -271,7 +278,7 @@ export default function LuxuryGuestInteractions({
                 <span>
                   {rsvpStatus.state === "submitting"
                     ? t("guestInteractions.sending")
-                    : t("guestInteractions.confirmRsvp")}
+                    : safeLabels.rsvpCtaLabel || t("guestInteractions.confirmRsvp")}
                 </span>
               </button>
             </div>
@@ -305,13 +312,13 @@ export default function LuxuryGuestInteractions({
               className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
               style={{ color: accentGold }}
             >
-              {t("guestInteractions.wishesEyebrow")}
+              {safeLabels.wishesEyebrow || t("guestInteractions.wishesEyebrow")}
             </p>
             <h2
-              className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
+              className={`mt-1.5 ${resolvedHeadingFont} text-3xl sm:text-4xl font-semibold`}
               style={headingStyle}
             >
-              {t("guestInteractions.wishesTitle")}
+              {safeLabels.wishesHeading || t("guestInteractions.wishesTitle")}
             </h2>
           </div>
 
@@ -374,7 +381,7 @@ export default function LuxuryGuestInteractions({
                 <span>
                   {wishStatus.state === "submitting"
                     ? t("guestInteractions.inscribing")
-                    : t("guestInteractions.inscribeBlessing")}
+                    : safeLabels.wishesCtaLabel || t("guestInteractions.inscribeBlessing")}
                 </span>
               </button>
             </div>

@@ -77,6 +77,88 @@ export const APPROVED_MUSIC_TRACK_KEYS = new Set([
   "royal-harp",
 ]);
 
+export const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+export const APPROVED_INVITE_FONTS = new Set([
+  "Playfair Display",
+  "Cormorant Garamond",
+  "Cinzel",
+  "Great Vibes",
+  "DM Sans",
+]);
+
+const CUSTOM_LABEL_KEYS = [
+  "coverDateBadge",
+  "coupleSeparator",
+  "portraitsEyebrow",
+  "portraitsHeading",
+  "brideRoleLabel",
+  "groomRoleLabel",
+  "loveStoryEyebrow",
+  "familyHeading",
+  "groomFamilyLabel",
+  "brideFamilyLabel",
+  "eventsEyebrow",
+  "eventsHeading",
+  "venueEyebrow",
+  "copyAddressLabel",
+  "mapButtonLabel",
+  "galleryEyebrow",
+  "galleryHeading",
+  "notesEyebrow",
+  "notesHeading",
+  "rsvpEyebrow",
+  "rsvpHeading",
+  "rsvpCtaLabel",
+  "wishesEyebrow",
+  "wishesHeading",
+  "wishesCtaLabel",
+  "footerEyebrow",
+  "replayCtaLabel",
+  "skipIntroLabel",
+  "sealBrandLabel",
+  "footerSignature",
+];
+
+function sanitizeHexColor(val) {
+  const clean = String(val || "").trim();
+  return HEX_COLOR_REGEX.test(clean) ? clean : "";
+}
+
+function sanitizeFontChoice(val) {
+  const clean = String(val || "").trim();
+  return APPROVED_INVITE_FONTS.has(clean) ? clean : "";
+}
+
+function normalizeCustomLabelsForRead(raw = {}) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const out = {};
+  for (const key of CUSTOM_LABEL_KEYS) {
+    out[key] = decodePlainAmpersand(src[key] || "");
+  }
+  return out;
+}
+
+function normalizeDesignStyleForRead(raw = {}) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  return {
+    primaryWine: sanitizeHexColor(src.primaryWine),
+    accentGold: sanitizeHexColor(src.accentGold),
+    surfaceBg: sanitizeHexColor(src.surfaceBg),
+    inkText: sanitizeHexColor(src.inkText),
+    headingFont: sanitizeFontChoice(src.headingFont),
+    bodyFont: sanitizeFontChoice(src.bodyFont),
+    fontSizeScale: ["sm", "md", "lg"].includes(src.fontSizeScale) ? src.fontSizeScale : "",
+    textAlign: ["auto", "center", "left"].includes(src.textAlign) ? src.textAlign : "",
+    showCornerOrnaments: src.showCornerOrnaments !== false,
+    showTexture: src.showTexture !== false,
+    dividerStyle: ["ornament", "hairline", "minimal"].includes(src.dividerStyle)
+      ? src.dividerStyle
+      : "",
+    borderStyle: ["classic", "double", "none"].includes(src.borderStyle) ? src.borderStyle : "",
+    backdropOpacity: clampNumber(src.backdropOpacity, 0, 95, 55),
+  };
+}
+
 function clampNumber(val, min, max, fallback) {
   const n = Number(val);
   if (!Number.isFinite(n)) return fallback;
@@ -99,6 +181,7 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
   const venue = content.primaryVenue && typeof content.primaryVenue === "object" ? content.primaryVenue : {};
   const loveStory = content.loveStory && typeof content.loveStory === "object" ? content.loveStory : {};
   const coverCrop = content.coverPhotoCrop && typeof content.coverPhotoCrop === "object" ? content.coverPhotoCrop : {};
+  const rsvpDetails = content.rsvpDetails && typeof content.rsvpDetails === "object" ? content.rsvpDetails : {};
   const events = Array.isArray(content.events) ? content.events : [];
   const gallery = Array.isArray(content.gallery) ? content.gallery : [];
 
@@ -111,12 +194,15 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
     headerBlessing: decodePlainAmpersand(content.headerBlessing || ""),
     weddingDate: decodePlainAmpersand(content.weddingDate || ""),
     weddingTime: decodePlainAmpersand(content.weddingTime || ""),
+    weddingEndTime: decodePlainAmpersand(content.weddingEndTime || ""),
+    timeZone: decodePlainAmpersand(content.timeZone || ""),
     coverImageUrl: content.coverImageUrl || "",
     coverPhotoCrop: {
       focalX: clampNumber(coverCrop.focalX, 0, 100, 50),
       focalY: clampNumber(coverCrop.focalY, 0, 100, 50),
       zoom: clampNumber(coverCrop.zoom, 1, 2.5, 1),
     },
+    backgroundPhoto: normalizePhotoSlotForRead(content.backgroundPhoto),
     bridePhoto: normalizePhotoSlotForRead(content.bridePhoto),
     groomPhoto: normalizePhotoSlotForRead(content.groomPhoto),
     venuePhoto: normalizePhotoSlotForRead(content.venuePhoto),
@@ -135,21 +221,32 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
       groomParents: decodePlainAmpersand(family.groomParents || ""),
       groomFamilyNote: decodePlainAmpersand(family.groomFamilyNote || ""),
     },
+    hostNames: decodePlainAmpersand(content.hostNames || ""),
     events: events.map((ev) => ({
       ...ev,
       id: decodePlainAmpersand(ev?.id || ""),
       title: decodePlainAmpersand(ev?.title || ""),
       date: decodePlainAmpersand(ev?.date || ""),
       time: decodePlainAmpersand(ev?.time || ""),
+      endTime: decodePlainAmpersand(ev?.endTime || ""),
       venueName: decodePlainAmpersand(ev?.venueName || ""),
       manualAddress: decodePlainAmpersand(ev?.manualAddress || ""),
       dressCode: decodePlainAmpersand(ev?.dressCode || ""),
+      description: decodePlainAmpersand(ev?.description || ""),
     })),
     primaryVenue: {
       venueName: decodePlainAmpersand(venue.venueName || ""),
       manualAddress: decodePlainAmpersand(venue.manualAddress || ""),
       landmark: decodePlainAmpersand(venue.landmark || ""),
       mapUrl: String(venue.mapUrl || "").trim(),
+    },
+    venueInstructions: decodePlainAmpersand(content.venueInstructions || ""),
+    rsvpDetails: {
+      contactName: decodePlainAmpersand(rsvpDetails.contactName || ""),
+      contactPhone: decodePlainAmpersand(rsvpDetails.contactPhone || ""),
+      contactEmail: decodePlainAmpersand(rsvpDetails.contactEmail || ""),
+      deadline: decodePlainAmpersand(rsvpDetails.deadline || ""),
+      note: decodePlainAmpersand(rsvpDetails.note || ""),
     },
     gallery: gallery.map((item) => ({
       ...item,
@@ -163,6 +260,8 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
     dressCodeNote: decodePlainAmpersand(content.dressCodeNote || ""),
     specialNotes: decodePlainAmpersand(content.specialNotes || ""),
     thankYouNote: decodePlainAmpersand(content.thankYouNote || ""),
+    customLabels: normalizeCustomLabelsForRead(content.customLabels),
+    designStyle: normalizeDesignStyleForRead(content.designStyle),
     music: content.music || { enabled: false, trackKey: "shehnai-soft" },
     rsvpEnabled: Boolean(content.rsvpEnabled),
     guestWishesEnabled: Boolean(content.guestWishesEnabled),
@@ -327,9 +426,11 @@ const RawEventSchema = z
     title: z.string().max(120).optional(),
     date: z.string().max(40).optional(),
     time: z.string().max(40).optional(),
+    endTime: z.string().max(40).optional(),
     venueName: z.string().max(180).optional(),
     manualAddress: z.string().max(400).optional(),
     dressCode: z.string().max(120).optional(),
+    description: z.string().max(400).optional(),
   })
   .strict();
 
@@ -362,6 +463,83 @@ const RawGallerySchema = z
   })
   .strict();
 
+export const CustomLabelsInputSchema = z
+  .object({
+    coverDateBadge: z.string().max(80).optional(),
+    coupleSeparator: z.string().max(16).optional(),
+    portraitsEyebrow: z.string().max(80).optional(),
+    portraitsHeading: z.string().max(100).optional(),
+    brideRoleLabel: z.string().max(40).optional(),
+    groomRoleLabel: z.string().max(40).optional(),
+    loveStoryEyebrow: z.string().max(80).optional(),
+    familyHeading: z.string().max(100).optional(),
+    groomFamilyLabel: z.string().max(80).optional(),
+    brideFamilyLabel: z.string().max(80).optional(),
+    eventsEyebrow: z.string().max(80).optional(),
+    eventsHeading: z.string().max(100).optional(),
+    venueEyebrow: z.string().max(80).optional(),
+    copyAddressLabel: z.string().max(60).optional(),
+    mapButtonLabel: z.string().max(60).optional(),
+    galleryEyebrow: z.string().max(80).optional(),
+    galleryHeading: z.string().max(100).optional(),
+    notesEyebrow: z.string().max(80).optional(),
+    notesHeading: z.string().max(100).optional(),
+    rsvpEyebrow: z.string().max(80).optional(),
+    rsvpHeading: z.string().max(100).optional(),
+    rsvpCtaLabel: z.string().max(60).optional(),
+    wishesEyebrow: z.string().max(80).optional(),
+    wishesHeading: z.string().max(100).optional(),
+    wishesCtaLabel: z.string().max(60).optional(),
+    footerEyebrow: z.string().max(80).optional(),
+    replayCtaLabel: z.string().max(60).optional(),
+    skipIntroLabel: z.string().max(40).optional(),
+    sealBrandLabel: z.string().max(24).optional(),
+    footerSignature: z.string().max(120).optional(),
+  })
+  .strict();
+
+export const RsvpDetailsInputSchema = z
+  .object({
+    contactName: z.string().max(100).optional(),
+    contactPhone: z.string().max(40).optional(),
+    contactEmail: z.string().max(120).optional(),
+    deadline: z.string().max(60).optional(),
+    note: z.string().max(300).optional(),
+  })
+  .strict();
+
+const HexOrEmptySchema = z
+  .string()
+  .max(16)
+  .refine((v) => !v || HEX_COLOR_REGEX.test(v.trim()), {
+    message: "Color must be a valid hex code (e.g. #7F1734)",
+  });
+
+const FontOrEmptySchema = z
+  .string()
+  .max(60)
+  .refine((v) => !v || APPROVED_INVITE_FONTS.has(v.trim()), {
+    message: "Selected font is not in the approved typography list",
+  });
+
+export const DesignStyleInputSchema = z
+  .object({
+    primaryWine: HexOrEmptySchema.optional(),
+    accentGold: HexOrEmptySchema.optional(),
+    surfaceBg: HexOrEmptySchema.optional(),
+    inkText: HexOrEmptySchema.optional(),
+    headingFont: FontOrEmptySchema.optional(),
+    bodyFont: FontOrEmptySchema.optional(),
+    fontSizeScale: z.enum(["", "sm", "md", "lg"]).optional(),
+    textAlign: z.enum(["", "auto", "center", "left"]).optional(),
+    showCornerOrnaments: z.boolean().optional(),
+    showTexture: z.boolean().optional(),
+    dividerStyle: z.enum(["", "ornament", "hairline", "minimal"]).optional(),
+    borderStyle: z.enum(["", "classic", "double", "none"]).optional(),
+    backdropOpacity: z.number().min(0).max(95).optional(),
+  })
+  .strict();
+
 export const InvitationContentInputSchema = z
   .object({
     brideName: z.string().max(100).optional(),
@@ -372,8 +550,11 @@ export const InvitationContentInputSchema = z
     headerBlessing: z.string().max(200).optional(),
     weddingDate: z.string().max(40).optional(),
     weddingTime: z.string().max(40).optional(),
+    weddingEndTime: z.string().max(40).optional(),
+    timeZone: z.string().max(60).optional(),
     coverImageUrl: z.string().max(600).optional(),
     coverPhotoCrop: RawPhotoCropSchema.optional(),
+    backgroundPhoto: RawPhotoSlotSchema.optional(),
     bridePhoto: RawPhotoSlotSchema.optional(),
     groomPhoto: RawPhotoSlotSchema.optional(),
     venuePhoto: RawPhotoSlotSchema.optional(),
@@ -398,6 +579,7 @@ export const InvitationContentInputSchema = z
       })
       .strict()
       .optional(),
+    hostNames: z.string().max(220).optional(),
     events: z.array(RawEventSchema).max(25).optional(),
     primaryVenue: z
       .object({
@@ -408,11 +590,15 @@ export const InvitationContentInputSchema = z
       })
       .strict()
       .optional(),
+    venueInstructions: z.string().max(300).optional(),
+    rsvpDetails: RsvpDetailsInputSchema.optional(),
     gallery: z.array(RawGallerySchema).max(20).optional(),
     personalMessage: z.string().max(1200).optional(),
     dressCodeNote: z.string().max(240).optional(),
     specialNotes: z.string().max(500).optional(),
     thankYouNote: z.string().max(320).optional(),
+    customLabels: CustomLabelsInputSchema.optional(),
+    designStyle: DesignStyleInputSchema.optional(),
     music: z
       .object({
         enabled: z.boolean().optional(),
@@ -482,6 +668,8 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
     };
   };
 
+  const backgroundPhotoRes = sanitizePhotoSlotInput(input.backgroundPhoto, existingContent?.backgroundPhoto, "backgroundPhoto");
+  if (!backgroundPhotoRes.ok) return backgroundPhotoRes;
   const bridePhotoRes = sanitizePhotoSlotInput(input.bridePhoto, existingContent?.bridePhoto, "bridePhoto");
   if (!bridePhotoRes.ok) return bridePhotoRes;
   const groomPhotoRes = sanitizePhotoSlotInput(input.groomPhoto, existingContent?.groomPhoto, "groomPhoto");
@@ -528,11 +716,79 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
       title: sanitizePlainText(ev.title || "", 100),
       date: sanitizePlainText(ev.date || "", 40),
       time: sanitizePlainText(ev.time || "", 40),
+      endTime: sanitizePlainText(ev.endTime || "", 40),
       venueName: sanitizePlainText(ev.venueName || "", 160),
       manualAddress: sanitizePlainText(ev.manualAddress || "", 350),
       dressCode: sanitizePlainText(ev.dressCode || "", 100),
+      description: sanitizePlainText(ev.description || "", 400),
     }));
   }
+
+  const sanitizedCustomLabels = {};
+  for (const key of CUSTOM_LABEL_KEYS) {
+    const maxLen = key === "coupleSeparator" ? 16 : key === "sealBrandLabel" ? 24 : 120;
+    sanitizedCustomLabels[key] =
+      input.customLabels?.[key] !== undefined
+        ? sanitizePlainText(input.customLabels[key], maxLen)
+        : sanitizePlainText(existingContent?.customLabels?.[key] || "", maxLen);
+  }
+
+  const existingDesign = normalizeDesignStyleForRead(existingContent?.designStyle);
+  const inputDesign = input.designStyle || {};
+  const sanitizedDesignStyle = {
+    primaryWine:
+      inputDesign.primaryWine !== undefined
+        ? sanitizeHexColor(inputDesign.primaryWine)
+        : existingDesign.primaryWine,
+    accentGold:
+      inputDesign.accentGold !== undefined
+        ? sanitizeHexColor(inputDesign.accentGold)
+        : existingDesign.accentGold,
+    surfaceBg:
+      inputDesign.surfaceBg !== undefined
+        ? sanitizeHexColor(inputDesign.surfaceBg)
+        : existingDesign.surfaceBg,
+    inkText:
+      inputDesign.inkText !== undefined
+        ? sanitizeHexColor(inputDesign.inkText)
+        : existingDesign.inkText,
+    headingFont:
+      inputDesign.headingFont !== undefined
+        ? sanitizeFontChoice(inputDesign.headingFont)
+        : existingDesign.headingFont,
+    bodyFont:
+      inputDesign.bodyFont !== undefined
+        ? sanitizeFontChoice(inputDesign.bodyFont)
+        : existingDesign.bodyFont,
+    fontSizeScale:
+      inputDesign.fontSizeScale !== undefined
+        ? inputDesign.fontSizeScale
+        : existingDesign.fontSizeScale,
+    textAlign:
+      inputDesign.textAlign !== undefined
+        ? inputDesign.textAlign
+        : existingDesign.textAlign,
+    showCornerOrnaments:
+      inputDesign.showCornerOrnaments !== undefined
+        ? Boolean(inputDesign.showCornerOrnaments)
+        : existingDesign.showCornerOrnaments,
+    showTexture:
+      inputDesign.showTexture !== undefined
+        ? Boolean(inputDesign.showTexture)
+        : existingDesign.showTexture,
+    dividerStyle:
+      inputDesign.dividerStyle !== undefined
+        ? inputDesign.dividerStyle
+        : existingDesign.dividerStyle,
+    borderStyle:
+      inputDesign.borderStyle !== undefined
+        ? inputDesign.borderStyle
+        : existingDesign.borderStyle,
+    backdropOpacity:
+      inputDesign.backdropOpacity !== undefined
+        ? clampNumber(inputDesign.backdropOpacity, 0, 95, 55)
+        : existingDesign.backdropOpacity,
+  };
 
   const next = {
     brideName:
@@ -567,8 +823,17 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
       input.weddingTime !== undefined
         ? sanitizePlainText(input.weddingTime, 40)
         : existingContent?.weddingTime || "",
+    weddingEndTime:
+      input.weddingEndTime !== undefined
+        ? sanitizePlainText(input.weddingEndTime, 40)
+        : existingContent?.weddingEndTime || "",
+    timeZone:
+      input.timeZone !== undefined
+        ? sanitizePlainText(input.timeZone, 60)
+        : existingContent?.timeZone || "",
     coverImageUrl,
     coverPhotoCrop,
+    backgroundPhoto: backgroundPhotoRes.slot,
     bridePhoto: bridePhotoRes.slot,
     groomPhoto: groomPhotoRes.slot,
     venuePhoto: venuePhotoRes.slot,
@@ -620,6 +885,10 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
           ? sanitizePlainText(input.familyDetails.groomFamilyNote, 400)
           : existingContent?.familyDetails?.groomFamilyNote || "",
     },
+    hostNames:
+      input.hostNames !== undefined
+        ? sanitizePlainText(input.hostNames, 220)
+        : existingContent?.hostNames || "",
     events: sanitizedEvents,
     primaryVenue: {
       venueName:
@@ -635,6 +904,32 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
           ? sanitizePlainText(input.primaryVenue.landmark, 140)
           : existingContent?.primaryVenue?.landmark || "",
       mapUrl: venueMapUrl,
+    },
+    venueInstructions:
+      input.venueInstructions !== undefined
+        ? sanitizePlainText(input.venueInstructions, 300)
+        : existingContent?.venueInstructions || "",
+    rsvpDetails: {
+      contactName:
+        input.rsvpDetails?.contactName !== undefined
+          ? sanitizePlainText(input.rsvpDetails.contactName, 100)
+          : existingContent?.rsvpDetails?.contactName || "",
+      contactPhone:
+        input.rsvpDetails?.contactPhone !== undefined
+          ? sanitizePlainText(input.rsvpDetails.contactPhone, 40)
+          : existingContent?.rsvpDetails?.contactPhone || "",
+      contactEmail:
+        input.rsvpDetails?.contactEmail !== undefined
+          ? sanitizePlainText(input.rsvpDetails.contactEmail, 120)
+          : existingContent?.rsvpDetails?.contactEmail || "",
+      deadline:
+        input.rsvpDetails?.deadline !== undefined
+          ? sanitizePlainText(input.rsvpDetails.deadline, 60)
+          : existingContent?.rsvpDetails?.deadline || "",
+      note:
+        input.rsvpDetails?.note !== undefined
+          ? sanitizePlainText(input.rsvpDetails.note, 300)
+          : existingContent?.rsvpDetails?.note || "",
     },
     gallery: sanitizedGallery,
     personalMessage:
@@ -653,6 +948,8 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
       input.thankYouNote !== undefined
         ? sanitizePlainText(input.thankYouNote, 320)
         : existingContent?.thankYouNote || "",
+    customLabels: sanitizedCustomLabels,
+    designStyle: sanitizedDesignStyle,
     music: {
       enabled:
         input.music?.enabled !== undefined
@@ -718,6 +1015,7 @@ export function validateContentAgainstPackage(content, pkg) {
   if (
     !allowPhotoCrop &&
     (hasCustomCrop(content?.coverPhotoCrop) ||
+      hasCustomCrop(content?.backgroundPhoto) ||
       (Array.isArray(content?.gallery) && content.gallery.some(hasCustomCrop)))
   ) {
     errors.push("Custom photo cropping and framing requires the Premium (₹499) or Luxury (₹699) package");

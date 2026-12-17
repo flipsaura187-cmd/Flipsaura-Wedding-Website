@@ -2,6 +2,8 @@ import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   Crop,
   Heart,
   ImagePlus,
@@ -15,6 +17,7 @@ import {
   uploadInvitationMediaFile,
   validateInvitationImageFile,
 } from "@/api/invitations";
+import BuilderLabelDisclosure from "./BuilderLabelDisclosure";
 
 const GALLERY_CATEGORY_VALUES = [
   "couple",
@@ -167,6 +170,17 @@ export default function StepFamilyAndGallery({
       .map((item, idx) => ({ ...item, order: idx }));
     if (expandedCropIndex === index) setExpandedCropIndex(null);
     onUpdateContent({ gallery: next });
+  };
+
+  const movePhoto = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= gallery.length) return;
+    const next = [...gallery];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    onUpdateContent({
+      gallery: next.map((item, idx) => ({ ...item, order: idx })),
+    });
   };
 
   return (
@@ -501,14 +515,44 @@ export default function StepFamilyAndGallery({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => removePhoto(idx)}
-                      aria-label={t("builderSteps.family.deletePhotoAriaLabel", { index: idx + 1 })}
-                      className="p-1.5 text-rose-700 hover:bg-rose-50 rounded-lg shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    <div className="flex flex-col gap-1 shrink-0">
+                      {gallery.length > 1 && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => movePhoto(idx, -1)}
+                            aria-label={t("builderSteps.family.moveUpAria", {
+                              defaultValue: `Move photo ${idx + 1} up`,
+                              index: idx + 1,
+                            })}
+                            className="p-1 rounded-lg border border-amber-900/15 bg-white text-espresso hover:bg-champagne/40 disabled:opacity-35 disabled:cursor-not-allowed"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === gallery.length - 1}
+                            onClick={() => movePhoto(idx, 1)}
+                            aria-label={t("builderSteps.family.moveDownAria", {
+                              defaultValue: `Move photo ${idx + 1} down`,
+                              index: idx + 1,
+                            })}
+                            className="p-1 rounded-lg border border-amber-900/15 bg-white text-espresso hover:bg-champagne/40 disabled:opacity-35 disabled:cursor-not-allowed"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(idx)}
+                        aria-label={t("builderSteps.family.deletePhotoAriaLabel", { index: idx + 1 })}
+                        className="p-1.5 text-rose-700 hover:bg-rose-50 rounded-lg self-end"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
 
                   {allowPhotoCrop && isCropOpen && (
@@ -589,6 +633,60 @@ export default function StepFamilyAndGallery({
           </div>
         )}
       </div>
+
+      <BuilderLabelDisclosure
+        title={t("builderSteps.family.sectionLabelsTitle", {
+          defaultValue: "Customize Story, Family & Gallery Headings",
+        })}
+        hint={t("builderSteps.family.sectionLabelsHint", {
+          defaultValue: "Edit story eyebrow, family headings, and gallery section titles",
+        })}
+        customLabels={content.customLabels}
+        onUpdateLabel={(patch) =>
+          onUpdateContent({
+            customLabels: { ...(content.customLabels || {}), ...patch },
+          })
+        }
+        resetLabel={t("builderSteps.family.resetBtn")}
+        fields={[
+          {
+            key: "loveStoryEyebrow",
+            label: t("builderSteps.family.loveStoryEyebrowLabel", { defaultValue: "Love Story Eyebrow" }),
+            placeholder: t("renderer.ourChapter"),
+            maxLength: 80,
+          },
+          {
+            key: "familyHeading",
+            label: t("builderSteps.family.familyHeadingLabel", { defaultValue: "Family Section Heading" }),
+            placeholder: t("renderer.familyLove"),
+            maxLength: 100,
+          },
+          {
+            key: "groomFamilyLabel",
+            label: t("builderSteps.family.groomFamilyTitleLabel", { defaultValue: "Groom's Family Label" }),
+            placeholder: t("renderer.groomSide"),
+            maxLength: 80,
+          },
+          {
+            key: "brideFamilyLabel",
+            label: t("builderSteps.family.brideFamilyTitleLabel", { defaultValue: "Bride's Family Label" }),
+            placeholder: t("renderer.brideSide"),
+            maxLength: 80,
+          },
+          {
+            key: "galleryEyebrow",
+            label: t("builderSteps.family.galleryEyebrowLabel", { defaultValue: "Gallery Eyebrow" }),
+            placeholder: t("renderer.capturedMoments"),
+            maxLength: 80,
+          },
+          {
+            key: "galleryHeading",
+            label: t("builderSteps.family.galleryHeadingLabel", { defaultValue: "Gallery Section Heading" }),
+            placeholder: t("renderer.coupleGallery"),
+            maxLength: 100,
+          },
+        ]}
+      />
     </div>
   );
 }

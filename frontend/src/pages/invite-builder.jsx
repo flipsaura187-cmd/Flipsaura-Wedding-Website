@@ -49,6 +49,7 @@ import {
   clearLocalBuilderDraft,
   createInitialBuilderDraft,
   EDITOR_STEPS,
+  hydrateDraftFromServer,
   isPackageAllowedForTemplate,
   loadLocalBuilderDraft,
   resolvePackageConfig,
@@ -214,19 +215,15 @@ export default function InviteBuilderPage() {
         if (serverInv && (!serverInv.owner || String(serverInv.owner) === currentUserId)) {
           const matchedTpl =
             loadedTemplates.find((t) => t.slug === serverInv.templateSlug) || activeTpl;
-          const base = createInitialBuilderDraft(matchedTpl, serverInv.selectedPackageCode);
+          const hydrated = hydrateDraftFromServer(
+            serverInv,
+            matchedTpl,
+            preferredPackageParam
+          );
           hasMountedDraftRef.current = false;
           setDraft({
-            ...base,
+            ...hydrated,
             ownerId: currentUserId,
-            draftId: serverInv.id,
-            templateSlug: matchedTpl.slug,
-            selectedPackageCode: serverInv.selectedPackageCode || base.selectedPackageCode,
-            desiredSlug: serverInv.slug || "",
-            content: {
-              ...base.content,
-              ...(serverInv.content || {}),
-            },
           });
           setServerSaveStatus("saved");
           setCatalogLoading(false);
@@ -355,21 +352,40 @@ export default function InviteBuilderPage() {
   const updateDraftMeta = useCallback((patch) => {
     setStepErrors([]);
     setServerSaveStatus((prev) => (prev === "saved" ? "idle" : prev));
-    setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const contentMirror = {};
+      if (patch.weddingEndTime !== undefined) contentMirror.weddingEndTime = patch.weddingEndTime;
+      if (patch.timeZone !== undefined) contentMirror.timeZone = patch.timeZone;
+      if (patch.venueInstructions !== undefined) contentMirror.venueInstructions = patch.venueInstructions;
+      return {
+        ...prev,
+        ...patch,
+        ...(Object.keys(contentMirror).length > 0
+          ? { content: { ...prev.content, ...contentMirror } }
+          : {}),
+      };
+    });
   }, []);
 
   const updateDesignPreferences = useCallback((patch) => {
-    setDraft((prev) =>
-      prev
-        ? {
-            ...prev,
-            designPreferences: {
-              ...prev.designPreferences,
-              ...patch,
-            },
-          }
-        : prev
-    );
+    setStepErrors([]);
+    setServerSaveStatus((prev) => (prev === "saved" ? "idle" : prev));
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const nextDesign = {
+        ...prev.designPreferences,
+        ...patch,
+      };
+      return {
+        ...prev,
+        designPreferences: nextDesign,
+        content: {
+          ...prev.content,
+          designStyle: nextDesign,
+        },
+      };
+    });
   }, []);
 
   const applyTierFeatureDefaults = useCallback((content, nextPackageCode, prevPackageCode) => {
@@ -419,22 +435,34 @@ export default function InviteBuilderPage() {
           ? prev.selectedPackageCode
           : nextTpl.minPackageCode || supported[0] || "basic";
 
+        const nextDesign = {
+          ...prev.designPreferences,
+          primaryWine:
+            nextTpl.designConfig?.palette?.primaryWine ||
+            prev.designPreferences?.primaryWine,
+          accentGold:
+            nextTpl.designConfig?.palette?.accentGold ||
+            prev.designPreferences?.accentGold,
+          surfaceBg: "",
+          inkText: "",
+          headingFont:
+            nextTpl.designConfig?.typography?.headingFont ||
+            prev.designPreferences?.headingFont,
+          bodyFont:
+            nextTpl.designConfig?.typography?.bodyFont ||
+            prev.designPreferences?.bodyFont ||
+            "DM Sans",
+        };
+
         return {
           ...prev,
           templateSlug: nextTpl.slug,
           selectedPackageCode: nextPkg,
-          content: applyTierFeatureDefaults(prev.content, nextPkg, prev.selectedPackageCode),
-          designPreferences: {
-            primaryWine:
-              nextTpl.designConfig?.palette?.primaryWine ||
-              prev.designPreferences?.primaryWine,
-            accentGold:
-              nextTpl.designConfig?.palette?.accentGold ||
-              prev.designPreferences?.accentGold,
-            headingFont:
-              nextTpl.designConfig?.typography?.headingFont ||
-              prev.designPreferences?.headingFont,
+          content: {
+            ...applyTierFeatureDefaults(prev.content, nextPkg, prev.selectedPackageCode),
+            designStyle: nextDesign,
           },
+          designPreferences: nextDesign,
         };
       });
       setReplayKey((k) => k + 1);
@@ -947,6 +975,7 @@ export default function InviteBuilderPage() {
             {currentStep === 4 && (
               <StepDesignPersonalization
                 draft={draft}
+                activeTemplate={activeTemplate}
                 templates={templates}
                 pkgLimits={pkgLimits}
                 isAuthenticated={Boolean(user)}

@@ -16,6 +16,14 @@ export const EDITOR_STEPS = [
 export const APPROVED_FONT_PAIRINGS = [
   { id: "atelier-serif", label: "Playfair & DM Sans", headingFont: "Playfair Display", bodyFont: "DM Sans" },
   { id: "editorial-calligraphy", label: "Cormorant Garamond & DM Sans", headingFont: "Cormorant Garamond", bodyFont: "DM Sans" },
+  { id: "royal-monument", label: "Cinzel & DM Sans", headingFont: "Cinzel", bodyFont: "DM Sans" },
+  { id: "script-romance", label: "Great Vibes & Cormorant", headingFont: "Great Vibes", bodyFont: "Cormorant Garamond" },
+];
+
+export const APPROVED_BODY_FONTS = [
+  { id: "DM Sans", label: "DM Sans (Clean Modern)" },
+  { id: "Cormorant Garamond", label: "Cormorant Garamond (Editorial)" },
+  { id: "Playfair Display", label: "Playfair Display (Classic Serif)" },
 ];
 
 export const APPROVED_PALETTE_ACCENTS = [
@@ -24,6 +32,39 @@ export const APPROVED_PALETTE_ACCENTS = [
   { id: "plum-zari", label: "Deep Plum & Antique", primaryWine: "#5E162B", accentGold: "#B89352" },
   { id: "emerald-starlight", label: "Velvet Burgundy & Champagne", primaryWine: "#6D1432", accentGold: "#D7B26E" },
 ];
+
+export const EMPTY_CUSTOM_LABELS = {
+  coverDateBadge: "",
+  coupleSeparator: "",
+  portraitsEyebrow: "",
+  portraitsHeading: "",
+  brideRoleLabel: "",
+  groomRoleLabel: "",
+  loveStoryEyebrow: "",
+  familyHeading: "",
+  groomFamilyLabel: "",
+  brideFamilyLabel: "",
+  eventsEyebrow: "",
+  eventsHeading: "",
+  venueEyebrow: "",
+  copyAddressLabel: "",
+  mapButtonLabel: "",
+  galleryEyebrow: "",
+  galleryHeading: "",
+  notesEyebrow: "",
+  notesHeading: "",
+  rsvpEyebrow: "",
+  rsvpHeading: "",
+  rsvpCtaLabel: "",
+  wishesEyebrow: "",
+  wishesHeading: "",
+  wishesCtaLabel: "",
+  footerEyebrow: "",
+  replayCtaLabel: "",
+  skipIntroLabel: "",
+  sealBrandLabel: "",
+  footerSignature: "",
+};
 
 export const TIMEZONE_OPTIONS = [
   "Asia/Kolkata (IST)",
@@ -34,14 +75,34 @@ export const TIMEZONE_OPTIONS = [
   "Asia/Singapore (SGT)",
 ];
 
-export const EVENT_TYPE_OPTIONS = [
+export const PRESET_EVENT_OPTIONS = [
   "Haldi",
   "Mehendi",
   "Sangeet",
   "Wedding",
   "Reception",
+];
+
+export const EVENT_TYPE_OPTIONS = [
+  ...PRESET_EVENT_OPTIONS,
   "Custom",
 ];
+
+/**
+ * Resolves clean display strings for an event without ever exposing literal "Custom".
+ */
+export function resolveEventDisplay(eventItem, fallback = "Ceremony") {
+  const rawType = String(eventItem?.type || "").trim();
+  const rawTitle = String(eventItem?.title || "").trim();
+  const isCustomType = rawType.toLowerCase() === "custom";
+  const safeType = isCustomType ? "" : rawType;
+  const heading = rawTitle || safeType || fallback;
+  const distinctEyebrowType =
+    safeType && rawTitle && rawTitle.toLowerCase() !== safeType.toLowerCase()
+      ? safeType
+      : "";
+  return { heading, eyebrowType: distinctEyebrowType };
+}
 
 export const BUILDER_GUEST_HANDOFF_KEY = "beplanr_invite_guest_handoff_v1";
 
@@ -122,6 +183,22 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
     sample?.primaryVenue?.manualAddress ||
     "Exhibition Road, Near Gandhi Maidan, Patna, Bihar 800001";
 
+  const initialDesignPrefs = {
+    primaryWine: template?.designConfig?.palette?.primaryWine || "#7F1734",
+    accentGold: template?.designConfig?.palette?.accentGold || "#C89D54",
+    surfaceBg: "",
+    inkText: "",
+    headingFont: template?.designConfig?.typography?.headingFont || "Playfair Display",
+    bodyFont: template?.designConfig?.typography?.bodyFont || "DM Sans",
+    fontSizeScale: "md",
+    textAlign: "auto",
+    showCornerOrnaments: true,
+    showTexture: true,
+    dividerStyle: "ornament",
+    borderStyle: "classic",
+    backdropOpacity: 55,
+  };
+
   return {
     version: BUILDER_STORAGE_VERSION,
     ownerId: null,
@@ -129,14 +206,10 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
     templateSlug: template?.slug || "ivory-blossom-classic",
     selectedPackageCode: chosenPkg,
     desiredSlug: "",
-    weddingEndTime: "10:30 PM",
-    timeZone: "Asia/Kolkata (IST)",
-    venueInstructions: "",
-    designPreferences: {
-      primaryWine: template?.designConfig?.palette?.primaryWine || "#7F1734",
-      accentGold: template?.designConfig?.palette?.accentGold || "#C89D54",
-      headingFont: template?.designConfig?.typography?.headingFont || "Playfair Display",
-    },
+    weddingEndTime: sample.weddingEndTime || "10:30 PM",
+    timeZone: sample.timeZone || "Asia/Kolkata (IST)",
+    venueInstructions: sample.venueInstructions || "",
+    designPreferences: initialDesignPrefs,
     content: {
       brideName: bride,
       groomName: groom,
@@ -146,8 +219,11 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
       headerBlessing: sample.headerBlessing || "Together with our families",
       weddingDate: sample.weddingDate || "2026-12-14",
       weddingTime: sample.weddingTime || "7:30 PM",
+      weddingEndTime: sample.weddingEndTime || "10:30 PM",
+      timeZone: sample.timeZone || "Asia/Kolkata (IST)",
       coverImageUrl: sample.coverImageUrl || "",
       coverPhotoCrop: { focalX: 50, focalY: 50, zoom: 1 },
+      backgroundPhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
       bridePhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
       groomPhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
       venuePhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
@@ -168,29 +244,45 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
         groomParents: sample?.familyDetails?.groomParents || "Mrs. Sunita & Mr. Vikramaditya Verma",
         groomFamilyNote: sample?.familyDetails?.groomFamilyNote || "Looking forward to celebrating together",
       },
+      hostNames: sample?.hostNames || "",
       events:
         Array.isArray(sample?.events) && sample.events.length > 0
-          ? sample.events
+          ? sample.events.map((ev, idx) => ({
+              id: ev.id || `evt_${idx + 1}`,
+              type: ev.type || "Wedding",
+              title: ev.title || "",
+              date: ev.date || "",
+              time: ev.time || "",
+              endTime: ev.endTime || "",
+              venueName: ev.venueName || "",
+              manualAddress: ev.manualAddress || "",
+              dressCode: ev.dressCode || "",
+              description: ev.description || "",
+            }))
           : [
               {
                 id: "evt_wedding",
                 type: "Wedding",
-                title: "Wedding Ceremony & Varmala",
+                title: "Wedding",
                 date: sample.weddingDate || "2026-12-14",
                 time: sample.weddingTime || "7:30 PM",
+                endTime: "",
                 venueName: defaultVenueName,
                 manualAddress: defaultAddress,
                 dressCode: "Traditional Festive",
+                description: "",
               },
               {
                 id: "evt_reception",
                 type: "Reception",
-                title: "Dinner Reception",
+                title: "Reception",
                 date: sample.weddingDate || "2026-12-14",
                 time: "9:30 PM",
+                endTime: "",
                 venueName: defaultVenueName,
                 manualAddress: defaultAddress,
                 dressCode: "Classic Evening Wear",
+                description: "",
               },
             ],
       primaryVenue: {
@@ -199,6 +291,14 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
         landmark: sample?.primaryVenue?.landmark || "",
         mapUrl: sample?.primaryVenue?.mapUrl || "",
       },
+      venueInstructions: sample.venueInstructions || "",
+      rsvpDetails: {
+        contactName: sample?.rsvpDetails?.contactName || "",
+        contactPhone: sample?.rsvpDetails?.contactPhone || "",
+        contactEmail: sample?.rsvpDetails?.contactEmail || "",
+        deadline: sample?.rsvpDetails?.deadline || "",
+        note: sample?.rsvpDetails?.note || "",
+      },
       gallery: Array.isArray(sample?.gallery) ? sample.gallery : [],
       personalMessage:
         sample?.personalMessage ||
@@ -206,12 +306,79 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
       dressCodeNote: sample?.dressCodeNote || "",
       specialNotes: sample?.specialNotes || "",
       thankYouNote: sample?.thankYouNote || "",
+      customLabels: { ...EMPTY_CUSTOM_LABELS, ...(sample?.customLabels || {}) },
+      designStyle: { ...initialDesignPrefs },
       music: {
         enabled: false,
         trackKey: "shehnai-soft",
       },
       rsvpEnabled: chosenPkg === "luxury",
       guestWishesEnabled: chosenPkg === "luxury",
+    },
+  };
+}
+
+/**
+ * Restores a draft from a saved backend Invitation object without overwriting custom design/labels.
+ */
+export function hydrateDraftFromServer(serverInv, template, fallbackPkgCode = "basic") {
+  const base = createInitialBuilderDraft(template, serverInv?.selectedPackageCode || fallbackPkgCode);
+  const sc = serverInv?.content || {};
+  const sd = sc.designStyle || {};
+
+  const mergedDesign = {
+    ...base.designPreferences,
+    ...(sd.primaryWine ? { primaryWine: sd.primaryWine } : {}),
+    ...(sd.accentGold ? { accentGold: sd.accentGold } : {}),
+    ...(sd.surfaceBg !== undefined ? { surfaceBg: sd.surfaceBg } : {}),
+    ...(sd.inkText !== undefined ? { inkText: sd.inkText } : {}),
+    ...(sd.headingFont ? { headingFont: sd.headingFont } : {}),
+    ...(sd.bodyFont ? { bodyFont: sd.bodyFont } : {}),
+    ...(sd.fontSizeScale ? { fontSizeScale: sd.fontSizeScale } : {}),
+    ...(sd.textAlign ? { textAlign: sd.textAlign } : {}),
+    showCornerOrnaments: sd.showCornerOrnaments ?? base.designPreferences.showCornerOrnaments,
+    showTexture: sd.showTexture ?? base.designPreferences.showTexture,
+    ...(sd.dividerStyle ? { dividerStyle: sd.dividerStyle } : {}),
+    ...(sd.borderStyle ? { borderStyle: sd.borderStyle } : {}),
+    backdropOpacity:
+      typeof sd.backdropOpacity === "number" ? sd.backdropOpacity : base.designPreferences.backdropOpacity,
+  };
+
+  // Back-compat for legacy saved drafts where end time was appended to weddingTime ("7:30 PM - 10:30 PM")
+  let cleanStartTime = sc.weddingTime || base.content.weddingTime;
+  let cleanEndTime = sc.weddingEndTime || "";
+  if (!cleanEndTime && typeof cleanStartTime === "string" && cleanStartTime.includes(" - ")) {
+    const parts = cleanStartTime.split(" - ");
+    cleanStartTime = parts[0]?.trim() || cleanStartTime;
+    cleanEndTime = parts.slice(1).join(" - ").trim();
+  }
+
+  return {
+    ...base,
+    draftId: serverInv?.id || null,
+    templateSlug: template?.slug || serverInv?.templateSlug || base.templateSlug,
+    selectedPackageCode: serverInv?.selectedPackageCode || base.selectedPackageCode,
+    desiredSlug: serverInv?.slug || "",
+    weddingEndTime: cleanEndTime,
+    timeZone: sc.timeZone || base.timeZone,
+    venueInstructions: sc.venueInstructions || "",
+    designPreferences: mergedDesign,
+    content: {
+      ...base.content,
+      ...sc,
+      weddingTime: cleanStartTime,
+      weddingEndTime: cleanEndTime,
+      timeZone: sc.timeZone || base.timeZone,
+      venueInstructions: sc.venueInstructions || "",
+      customLabels: {
+        ...EMPTY_CUSTOM_LABELS,
+        ...(sc.customLabels || {}),
+      },
+      rsvpDetails: {
+        ...base.content.rsvpDetails,
+        ...(sc.rsvpDetails || {}),
+      },
+      designStyle: mergedDesign,
     },
   };
 }
@@ -225,21 +392,41 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
   const maxGallery = Number(pkgLimits.maxGalleryPhotos ?? 4);
   const content = draft?.content || {};
 
-  const timeRange = [content.weddingTime, draft?.weddingEndTime]
-    .filter(Boolean)
-    .join(" - ")
+  const weddingTime = String(content.weddingTime || "").trim().slice(0, 40);
+  const weddingEndTime = String(
+    content.weddingEndTime !== undefined ? content.weddingEndTime : draft?.weddingEndTime || ""
+  )
+    .trim()
     .slice(0, 40);
+  const timeZone = String(
+    content.timeZone !== undefined ? content.timeZone : draft?.timeZone || ""
+  )
+    .trim()
+    .slice(0, 60);
+  const venueInstructions = String(
+    content.venueInstructions !== undefined
+      ? content.venueInstructions
+      : draft?.venueInstructions || ""
+  )
+    .trim()
+    .slice(0, 300);
 
-  const safeEvents = (content.events || []).slice(0, maxEvents).map((ev, idx) => ({
-    id: String(ev.id || `evt_${idx + 1}`).slice(0, 64),
-    type: EVENT_TYPE_OPTIONS.includes(ev.type) ? ev.type : "Custom",
-    title: String(ev.title || "").slice(0, 120),
-    date: String(ev.date || "").slice(0, 40),
-    time: String(ev.time || "").slice(0, 40),
-    venueName: String(ev.venueName || "").slice(0, 180),
-    manualAddress: String(ev.manualAddress || "").slice(0, 400),
-    dressCode: String(ev.dressCode || "").slice(0, 120),
-  }));
+  const safeEvents = (content.events || []).slice(0, maxEvents).map((ev, idx) => {
+    const cleanType = EVENT_TYPE_OPTIONS.includes(ev.type) ? ev.type : "Custom";
+    const fallbackTitle = cleanType !== "Custom" ? cleanType : "";
+    return {
+      id: String(ev.id || `evt_${idx + 1}`).slice(0, 64),
+      type: cleanType,
+      title: String(ev.title || fallbackTitle).slice(0, 120),
+      date: String(ev.date || "").slice(0, 40),
+      time: String(ev.time || "").slice(0, 40),
+      endTime: String(ev.endTime || "").slice(0, 40),
+      venueName: String(ev.venueName || "").slice(0, 180),
+      manualAddress: String(ev.manualAddress || "").slice(0, 400),
+      dressCode: String(ev.dressCode || "").slice(0, 120),
+      description: String(ev.description || "").slice(0, 400),
+    };
+  });
 
   const safeGallery = (content.gallery || []).slice(0, maxGallery).map((item, idx) => ({
     url: String(item.url || "").trim(),
@@ -263,6 +450,32 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
         }
       : { url: "", focalX: 50, focalY: 50, zoom: 1 };
 
+  const cleanLabels = {};
+  for (const key of Object.keys(EMPTY_CUSTOM_LABELS)) {
+    const maxLen = key === "coupleSeparator" ? 16 : key === "sealBrandLabel" ? 24 : 120;
+    cleanLabels[key] = String(content.customLabels?.[key] || "").trim().slice(0, maxLen);
+  }
+
+  const dp = draft?.designPreferences || content.designStyle || {};
+  const hexOk = (v) => (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(v || "").trim()) ? String(v).trim() : "");
+  const cleanDesignStyle = {
+    primaryWine: hexOk(dp.primaryWine),
+    accentGold: hexOk(dp.accentGold),
+    surfaceBg: hexOk(dp.surfaceBg),
+    inkText: hexOk(dp.inkText),
+    headingFont: String(dp.headingFont || "").trim().slice(0, 60),
+    bodyFont: String(dp.bodyFont || "").trim().slice(0, 60),
+    fontSizeScale: ["sm", "md", "lg"].includes(dp.fontSizeScale) ? dp.fontSizeScale : "md",
+    textAlign: ["auto", "center", "left"].includes(dp.textAlign) ? dp.textAlign : "auto",
+    showCornerOrnaments: dp.showCornerOrnaments !== false,
+    showTexture: dp.showTexture !== false,
+    dividerStyle: ["ornament", "hairline", "minimal"].includes(dp.dividerStyle)
+      ? dp.dividerStyle
+      : "ornament",
+    borderStyle: ["classic", "double", "none"].includes(dp.borderStyle) ? dp.borderStyle : "classic",
+    backdropOpacity: Math.min(95, Math.max(0, Number(dp.backdropOpacity ?? 55))),
+  };
+
   const strictContent = {
     brideName: String(content.brideName || "").slice(0, 100),
     groomName: String(content.groomName || "").slice(0, 100),
@@ -271,7 +484,9 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     monogramInitials: String(content.monogramInitials || "").slice(0, 16),
     headerBlessing: String(content.headerBlessing || "").slice(0, 200),
     weddingDate: String(content.weddingDate || "").slice(0, 40),
-    weddingTime: timeRange,
+    weddingTime,
+    weddingEndTime,
+    timeZone,
     coverImageUrl: String(content.coverImageUrl || "").slice(0, 600),
     coverPhotoCrop: pkgLimits.allowPhotoCrop
       ? {
@@ -280,6 +495,7 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
           zoom: Math.min(2.5, Math.max(1, Number(content.coverPhotoCrop?.zoom ?? 1))),
         }
       : { focalX: 50, focalY: 50, zoom: 1 },
+    backgroundPhoto: serializeSlot(content.backgroundPhoto, true),
     bridePhoto: serializeSlot(content.bridePhoto, Boolean(pkgLimits.allowPortraitPhotos)),
     groomPhoto: serializeSlot(content.groomPhoto, Boolean(pkgLimits.allowPortraitPhotos)),
     venuePhoto: serializeSlot(content.venuePhoto, Boolean(pkgLimits.allowVenuePhoto)),
@@ -300,6 +516,7 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
       groomParents: String(content.familyDetails?.groomParents || "").slice(0, 250),
       groomFamilyNote: String(content.familyDetails?.groomFamilyNote || "").slice(0, 500),
     },
+    hostNames: String(content.hostNames || "").slice(0, 220),
     events: safeEvents,
     primaryVenue: {
       venueName: String(content.primaryVenue?.venueName || "").slice(0, 180),
@@ -308,6 +525,14 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
       ...(String(content.primaryVenue?.mapUrl || "").trim()
         ? { mapUrl: String(content.primaryVenue.mapUrl).trim().slice(0, 600) }
         : {}),
+    },
+    venueInstructions,
+    rsvpDetails: {
+      contactName: String(content.rsvpDetails?.contactName || "").slice(0, 100),
+      contactPhone: String(content.rsvpDetails?.contactPhone || "").slice(0, 40),
+      contactEmail: String(content.rsvpDetails?.contactEmail || "").slice(0, 120),
+      deadline: String(content.rsvpDetails?.deadline || "").slice(0, 60),
+      note: String(content.rsvpDetails?.note || "").slice(0, 300),
     },
     gallery: safeGallery,
     personalMessage: String(content.personalMessage || "").slice(0, 1200),
@@ -320,6 +545,8 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     ...(String(content.thankYouNote || "").trim()
       ? { thankYouNote: String(content.thankYouNote).slice(0, 320) }
       : {}),
+    customLabels: cleanLabels,
+    designStyle: cleanDesignStyle,
     music: {
       enabled: Boolean(pkgLimits.allowMusic && content.music?.enabled),
       trackKey: String(content.music?.trackKey || "shehnai-soft").slice(0, 60),

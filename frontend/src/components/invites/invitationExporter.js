@@ -1,5 +1,6 @@
 import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
 import { resolveTemplateProfile } from "./invitationThemes";
+import { resolveEventDisplay } from "./builder/builderSchema";
 
 /**
  * High-Resolution PNG & Multi-Page Printable PDF Exporter + Native/WhatsApp Share Utilities.
@@ -350,31 +351,51 @@ export async function renderInvitationToCanvas({
       layoutKey === "plum-velvet-envelope"
   );
 
-  const bgColor = isDark
-    ? profile.surfaceBg || "#120D1A"
-    : template?.designConfig?.palette?.ivoryBg || profile.surfaceBg || "#FBF8F2";
+  const resolvedDesign = {
+    ...(content?.designStyle || {}),
+    ...(designOverrides || {}),
+  };
+  const customLabels =
+    content?.customLabels && typeof content.customLabels === "object"
+      ? content.customLabels
+      : {};
+  const coupleSep = String(customLabels.coupleSeparator || "").trim() || "&";
+
+  const pickHex = (val, fallback) => {
+    const raw = String(val || "").trim();
+    return /^#[0-9A-Fa-f]{6}$/.test(raw) ? raw : fallback;
+  };
+
+  const bgColor = pickHex(
+    resolvedDesign.surfaceBg,
+    isDark
+      ? profile.surfaceBg || "#120D1A"
+      : template?.designConfig?.palette?.ivoryBg || profile.surfaceBg || "#FBF8F2"
+  );
   const cardBg = isDark
     ? "rgba(255, 255, 255, 0.05)"
     : template?.designConfig?.palette?.champagneBg || "#F4EDE2";
-  const primaryWine =
-    designOverrides?.primaryWine ||
-    template?.designConfig?.palette?.primaryWine ||
-    "#7F1734";
-  const accentGold = isDark
-    ? "#EED29A"
-    : designOverrides?.accentGold ||
-      template?.designConfig?.palette?.accentGold ||
-      "#C89D54";
-  const inkText = isDark
-    ? "#FAF4EB"
-    : template?.designConfig?.palette?.inkText || "#2A1726";
+  const primaryWine = pickHex(
+    resolvedDesign.primaryWine,
+    template?.designConfig?.palette?.primaryWine || "#7F1734"
+  );
+  const accentGold =
+    pickHex(resolvedDesign.accentGold, "") ||
+    (isDark ? "#EED29A" : template?.designConfig?.palette?.accentGold || "#C89D54");
+  const inkText = pickHex(
+    resolvedDesign.inkText,
+    isDark
+      ? "#FAF4EB"
+      : template?.designConfig?.palette?.inkText || "#2A1726"
+  );
   const mutedText = isDark ? "rgba(250,244,235,0.72)" : "rgba(42,23,38,0.72)";
   const headingFont =
-    designOverrides?.headingFont ||
+    resolvedDesign.headingFont ||
     template?.designConfig?.typography?.headingFont ||
     "Playfair Display";
+  const bodyFont = resolvedDesign.bodyFont || "DM Sans";
   const serifStack = `"${headingFont}", Georgia, serif`;
-  const sansStack = `"DM Sans", system-ui, -apple-system, sans-serif`;
+  const sansStack = `"${bodyFont}", system-ui, -apple-system, sans-serif`;
 
   const brideName = content?.brideName || "Ananya";
   const groomName = content?.groomName || "Rohan";
@@ -385,7 +406,17 @@ export async function renderInvitationToCanvas({
   const coverHeadline =
     content?.coverHeadline || "We Invite You To Celebrate Our Wedding";
   const dateText = formatReadableDate(content?.weddingDate);
-  const timeText = content?.weddingTime || "";
+  const baseTime = content?.weddingTime || "";
+  const endTime = content?.weddingEndTime || "";
+  const tzShort = content?.timeZone ? String(content.timeZone).split(" ")[0] : "";
+  const timeText = [
+    baseTime && endTime && !baseTime.includes(endTime)
+      ? `${baseTime} – ${endTime}`
+      : baseTime,
+    tzShort,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const events = Array.isArray(content?.events) ? content.events : [];
   const gallery = Array.isArray(content?.gallery)
     ? content.gallery.filter((g) => Boolean(sanitizeAssetUrl(g?.url)))
@@ -432,9 +463,11 @@ export async function renderInvitationToCanvas({
   }
 
   const hasFamily = Boolean(
-    content?.familyDetails?.brideParents || content?.familyDetails?.groomParents
+    content?.familyDetails?.brideParents ||
+      content?.familyDetails?.groomParents ||
+      content?.hostNames
   );
-  if (hasFamily) totalH += 250;
+  if (hasFamily) totalH += content?.hostNames ? 290 : 250;
 
   if (events.length > 0) {
     totalH += 110 + events.length * 165 + 40;
@@ -444,7 +477,7 @@ export async function renderInvitationToCanvas({
   mctx.font = `400 22px ${sansStack}`;
   const venueAddrLines = wrapTextLines(
     mctx,
-    content?.primaryVenue?.manualAddress || "",
+    [content?.primaryVenue?.manualAddress, content?.venueInstructions].filter(Boolean).join("\n"),
     INNER_W - 120
   );
   totalH += 180 + venueAddrLines.length * 32 + (venueRes.img ? 430 : 0) + 40;
@@ -558,7 +591,7 @@ export async function renderInvitationToCanvas({
   // Couple Names
   ctx.fillStyle = isDark ? "#FAF4EB" : primaryWine;
   ctx.font = `600 68px ${serifStack}`;
-  ctx.fillText(`${groomName}  &  ${brideName}`, W / 2, y);
+  ctx.fillText(`${groomName}  ${coupleSep}  ${brideName}`, W / 2, y);
   y += 56;
 
   // Cover Headline
@@ -667,8 +700,19 @@ export async function renderInvitationToCanvas({
   if (hasFamily) {
     ctx.fillStyle = accentGold;
     ctx.font = `600 16px ${sansStack}`;
-    ctx.fillText("WITH THE BLESSINGS OF OUR FAMILIES", W / 2, y);
-    y += 48;
+    ctx.fillText(
+      String(customLabels.familyHeading || "WITH THE BLESSINGS OF OUR FAMILIES").toUpperCase(),
+      W / 2,
+      y
+    );
+    y += 42;
+
+    if (content?.hostNames) {
+      ctx.fillStyle = inkText;
+      ctx.font = `600 22px ${serifStack}`;
+      ctx.fillText(content.hostNames, W / 2, y);
+      y += 38;
+    }
 
     const colW = INNER_W / 2 - 20;
     const leftX = PAD + colW / 2;
@@ -676,8 +720,16 @@ export async function renderInvitationToCanvas({
 
     ctx.fillStyle = accentGold;
     ctx.font = `600 14px ${sansStack}`;
-    ctx.fillText("GROOM'S FAMILY", leftX, y);
-    ctx.fillText("BRIDE'S FAMILY", rightX, y);
+    ctx.fillText(
+      String(customLabels.groomFamilyLabel || "GROOM'S FAMILY").toUpperCase(),
+      leftX,
+      y
+    );
+    ctx.fillText(
+      String(customLabels.brideFamilyLabel || "BRIDE'S FAMILY").toUpperCase(),
+      rightX,
+      y
+    );
     y += 34;
 
     ctx.fillStyle = inkText;
@@ -699,11 +751,15 @@ export async function renderInvitationToCanvas({
   if (events.length > 0) {
     ctx.fillStyle = accentGold;
     ctx.font = `600 16px ${sansStack}`;
-    ctx.fillText("CELEBRATION ITINERARY", W / 2, y);
+    ctx.fillText(
+      String(customLabels.eventsEyebrow || "CELEBRATION ITINERARY").toUpperCase(),
+      W / 2,
+      y
+    );
     y += 40;
     ctx.fillStyle = isDark ? "#FAF4EB" : primaryWine;
     ctx.font = `600 38px ${serifStack}`;
-    ctx.fillText("Wedding Ceremonies", W / 2, y);
+    ctx.fillText(customLabels.eventsHeading || "Wedding Ceremonies", W / 2, y);
     y += 46;
 
     for (const ev of events) {
@@ -714,24 +770,34 @@ export async function renderInvitationToCanvas({
       ctx.lineWidth = 1.5;
       ctx.strokeRect(PAD, y, INNER_W, boxH);
 
+      const evTime = [ev.time, ev.endTime].filter(Boolean).join(" – ");
+      const { heading: evHeading, eyebrowType } = resolveEventDisplay(
+        ev,
+        "Wedding Function"
+      );
+      const evMetaTop = [eyebrowType ? eyebrowType.toUpperCase() : "", ev.date || "", evTime]
+        .filter(Boolean)
+        .join("  •  ");
       ctx.fillStyle = accentGold;
       ctx.font = `600 14px ${sansStack}`;
-      ctx.fillText(
-        `${String(ev.type || "Ceremony").toUpperCase()}  •  ${ev.date || ""}  ${ev.time ? "•  " + ev.time : ""}`,
-        W / 2,
-        y + 34
-      );
+      if (evMetaTop) {
+        ctx.fillText(evMetaTop, W / 2, y + 34);
+      }
 
       ctx.fillStyle = inkText;
       ctx.font = `600 28px ${serifStack}`;
-      ctx.fillText(ev.title || "Wedding Function", W / 2, y + 72);
+      ctx.fillText(evHeading, W / 2, y + 72);
 
       ctx.fillStyle = mutedText;
       ctx.font = `400 18px ${sansStack}`;
-      const subLine = [ev.venueName, ev.dressCode ? `Dress Code: ${ev.dressCode}` : ""]
+      const subLine = [
+        ev.venueName,
+        ev.manualAddress,
+        ev.dressCode ? `Dress Code: ${ev.dressCode}` : "",
+      ]
         .filter(Boolean)
         .join("  •  ");
-      ctx.fillText(subLine, W / 2, y + 108);
+      ctx.fillText(subLine.slice(0, 95), W / 2, y + 108);
 
       y += boxH + 22;
     }
@@ -744,7 +810,11 @@ export async function renderInvitationToCanvas({
   // 8. Venue Pavilion + Venue Photo
   ctx.fillStyle = accentGold;
   ctx.font = `600 16px ${sansStack}`;
-  ctx.fillText("CELEBRATION VENUE", W / 2, y);
+  ctx.fillText(
+    String(customLabels.venueEyebrow || "CELEBRATION VENUE").toUpperCase(),
+    W / 2,
+    y
+  );
   y += 40;
   ctx.fillStyle = isDark ? "#FAF4EB" : primaryWine;
   ctx.font = `600 36px ${serifStack}`;

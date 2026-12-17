@@ -290,7 +290,14 @@
       "PUBLISHED": "PUBLISHED",
       "DRAFT": "DRAFT",
       "PAYMENT_PENDING": "PAYMENT PENDING"
-    }
+    },
+    "headerBlessing": "Blessing / Invocation",
+    "coverHeadline": "Invitation Headline",
+    "endTime": "End Time",
+    "hostNames": "Host / Family Line",
+    "venueInstructions": "Arrival / Venue Instructions",
+    "dressCodeNote": "Dress Code Note",
+    "thankYouNote": "Thank-You Message"
   },
   "responsesModal": {
     "title": "Luxury RSVPs & Guest Wishes",
@@ -496,7 +503,7 @@
       "quickPicksLabel": "Quick picks:",
       "headlineLabel": "Wedding Invitation Headline",
       "headlinePlaceholder": "e.g. We Invite You To Celebrate Our Wedding",
-      "coverLabelsTitle": "Royal Plum Velvet Cover Text",
+      "coverLabelsTitle": "Cover Headings & 3D Seal CTA",
       "coverLabelsHint": "Customize the 3D envelope seal CTA and formal cover headings. Leave any field blank to use the default text.",
       "coverTaglineLabel": "Cover Top Heading",
       "coverTaglinePlaceholder": "GRAND VELVET BURGUNDY COUTURE",
@@ -512,7 +519,17 @@
       "brideBioLabel": "Bride Profile Note (Optional)",
       "brideBioPlaceholder": "e.g. Classical vocalist & architecture enthusiast from Jaipur",
       "groomBioLabel": "Groom Profile Note (Optional)",
-      "groomBioPlaceholder": "e.g. Boutique hotelier & avid traveller from Udaipur"
+      "groomBioPlaceholder": "e.g. Boutique hotelier & avid traveller from Udaipur",
+      "sectionLabelsTitle": "Customize Cover Badges & Portrait Labels",
+      "sectionLabelsHint": "Couple connector (& / weds), seal text, Skip button & portrait titles",
+      "separatorLabel": "Couple Connector",
+      "coverBadgeLabel": "Envelope Flap / Cover Badge",
+      "sealMicroLabel": "Wax Seal Micro Text",
+      "skipIntroLabel": "Skip Intro Button",
+      "portraitsEyebrowLabel": "Portraits Eyebrow",
+      "portraitsHeadingLabel": "Portraits Heading",
+      "brideRoleLabel": "Bride Caption",
+      "groomRoleLabel": "Groom Caption"
     },
     "stepWedding": {
       "title": "Wedding Date & Timing",
@@ -557,7 +574,21 @@
         "Wedding": "Wedding",
         "Reception": "Reception",
         "Custom": "Custom"
-      }
+      },
+      "eventEndTime": "End Time (Optional)",
+      "eventAddress": "Ceremony Venue Address",
+      "eventAddressPlaceholder": "Separate ceremony hall or lawn address (optional)",
+      "eventDescription": "Event Description / Note",
+      "eventDescriptionPlaceholder": "Describe rituals, music highlights, or arrival timing...",
+      "sectionLabelsTitle": "Customize Schedule Section Headings",
+      "sectionLabelsHint": "Eyebrow subtitle and itinerary section title",
+      "eyebrowLabel": "Schedule Eyebrow",
+      "headingLabel": "Schedule Heading",
+      "moveUpAria": "Move ceremony {{num}} up",
+      "moveDownAria": "Move ceremony {{num}} down",
+      "eventNameLabel": "Event Name *",
+      "customEventNameLabel": "Custom Event Name *",
+      "customEventNamePlaceholder": "e.g. Ring Ceremony, Cocktail Night, Welcome Dinner"
     },
     "stepVenue": {
       "title": "Venue Details",
@@ -577,7 +608,21 @@
       "venuePhotoHint": "Showcase your mandap, banquet, or heritage courtyard (landscape 16:9 recommended)",
       "copyTipPrefix": "Guests get a dedicated one-tap",
       "copyTipHighlight": "Copy Venue Address",
-      "copyTipSuffix": "button directly inside your card without external map popups."
+      "copyTipSuffix": "button directly inside your card without external map popups.",
+      "rsvpContactTitle": "Hosts & RSVP Contact Information",
+      "rsvpContactHint": "Displayed to guests for travel coordination, enquiries, and RSVPs.",
+      "hostNamesLabel": "Hosted By (Host Names)",
+      "hostNamesPlaceholder": "e.g. Sharma & Verma Families",
+      "rsvpContactNameLabel": "RSVP Contact Person",
+      "rsvpContactPhoneLabel": "RSVP Phone / WhatsApp",
+      "rsvpContactEmailLabel": "RSVP Email",
+      "rsvpDeadlineLabel": "RSVP By Date",
+      "rsvpNoteLabel": "RSVP / Hospitality Note",
+      "sectionLabelsTitle": "Customize Venue Heading & Button Labels",
+      "sectionLabelsHint": "Venue eyebrow, Copy Address & Open Google Maps button text",
+      "eyebrowLabel": "Venue Eyebrow",
+      "copyBtnLabel": "Copy Address Button",
+      "mapBtnLabel": "Maps Button Label"
     },
     "stepDesign": {
       "title": "Design & Personalization",
@@ -600,7 +645,42 @@
       "thankYouNotePlaceholder": "e.g. Thank you for blessing our celebration with your love and presence.",
       "openingIntroTitle": "Opening Intro Cover",
       "replayLiveIntro": "Replay Live Intro",
-      "enableOpeningAria": "Enable opening intro animation"
+      "enableOpeningAria": "Enable opening intro animation",
+      "resetDesign": "Reset Defaults",
+      "primaryColorLabel": "Primary",
+      "accentColorLabel": "Accent",
+      "bgColorLabel": "Background",
+      "textColorLabel": "Text Color",
+      "bodyFontLabel": "Body Font",
+      "fontSizeLabel": "Text Size",
+      "sizeSmall": "Compact",
+      "sizeMedium": "Balanced (Default)",
+      "sizeLarge": "Large Editorial",
+      "alignmentLabel": "Text Alignment",
+      "alignAuto": "Template Default",
+      "alignCenter": "Centered",
+      "alignLeft": "Editorial Left",
+      "decorTitle": "Borders, Ornaments & Backdrop",
+      "dividerStyleLabel": "Divider Style",
+      "divOrnament": "Template Crest Ornament",
+      "divHairline": "Fine Gold Hairline",
+      "divMinimal": "Clean Minimal Spacing",
+      "borderStyleLabel": "Outer Card Border",
+      "borderClassic": "Classic Frame",
+      "borderDouble": "Double Gold Ring",
+      "borderNone": "Borderless",
+      "showCornersLabel": "Corner Ornaments",
+      "showTextureLabel": "Background Pattern Overlay",
+      "backdropOpacityLabel": "Backdrop Wash / Readability Tint",
+      "backgroundPhotoLabel": "Custom Hero / Background Artwork",
+      "backgroundPhotoHint": "Replace the template's header backdrop artwork with your own photo or texture.",
+      "sectionLabelsTitle": "Customize Notes & Footer Labels",
+      "sectionLabelsHint": "Dress code headings, closing footer eyebrow, signature & replay CTA",
+      "notesEyebrowLabel": "Hospitality Eyebrow",
+      "notesHeadingLabel": "Hospitality Heading",
+      "footerEyebrowLabel": "Closing Footer Eyebrow",
+      "footerSignatureLabel": "Closing Signature Override",
+      "replayBtnLabel": "Replay Opening Button"
     },
     "stepFamily": {
       "title": "Family & Gallery",
@@ -778,7 +858,18 @@
       "resetBtn": "Reset",
       "horizontal": "Horizontal",
       "vertical": "Vertical",
-      "zoom": "Zoom"
+      "zoom": "Zoom",
+      "sectionLabelsTitle": "Customize Story, Family & Gallery Headings",
+      "sectionLabelsHint": "Edit story eyebrow, family headings, and gallery section titles",
+      "loveStoryEyebrowLabel": "Love Story Eyebrow",
+      "familyHeadingLabel": "Family Section Heading",
+      "groomFamilyTitleLabel": "Groom's Family Label",
+      "brideFamilyTitleLabel": "Bride's Family Label",
+      "galleryEyebrowLabel": "Gallery Eyebrow",
+      "galleryHeadingLabel": "Gallery Section Heading",
+      "customizedBadge": "Customized",
+      "moveUpAria": "Move photo {{index}} up",
+      "moveDownAria": "Move photo {{index}} down"
     },
     "preview": {
       "slugEmptyError": "Enter a desired URL slug first.",
@@ -835,7 +926,15 @@
       "saveBeforeCheckout": "Click \"Save Draft to Account\" above before starting Razorpay checkout.",
       "serverVerifiedPriceLabel": "Server-verified price:",
       "initializingCheckout": "Initializing Checkout...",
-      "payAndPublishBtn": "Pay ₹{{price}} & Publish"
+      "payAndPublishBtn": "Pay ₹{{price}} & Publish",
+      "sectionLabelsTitle": "Customize RSVP & Wishes Headings",
+      "sectionLabelsHint": "Override guest RSVP and Blessing Wall headings & submit button labels",
+      "rsvpEyebrowLabel": "RSVP Eyebrow",
+      "rsvpHeadingLabel": "RSVP Heading",
+      "rsvpCtaLabel": "RSVP Submit Button",
+      "wishesEyebrowLabel": "Wishes Eyebrow",
+      "wishesHeadingLabel": "Wishes Heading",
+      "wishesCtaLabel": "Wishes Submit Button"
     }
   },
   "renderer": {
@@ -920,6 +1019,7 @@
       "royal-palace-gates": "Enter The Courtyard",
       "starlight-seal-gates": "Enter Starlit Mehfil",
       "plum-velvet-envelope": "Break Velvet Seal"
-    }
+    },
+    "rsvpDeadlineLabel": "Kindly reply by"
   }
 }

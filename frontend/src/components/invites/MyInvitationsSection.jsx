@@ -134,10 +134,17 @@ export default function MyInvitationsSection({ onCountChange }) {
       coverHeadline: inv.content?.coverHeadline || "",
       weddingDate: inv.content?.weddingDate || "",
       weddingTime: inv.content?.weddingTime || "",
+      weddingEndTime: inv.content?.weddingEndTime || "",
+      timeZone: inv.content?.timeZone || "",
+      hostNames: inv.content?.hostNames || "",
       venueName: inv.content?.primaryVenue?.venueName || "",
       manualAddress: inv.content?.primaryVenue?.manualAddress || "",
       landmark: inv.content?.primaryVenue?.landmark || "",
+      venueInstructions: inv.content?.venueInstructions || "",
       personalMessage: inv.content?.personalMessage || "",
+      dressCodeNote: inv.content?.dressCodeNote || "",
+      specialNotes: inv.content?.specialNotes || "",
+      thankYouNote: inv.content?.thankYouNote || "",
     });
   };
 
@@ -156,12 +163,19 @@ export default function MyInvitationsSection({ onCountChange }) {
           coverHeadline: editForm.coverHeadline,
           weddingDate: editForm.weddingDate,
           weddingTime: editForm.weddingTime,
+          weddingEndTime: editForm.weddingEndTime,
+          timeZone: editForm.timeZone,
+          hostNames: editForm.hostNames,
           primaryVenue: {
             venueName: editForm.venueName,
             manualAddress: editForm.manualAddress,
             landmark: editForm.landmark,
           },
+          venueInstructions: editForm.venueInstructions,
           personalMessage: editForm.personalMessage,
+          dressCodeNote: editForm.dressCodeNote,
+          specialNotes: editForm.specialNotes,
+          thankYouNote: editForm.thankYouNote,
         },
       });
       setInvitations((prev) =>
@@ -664,6 +678,30 @@ export default function MyInvitationsSection({ onCountChange }) {
               </div>
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold mb-1">
+                {t("myInvitations.headerBlessing", { defaultValue: "Blessing / Invocation" })}
+              </label>
+              <input
+                type="text"
+                value={editForm.headerBlessing}
+                onChange={(e) => setEditForm({ ...editForm, headerBlessing: e.target.value })}
+                className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold mb-1">
+                {t("myInvitations.coverHeadline", { defaultValue: "Invitation Headline" })}
+              </label>
+              <input
+                type="text"
+                value={editForm.coverHeadline}
+                onChange={(e) => setEditForm({ ...editForm, coverHeadline: e.target.value })}
+                className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold mb-1">{t("myInvitations.weddingDate")}</label>
@@ -680,6 +718,31 @@ export default function MyInvitationsSection({ onCountChange }) {
                   type="text"
                   value={editForm.weddingTime}
                   onChange={(e) => setEditForm({ ...editForm, weddingTime: e.target.value })}
+                  className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {t("myInvitations.endTime", { defaultValue: "End Time" })}
+                </label>
+                <input
+                  type="text"
+                  value={editForm.weddingEndTime}
+                  onChange={(e) => setEditForm({ ...editForm, weddingEndTime: e.target.value })}
+                  className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {t("myInvitations.hostNames", { defaultValue: "Host / Family Line" })}
+                </label>
+                <input
+                  type="text"
+                  value={editForm.hostNames}
+                  onChange={(e) => setEditForm({ ...editForm, hostNames: e.target.value })}
                   className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
                 />
               </div>
@@ -706,6 +769,18 @@ export default function MyInvitationsSection({ onCountChange }) {
             </div>
 
             <div>
+              <label className="block text-xs font-semibold mb-1">
+                {t("myInvitations.venueInstructions", { defaultValue: "Arrival / Venue Instructions" })}
+              </label>
+              <input
+                type="text"
+                value={editForm.venueInstructions}
+                onChange={(e) => setEditForm({ ...editForm, venueInstructions: e.target.value })}
+                className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
               <label className="block text-xs font-semibold mb-1">{t("myInvitations.personalMessage")}</label>
               <textarea
                 rows={2}
@@ -713,6 +788,31 @@ export default function MyInvitationsSection({ onCountChange }) {
                 onChange={(e) => setEditForm({ ...editForm, personalMessage: e.target.value })}
                 className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {t("myInvitations.dressCodeNote", { defaultValue: "Dress Code Note" })}
+                </label>
+                <input
+                  type="text"
+                  value={editForm.dressCodeNote}
+                  onChange={(e) => setEditForm({ ...editForm, dressCodeNote: e.target.value })}
+                  className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {t("myInvitations.thankYouNote", { defaultValue: "Thank-You Message" })}
+                </label>
+                <input
+                  type="text"
+                  value={editForm.thankYouNote}
+                  onChange={(e) => setEditForm({ ...editForm, thankYouNote: e.target.value })}
+                  className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm"
+                />
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

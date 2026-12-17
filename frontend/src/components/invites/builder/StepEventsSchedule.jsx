@@ -1,7 +1,12 @@
 import React from "react";
-import { Lock, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { EVENT_TYPE_OPTIONS } from "./builderSchema";
+import {
+  EVENT_TYPE_OPTIONS,
+  PRESET_EVENT_OPTIONS,
+  resolveEventDisplay,
+} from "./builderSchema";
+import BuilderLabelDisclosure from "./BuilderLabelDisclosure";
 
 /**
  * Builder Step 3 — Multiple Wedding Events & Ceremonies enforcing backend pkg.limits.maxEvents.
@@ -39,12 +44,14 @@ export default function StepEventsSchedule({
       {
         id: `evt_${Date.now()}_${events.length}`,
         type: defaultType,
-        title: `${defaultType} Celebration`,
+        title: defaultType,
         date: content.weddingDate || "",
         time: "6:00 PM",
+        endTime: "",
         venueName: content.primaryVenue?.venueName || "",
         manualAddress: content.primaryVenue?.manualAddress || "",
         dressCode: "",
+        description: "",
       },
     ];
     onUpdateContent({ events: next });
@@ -52,6 +59,15 @@ export default function StepEventsSchedule({
 
   const removeEvent = (index) => {
     const next = events.filter((_, i) => i !== index);
+    onUpdateContent({ events: next });
+  };
+
+  const moveEvent = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= events.length) return;
+    const next = [...events];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
     onUpdateContent({ events: next });
   };
 
@@ -110,7 +126,16 @@ export default function StepEventsSchedule({
       )}
 
       <div className="space-y-4">
-        {events.map((eventItem, idx) => (
+        {events.map((eventItem, idx) => {
+          const rawType = String(eventItem.type || "").trim();
+          const rawTitle = String(eventItem.title || "").trim();
+          const isPresetExact =
+            PRESET_EVENT_OPTIONS.includes(rawType) &&
+            (!rawTitle || rawTitle.toLowerCase() === rawType.toLowerCase());
+          const selectValue = isPresetExact ? rawType : "Custom";
+          const { heading: cardHeading } = resolveEventDisplay(eventItem, "");
+
+          return (
           <div
             key={eventItem.id || idx}
             data-testid="builder-event-card"
@@ -119,52 +144,108 @@ export default function StepEventsSchedule({
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-wine">
                 {t("builder.stepEvents.ceremonyNum", { num: idx + 1 })}
+                {cardHeading ? ` • ${cardHeading}` : ""}
               </span>
-              {events.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeEvent(idx)}
-                  aria-label={t("builder.stepEvents.removeAria", { num: idx + 1 })}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{t("builder.stepEvents.remove")}</span>
-                </button>
-              )}
+              <div className="flex items-center gap-1">
+                {events.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveEvent(idx, -1)}
+                      aria-label={t("builder.stepEvents.moveUpAria", {
+                        defaultValue: `Move ceremony ${idx + 1} up`,
+                        num: idx + 1,
+                      })}
+                      className="rounded-lg border border-amber-900/15 p-1 text-espresso hover:bg-champagne/50 disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === events.length - 1}
+                      onClick={() => moveEvent(idx, 1)}
+                      aria-label={t("builder.stepEvents.moveDownAria", {
+                        defaultValue: `Move ceremony ${idx + 1} down`,
+                        num: idx + 1,
+                      })}
+                      className="rounded-lg border border-amber-900/15 p-1 text-espresso hover:bg-champagne/50 disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeEvent(idx)}
+                      aria-label={t("builder.stepEvents.removeAria", { num: idx + 1 })}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t("builder.stepEvents.remove")}</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className={selectValue === "Custom" ? "sm:col-span-2" : ""}>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  {t("builder.stepEvents.ceremonyType")}
+                  {t("builder.stepEvents.eventNameLabel", { defaultValue: "Event Name *" })}
                 </label>
-                <select
-                  value={eventItem.type || "Wedding"}
-                  onChange={(e) => updateEventField(idx, { type: e.target.value })}
-                  className="w-full rounded-xl border border-amber-900/20 bg-ivory/40 px-3 py-2 text-sm text-espresso"
+                <div
+                  className={
+                    selectValue === "Custom"
+                      ? "grid grid-cols-1 sm:grid-cols-2 gap-2"
+                      : ""
+                  }
                 >
-                  {EVENT_TYPE_OPTIONS.map((typeOption) => (
-                    <option key={typeOption} value={typeOption}>
-                      {t(`builder.stepEvents.eventTypes.${typeOption}`, {
-                        defaultValue: typeOption,
-                      })}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <select
+                    value={selectValue}
+                    data-testid="builder-event-name-select"
+                    onChange={(e) => {
+                      const picked = e.target.value;
+                      if (picked === "Custom") {
+                        updateEventField(idx, {
+                          type: "Custom",
+                          title: isPresetExact ? "" : rawTitle,
+                        });
+                      } else {
+                        updateEventField(idx, {
+                          type: picked,
+                          title: picked,
+                        });
+                      }
+                    }}
+                    className="w-full rounded-xl border border-amber-900/20 bg-ivory/40 px-3 py-2 text-sm text-espresso"
+                  >
+                    {EVENT_TYPE_OPTIONS.map((typeOption) => (
+                      <option key={typeOption} value={typeOption}>
+                        {t(`builder.stepEvents.eventTypes.${typeOption}`, {
+                          defaultValue: typeOption,
+                        })}
+                      </option>
+                    ))}
+                  </select>
 
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  {t("builder.stepEvents.eventTitle")}
-                </label>
-                <input
-                  type="text"
-                  maxLength={100}
-                  value={eventItem.title || ""}
-                  onChange={(e) => updateEventField(idx, { title: e.target.value })}
-                  placeholder={t("builder.stepEvents.eventTitlePlaceholder")}
-                  className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
-                />
+                  {selectValue === "Custom" && (
+                    <input
+                      type="text"
+                      maxLength={100}
+                      data-testid="builder-custom-event-input"
+                      aria-label={t("builder.stepEvents.customEventNameLabel", {
+                        defaultValue: "Custom Event Name *",
+                      })}
+                      value={eventItem.title || ""}
+                      onChange={(e) =>
+                        updateEventField(idx, { type: "Custom", title: e.target.value })
+                      }
+                      placeholder={t("builder.stepEvents.customEventNamePlaceholder", {
+                        defaultValue: "e.g. Ring Ceremony, Cocktail Night, Welcome Dinner",
+                      })}
+                      className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
+                    />
+                  )}
+                </div>
               </div>
 
               <div>
@@ -181,18 +262,33 @@ export default function StepEventsSchedule({
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  {t("builder.stepEvents.eventTime")}
-                </label>
-                <input
-                  type="text"
-                  maxLength={40}
-                  value={eventItem.time || ""}
-                  onChange={(e) => updateEventField(idx, { time: e.target.value })}
-                  placeholder={t("builder.stepEvents.eventTimePlaceholder")}
-                  className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+                    {t("builder.stepEvents.eventTime")}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={eventItem.time || ""}
+                    onChange={(e) => updateEventField(idx, { time: e.target.value })}
+                    placeholder={t("builder.stepEvents.eventTimePlaceholder")}
+                    className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+                    {t("builder.stepEvents.eventEndTime", { defaultValue: "End Time" })}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={eventItem.endTime || ""}
+                    onChange={(e) => updateEventField(idx, { endTime: e.target.value })}
+                    placeholder="10:30 PM"
+                    className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
+                  />
+                </div>
               </div>
             </div>
 
@@ -225,9 +321,72 @@ export default function StepEventsSchedule({
                 />
               </div>
             </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+                {t("builder.stepEvents.eventAddress", { defaultValue: "Ceremony Venue Address" })}
+              </label>
+              <input
+                type="text"
+                maxLength={350}
+                value={eventItem.manualAddress || ""}
+                onChange={(e) => updateEventField(idx, { manualAddress: e.target.value })}
+                placeholder={t("builder.stepEvents.eventAddressPlaceholder", {
+                  defaultValue: "Separate ceremony hall or lawn address (optional)",
+                })}
+                className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+                {t("builder.stepEvents.eventDescription", { defaultValue: "Event Description / Note" })}
+              </label>
+              <textarea
+                rows={2}
+                maxLength={400}
+                value={eventItem.description || ""}
+                onChange={(e) => updateEventField(idx, { description: e.target.value })}
+                placeholder={t("builder.stepEvents.eventDescriptionPlaceholder", {
+                  defaultValue: "Describe rituals, music highlights, or arrival timing...",
+                })}
+                className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-xs text-espresso"
+              />
+            </div>
           </div>
-        ))}
+          );
+        })}
       </div>
+
+      <BuilderLabelDisclosure
+        title={t("builder.stepEvents.sectionLabelsTitle", {
+          defaultValue: "Customize Schedule Section Headings",
+        })}
+        hint={t("builder.stepEvents.sectionLabelsHint", {
+          defaultValue: "Eyebrow subtitle and itinerary section title",
+        })}
+        customLabels={content.customLabels}
+        onUpdateLabel={(patch) =>
+          onUpdateContent({
+            customLabels: { ...(content.customLabels || {}), ...patch },
+          })
+        }
+        resetLabel={t("builderSteps.family.resetBtn")}
+        fields={[
+          {
+            key: "eventsEyebrow",
+            label: t("builder.stepEvents.eyebrowLabel", { defaultValue: "Schedule Eyebrow" }),
+            placeholder: t("renderer.chronicleLuxury"),
+            maxLength: 80,
+          },
+          {
+            key: "eventsHeading",
+            label: t("builder.stepEvents.headingLabel", { defaultValue: "Schedule Heading" }),
+            placeholder: t("renderer.ceremoniesTitleDefault"),
+            maxLength: 100,
+          },
+        ]}
+      />
     </div>
   );
 }

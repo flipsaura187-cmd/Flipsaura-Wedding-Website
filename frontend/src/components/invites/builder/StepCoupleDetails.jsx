@@ -2,7 +2,9 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
 import { buildCoupleMonogram } from "@/api/invitations";
+import { resolveTemplateProfile } from "../invitationThemes";
 import PhotoSlotUploader from "./PhotoSlotUploader";
+import BuilderLabelDisclosure from "./BuilderLabelDisclosure";
 
 const BLESSING_SUGGESTIONS = [
   "ॐ श्री गणेशाय नमः · शुभ विवाह",
@@ -10,7 +12,7 @@ const BLESSING_SUGGESTIONS = [
 ];
 
 /**
- * Builder Step 1 — Couple Details (Bride, Groom, Portraits, Monogram, Headline, Blessing).
+ * Builder Step 1 — Couple Details (Bride, Groom, Portraits, Monogram, Headline, Blessing, Cover Labels).
  */
 export default function StepCoupleDetails({
   content,
@@ -22,9 +24,18 @@ export default function StepCoupleDetails({
   onRequireLogin,
 }) {
   const { t } = useTranslation("invites");
-  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
+  const profile = resolveTemplateProfile(layoutKey);
   const allowPortraits = Boolean(pkgLimits?.allowPortraitPhotos);
   const allowCrop = Boolean(pkgLimits?.allowPhotoCrop);
+
+  const updateLabels = (patch) => {
+    onUpdateContent({
+      customLabels: {
+        ...(content.customLabels || {}),
+        ...patch,
+      },
+    });
+  };
   const handleNameChange = (field, value) => {
     const nextGroom = field === "groomName" ? value : content.groomName;
     const nextBride = field === "brideName" ? value : content.brideName;
@@ -183,91 +194,151 @@ export default function StepCoupleDetails({
         />
       </div>
 
-      {/* Royal Plum Velvet Cover & 3D Envelope Labels */}
-      {isPlumVelvet && (
-        <div
-          data-testid="plum-cover-text-fields"
-          className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-4"
-        >
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
-              {t("builder.stepCouple.coverLabelsTitle")}
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted">
-              {t("builder.stepCouple.coverLabelsHint")}
-            </p>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="builder-cover-tagline"
-                className="block text-xs font-semibold uppercase tracking-wider text-espresso"
-              >
-                {t("builder.stepCouple.coverTaglineLabel")}
-              </label>
-              <span className="text-[11px] tabular-nums text-muted">
-                {(content.coverTagline || "").length}/60
-              </span>
-            </div>
-            <input
-              id="builder-cover-tagline"
-              type="text"
-              maxLength={60}
-              value={content.coverTagline || ""}
-              onChange={(e) => onUpdateContent({ coverTagline: e.target.value })}
-              placeholder={t("builder.stepCouple.coverTaglinePlaceholder")}
-              className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="builder-formal-invite-label"
-                className="block text-xs font-semibold uppercase tracking-wider text-espresso"
-              >
-                {t("builder.stepCouple.formalInviteLabelTitle")}
-              </label>
-              <span className="text-[11px] tabular-nums text-muted">
-                {(content.formalInviteLabel || "").length}/60
-              </span>
-            </div>
-            <input
-              id="builder-formal-invite-label"
-              type="text"
-              maxLength={60}
-              value={content.formalInviteLabel || ""}
-              onChange={(e) => onUpdateContent({ formalInviteLabel: e.target.value })}
-              placeholder={t("builder.stepCouple.formalInviteLabelPlaceholder")}
-              className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="builder-seal-cta-label"
-                className="block text-xs font-semibold uppercase tracking-wider text-espresso"
-              >
-                {t("builder.stepCouple.sealCtaLabelTitle")}
-              </label>
-              <span className="text-[11px] tabular-nums text-muted">
-                {(content.sealCtaLabel || "").length}/36
-              </span>
-            </div>
-            <input
-              id="builder-seal-cta-label"
-              type="text"
-              maxLength={36}
-              value={content.sealCtaLabel || ""}
-              onChange={(e) => onUpdateContent({ sealCtaLabel: e.target.value })}
-              placeholder={t("builder.stepCouple.sealCtaLabelPlaceholder")}
-              className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
-            />
-          </div>
+      {/* Cover & Opening Gate Labels (Editable across ALL 7 templates) */}
+      <div
+        data-testid="plum-cover-text-fields"
+        className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-4"
+      >
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+            {t("builder.stepCouple.coverLabelsTitle")}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted">
+            {t("builder.stepCouple.coverLabelsHint")}
+          </p>
         </div>
-      )}
+
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label
+              htmlFor="builder-cover-tagline"
+              className="block text-xs font-semibold uppercase tracking-wider text-espresso"
+            >
+              {t("builder.stepCouple.coverTaglineLabel")}
+            </label>
+            <span className="text-[11px] tabular-nums text-muted">
+              {(content.coverTagline || "").length}/60
+            </span>
+          </div>
+          <input
+            id="builder-cover-tagline"
+            type="text"
+            maxLength={60}
+            value={content.coverTagline || ""}
+            onChange={(e) => onUpdateContent({ coverTagline: e.target.value })}
+            placeholder={profile.taglinePrefix || t("builder.stepCouple.coverTaglinePlaceholder")}
+            className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+          />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label
+              htmlFor="builder-formal-invite-label"
+              className="block text-xs font-semibold uppercase tracking-wider text-espresso"
+            >
+              {t("builder.stepCouple.formalInviteLabelTitle")}
+            </label>
+            <span className="text-[11px] tabular-nums text-muted">
+              {(content.formalInviteLabel || "").length}/60
+            </span>
+          </div>
+          <input
+            id="builder-formal-invite-label"
+            type="text"
+            maxLength={60}
+            value={content.formalInviteLabel || ""}
+            onChange={(e) => onUpdateContent({ formalInviteLabel: e.target.value })}
+            placeholder={t("builder.stepCouple.formalInviteLabelPlaceholder")}
+            className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+          />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label
+              htmlFor="builder-seal-cta-label"
+              className="block text-xs font-semibold uppercase tracking-wider text-espresso"
+            >
+              {t("builder.stepCouple.sealCtaLabelTitle")}
+            </label>
+            <span className="text-[11px] tabular-nums text-muted">
+              {(content.sealCtaLabel || "").length}/36
+            </span>
+          </div>
+          <input
+            id="builder-seal-cta-label"
+            type="text"
+            maxLength={36}
+            value={content.sealCtaLabel || ""}
+            onChange={(e) => onUpdateContent({ sealCtaLabel: e.target.value })}
+            placeholder={profile.unlockCtaLabel || t("builder.stepCouple.sealCtaLabelPlaceholder")}
+            className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+          />
+        </div>
+      </div>
+
+      <BuilderLabelDisclosure
+        title={t("builder.stepCouple.sectionLabelsTitle", {
+          defaultValue: "Customize Cover Badges & Portrait Labels",
+        })}
+        hint={t("builder.stepCouple.sectionLabelsHint", {
+          defaultValue: "Couple connector (& / weds), seal text, Skip button & portrait titles",
+        })}
+        customLabels={content.customLabels}
+        onUpdateLabel={updateLabels}
+        resetLabel={t("builderSteps.family.resetBtn")}
+        fields={[
+          {
+            key: "coupleSeparator",
+            label: t("builder.stepCouple.separatorLabel", { defaultValue: "Couple Connector" }),
+            placeholder: "&",
+            maxLength: 16,
+          },
+          {
+            key: "coverDateBadge",
+            label: t("builder.stepCouple.coverBadgeLabel", { defaultValue: "Envelope Flap / Cover Badge" }),
+            placeholder: t("openingGate.privateSuite"),
+            maxLength: 80,
+          },
+          {
+            key: "sealBrandLabel",
+            label: t("builder.stepCouple.sealMicroLabel", { defaultValue: "Wax Seal Micro Text" }),
+            placeholder: "BEPLANR",
+            maxLength: 24,
+          },
+          {
+            key: "skipIntroLabel",
+            label: t("builder.stepCouple.skipIntroLabel", { defaultValue: "Skip Intro Button" }),
+            placeholder: t("openingGate.skipIntro"),
+            maxLength: 40,
+          },
+          {
+            key: "portraitsEyebrow",
+            label: t("builder.stepCouple.portraitsEyebrowLabel", { defaultValue: "Portraits Eyebrow" }),
+            placeholder: t("renderer.brideAndGroom"),
+            maxLength: 80,
+          },
+          {
+            key: "portraitsHeading",
+            label: t("builder.stepCouple.portraitsHeadingLabel", { defaultValue: "Portraits Heading" }),
+            placeholder: t("renderer.heartsUnited"),
+            maxLength: 100,
+          },
+          {
+            key: "brideRoleLabel",
+            label: t("builder.stepCouple.brideRoleLabel", { defaultValue: "Bride Caption" }),
+            placeholder: t("renderer.theBride"),
+            maxLength: 40,
+          },
+          {
+            key: "groomRoleLabel",
+            label: t("builder.stepCouple.groomRoleLabel", { defaultValue: "Groom Caption" }),
+            placeholder: t("renderer.theGroom"),
+            maxLength: 40,
+          },
+        ]}
+      />
 
       {/* Bride & Groom Portrait Upload Slots (Premium ₹499 & Luxury ₹699) */}
       <div className="pt-2 border-t border-amber-900/10 space-y-3">

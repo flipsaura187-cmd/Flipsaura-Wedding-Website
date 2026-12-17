@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { checkInvitationSlugAvailability } from "@/api/invitations";
 import { isPackageAllowedForTemplate } from "./builderSchema";
+import BuilderLabelDisclosure from "./BuilderLabelDisclosure";
 
 /**
  * Builder Step 7 — Preview Verification, Authoritative Package Selection, Custom Slug,
@@ -339,6 +340,60 @@ export default function StepPreviewAndPackage({
           )}
         </div>
       </div>
+
+      <BuilderLabelDisclosure
+        title={t("builderSteps.preview.sectionLabelsTitle", {
+          defaultValue: "Customize RSVP & Wishes Headings",
+        })}
+        hint={t("builderSteps.preview.sectionLabelsHint", {
+          defaultValue: "Override guest RSVP and Blessing Wall headings & submit button labels",
+        })}
+        customLabels={draft.content?.customLabels}
+        onUpdateLabel={(patch) =>
+          onUpdateContent({
+            customLabels: { ...(draft.content?.customLabels || {}), ...patch },
+          })
+        }
+        resetLabel={t("builderSteps.family.resetBtn")}
+        fields={[
+          {
+            key: "rsvpEyebrow",
+            label: t("builderSteps.preview.rsvpEyebrowLabel", { defaultValue: "RSVP Eyebrow" }),
+            placeholder: "RSVP",
+            maxLength: 80,
+          },
+          {
+            key: "rsvpHeading",
+            label: t("builderSteps.preview.rsvpHeadingLabel", { defaultValue: "RSVP Heading" }),
+            placeholder: "Kindly Confirm Your Presence",
+            maxLength: 100,
+          },
+          {
+            key: "rsvpCtaLabel",
+            label: t("builderSteps.preview.rsvpCtaLabel", { defaultValue: "RSVP Submit Button" }),
+            placeholder: "Send RSVP",
+            maxLength: 60,
+          },
+          {
+            key: "wishesEyebrow",
+            label: t("builderSteps.preview.wishesEyebrowLabel", { defaultValue: "Wishes Eyebrow" }),
+            placeholder: "Blessing Wall",
+            maxLength: 80,
+          },
+          {
+            key: "wishesHeading",
+            label: t("builderSteps.preview.wishesHeadingLabel", { defaultValue: "Wishes Heading" }),
+            placeholder: "Leave Your Blessings",
+            maxLength: 100,
+          },
+          {
+            key: "wishesCtaLabel",
+            label: t("builderSteps.preview.wishesCtaLabel", { defaultValue: "Wishes Submit Button" }),
+            placeholder: "Post Blessing",
+            maxLength: 60,
+          },
+        ]}
+      />
 
       {/* Mandatory Watermark Transparency Notice */}
       <div className="rounded-2xl border border-amber-900/15 bg-champagne/55 p-4 text-xs text-espresso space-y-1">

@@ -216,6 +216,10 @@ export default function PublicInvitationPage() {
                 template={templateAdapter}
                 packageTier={invitation.packageTier || "basic"}
                 content={invitation.content}
+                designOverrides={invitation.content?.designStyle || null}
+                weddingEndTime={invitation.content?.weddingEndTime || ""}
+                timeZone={invitation.content?.timeZone || ""}
+                venueInstructions={invitation.content?.venueInstructions || ""}
                 watermark={false}
                 interactiveOpening={Boolean(invitation.content?.openingAnimationEnabled ?? true)}
                 replayKey={replayKey}
@@ -256,6 +260,7 @@ export default function PublicInvitationPage() {
               allowQrExport={Boolean(pkgLimits.allowQrExport)}
               invitationContent={invitation.content}
               template={templateAdapter}
+              designOverrides={invitation.content?.designStyle || null}
               packageTier={invitation.packageTier || "basic"}
               compact={true}
             />

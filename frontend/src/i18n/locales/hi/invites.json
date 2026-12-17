@@ -290,7 +290,14 @@
       "PUBLISHED": "Published",
       "DRAFT": "Draft",
       "PAYMENT_PENDING": "Payment बाकी"
-    }
+    },
+    "headerBlessing": "शुभ मंत्र / आशीर्वाद",
+    "coverHeadline": "Invitation शीर्षक",
+    "endTime": "समापन समय",
+    "hostNames": "मेज़बान / परिवार का नाम",
+    "venueInstructions": "पहुंचने और पार्किंग के निर्देश",
+    "dressCodeNote": "Dress Code संदेश",
+    "thankYouNote": "आभार (Thank-You) संदेश"
   },
   "responsesModal": {
     "title": "Luxury RSVPs और Guest Wishes",
@@ -496,7 +503,7 @@
       "quickPicksLabel": "जल्दी चुनें:",
       "headlineLabel": "Wedding Invitation शीर्षक",
       "headlinePlaceholder": "जैसे: हमारी शादी के जश्न में पधारने का स्नेहभरा Invitation",
-      "coverLabelsTitle": "Royal Plum Velvet Cover Text",
+      "coverLabelsTitle": "Cover Headings और 3D Seal CTA",
       "coverLabelsHint": "3D Envelope Seal Button और Cover Headings अपने हिसाब से बदलें। खाली छोड़ने पर Default Text दिखेगा।",
       "coverTaglineLabel": "Cover Top Heading",
       "coverTaglinePlaceholder": "GRAND VELVET BURGUNDY COUTURE",
@@ -512,7 +519,17 @@
       "brideBioLabel": "दुल्हन के बारे में (Optional)",
       "brideBioPlaceholder": "जैसे: जयपुर से शास्त्रीय गायिका और आर्ट लवर",
       "groomBioLabel": "दूल्हे के बारे में (Optional)",
-      "groomBioPlaceholder": "जैसे: उदयपुर से होटल उद्यमी और ट्रैवल लवर"
+      "groomBioPlaceholder": "जैसे: उदयपुर से होटल उद्यमी और ट्रैवल लवर",
+      "sectionLabelsTitle": "Cover Badges और Portrait Labels Customize करें",
+      "sectionLabelsHint": "Couple connector (& / संग), seal text, Skip button और portrait titles बदलें",
+      "separatorLabel": "Couple Connector",
+      "coverBadgeLabel": "Envelope Flap / Cover Badge",
+      "sealMicroLabel": "Wax Seal का छोटा Text",
+      "skipIntroLabel": "Skip Intro Button",
+      "portraitsEyebrowLabel": "Portraits Eyebrow",
+      "portraitsHeadingLabel": "Portraits Heading",
+      "brideRoleLabel": "दुल्हन Caption",
+      "groomRoleLabel": "दूल्हा Caption"
     },
     "stepWedding": {
       "title": "शादी की तारीख और समय",
@@ -557,7 +574,21 @@
         "Wedding": "शादी",
         "Reception": "रिसेप्शन",
         "Custom": "अन्य समारोह"
-      }
+      },
+      "eventEndTime": "समापन समय (Optional)",
+      "eventAddress": "समारोह Venue Address",
+      "eventAddressPlaceholder": "समारोह के हॉल या लॉन का अलग Address (optional)",
+      "eventDescription": "कार्यक्रम विवरण / Note",
+      "eventDescriptionPlaceholder": "रस्मों, संगीत या पहुंचने के समय की जानकारी लिखें...",
+      "sectionLabelsTitle": "कार्यक्रम Schedule Headings Customize करें",
+      "sectionLabelsHint": "Schedule eyebrow subtitle और मुख्य शीर्षक बदलें",
+      "eyebrowLabel": "Schedule Eyebrow",
+      "headingLabel": "Schedule Heading",
+      "moveUpAria": "समारोह {{num}} ऊपर करें",
+      "moveDownAria": "समारोह {{num}} नीचे करें",
+      "eventNameLabel": "Event का नाम *",
+      "customEventNameLabel": "Custom Event का नाम *",
+      "customEventNamePlaceholder": "जैसे: Ring Ceremony, Cocktail Night, Welcome Dinner"
     },
     "stepVenue": {
       "title": "Venue Details",
@@ -577,7 +608,21 @@
       "venuePhotoHint": "अपना मंडप, बैंक्वेट या हेरिटेज लॉन दिखाएं (Landscape 16:9 बेहतर रहेगा)",
       "copyTipPrefix": "मेहमानों को कार्ड के अंदर ही बिना किसी बाहरी Map पॉपअप के एक-टैप",
       "copyTipHighlight": "Venue Address Copy करें",
-      "copyTipSuffix": "बटन मिलता है।"
+      "copyTipSuffix": "बटन मिलता है।",
+      "rsvpContactTitle": "मेज़बान और RSVP संपर्क जानकारी",
+      "rsvpContactHint": "मेहमानों को यात्रा, पूछताछ और RSVP के लिए दिखता है।",
+      "hostNamesLabel": "मेज़बान / परिवार का नाम (Hosted By)",
+      "hostNamesPlaceholder": "जैसे: शर्मा एवं वर्मा परिवार",
+      "rsvpContactNameLabel": "RSVP संपर्क व्यक्ति",
+      "rsvpContactPhoneLabel": "RSVP फ़ोन / WhatsApp",
+      "rsvpContactEmailLabel": "RSVP Email",
+      "rsvpDeadlineLabel": "RSVP की अंतिम तारीख",
+      "rsvpNoteLabel": "RSVP / स्वागत संदेश",
+      "sectionLabelsTitle": "Venue Heading और Button Labels बदलें",
+      "sectionLabelsHint": "Venue eyebrow, Address Copy और Google Maps बटन का text बदलें",
+      "eyebrowLabel": "Venue Eyebrow",
+      "copyBtnLabel": "Address Copy बटन",
+      "mapBtnLabel": "Google Maps बटन"
     },
     "stepDesign": {
       "title": "Design और Personalization",
@@ -600,7 +645,42 @@
       "thankYouNotePlaceholder": "जैसे: हमारे जश्न को अपने प्यार और आशीर्वाद से सजाने के लिए दिल से धन्यवाद।",
       "openingIntroTitle": "Opening Intro Cover",
       "replayLiveIntro": "Live Intro फिर चलाएं",
-      "enableOpeningAria": "Opening Intro Animation चालू करें"
+      "enableOpeningAria": "Opening Intro Animation चालू करें",
+      "resetDesign": "Default वापस लाएं",
+      "primaryColorLabel": "Primary रंग",
+      "accentColorLabel": "Accent रंग",
+      "bgColorLabel": "Background रंग",
+      "textColorLabel": "Text का रंग",
+      "bodyFontLabel": "Body Font",
+      "fontSizeLabel": "Text का Size",
+      "sizeSmall": "Compact (छोटा)",
+      "sizeMedium": "Balanced (Default)",
+      "sizeLarge": "बड़ा (Editorial)",
+      "alignmentLabel": "Text Alignment",
+      "alignAuto": "Template Default",
+      "alignCenter": "Center में",
+      "alignLeft": "बाएँ (Editorial Left)",
+      "decorTitle": "Borders, Ornaments और Backdrop",
+      "dividerStyleLabel": "Divider Style",
+      "divOrnament": "Template Crest Ornament",
+      "divHairline": "पतली Gold Line",
+      "divMinimal": "साफ़ Minimal Space",
+      "borderStyleLabel": "बाहरी Card Border",
+      "borderClassic": "Classic Frame",
+      "borderDouble": "Double Gold Border",
+      "borderNone": "बिना Border के",
+      "showCornersLabel": "कोनों की सजावट (Corners)",
+      "showTextureLabel": "Background Pattern Texture",
+      "backdropOpacityLabel": "Backdrop Tint / Readability हल्कापन",
+      "backgroundPhotoLabel": "Custom Hero / Background Image",
+      "backgroundPhotoHint": "Template के header background artwork को अपनी खुद की photo से बदलें।",
+      "sectionLabelsTitle": "Notes और Footer Labels Customize करें",
+      "sectionLabelsHint": "Dress code headings, footer eyebrow, signature और replay button बदलें",
+      "notesEyebrowLabel": "Hospitality Eyebrow",
+      "notesHeadingLabel": "Hospitality Heading",
+      "footerEyebrowLabel": "अंतिम Footer Eyebrow",
+      "footerSignatureLabel": "Closing Signature बदलें",
+      "replayBtnLabel": "Replay Opening Button"
     },
     "stepFamily": {
       "title": "परिवार और Gallery",
@@ -778,7 +858,18 @@
       "resetBtn": "Reset करें",
       "horizontal": "Horizontal",
       "vertical": "Vertical",
-      "zoom": "Zoom"
+      "zoom": "Zoom",
+      "sectionLabelsTitle": "Love Story, परिवार और Gallery Headings बदलें",
+      "sectionLabelsHint": "Story eyebrow, परिवार headings और gallery section titles Customize करें",
+      "loveStoryEyebrowLabel": "Love Story Eyebrow",
+      "familyHeadingLabel": "परिवार Section Heading",
+      "groomFamilyTitleLabel": "वर पक्ष (Groom's Family) Label",
+      "brideFamilyTitleLabel": "वधू पक्ष (Bride's Family) Label",
+      "galleryEyebrowLabel": "Gallery Eyebrow",
+      "galleryHeadingLabel": "Gallery Section Heading",
+      "customizedBadge": "बदला गया",
+      "moveUpAria": "Photo {{index}} ऊपर करें",
+      "moveDownAria": "Photo {{index}} नीचे करें"
     },
     "preview": {
       "slugEmptyError": "पहले अपना मनचाहा URL Slug भरें।",
@@ -835,7 +926,15 @@
       "saveBeforeCheckout": "Razorpay Checkout शुरू करने से पहले ऊपर \"Draft Account में Save करें\" पर क्लिक करें।",
       "serverVerifiedPriceLabel": "Server-Verified कीमत:",
       "initializingCheckout": "Checkout शुरू हो रहा है...",
-      "payAndPublishBtn": "₹{{price}} Payment करें और Publish करें"
+      "payAndPublishBtn": "₹{{price}} Payment करें और Publish करें",
+      "sectionLabelsTitle": "RSVP और Wishes Headings Customize करें",
+      "sectionLabelsHint": "Guest RSVP और शुभकामना (Wishes) वॉल के headings और submit buttons बदलें",
+      "rsvpEyebrowLabel": "RSVP Eyebrow",
+      "rsvpHeadingLabel": "RSVP Heading",
+      "rsvpCtaLabel": "RSVP Submit बटन",
+      "wishesEyebrowLabel": "Wishes Eyebrow",
+      "wishesHeadingLabel": "Wishes Heading",
+      "wishesCtaLabel": "Wishes Submit बटन"
     }
   },
   "renderer": {
@@ -920,6 +1019,7 @@
       "royal-palace-gates": "शाही दरबार में प्रवेश करें",
       "starlight-seal-gates": "चाँदनी महफ़िल में प्रवेश करें",
       "plum-velvet-envelope": "Velvet Seal खोलें"
-    }
+    },
+    "rsvpDeadlineLabel": "कृपया जवाब दें:"
   }
 }

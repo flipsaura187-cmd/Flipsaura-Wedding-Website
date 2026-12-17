@@ -17,6 +17,8 @@ import {
   buildPublicInvitationUrl,
   buildWhatsAppSharePayload,
   renderOpenGraphHtml,
+  CustomLabelsInputSchema,
+  RsvpDetailsInputSchema,
 } from "../lib/invitationUtils.js";
 
 const PUBLIC_CACHE_PREFIX = "invitations:public:";
@@ -83,6 +85,7 @@ const FORBIDDEN_POST_PUBLISH_CONTENT_KEYS = new Set([
   "gallery",
   "coverImageUrl",
   "coverPhotoCrop",
+  "backgroundPhoto",
   "bridePhoto",
   "groomPhoto",
   "venuePhoto",
@@ -93,6 +96,7 @@ const FORBIDDEN_POST_PUBLISH_CONTENT_KEYS = new Set([
   "familyDetails",
   "rsvpEnabled",
   "guestWishesEnabled",
+  "designStyle",
 ]);
 
 const PublishedMinorContentSchema = z
@@ -109,6 +113,9 @@ const PublishedMinorContentSchema = z
     formalInviteLabel: z.string().max(60).optional(),
     weddingDate: z.string().max(40).optional(),
     weddingTime: z.string().max(40).optional(),
+    weddingEndTime: z.string().max(40).optional(),
+    timeZone: z.string().max(60).optional(),
+    hostNames: z.string().max(220).optional(),
     primaryVenue: z
       .object({
         venueName: z.string().max(180).optional(),
@@ -118,6 +125,9 @@ const PublishedMinorContentSchema = z
       })
       .strict()
       .optional(),
+    venueInstructions: z.string().max(300).optional(),
+    rsvpDetails: RsvpDetailsInputSchema.optional(),
+    customLabels: CustomLabelsInputSchema.optional(),
     personalMessage: z.string().max(1200).optional(),
     dressCodeNote: z.string().max(240).optional(),
     specialNotes: z.string().max(500).optional(),

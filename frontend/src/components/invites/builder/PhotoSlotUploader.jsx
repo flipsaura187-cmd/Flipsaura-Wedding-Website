@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
@@ -46,8 +46,18 @@ export default function PhotoSlotUploader({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [showCropControls, setShowCropControls] = useState(false);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(localPreviewUrl);
+      }
+    };
+  }, [localPreviewUrl]);
 
   const url = String(value?.url || "").trim();
+  const displayUrl = localPreviewUrl || url;
   const focalX = Number.isFinite(Number(value?.focalX)) ? Number(value.focalX) : 50;
   const focalY = Number.isFinite(Number(value?.focalY)) ? Number(value.focalY) : 50;
   const zoom = Number.isFinite(Number(value?.zoom)) ? Number(value.zoom) : 1;
@@ -59,6 +69,15 @@ export default function PhotoSlotUploader({
       focalY,
       zoom,
       ...patch,
+    });
+  };
+
+  const clearLocalPreview = () => {
+    setLocalPreviewUrl((prev) => {
+      if (prev && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(prev);
+      }
+      return "";
     });
   };
 
@@ -78,13 +97,20 @@ export default function PhotoSlotUploader({
       return;
     }
 
+    clearLocalPreview();
+    if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      setLocalPreviewUrl(URL.createObjectURL(file));
+    }
+
     setError("");
     setUploading(true);
     setProgress(8);
     try {
       const secureUrl = await uploadInvitationMediaFile(file, setProgress);
+      clearLocalPreview();
       emit({ url: secureUrl, focalX: 50, focalY: 50, zoom: 1 });
     } catch (err) {
+      clearLocalPreview();
       setError(
         err?.message || t("builder.photoSlot.errUpload")
       );
@@ -172,7 +198,7 @@ export default function PhotoSlotUploader({
           aria-label={t("builder.photoSlot.uploadAria", { label })}
         />
 
-        {url ? (
+        {displayUrl ? (
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
@@ -188,6 +214,7 @@ export default function PhotoSlotUploader({
               disabled={uploading}
               onClick={() => {
                 setShowCropControls(false);
+                clearLocalPreview();
                 emit({ url: "", focalX: 50, focalY: 50, zoom: 1 });
               }}
               className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
@@ -200,7 +227,7 @@ export default function PhotoSlotUploader({
         ) : null}
       </div>
 
-      {!url ? (
+      {!displayUrl ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-amber-900/25 bg-ivory/60 px-4 py-5 text-center">
           <ImagePlus className="w-6 h-6 text-wine/80 mb-2" aria-hidden="true" />
           <p className="text-xs font-medium text-espresso">
@@ -244,7 +271,7 @@ export default function PhotoSlotUploader({
             }`}
           >
             <img
-              src={url}
+              src={displayUrl}
               alt={label}
               draggable={false}
               className="h-full w-full object-cover transition-transform duration-75"
@@ -254,6 +281,11 @@ export default function PhotoSlotUploader({
                 transformOrigin: `${focalX}% ${focalY}%`,
               }}
             />
+            {uploading && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-espresso/45 text-xs font-semibold text-ivory backdrop-blur-[1px]">
+                {t("builder.photoSlot.uploading", { progress })}
+              </div>
+            )}
             {allowCrop && (
               <div className="pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-espresso/75 px-2.5 py-1 text-[10px] font-medium text-ivory backdrop-blur-sm">
                 <Move className="w-3 h-3" aria-hidden="true" />

@@ -11,15 +11,26 @@ export default function PlumVelvetEnvelope3D({
   monogram = "N & A",
   headerBlessing = "",
   coverHeadline = "",
+  coverTagline = "",
   weddingDate = "",
   venueName = "",
   formalInvitationLabel = "Formal Wedding Invitation",
   unlockCtaText = "Break Velvet Seal",
+  coupleSeparator = "&",
+  sealBrandLabel = "BEPLANR",
+  headingFontClass = "font-editorial",
+  accentGold = "#DEC089",
+  inkText = "#FCF7EE",
   phase = "closed",
   reducedMotion = false,
   compact = false,
   onRequestOpen,
 }) {
+  const safeGold = accentGold || "#DEC089";
+  const safeInk = inkText || "#FCF7EE";
+  const safeSep = String(coupleSeparator || "").trim() || "&";
+  const safeSealBrand = String(sealBrandLabel || "").trim() || "BEPLANR";
+  const safeFont = headingFontClass || "font-editorial";
   const [beat, setBeat] = useState("idle");
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [burstTrigger, setBurstTrigger] = useState(0);
@@ -121,19 +132,34 @@ export default function PlumVelvetEnvelope3D({
           cardLifted ? "opacity-0 -translate-y-2" : "opacity-100 translate-y-0"
         }`}
       >
+        {coverTagline && (
+          <p
+            className="mb-1 max-w-full break-words font-royal text-[8.5px] sm:text-[9px] font-semibold uppercase tracking-[0.28em] opacity-90"
+            style={{ color: safeGold }}
+          >
+            {coverTagline}
+          </p>
+        )}
         {headerBlessing && (
-          <p className="max-w-full break-words font-royal text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.26em] text-[#DEC089]">
+          <p
+            className="max-w-full break-words font-royal text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.26em]"
+            style={{ color: safeGold }}
+          >
             {headerBlessing}
           </p>
         )}
         <h3
-          className={`mt-1.5 font-editorial font-semibold text-[#FCF7EE] drop-shadow flex flex-wrap items-center justify-center gap-x-2.5 ${
+          className={`mt-1.5 ${safeFont} font-semibold drop-shadow flex flex-wrap items-center justify-center gap-x-2.5 ${
             compact ? "text-2xl sm:text-3xl" : "text-2xl sm:text-4xl"
           }`}
+          style={{ color: safeInk }}
         >
           <span>{groomName}</span>
-          <span className="font-script text-[1.16em] font-normal text-[#E6C687] inline-block px-0.5">
-            &amp;
+          <span
+            className="font-script text-[1.16em] font-normal inline-block px-0.5"
+            style={{ color: safeGold }}
+          >
+            {safeSep}
           </span>
           <span>{brideName}</span>
         </h3>
@@ -228,11 +254,20 @@ export default function PlumVelvetEnvelope3D({
                 >
                   {monogram}
                 </div>
-                <p className="mt-1.5 max-w-[230px] line-clamp-2 break-words font-royal text-[8px] uppercase tracking-[0.26em] text-[#DEC089]">
+                <p
+                  className="mt-1.5 max-w-[230px] line-clamp-2 break-words font-royal text-[8px] uppercase tracking-[0.26em]"
+                  style={{ color: safeGold }}
+                >
                   {formalInvitationLabel}
                 </p>
-                <p className="mt-1 font-editorial text-lg sm:text-xl font-semibold text-[#FCF7EE]">
-                  {groomName} <span className="font-script text-[#E8C888]">&amp;</span>{" "}
+                <p
+                  className={`mt-1 ${safeFont} text-lg sm:text-xl font-semibold`}
+                  style={{ color: safeInk }}
+                >
+                  {groomName}{" "}
+                  <span className="font-script" style={{ color: safeGold }}>
+                    {safeSep}
+                  </span>{" "}
                   {brideName}
                 </p>
                 {coverHeadline && (
@@ -384,8 +419,8 @@ export default function PlumVelvetEnvelope3D({
                     <span className="font-royal text-xs sm:text-sm font-bold tracking-[0.1em] whitespace-nowrap">
                       {monogram}
                     </span>
-                    <span className="mt-0.5 text-[6.5px] sm:text-[7px] font-bold uppercase tracking-[0.2em] opacity-80">
-                      BEPLANR
+                    <span className="mt-0.5 text-[6.5px] sm:text-[7px] font-bold uppercase tracking-[0.2em] opacity-80 max-w-[54px] truncate">
+                      {safeSealBrand}
                     </span>
                   </div>
                 </div>

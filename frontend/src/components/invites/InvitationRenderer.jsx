@@ -894,6 +894,9 @@ export default function InvitationRenderer({
         source?.coverHeadline ||
         sample?.coverHeadline ||
         "We Invite You To Celebrate Our Wedding",
+      coverTagline: String(source?.coverTagline || sample?.coverTagline || "").trim(),
+      sealCtaLabel: String(source?.sealCtaLabel || sample?.sealCtaLabel || "").trim(),
+      formalInviteLabel: String(source?.formalInviteLabel || sample?.formalInviteLabel || "").trim(),
       loveStory: {
         title:
           source?.loveStory?.title ||
@@ -1126,6 +1129,9 @@ export default function InvitationRenderer({
           monogramInitials={merged.monogramInitials}
           headerBlessing={merged.headerBlessing}
           coverHeadline={merged.coverHeadline}
+          coverTagline={isPlumVelvet ? merged.coverTagline : ""}
+          sealCtaLabel={isPlumVelvet ? merged.sealCtaLabel : ""}
+          formalInviteLabel={isPlumVelvet ? merged.formalInviteLabel : ""}
           venueName={merged.primaryVenue?.venueName || ""}
           weddingDate={formatReadableDate(merged.weddingDate, t("renderer.saveTheDate"))}
           compact={Boolean(compact || heroSummaryMode)}
@@ -1209,18 +1215,19 @@ export default function InvitationRenderer({
           >
             {resolvedTierCode === "luxury" && (
               <p
-                className="mb-3 font-royal text-[10px] font-semibold uppercase tracking-[0.36em]"
+                className="mb-3 font-royal text-[10px] font-semibold uppercase tracking-[0.36em] break-words"
                 style={{
                   color:
                     isStarlightTheme || isPalaceHeroDark ? "#F3D79B" : palette.primaryWine,
                 }}
               >
-                {t(`renderer.tagline.${layoutKey}`, { defaultValue: profile.taglinePrefix })}
+                {(isPlumVelvet && merged.coverTagline) ||
+                  t(`renderer.tagline.${layoutKey}`, { defaultValue: profile.taglinePrefix })}
               </p>
             )}
 
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.28em]"
+              className="text-[11px] font-semibold uppercase tracking-[0.28em] break-words"
               style={{
                 color:
                   isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)
@@ -1470,10 +1477,10 @@ export default function InvitationRenderer({
               >
                 <div className="mx-auto max-w-xl">
                   <p
-                    className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em]"
+                    className="font-royal text-[10px] font-semibold uppercase tracking-[0.32em] break-words"
                     style={{ color: accentGold }}
                   >
-                    {t("renderer.formalInvitation")}
+                    {(isPlumVelvet && merged.formalInviteLabel) || t("renderer.formalInvitation")}
                   </p>
                   <SectionCrownDivider
                     motifKind={profile.motifKind}

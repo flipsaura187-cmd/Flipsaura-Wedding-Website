@@ -121,6 +121,9 @@ const InvitationSchema = new mongoose.Schema(
       groomPhoto: { type: InvitationPhotoSlotSchema, default: () => ({}) },
       venuePhoto: { type: InvitationPhotoSlotSchema, default: () => ({}) },
       coverHeadline: { type: String, trim: true, maxlength: 140, default: "" },
+      coverTagline: { type: String, trim: true, maxlength: 60, default: "" },
+      sealCtaLabel: { type: String, trim: true, maxlength: 36, default: "" },
+      formalInviteLabel: { type: String, trim: true, maxlength: 60, default: "" },
       openingAnimationEnabled: { type: Boolean, default: true },
       loveStory: {
         title: { type: String, trim: true, maxlength: 120, default: "Our Love Story" },

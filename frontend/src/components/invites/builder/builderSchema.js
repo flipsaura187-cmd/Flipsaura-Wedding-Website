@@ -152,6 +152,9 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
       groomPhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
       venuePhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
       coverHeadline: sample.coverHeadline || "We Invite You To Celebrate Our Wedding",
+      coverTagline: sample.coverTagline || "",
+      sealCtaLabel: sample.sealCtaLabel || "",
+      formalInviteLabel: sample.formalInviteLabel || "",
       openingAnimationEnabled: sample.openingAnimationEnabled ?? true,
       loveStory: {
         title: sample?.loveStory?.title || "Our Love Story",
@@ -281,6 +284,9 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     groomPhoto: serializeSlot(content.groomPhoto, Boolean(pkgLimits.allowPortraitPhotos)),
     venuePhoto: serializeSlot(content.venuePhoto, Boolean(pkgLimits.allowVenuePhoto)),
     coverHeadline: String(content.coverHeadline || "").slice(0, 160),
+    coverTagline: String(content.coverTagline || "").trim().slice(0, 60),
+    sealCtaLabel: String(content.sealCtaLabel || "").trim().slice(0, 36),
+    formalInviteLabel: String(content.formalInviteLabel || "").trim().slice(0, 60),
     openingAnimationEnabled: Boolean(content.openingAnimationEnabled ?? true),
     loveStory: pkgLimits.allowLoveStory
       ? {
@@ -350,6 +356,30 @@ export function validateBuilderStep(stepIndex, draft, t = null) {
     }
     if (!String(c.groomName || "").trim()) {
       errors.push(msg("builder.validation.groomNameRequired", "Please enter the groom's name."));
+    }
+    if (String(c.coverTagline || "").trim().length > 60) {
+      errors.push(
+        msg(
+          "builder.validation.coverTaglineMax",
+          "Cover top heading must be 60 characters or fewer."
+        )
+      );
+    }
+    if (String(c.sealCtaLabel || "").trim().length > 36) {
+      errors.push(
+        msg(
+          "builder.validation.sealCtaLabelMax",
+          "3D seal button label must be 36 characters or fewer."
+        )
+      );
+    }
+    if (String(c.formalInviteLabel || "").trim().length > 60) {
+      errors.push(
+        msg(
+          "builder.validation.formalInviteLabelMax",
+          "Formal invitation heading must be 60 characters or fewer."
+        )
+      );
     }
   }
   if (stepIndex === 1) {

@@ -4,11 +4,17 @@ import { Sparkles } from "lucide-react";
 import { buildCoupleMonogram } from "@/api/invitations";
 import PhotoSlotUploader from "./PhotoSlotUploader";
 
+const BLESSING_SUGGESTIONS = [
+  "ॐ श्री गणेशाय नमः · शुभ विवाह",
+  "With the Loving Blessings of Both Families",
+];
+
 /**
  * Builder Step 1 — Couple Details (Bride, Groom, Portraits, Monogram, Headline, Blessing).
  */
 export default function StepCoupleDetails({
   content,
+  layoutKey = "",
   pkgLimits = {},
   isAuthenticated = false,
   onUpdateContent,
@@ -16,6 +22,7 @@ export default function StepCoupleDetails({
   onRequireLogin,
 }) {
   const { t } = useTranslation("invites");
+  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
   const allowPortraits = Boolean(pkgLimits?.allowPortraitPhotos);
   const allowCrop = Boolean(pkgLimits?.allowPhotoCrop);
   const handleNameChange = (field, value) => {
@@ -134,6 +141,28 @@ export default function StepCoupleDetails({
           placeholder={t("builder.stepCouple.blessingPlaceholder")}
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-muted mr-0.5">
+            {t("builder.stepCouple.quickPicksLabel")}
+          </span>
+          {BLESSING_SUGGESTIONS.map((suggestion) => {
+            const selected = (content.headerBlessing || "").trim() === suggestion;
+            return (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => onUpdateContent({ headerBlessing: suggestion })}
+                className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                  selected
+                    ? "border-wine bg-rose-50 font-semibold text-wine"
+                    : "border-amber-900/15 bg-white text-espresso hover:bg-champagne/50"
+                }`}
+              >
+                {suggestion}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div>
@@ -153,6 +182,92 @@ export default function StepCoupleDetails({
           className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
         />
       </div>
+
+      {/* Royal Plum Velvet Cover & 3D Envelope Labels */}
+      {isPlumVelvet && (
+        <div
+          data-testid="plum-cover-text-fields"
+          className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-4"
+        >
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+              {t("builder.stepCouple.coverLabelsTitle")}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted">
+              {t("builder.stepCouple.coverLabelsHint")}
+            </p>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="builder-cover-tagline"
+                className="block text-xs font-semibold uppercase tracking-wider text-espresso"
+              >
+                {t("builder.stepCouple.coverTaglineLabel")}
+              </label>
+              <span className="text-[11px] tabular-nums text-muted">
+                {(content.coverTagline || "").length}/60
+              </span>
+            </div>
+            <input
+              id="builder-cover-tagline"
+              type="text"
+              maxLength={60}
+              value={content.coverTagline || ""}
+              onChange={(e) => onUpdateContent({ coverTagline: e.target.value })}
+              placeholder={t("builder.stepCouple.coverTaglinePlaceholder")}
+              className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="builder-formal-invite-label"
+                className="block text-xs font-semibold uppercase tracking-wider text-espresso"
+              >
+                {t("builder.stepCouple.formalInviteLabelTitle")}
+              </label>
+              <span className="text-[11px] tabular-nums text-muted">
+                {(content.formalInviteLabel || "").length}/60
+              </span>
+            </div>
+            <input
+              id="builder-formal-invite-label"
+              type="text"
+              maxLength={60}
+              value={content.formalInviteLabel || ""}
+              onChange={(e) => onUpdateContent({ formalInviteLabel: e.target.value })}
+              placeholder={t("builder.stepCouple.formalInviteLabelPlaceholder")}
+              className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="builder-seal-cta-label"
+                className="block text-xs font-semibold uppercase tracking-wider text-espresso"
+              >
+                {t("builder.stepCouple.sealCtaLabelTitle")}
+              </label>
+              <span className="text-[11px] tabular-nums text-muted">
+                {(content.sealCtaLabel || "").length}/36
+              </span>
+            </div>
+            <input
+              id="builder-seal-cta-label"
+              type="text"
+              maxLength={36}
+              value={content.sealCtaLabel || ""}
+              onChange={(e) => onUpdateContent({ sealCtaLabel: e.target.value })}
+              placeholder={t("builder.stepCouple.sealCtaLabelPlaceholder")}
+              className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Bride & Groom Portrait Upload Slots (Premium ₹499 & Luxury ₹699) */}
       <div className="pt-2 border-t border-amber-900/10 space-y-3">

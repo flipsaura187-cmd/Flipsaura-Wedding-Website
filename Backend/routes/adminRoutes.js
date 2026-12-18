@@ -71,9 +71,25 @@ import {
   deleteAdminMakeup,
   toggleAdminMakeupStatus,
 } from "../controllers/adminMakeupController.js";
+import { createInvitationRateLimiter } from "../lib/invitationRateLimit.js";
+import {
+  createAdminKnowledgeEntry,
+  deleteAdminKnowledgeEntry,
+  getAdminAiAnalytics,
+  listAdminKnowledgeEntries,
+  seedVerifiedKnowledgeDefaults,
+  toggleAdminKnowledgeEntry,
+  updateAdminKnowledgeEntry,
+} from "../controllers/adminAiController.js";
 
 const router = express.Router();
 const adminOnly = [requireAuth, requireRole("admin")];
+const adminAiLimiter = createInvitationRateLimiter({
+  scope: "admin_ai_ops",
+  windowMs: 60_000,
+  max: 90,
+  outagePolicy: "bounded_memory",
+});
 
 // General Admin Routes
 router.get("/stats", ...adminOnly, getAdminStats);
@@ -145,5 +161,14 @@ router.get("/catering/:id", ...adminOnly, getAdminCateringDetail);
 router.post("/catering", ...adminOnly, createAdminCatering);
 router.put("/catering/:id", ...adminOnly, updateAdminCatering);
 router.delete("/catering/:id", ...adminOnly, deleteAdminCatering);
+
+// AI Assistant FAQ Knowledge Manager & Analytics (Admin-only)
+router.get("/ai/knowledge", ...adminOnly, adminAiLimiter, listAdminKnowledgeEntries);
+router.post("/ai/knowledge", ...adminOnly, adminAiLimiter, createAdminKnowledgeEntry);
+router.post("/ai/knowledge/seed-verified", ...adminOnly, adminAiLimiter, seedVerifiedKnowledgeDefaults);
+router.put("/ai/knowledge/:id", ...adminOnly, adminAiLimiter, updateAdminKnowledgeEntry);
+router.patch("/ai/knowledge/:id/toggle", ...adminOnly, adminAiLimiter, toggleAdminKnowledgeEntry);
+router.delete("/ai/knowledge/:id", ...adminOnly, adminAiLimiter, deleteAdminKnowledgeEntry);
+router.get("/ai/analytics", ...adminOnly, adminAiLimiter, getAdminAiAnalytics);
 
 export default router;

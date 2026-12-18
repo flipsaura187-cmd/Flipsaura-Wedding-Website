@@ -78,6 +78,8 @@ export default function OpeningGateOverlay({
   monogramInitials = "",
   headerBlessing = "With the blessings of our families",
   coverHeadline = "",
+  sealCtaLabel = "",
+  formalInviteLabel = "",
   venueName = "",
   weddingDate = "",
   compact = false,
@@ -115,6 +117,12 @@ export default function OpeningGateOverlay({
   const unlockCtaText = t(`renderer.unlockCta.${layoutKey}`, {
     defaultValue: profile.unlockCtaLabel,
   });
+  const resolvedUnlockCtaText =
+    (layoutKey === "plum-velvet-envelope" && String(sealCtaLabel || "").trim()) ||
+    unlockCtaText;
+  const resolvedFormalInvitationLabel =
+    (layoutKey === "plum-velvet-envelope" && String(formalInviteLabel || "").trim()) ||
+    t("renderer.formalInvitation");
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -465,8 +473,8 @@ export default function OpeningGateOverlay({
               coverHeadline={coverHeadline}
               weddingDate={formattedShortDate}
               venueName={venueName}
-              formalInvitationLabel={t("renderer.formalInvitation")}
-              unlockCtaText={unlockCtaText}
+              formalInvitationLabel={resolvedFormalInvitationLabel}
+              unlockCtaText={resolvedUnlockCtaText}
               phase={phase}
               reducedMotion={reducedMotion}
               compact={compact}

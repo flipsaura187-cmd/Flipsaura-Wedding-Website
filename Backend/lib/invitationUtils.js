@@ -121,6 +121,9 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
     groomPhoto: normalizePhotoSlotForRead(content.groomPhoto),
     venuePhoto: normalizePhotoSlotForRead(content.venuePhoto),
     coverHeadline: decodePlainAmpersand(content.coverHeadline || ""),
+    coverTagline: decodePlainAmpersand(content.coverTagline || ""),
+    sealCtaLabel: decodePlainAmpersand(content.sealCtaLabel || ""),
+    formalInviteLabel: decodePlainAmpersand(content.formalInviteLabel || ""),
     openingAnimationEnabled: content.openingAnimationEnabled !== false,
     loveStory: {
       title: decodePlainAmpersand(loveStory.title || "Our Love Story"),
@@ -375,6 +378,9 @@ export const InvitationContentInputSchema = z
     groomPhoto: RawPhotoSlotSchema.optional(),
     venuePhoto: RawPhotoSlotSchema.optional(),
     coverHeadline: z.string().max(160).optional(),
+    coverTagline: z.string().max(60).optional(),
+    sealCtaLabel: z.string().max(36).optional(),
+    formalInviteLabel: z.string().max(60).optional(),
     openingAnimationEnabled: z.boolean().optional(),
     loveStory: z
       .object({
@@ -570,6 +576,18 @@ export function sanitizeContentPayload(rawContent = {}, existingContent = {}) {
       input.coverHeadline !== undefined
         ? sanitizePlainText(input.coverHeadline, 140)
         : existingContent?.coverHeadline || "",
+    coverTagline:
+      input.coverTagline !== undefined
+        ? sanitizePlainText(input.coverTagline, 60)
+        : existingContent?.coverTagline || "",
+    sealCtaLabel:
+      input.sealCtaLabel !== undefined
+        ? sanitizePlainText(input.sealCtaLabel, 36)
+        : existingContent?.sealCtaLabel || "",
+    formalInviteLabel:
+      input.formalInviteLabel !== undefined
+        ? sanitizePlainText(input.formalInviteLabel, 60)
+        : existingContent?.formalInviteLabel || "",
     openingAnimationEnabled:
       input.openingAnimationEnabled !== undefined
         ? Boolean(input.openingAnimationEnabled)

@@ -18,6 +18,13 @@ const BookingEnquirySchema = new mongoose.Schema(
       index: true,
     },
     adminNotes: { type: String, default: "" },
+    source: {
+      type: String,
+      enum: ["web", "ai_chatbox"],
+      default: "web",
+      index: true,
+    },
+    aiSessionHash: { type: String, trim: true, maxlength: 64, default: "" },
   },
   { timestamps: true }
 );

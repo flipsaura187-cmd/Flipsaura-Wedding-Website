@@ -894,6 +894,7 @@ export default function InviteBuilderPage() {
             {currentStep === 0 && (
               <StepCoupleDetails
                 content={draft.content}
+                layoutKey={activeTemplate?.layoutKey}
                 pkgLimits={pkgLimits}
                 isAuthenticated={Boolean(user)}
                 apiOffline={apiOffline}

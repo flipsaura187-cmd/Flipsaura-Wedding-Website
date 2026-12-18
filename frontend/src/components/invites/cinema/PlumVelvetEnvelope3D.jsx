@@ -122,7 +122,7 @@ export default function PlumVelvetEnvelope3D({
         }`}
       >
         {headerBlessing && (
-          <p className="font-royal text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.26em] text-[#DEC089]">
+          <p className="max-w-full break-words font-royal text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.26em] text-[#DEC089]">
             {headerBlessing}
           </p>
         )}
@@ -228,7 +228,7 @@ export default function PlumVelvetEnvelope3D({
                 >
                   {monogram}
                 </div>
-                <p className="mt-1.5 font-royal text-[8px] uppercase tracking-[0.26em] text-[#DEC089]">
+                <p className="mt-1.5 max-w-[230px] line-clamp-2 break-words font-royal text-[8px] uppercase tracking-[0.26em] text-[#DEC089]">
                   {formalInvitationLabel}
                 </p>
                 <p className="mt-1 font-editorial text-lg sm:text-xl font-semibold text-[#FCF7EE]">
@@ -399,11 +399,11 @@ export default function PlumVelvetEnvelope3D({
       <button
         type="button"
         onClick={() => onRequestOpen?.()}
-        className={`relative z-10 mt-3 inline-flex items-center rounded-full border border-[#DEC089]/50 bg-[#3B0C21]/85 px-4 py-1.5 font-royal text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F5D99F] shadow-md transition-all hover:bg-[#521330] cursor-pointer ${
+        className={`relative z-10 mt-3 inline-flex max-w-[92%] items-center rounded-full border border-[#DEC089]/50 bg-[#3B0C21]/85 px-4 py-1.5 font-royal text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F5D99F] shadow-md transition-all hover:bg-[#521330] cursor-pointer ${
           phase === "opening" ? "opacity-0 pointer-events-none" : "opacity-100"
         }`}
       >
-        <span>{unlockCtaText}</span>
+        <span className="truncate">{unlockCtaText}</span>
       </button>
     </div>
   );

@@ -104,6 +104,9 @@ const PublishedMinorContentSchema = z
     monogramInitials: z.string().max(16).optional(),
     headerBlessing: z.string().max(200).optional(),
     coverHeadline: z.string().max(160).optional(),
+    coverTagline: z.string().max(60).optional(),
+    sealCtaLabel: z.string().max(36).optional(),
+    formalInviteLabel: z.string().max(60).optional(),
     weddingDate: z.string().max(40).optional(),
     weddingTime: z.string().max(40).optional(),
     primaryVenue: z

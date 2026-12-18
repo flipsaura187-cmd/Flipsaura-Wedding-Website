@@ -39,6 +39,7 @@ import { handleInvitationRazorpayWebhook } from "./controllers/invitationPayment
 import { handleCheckoutRazorpayWebhook } from "./controllers/checkoutPaymentController.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import customerRoutes from "./routes/customerRoutes.js";
+import aiAssistantRoutes from "./routes/aiAssistantRoutes.js";
 
 const TRUSTED_NAMED_SUBNETS = new Set(["loopback", "linklocal", "uniquelocal"]);
 
@@ -271,6 +272,7 @@ app.use("/api/home-setup-v2", homeSetupV2Routes);
 app.use("/api/vendor/home-setup-v2", homeSetupV2Routes);
 app.use("/api/vehicles", vehicleRoutes);
 app.use("/api/invitations", invitationRoutes);
+app.use("/api/ai-assistant", aiAssistantRoutes);
 app.get("/whatsapp-connect", (req, res) => res.redirect("/api/whatsapp/connect"));
 
 app.use((req, res) => {

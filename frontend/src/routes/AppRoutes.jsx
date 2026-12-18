@@ -11,6 +11,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HomePage from "@/pages/home";
 import CustomerSessionSync from "@/components/customer/CustomerSessionSync";
+import BeplanrChatWidget from "@/components/chat/BeplanrChatWidget";
 
 // Public pages (lazy-loaded with stale-chunk recovery)
 const AboutPage = lazyWithRetry(routeLoaders.about);
@@ -48,6 +49,7 @@ const PublicInvitationPage = lazyWithRetry(routeLoaders.publicInvitation);
 // Admin pages (lazy-loaded with stale-chunk recovery)
 const AdminLayout = lazyWithRetry(routeLoaders.adminLayout);
 const AdminDashboard = lazyWithRetry(routeLoaders.adminDashboard);
+const AdminAiAssistant = lazyWithRetry(routeLoaders.adminAiAssistant);
 const AdminEvents = lazyWithRetry(routeLoaders.adminEvents);
 const AdminEventForm = lazyWithRetry(routeLoaders.adminEventForm);
 const AdminEventRegistrations = lazyWithRetry(routeLoaders.adminEventRegistrations);
@@ -150,6 +152,7 @@ function AppShell() {
             {/* Admin routes */}
             <Route path="/admin" element={<AdminLayout />}>
               <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="ai-assistant" element={<AdminAiAssistant />} />
               <Route path="events" element={<AdminEvents />} />
               <Route path="events/new" element={<AdminEventForm />} />
               <Route path="events/:id/edit" element={<AdminEventForm />} />
@@ -193,6 +196,7 @@ function AppShell() {
       </main>
 
       {!isStandaloneInvite && <Footer />}
+      <BeplanrChatWidget />
     </>
   );
 }

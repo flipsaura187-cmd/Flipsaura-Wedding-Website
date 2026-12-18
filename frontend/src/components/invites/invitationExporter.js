@@ -23,6 +23,29 @@ export function buildSafeFilename(slug, coupleTitle, ext = "png") {
   return `${base}-invitation.${cleanExt}`;
 }
 
+const CANONICAL_PUBLIC_ORIGIN = "https://beplanr.com";
+
+export function isLegacyVercelHost(hostname = "") {
+  const host = String(hostname || "").trim().toLowerCase();
+  return (
+    host === "flipsaura-site.vercel.app" ||
+    host === "flipsaura-wedding-website.vercel.app" ||
+    (host.startsWith("flipsaura") && host.endsWith(".vercel.app"))
+  );
+}
+
+/**
+ * Replaces any legacy flipsaura*.vercel.app domain embedded in URLs or share text with https://beplanr.com.
+ */
+export function replaceLegacyInvitationDomain(text = "") {
+  const raw = String(text || "");
+  if (!raw) return "";
+  return raw.replace(
+    /https?:\/\/(?:www\.)?flipsaura[a-z0-9-]*\.vercel\.app(?=\/|\s|$)/gi,
+    CANONICAL_PUBLIC_ORIGIN
+  );
+}
+
 /**
  * Validates that a share URL is a real public invitation link and never a private builder draft.
  */
@@ -45,18 +68,49 @@ export function isSafePublicInvitationUrl(rawUrl) {
   }
 }
 
+/**
+ * Resolves the canonical public invitation URL, rewriting legacy vercel.app hosts to https://beplanr.com.
+ */
+export function normalizePublicInvitationUrl(rawUrl = "", slug = "") {
+  const safePathSlug = slug ? `/i/${encodeURIComponent(slug)}` : "";
+  if (rawUrl && typeof rawUrl === "string" && isSafePublicInvitationUrl(rawUrl)) {
+    try {
+      const parsed = new URL(rawUrl.trim());
+      if (isLegacyVercelHost(parsed.hostname)) {
+        return `${CANONICAL_PUBLIC_ORIGIN}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+      return parsed.toString();
+    } catch {
+      // fall through to window / canonical fallback
+    }
+  }
+
+  if (typeof window !== "undefined" && safePathSlug) {
+    const origin = isLegacyVercelHost(window.location.hostname)
+      ? CANONICAL_PUBLIC_ORIGIN
+      : window.location.origin;
+    const candidate = `${origin}${safePathSlug}`;
+    return isSafePublicInvitationUrl(candidate) ? candidate : "";
+  }
+
+  return safePathSlug ? `${CANONICAL_PUBLIC_ORIGIN}${safePathSlug}` : "";
+}
+
 export function buildWhatsAppShareMessage({
   coupleTitle = "Our Wedding",
   weddingDate = "",
   venueName = "",
   publicUrl = "",
 } = {}) {
+  const normalizedUrl = normalizePublicInvitationUrl(publicUrl);
   const lines = [
     `You are cordially invited to celebrate the wedding of ${coupleTitle}!`,
   ];
   if (weddingDate) lines.push(`Date: ${weddingDate}`);
   if (venueName) lines.push(`Venue: ${venueName}`);
-  if (publicUrl) lines.push(`Open our digital invitation: ${publicUrl}`);
+  if (normalizedUrl || publicUrl) {
+    lines.push(`Open our digital invitation: ${normalizedUrl || publicUrl}`);
+  }
   return lines.join("\n");
 }
 
@@ -67,12 +121,18 @@ export function buildWhatsAppShareUrl({
   publicUrl,
   customMessage = "",
 } = {}) {
-  if (!isSafePublicInvitationUrl(publicUrl)) {
+  const normalizedUrl = normalizePublicInvitationUrl(publicUrl);
+  if (!isSafePublicInvitationUrl(normalizedUrl)) {
     return "";
   }
   const message =
-    String(customMessage || "").trim() ||
-    buildWhatsAppShareMessage({ coupleTitle, weddingDate, venueName, publicUrl });
+    replaceLegacyInvitationDomain(String(customMessage || "").trim()) ||
+    buildWhatsAppShareMessage({
+      coupleTitle,
+      weddingDate,
+      venueName,
+      publicUrl: normalizedUrl,
+    });
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 

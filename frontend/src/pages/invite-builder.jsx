@@ -33,6 +33,7 @@ import {
   OFFLINE_PREVIEW_TEMPLATES,
 } from "@/api/invitationFallbackCatalog";
 import InvitationRenderer from "@/components/invites/InvitationRenderer";
+import { normalizePublicInvitationUrl } from "@/components/invites/invitationExporter";
 import InvitationShareCard from "@/components/invites/InvitationShareCard";
 import BuilderStepperNav, {
   BuilderStepFooterControls,
@@ -627,7 +628,7 @@ export default function InviteBuilderPage() {
               clearLocalBuilderDraft(draft.templateSlug, currentUserId);
               setPublishedResult({
                 slug: finalData.slug,
-                publicUrl: finalData.publicUrl || "",
+                publicUrl: normalizePublicInvitationUrl(finalData.publicUrl, finalData.slug),
                 packageCode: finalData.paidPackageCode || draft.selectedPackageCode,
               });
               setCheckoutStatus("published");

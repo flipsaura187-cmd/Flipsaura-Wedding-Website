@@ -21,6 +21,8 @@ import {
   exportInvitationPdf,
   exportInvitationPng,
   isSafePublicInvitationUrl,
+  normalizePublicInvitationUrl,
+  replaceLegacyInvitationDomain,
   shareInvitationNative,
 } from "./invitationExporter";
 
@@ -63,20 +65,15 @@ export default function InvitationShareCard({
   const resolvedRelativePath = slug ? `/i/${encodeURIComponent(slug)}` : "";
   const resolvedAbsoluteUrl = useMemo(() => {
     if (!isPublished) return "";
-    if (publicUrl && typeof publicUrl === "string" && isSafePublicInvitationUrl(publicUrl)) {
-      return publicUrl.trim();
-    }
-    if (typeof window !== "undefined" && slug) {
-      const candidate = `${window.location.origin}/i/${encodeURIComponent(slug)}`;
-      return isSafePublicInvitationUrl(candidate) ? candidate : "";
-    }
-    return "";
+    return normalizePublicInvitationUrl(publicUrl, slug);
   }, [isPublished, publicUrl, slug]);
 
-  const canSharePublicly = Boolean(isPublished && resolvedAbsoluteUrl);
+  const canSharePublicly = Boolean(isPublished && isSafePublicInvitationUrl(resolvedAbsoluteUrl));
 
   const resolvedShareText = useMemo(() => {
-    if (shareText && String(shareText).trim()) return String(shareText).trim();
+    if (shareText && String(shareText).trim()) {
+      return replaceLegacyInvitationDomain(String(shareText).trim());
+    }
     return buildWhatsAppShareMessage({
       coupleTitle: resolvedCoupleTitle,
       weddingDate: invitationContent?.weddingDate || "",

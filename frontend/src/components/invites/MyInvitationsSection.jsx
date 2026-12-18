@@ -31,10 +31,13 @@ import {
 import { evaluateRazorpayKeyPolicy } from "@/pages/invite-builder";
 import InvitationShareCard from "./InvitationShareCard";
 import OwnerResponsesModal from "./OwnerResponsesModal";
+import {
+  normalizePublicInvitationUrl,
+  replaceLegacyInvitationDomain,
+} from "./invitationExporter";
 
 function normalizeBaseUrl(slug) {
-  if (!slug || typeof window === "undefined") return "";
-  return `${window.location.origin}/i/${encodeURIComponent(slug)}`;
+  return normalizePublicInvitationUrl("", slug);
 }
 
 /**
@@ -100,7 +103,11 @@ export default function MyInvitationsSection({ onCountChange }) {
     setShareMeta(null);
     try {
       const info = await getInvitationShareInfo(inv.id);
-      setShareMeta(info);
+      setShareMeta({
+        ...info,
+        publicUrl: normalizePublicInvitationUrl(info?.publicUrl, inv.slug),
+        shareText: replaceLegacyInvitationDomain(info?.shareText || ""),
+      });
     } catch {
       setShareMeta({
         publicUrl: normalizeBaseUrl(inv.slug),

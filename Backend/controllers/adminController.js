@@ -11,6 +11,7 @@ import { calculateVendorCompletion } from "../lib/vendorVerification.js";
 import { syncVendorServicesToItems } from "../lib/vendorSync.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { sendVendorLoginMail } from "../lib/mailer.js";
+import { getPublicSiteBaseUrl } from "../lib/invitationUtils.js";
 import { invalidateItemCache, invalidateHomeSetupCache } from "../lib/redis.js";
 
 function vendorDisplayName(vendor) {
@@ -717,12 +718,7 @@ export async function sendAdminVendorLogin(req, res) {
     console.error("Auto-sync vendor services error:", e);
   }
 
-  const siteUrl = (
-    process.env.FRONTEND_ORIGIN ||
-    process.env.CLIENT_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "http://localhost:5173"
-  ).replace(/\/$/, "");
+  const siteUrl = getPublicSiteBaseUrl();
   const loginUrl = `${siteUrl}/login`;
   const destination = String(vendor.email).trim().toLowerCase();
 

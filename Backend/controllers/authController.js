@@ -15,6 +15,7 @@ try {
 import { dbConnect } from "../lib/db.js";
 import { verifyFirebaseIdToken } from "../lib/firebaseAuth.js";
 import { sendPasswordResetMail } from "../lib/mailer.js";
+import { getPublicSiteBaseUrl } from "../lib/invitationUtils.js";
 import {
   sendWhatsAppOtp,
   normalizePhoneNumber,
@@ -820,12 +821,7 @@ export async function forgotPassword(req, res) {
   user.resetPasswordLastSent = new Date(now);
   await user.save();
 
-  const clientUrl = (
-    process.env.CLIENT_URL ||
-    process.env.FRONTEND_ORIGIN ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "http://localhost:5173"
-  ).replace(/\/+$/, "");
+  const clientUrl = getPublicSiteBaseUrl();
 
   const resetUrl = `${clientUrl}/reset-password?token=${rawToken}`;
   console.log(`[forgotPassword] Reset link for ${normalizedEmail}: ${resetUrl}`);

@@ -731,13 +731,58 @@ export function validateContentAgainstPackage(content, pkg) {
   return { ok: true, errors: [] };
 }
 
+const LEGACY_VERCEL_HOSTS = new Set([
+  "flipsaura-site.vercel.app",
+  "flipsaura-wedding-website.vercel.app",
+]);
+
+function isLegacyVercelHost(hostname = "") {
+  const host = String(hostname || "").trim().toLowerCase();
+  return (
+    LEGACY_VERCEL_HOSTS.has(host) ||
+    (host.startsWith("flipsaura") && host.endsWith(".vercel.app"))
+  );
+}
+
+export function sanitizePublicBaseUrl(rawUrl, fallback = "https://beplanr.com") {
+  const trimmed = String(rawUrl || "").trim().replace(/\/+$/, "");
+  if (!trimmed) return fallback;
+  try {
+    const parsed = new URL(trimmed);
+    if (isLegacyVercelHost(parsed.hostname)) {
+      return "https://beplanr.com";
+    }
+    return `${parsed.protocol}//${parsed.host}`;
+  } catch {
+    return fallback;
+  }
+}
+
 export function getPublicSiteBaseUrl() {
-  const raw =
-    process.env.CLIENT_URL ||
-    process.env.FRONTEND_ORIGIN ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "https://beplanr.com";
-  return String(raw).trim().replace(/\/+$/, "");
+  const candidates = [
+    process.env.PUBLIC_SITE_URL,
+    process.env.CLIENT_URL,
+    process.env.FRONTEND_ORIGIN,
+    process.env.NEXT_PUBLIC_SITE_URL,
+  ]
+    .map((v) => String(v || "").trim())
+    .filter(Boolean);
+
+  // Prefer any explicitly configured non-legacy domain (e.g., https://beplanr.com or localhost in dev)
+  const preferred = candidates.find((candidate) => {
+    try {
+      const parsed = new URL(candidate);
+      return !isLegacyVercelHost(parsed.hostname);
+    } catch {
+      return false;
+    }
+  });
+
+  if (preferred) {
+    return sanitizePublicBaseUrl(preferred, "https://beplanr.com");
+  }
+
+  return "https://beplanr.com";
 }
 
 export function buildPublicInvitationUrl(slug) {

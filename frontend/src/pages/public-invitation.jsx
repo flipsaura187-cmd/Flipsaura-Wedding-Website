@@ -13,6 +13,7 @@ import {
 import { OFFLINE_PREVIEW_PACKAGES } from "@/api/invitationFallbackCatalog";
 import InvitationRenderer from "@/components/invites/InvitationRenderer";
 import InvitationShareCard from "@/components/invites/InvitationShareCard";
+import { normalizePublicInvitationUrl } from "@/components/invites/invitationExporter";
 import LanguageSelector from "@/components/LanguageSelector";
 import { resolvePackageConfig } from "@/components/invites/builder/builderSchema";
 
@@ -91,10 +92,14 @@ export default function PublicInvitationPage() {
       : "";
     const description = `Join us to celebrate the wedding of ${bride} and ${groom}${datePart}${venuePart}.`;
 
+    const resolvedCanonicalUrl = normalizePublicInvitationUrl(
+      invitation.publicUrl,
+      invitation.slug
+    );
     document.title = title;
     setDocumentMetaTag("og:title", title);
     setDocumentMetaTag("og:description", description);
-    if (invitation.publicUrl) setDocumentMetaTag("og:url", invitation.publicUrl);
+    if (resolvedCanonicalUrl) setDocumentMetaTag("og:url", resolvedCanonicalUrl);
     if (invitation.content?.coverImageUrl) {
       setDocumentMetaTag("og:image", invitation.content.coverImageUrl);
     }

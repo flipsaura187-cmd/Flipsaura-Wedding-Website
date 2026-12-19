@@ -257,7 +257,7 @@ function RoyalPlumPortraitCard({
           {roleLabel}
         </p>
         <p
-          className="font-editorial text-2xl sm:text-[26px] font-semibold leading-tight"
+          className="font-editorial text-xl sm:text-2xl font-semibold leading-snug break-words"
           style={bodyHeadingStyle}
         >
           {personName}
@@ -1273,16 +1273,22 @@ export default function InvitationRenderer({
             </div>
 
             <h1
-              className={`mt-6 ${headingFontClass} font-semibold tracking-tight leading-[1.2] sm:leading-[1.12] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 break-words ${
-                heroSummaryMode
-                  ? "text-2xl sm:text-4xl"
+              className={`mt-6 ${headingFontClass} font-semibold tracking-tight flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 break-words ${
+                isPlumVelvet
+                  ? heroSummaryMode
+                    ? "text-xl sm:text-3xl leading-[1.25]"
+                    : compact
+                    ? "text-[22px] sm:text-[28px] leading-[1.24]"
+                    : "text-[26px] sm:text-[40px] leading-[1.24] sm:leading-[1.16]"
+                  : heroSummaryMode
+                  ? "text-2xl sm:text-4xl leading-[1.2] sm:leading-[1.12]"
                   : compact
-                  ? "text-[26px] sm:text-3xl"
+                  ? "text-[26px] sm:text-3xl leading-[1.2] sm:leading-[1.12]"
                   : resolvedTierCode === "luxury"
-                  ? "text-[28px] sm:text-6xl"
+                  ? "text-[28px] sm:text-6xl leading-[1.2] sm:leading-[1.12]"
                   : resolvedTierCode === "premium"
-                  ? "text-[28px] sm:text-5xl"
-                  : "text-[26px] sm:text-4xl"
+                  ? "text-[28px] sm:text-5xl leading-[1.2] sm:leading-[1.12]"
+                  : "text-[26px] sm:text-4xl leading-[1.2] sm:leading-[1.12]"
               }`}
               style={heroTextStyle}
             >
@@ -1489,7 +1495,7 @@ export default function InvitationRenderer({
                     accentGold={accentGold}
                     primaryWine={palette.primaryWine}
                   />
-                  <p className="mt-4 font-editorial italic text-xl sm:text-2xl leading-relaxed text-[#FAF1E4]/95">
+                  <p className="mt-4 font-editorial italic text-[15px] sm:text-lg leading-relaxed text-[#FAF1E4]/95 break-words">
                     &ldquo;{merged.personalMessage}&rdquo;
                   </p>
                 </div>
@@ -1516,7 +1522,7 @@ export default function InvitationRenderer({
                         {t("renderer.brideAndGroom")}
                       </p>
                       <h2
-                        className="mt-1.5 font-editorial text-2xl sm:text-3xl font-semibold"
+                        className="mt-1.5 font-editorial text-xl sm:text-2xl font-semibold leading-snug break-words"
                         style={bodyHeadingStyle}
                       >
                         {t("renderer.heartsUnited")}
@@ -1708,7 +1714,11 @@ export default function InvitationRenderer({
                       {t("renderer.ourChapter")}
                     </p>
                     <h2
-                      className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
+                      className={`mt-1.5 font-editorial font-semibold ${
+                        isPlumVelvet
+                          ? "text-xl sm:text-2xl leading-snug break-words"
+                          : "text-3xl sm:text-4xl"
+                      }`}
                       style={bodyHeadingStyle}
                     >
                       {merged.loveStory.title || t("renderer.defaultLoveStoryTitle")}
@@ -1716,8 +1726,10 @@ export default function InvitationRenderer({
                   </div>
 
                   <p
-                    className={`mt-5 leading-relaxed opacity-90 text-left ${
-                      resolvedTierCode === "luxury"
+                    className={`mt-5 leading-relaxed opacity-90 text-left break-words ${
+                      isPlumVelvet
+                        ? "font-editorial text-[15px] sm:text-base"
+                        : resolvedTierCode === "luxury"
                         ? "font-editorial text-lg sm:text-xl"
                         : "text-sm sm:text-base"
                     } ${
@@ -1825,7 +1837,11 @@ export default function InvitationRenderer({
                       : t("renderer.chronicleBasic")}
                   </p>
                   <h2
-                    className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold"
+                    className={`mt-1.5 font-editorial font-semibold ${
+                      isPlumVelvet
+                        ? "text-xl sm:text-2xl leading-snug break-words"
+                        : "text-3xl sm:text-4xl"
+                    }`}
                     style={bodyHeadingStyle}
                   >
                     {resolvedTierCode === "luxury"
@@ -1986,7 +2002,11 @@ export default function InvitationRenderer({
 
                           <div className="sm:col-span-8">
                             <h3
-                              className="font-editorial text-2xl sm:text-3xl font-semibold leading-snug"
+                              className={`font-editorial font-semibold leading-snug break-words ${
+                                isPlumVelvet
+                                  ? "text-lg sm:text-xl"
+                                  : "text-2xl sm:text-3xl"
+                              }`}
                               style={bodyHeadingStyle}
                             >
                               {eventDisplay.heading}
@@ -2018,12 +2038,20 @@ export default function InvitationRenderer({
                   {t("renderer.celebrationVenue")}
                 </p>
                 <h3
-                  className="mt-2 font-editorial text-2xl sm:text-3xl font-semibold"
+                  className={`mt-2 font-editorial font-semibold ${
+                    isPlumVelvet
+                      ? "text-xl sm:text-2xl leading-snug break-words"
+                      : "text-2xl sm:text-3xl"
+                  }`}
                   style={bodyHeadingStyle}
                 >
                   {merged.primaryVenue.venueName}
                 </h3>
-                <p className="mt-2 text-sm opacity-85 leading-relaxed">
+                <p
+                  className={`mt-2 opacity-85 leading-relaxed break-words ${
+                    isPlumVelvet ? "text-[13px] sm:text-sm" : "text-sm"
+                  }`}
+                >
                   {merged.primaryVenue.manualAddress}
                 </p>
                 {merged.primaryVenue.landmark && (
@@ -2123,7 +2151,11 @@ export default function InvitationRenderer({
                     {t("renderer.capturedMoments")}
                   </p>
                   <h2
-                    className="mt-1 font-editorial text-3xl font-semibold"
+                    className={`mt-1 font-editorial font-semibold ${
+                      isPlumVelvet
+                        ? "text-xl sm:text-2xl leading-snug break-words"
+                        : "text-3xl"
+                    }`}
                     style={bodyHeadingStyle}
                   >
                     {t("renderer.coupleGallery")}
@@ -2223,7 +2255,11 @@ export default function InvitationRenderer({
                       <span>{t("renderer.attireSpecialNotes")}</span>
                     </p>
                     <h3
-                      className="mt-1.5 font-editorial text-2xl sm:text-3xl font-semibold"
+                      className={`mt-1.5 font-editorial font-semibold ${
+                        isPlumVelvet
+                          ? "text-xl sm:text-2xl leading-snug break-words"
+                          : "text-2xl sm:text-3xl"
+                      }`}
                       style={bodyHeadingStyle}
                     >
                       {t("renderer.dressCodeHospitality")}
@@ -2298,7 +2334,11 @@ export default function InvitationRenderer({
                     {t("renderer.endlessGratitude")}
                   </p>
                 )}
-                <p className="mt-4 mx-auto max-w-lg font-editorial italic text-xl sm:text-2xl leading-relaxed opacity-90">
+                <p
+                  className={`mt-4 mx-auto max-w-lg font-editorial italic leading-relaxed opacity-90 break-words ${
+                    isPlumVelvet ? "text-base sm:text-lg" : "text-xl sm:text-2xl"
+                  }`}
+                >
                   &ldquo;
                   {isPlumVelvet
                     ? merged.thankYouNote ||
@@ -2308,10 +2348,10 @@ export default function InvitationRenderer({
                   &rdquo;
                 </p>
                 <p
-                  className={`mt-4 font-script text-2xl sm:text-3xl ${
+                  className={`mt-4 font-script ${
                     isPlumVelvet
-                      ? "flex flex-wrap items-center justify-center gap-x-2"
-                      : ""
+                      ? "text-xl sm:text-2xl flex flex-wrap items-center justify-center gap-x-2"
+                      : "text-2xl sm:text-3xl"
                   }`}
                   style={{ color: accentGold }}
                 >

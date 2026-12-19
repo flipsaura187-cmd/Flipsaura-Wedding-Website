@@ -220,14 +220,25 @@ export default function InviteBuilderPage() {
             ...base,
             ownerId: currentUserId,
             draftId: serverInv.id,
+            status: serverInv.status || "DRAFT",
+            paidPackageCode: serverInv.paidPackageCode || null,
             templateSlug: matchedTpl.slug,
-            selectedPackageCode: serverInv.selectedPackageCode || base.selectedPackageCode,
+            selectedPackageCode: serverInv.paidPackageCode || serverInv.selectedPackageCode || base.selectedPackageCode,
             desiredSlug: serverInv.slug || "",
             content: {
               ...base.content,
               ...(serverInv.content || {}),
             },
           });
+          if (serverInv.status === "PUBLISHED" && serverInv.slug) {
+            setPublishedResult({
+              slug: serverInv.slug,
+              publicUrl:
+                typeof window !== "undefined"
+                  ? `${window.location.origin}/i/${encodeURIComponent(serverInv.slug)}`
+                  : `/i/${encodeURIComponent(serverInv.slug)}`,
+            });
+          }
           setServerSaveStatus("saved");
           setCatalogLoading(false);
           return;
@@ -523,8 +534,14 @@ export default function InviteBuilderPage() {
         draft.draftId && (!draft.ownerId || String(draft.ownerId) === currentUserId)
           ? draft.draftId
           : null;
+      const isPublishedEdit = Boolean(
+        ownedDraftId && (draft.status === "PUBLISHED" || publishedResult)
+      );
       const savedInvitation = ownedDraftId
-        ? await updateMyInvitationDraft(ownedDraftId, payload)
+        ? await updateMyInvitationDraft(
+            ownedDraftId,
+            isPublishedEdit ? { content: payload.content } : payload
+          )
         : await createInvitationDraft(payload);
 
       if (savedInvitation?.id) {
@@ -534,6 +551,8 @@ export default function InviteBuilderPage() {
                 ...prev,
                 ownerId: currentUserId,
                 draftId: savedInvitation.id,
+                status: savedInvitation.status || prev.status,
+                paidPackageCode: savedInvitation.paidPackageCode || prev.paidPackageCode,
                 desiredSlug: savedInvitation.slug || prev.desiredSlug,
               }
             : prev
@@ -987,6 +1006,7 @@ export default function InviteBuilderPage() {
                 packages={packages}
                 activePackage={activePackage}
                 isAuthenticated={Boolean(user)}
+                isPublished={draft.status === "PUBLISHED" || Boolean(publishedResult)}
                 apiOffline={apiOffline}
                 serverSaveStatus={serverSaveStatus}
                 serverSaveError={serverSaveError}

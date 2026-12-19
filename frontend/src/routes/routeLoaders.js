@@ -47,6 +47,7 @@ export const routeLoaders = {
   adminPhotography: () => import("@/pages/admin/photography"),
   adminMehandi: () => import("@/pages/admin/mehandi"),
   adminMakeup: () => import("@/pages/admin/makeup"),
+  adminInvitations: () => import("@/pages/admin/invitations"),
   adminCategories: () => import("@/pages/admin/categories"),
   adminItems: () => import("@/pages/admin/items"),
   adminBookings: () => import("@/pages/admin/bookings"),

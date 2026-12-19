@@ -45,6 +45,7 @@ export default function AdminLayout() {
     { href: "/admin/photography", label: t("admin.layout.nav.photography"), icon: "📷" },
     { href: "/admin/mehandi", label: t("admin.layout.nav.mehandi"), icon: "🌿" },
     { href: "/admin/makeup", label: t("admin.layout.nav.makeup"), icon: "💄" },
+    { href: "/admin/invitations", label: t("admin.layout.nav.invitations"), icon: "💌" },
     { href: "/admin/vendors", label: t("admin.layout.nav.vendors"), icon: "🏪" },
     { href: "/admin/events", label: t("admin.layout.nav.events"), icon: "🏆" },
     { href: "/admin/blogs", label: t("admin.layout.nav.blogs"), icon: "📝" },

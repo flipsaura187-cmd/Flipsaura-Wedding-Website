@@ -53,7 +53,7 @@ const UpdateInvitationSchema = z
 const UploadSignatureRequestSchema = z
   .object({
     fileType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-    fileSizeBytes: z.number().int().min(1).max(5 * 1024 * 1024),
+    fileSizeBytes: z.number().int().min(1).max(10 * 1024 * 1024),
   })
   .strict();
 
@@ -575,54 +575,34 @@ export async function updateMyInvitation(req, res) {
       return res.status(403).json({ ok: false, error: "This invitation has been archived by admin" });
     }
 
-    // 1. PUBLISHED FLOW: Free minor edits only (couple names, text, date, time, manual venue address)
+    // 1. PUBLISHED FLOW: Full content edits (all sections, photos, events, details) without re-charging.
+    // Top-level ownership, payment, package, status, template, and public slug remain strictly protected.
     if (invitation.status === "PUBLISHED") {
       for (const key of Object.keys(rawBody)) {
         if (FORBIDDEN_POST_PUBLISH_TOP_KEYS.has(key)) {
           return res.status(403).json({
             ok: false,
-            error: `Field '${key}' cannot be modified via free minor edits after publication`,
+            error: `Field '${key}' cannot be modified after publication; existing URL and payment state are preserved`,
           });
         }
       }
 
-      const parsedMinor = z.object({ content: z.record(z.string(), z.any()) }).strict().safeParse(rawBody);
-      if (!parsedMinor.success) {
+      const parsedPublished = z.object({ content: z.record(z.string(), z.any()) }).strict().safeParse(rawBody);
+      if (!parsedPublished.success || Object.keys(parsedPublished.data.content).length === 0) {
         return res.status(400).json({
           ok: false,
-          error: "Only minor invitation content edits are allowed after publication",
+          error: "At least one invitation content field is required to update a published invitation",
         });
       }
 
-      const rawContent = parsedMinor.data.content;
-      for (const contentKey of Object.keys(rawContent)) {
-        if (FORBIDDEN_POST_PUBLISH_CONTENT_KEYS.has(contentKey)) {
-          return res.status(403).json({
-            ok: false,
-            error: `Content field '${contentKey}' cannot be modified after publication; only minor text, date, time, and venue edits are permitted`,
-          });
-        }
-      }
-
-      const minorContentCheck = PublishedMinorContentSchema.safeParse(rawContent);
-      if (!minorContentCheck.success || Object.keys(minorContentCheck.data).length === 0) {
-        return res.status(400).json({
-          ok: false,
-          error:
-            minorContentCheck.success
-              ? "At least one allowed minor edit field is required"
-              : minorContentCheck.error.issues[0]?.message ||
-                "Only minor text, date, time, and venue edits are permitted after publication",
-        });
-      }
-
+      const rawContent = parsedPublished.data.content;
       const paidCode = invitation.paidPackageCode || invitation.selectedPackageCode;
       const paidPkg = await InvitationPackage.findOne({ code: paidCode }).lean();
       if (!paidPkg) {
         return res.status(500).json({ ok: false, error: "Paid package record missing" });
       }
 
-      const sanitized = sanitizeContentPayload(minorContentCheck.data, invitation.content);
+      const sanitized = sanitizeContentPayload(rawContent, invitation.content);
       if (!sanitized.ok) {
         return res.status(400).json({ ok: false, error: sanitized.error });
       }
@@ -1013,7 +993,7 @@ export async function createInvitationUploadSignature(req, res) {
       return res.status(400).json({
         ok: false,
         error:
-          "Only JPEG, PNG, or WEBP images up to 5MB are permitted for invitation uploads",
+          "Only JPEG, PNG, or WEBP images up to 10MB are permitted for invitation uploads",
       });
     }
 
@@ -1042,7 +1022,7 @@ export async function createInvitationUploadSignature(req, res) {
       data: {
         ...data,
         resourceType: "image",
-        maxFileSizeBytes: 5 * 1024 * 1024,
+        maxFileSizeBytes: 10 * 1024 * 1024,
         allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
       },
     });

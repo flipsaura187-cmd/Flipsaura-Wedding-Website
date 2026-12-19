@@ -138,6 +138,7 @@ export function normalizeInvitationContentForRead(rawContent = {}) {
     events: events.map((ev) => ({
       ...ev,
       id: decodePlainAmpersand(ev?.id || ""),
+      type: decodePlainAmpersand(ev?.type || "") || "Wedding",
       title: decodePlainAmpersand(ev?.title || ""),
       date: decodePlainAmpersand(ev?.date || ""),
       time: decodePlainAmpersand(ev?.time || ""),

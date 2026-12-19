@@ -1,5 +1,6 @@
 import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
 import { resolveTemplateProfile } from "./invitationThemes";
+import { resolveEventDisplay } from "./eventDisplay";
 
 /**
  * High-Resolution PNG & Multi-Page Printable PDF Exporter + Native/WhatsApp Share Utilities.
@@ -707,6 +708,7 @@ export async function renderInvitationToCanvas({
     y += 46;
 
     for (const ev of events) {
+      const eventDisplay = resolveEventDisplay(ev, "Ceremony");
       const boxH = 142;
       ctx.fillStyle = cardBg;
       ctx.fillRect(PAD, y, INNER_W, boxH);
@@ -716,15 +718,18 @@ export async function renderInvitationToCanvas({
 
       ctx.fillStyle = accentGold;
       ctx.font = `600 14px ${sansStack}`;
-      ctx.fillText(
-        `${String(ev.type || "Ceremony").toUpperCase()}  •  ${ev.date || ""}  ${ev.time ? "•  " + ev.time : ""}`,
-        W / 2,
-        y + 34
-      );
+      const metaLine = [
+        eventDisplay.categoryLabel.toUpperCase(),
+        String(ev.date || "").trim(),
+        String(ev.time || "").trim(),
+      ]
+        .filter(Boolean)
+        .join("  •  ");
+      ctx.fillText(metaLine, W / 2, y + 34);
 
       ctx.fillStyle = inkText;
       ctx.font = `600 28px ${serifStack}`;
-      ctx.fillText(ev.title || "Wedding Function", W / 2, y + 72);
+      ctx.fillText(eventDisplay.heading || "Wedding Function", W / 2, y + 72);
 
       ctx.fillStyle = mutedText;
       ctx.font = `400 18px ${sansStack}`;

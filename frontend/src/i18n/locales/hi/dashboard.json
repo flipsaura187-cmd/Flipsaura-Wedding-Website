@@ -533,7 +533,32 @@
         "bookings": "Bookings",
         "users": "Users",
         "makeup": "Makeup Artists",
-        "aiAssistant": "AI Assistant"
+        "aiAssistant": "AI Assistant",
+        "invitations": "Digital Invitations"
+      }
+    },
+    "invitations": {
+      "title": "Digital Invitations Manager",
+      "subtitle": "Digital wedding invitations बनाएं, संपादित करें, बिना payment publish करें और templates व packages प्रबंधित करें।",
+      "openVisualBuilder": "7-Step Visual Builder खोलें",
+      "createBtn": "नया Digital Invitation बनाएं",
+      "createModalTitle": "नया Digital Invitation बनाएं",
+      "editModalTitle": "Digital Invitation संपादित करें",
+      "addTemplateBtn": "नया Template जोड़ें",
+      "refreshBtn": "रिफ्रेश करें",
+      "searchPlaceholder": "Couple का नाम, slug, template, venue या email खोजें...",
+      "emptyList": "चयनित फ़िल्टर के अनुसार कोई Digital Invitation नहीं मिला।",
+      "stats": {
+        "total": "कुल Invitations",
+        "published": "Live Published",
+        "drafts": "Draft व Pending",
+        "templates": "Templates (Active/कुल)",
+        "packages": "Active Packages"
+      },
+      "tabs": {
+        "invitations": "Invitations",
+        "templates": "Templates",
+        "packages": "Packages"
       }
     },
     "dashboard": {

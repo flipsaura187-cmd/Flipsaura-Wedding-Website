@@ -40,6 +40,7 @@ export default function AdminLayout() {
   const links = [
     { href: "/admin/dashboard", label: t("admin.layout.nav.dashboard"), icon: "📊" },
     { href: "/admin/ai-assistant", label: t("admin.layout.nav.aiAssistant"), icon: "✨" },
+    { href: "/admin/invitations", label: t("admin.layout.nav.invitations"), icon: "💌" },
     { href: "/admin/hotels", label: t("admin.layout.nav.hotels"), icon: "🏨" },
     { href: "/admin/venues", label: t("admin.layout.nav.venues"), icon: "🏛️" },
     { href: "/admin/photography", label: t("admin.layout.nav.photography"), icon: "📷" },

@@ -50,6 +50,7 @@ const PublicInvitationPage = lazyWithRetry(routeLoaders.publicInvitation);
 const AdminLayout = lazyWithRetry(routeLoaders.adminLayout);
 const AdminDashboard = lazyWithRetry(routeLoaders.adminDashboard);
 const AdminAiAssistant = lazyWithRetry(routeLoaders.adminAiAssistant);
+const AdminInvitations = lazyWithRetry(routeLoaders.adminInvitations);
 const AdminEvents = lazyWithRetry(routeLoaders.adminEvents);
 const AdminEventForm = lazyWithRetry(routeLoaders.adminEventForm);
 const AdminEventRegistrations = lazyWithRetry(routeLoaders.adminEventRegistrations);
@@ -153,6 +154,7 @@ function AppShell() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="ai-assistant" element={<AdminAiAssistant />} />
+              <Route path="invitations" element={<AdminInvitations />} />
               <Route path="events" element={<AdminEvents />} />
               <Route path="events/new" element={<AdminEventForm />} />
               <Route path="events/:id/edit" element={<AdminEventForm />} />

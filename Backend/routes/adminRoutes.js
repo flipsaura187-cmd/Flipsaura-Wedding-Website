@@ -81,6 +81,20 @@ import {
   toggleAdminKnowledgeEntry,
   updateAdminKnowledgeEntry,
 } from "../controllers/adminAiController.js";
+import {
+  getAdminInvitations,
+  getAdminInvitationDetail,
+  createAdminInvitation,
+  updateAdminInvitation,
+  publishAdminInvitation,
+  toggleAdminInvitationStatus,
+  deleteAdminInvitation,
+  getAdminInvitationCatalog,
+  createAdminInvitationTemplate,
+  updateAdminInvitationTemplate,
+  toggleAdminInvitationTemplateStatus,
+  updateAdminInvitationPackage,
+} from "../controllers/adminInvitationController.js";
 
 const router = express.Router();
 const adminOnly = [requireAuth, requireRole("admin")];
@@ -170,5 +184,19 @@ router.put("/ai/knowledge/:id", ...adminOnly, adminAiLimiter, updateAdminKnowled
 router.patch("/ai/knowledge/:id/toggle", ...adminOnly, adminAiLimiter, toggleAdminKnowledgeEntry);
 router.delete("/ai/knowledge/:id", ...adminOnly, adminAiLimiter, deleteAdminKnowledgeEntry);
 router.get("/ai/analytics", ...adminOnly, adminAiLimiter, getAdminAiAnalytics);
+
+// Digital Invitations & Catalog Routes (Admin-only)
+router.get("/invitations", ...adminOnly, getAdminInvitations);
+router.get("/invitations/catalog", ...adminOnly, getAdminInvitationCatalog);
+router.post("/invitations/templates", ...adminOnly, createAdminInvitationTemplate);
+router.put("/invitations/templates/:id", ...adminOnly, updateAdminInvitationTemplate);
+router.patch("/invitations/templates/:id/toggle", ...adminOnly, toggleAdminInvitationTemplateStatus);
+router.put("/invitations/packages/:id", ...adminOnly, updateAdminInvitationPackage);
+router.post("/invitations", ...adminOnly, createAdminInvitation);
+router.get("/invitations/:id", ...adminOnly, getAdminInvitationDetail);
+router.put("/invitations/:id", ...adminOnly, updateAdminInvitation);
+router.post("/invitations/:id/publish", ...adminOnly, publishAdminInvitation);
+router.patch("/invitations/:id/toggle", ...adminOnly, toggleAdminInvitationStatus);
+router.delete("/invitations/:id", ...adminOnly, deleteAdminInvitation);
 
 export default router;

@@ -24,6 +24,7 @@ export default function StepPreviewAndPackage({
   packages = [],
   activePackage,
   isAuthenticated = false,
+  isAdmin = false,
   apiOffline = false,
   serverSaveStatus = "idle",
   serverSaveError = "",
@@ -32,6 +33,7 @@ export default function StepPreviewAndPackage({
   onUpdateContent,
   onSaveToAccount,
   onAttemptCheckout,
+  onAdminFreePublish,
   checkoutStatus = "",
   checkoutError = "",
   onRequireLogin,
@@ -430,21 +432,39 @@ export default function StepPreviewAndPackage({
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={!canAttemptPublish || checkoutStatus === "loading"}
-            onClick={onAttemptCheckout}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-            <span>
-              {checkoutStatus === "loading"
-                ? t("builderSteps.preview.initializingCheckout")
-                : t("builderSteps.preview.payAndPublishBtn", {
-                    price: activePackage?.priceInr || 299,
-                  })}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {isAdmin && typeof onAdminFreePublish === "function" && (
+              <button
+                type="button"
+                disabled={apiOffline || checkoutStatus === "loading"}
+                onClick={onAdminFreePublish}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {checkoutStatus === "loading"
+                    ? "Publishing..."
+                    : "Admin Direct Publish (Free)"}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={!canAttemptPublish || checkoutStatus === "loading"}
+              onClick={onAttemptCheckout}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+              <span>
+                {checkoutStatus === "loading"
+                  ? t("builderSteps.preview.initializingCheckout")
+                  : t("builderSteps.preview.payAndPublishBtn", {
+                      price: activePackage?.priceInr || 299,
+                    })}
+              </span>
+            </button>
+          </div>
         </div>
 
         {checkoutError && (

@@ -533,7 +533,32 @@
         "bookings": "Bookings",
         "users": "Users",
         "makeup": "Makeup Artist",
-        "aiAssistant": "AI Assistant"
+        "aiAssistant": "AI Assistant",
+        "invitations": "Digital Invitations"
+      }
+    },
+    "invitations": {
+      "title": "Digital Invitations Manager",
+      "subtitle": "Create, edit, publish free, and manage digital wedding invitations, templates, and packages.",
+      "openVisualBuilder": "Open 7-Step Visual Builder",
+      "createBtn": "Create Digital Invitation",
+      "createModalTitle": "Create Digital Invitation",
+      "editModalTitle": "Edit Digital Invitation",
+      "addTemplateBtn": "Add Template",
+      "refreshBtn": "Refresh",
+      "searchPlaceholder": "Search couple name, slug, template, venue, or email...",
+      "emptyList": "No digital invitations match the selected filter.",
+      "stats": {
+        "total": "Total Invites",
+        "published": "Published Live",
+        "drafts": "Drafts & Pending",
+        "templates": "Templates (Active/All)",
+        "packages": "Active Packages"
+      },
+      "tabs": {
+        "invitations": "Invitations",
+        "templates": "Templates",
+        "packages": "Packages"
       }
     },
     "dashboard": {

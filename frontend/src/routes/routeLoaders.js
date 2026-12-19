@@ -38,6 +38,7 @@ export const routeLoaders = {
   adminLayout: () => import("@/pages/admin/layout"),
   adminDashboard: () => import("@/pages/admin/dashboard"),
   adminAiAssistant: () => import("@/pages/admin/ai-assistant"),
+  adminInvitations: () => import("@/pages/admin/invitations"),
   adminEvents: () => import("@/pages/admin/events"),
   adminEventForm: () => import("@/pages/admin/event-form"),
   adminEventRegistrations: () => import("@/pages/admin/event-registrations"),

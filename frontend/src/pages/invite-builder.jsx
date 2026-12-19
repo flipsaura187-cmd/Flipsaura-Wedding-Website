@@ -18,13 +18,16 @@ import { useAuth } from "@/context/AuthContext";
 import {
   createInvitationDraft,
   createInvitationPaymentOrder,
+  getAdminInvitationDetails,
   getInvitationPackages,
   getInvitationTemplateDetails,
   getInvitationTemplates,
   getMyInvitationDetails,
   loadRazorpayCheckoutSdk,
+  publishAdminInvitationDirect,
   publishInvitationDraft,
   reportInvitationPaymentFailure,
+  updateAdminInvitationRecord,
   updateMyInvitationDraft,
   verifyInvitationPayment,
 } from "@/api/invitations";
@@ -132,9 +135,11 @@ export default function InviteBuilderPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const currentUserId = user?.id ? String(user.id) : null;
+  const isAdminUser = String(user?.role || "").toLowerCase() === "admin";
 
   const preferredPackageParam = searchParams?.get("package") || "";
   const resumeDraftId = searchParams?.get("draftId") || "";
+  const adminEditId = searchParams?.get("adminId") || "";
 
   const [templates, setTemplates] = useState([]);
   const [packages, setPackages] = useState([]);
@@ -208,11 +213,17 @@ export default function InviteBuilderPage() {
       }
     }
 
-    // Attempt server draft load ONLY if draftId is explicitly provided, authenticated, and owned by user
-    if (resumeDraftId && currentUserId && !offline) {
+    // Attempt server load via Admin ID if adminEditId is present, else owner draftId
+    if ((adminEditId && isAdminUser && !offline) || (resumeDraftId && currentUserId && !offline)) {
       try {
-        const serverInv = await getMyInvitationDetails(resumeDraftId);
-        if (serverInv && (!serverInv.owner || String(serverInv.owner) === currentUserId)) {
+        const serverInv =
+          adminEditId && isAdminUser
+            ? await getAdminInvitationDetails(adminEditId)
+            : await getMyInvitationDetails(resumeDraftId);
+        if (
+          serverInv &&
+          (isAdminUser || !serverInv.owner || String(serverInv.owner) === currentUserId)
+        ) {
           const matchedTpl =
             loadedTemplates.find((t) => t.slug === serverInv.templateSlug) || activeTpl;
           const base = createInitialBuilderDraft(matchedTpl, serverInv.selectedPackageCode);
@@ -220,6 +231,7 @@ export default function InviteBuilderPage() {
           setDraft({
             ...base,
             ownerId: currentUserId,
+            adminTargetId: adminEditId && isAdminUser ? serverInv.id : "",
             draftId: serverInv.id,
             templateSlug: matchedTpl.slug,
             selectedPackageCode: serverInv.selectedPackageCode || base.selectedPackageCode,
@@ -290,7 +302,7 @@ export default function InviteBuilderPage() {
     }
 
     setCatalogLoading(false);
-  }, [templateSlug, preferredPackageParam, resumeDraftId, currentUserId, t]);
+  }, [templateSlug, preferredPackageParam, resumeDraftId, adminEditId, isAdminUser, currentUserId, t]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -520,12 +532,10 @@ export default function InviteBuilderPage() {
     setServerSaveError("");
     try {
       const payload = serializeDraftForBackend(draft, pkgLimits);
-      const ownedDraftId =
-        draft.draftId && (!draft.ownerId || String(draft.ownerId) === currentUserId)
-          ? draft.draftId
-          : null;
-      const savedInvitation = ownedDraftId
-        ? await updateMyInvitationDraft(ownedDraftId, payload)
+      const savedInvitation = draft.adminTargetId && isAdminUser
+        ? await updateAdminInvitationRecord(draft.adminTargetId, payload)
+        : draft.draftId && (!draft.ownerId || String(draft.ownerId) === currentUserId)
+        ? await updateMyInvitationDraft(draft.draftId, payload)
         : await createInvitationDraft(payload);
 
       if (savedInvitation?.id) {
@@ -546,6 +556,46 @@ export default function InviteBuilderPage() {
       setServerSaveError(
         err?.message || t("builder.errSyncBackend")
       );
+    }
+  };
+
+  const handleAdminFreePublish = async () => {
+    if (!isAdminUser || !draft || apiOffline) return;
+    setCheckoutStatus("loading");
+    setCheckoutError("");
+    try {
+      const payload = serializeDraftForBackend(draft, pkgLimits);
+      let targetId = draft.adminTargetId || draft.draftId || null;
+
+      if (draft.adminTargetId) {
+        const updated = await updateAdminInvitationRecord(draft.adminTargetId, payload);
+        targetId = updated?.id || draft.adminTargetId;
+      } else if (targetId) {
+        await updateMyInvitationDraft(targetId, payload);
+      } else {
+        const created = await createInvitationDraft(payload);
+        targetId = created?.id;
+      }
+
+      if (!targetId) {
+        throw new Error("Could not save draft before publishing.");
+      }
+
+      const published = await publishAdminInvitationDirect(targetId, {
+        packageCode: draft.selectedPackageCode || "luxury",
+        ...(draft.desiredSlug?.trim() ? { slug: draft.desiredSlug.trim() } : {}),
+      });
+
+      clearLocalBuilderDraft(draft.templateSlug, currentUserId);
+      setPublishedResult({
+        slug: published?.slug,
+        publicUrl: normalizePublicInvitationUrl(published?.publicUrl, published?.slug),
+        packageCode: published?.paidPackageCode || draft.selectedPackageCode,
+      });
+      setCheckoutStatus("published");
+    } catch (err) {
+      setCheckoutStatus("idle");
+      setCheckoutError(err?.message || "Failed to publish digital invitation via Admin.");
     }
   };
 
@@ -832,10 +882,10 @@ export default function InviteBuilderPage() {
                   {t("builder.openLiveInvitation")}
                 </Link>
                 <Link
-                  href="/account?tab=invitations"
+                  href={isAdminUser ? "/admin/invitations" : "/account?tab=invitations"}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-700/25 bg-white px-4 py-2.5 text-xs font-semibold text-emerald-950 hover:bg-emerald-100/50"
                 >
-                  {t("builder.manageInAccount")}
+                  {isAdminUser ? "Manage in Admin Panel" : t("builder.manageInAccount")}
                 </Link>
               </div>
             </div>
@@ -988,6 +1038,7 @@ export default function InviteBuilderPage() {
                 packages={packages}
                 activePackage={activePackage}
                 isAuthenticated={Boolean(user)}
+                isAdmin={isAdminUser}
                 apiOffline={apiOffline}
                 serverSaveStatus={serverSaveStatus}
                 serverSaveError={serverSaveError}
@@ -996,6 +1047,7 @@ export default function InviteBuilderPage() {
                 onUpdateContent={updateContent}
                 onSaveToAccount={handleSaveToAccount}
                 onAttemptCheckout={handleAttemptCheckout}
+                onAdminFreePublish={handleAdminFreePublish}
                 checkoutStatus={checkoutStatus}
                 checkoutError={checkoutError}
                 onRequireLogin={handleRequireLogin}

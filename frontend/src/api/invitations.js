@@ -461,3 +461,80 @@ export async function deleteMyInvitationWish(id, wishId) {
   );
   return assertValidJsonEnvelope(response, "delete wish");
 }
+
+// ---------------------------------------------------------------------------
+// Admin Digital Invitations Manager APIs
+// ---------------------------------------------------------------------------
+
+export async function getAdminInvitationsList(params = {}) {
+  const response = await api.get("/api/admin/invitations", { params });
+  return assertValidJsonEnvelope(response, "admin invitations list");
+}
+
+export async function getAdminInvitationDetails(id) {
+  const response = await api.get(`/api/admin/invitations/${encodeURIComponent(id)}`);
+  return assertValidJsonEnvelope(response, "admin invitation details");
+}
+
+export async function createAdminInvitationRecord(payload) {
+  const response = await api.post("/api/admin/invitations", payload);
+  return assertValidJsonEnvelope(response, "create admin invitation");
+}
+
+export async function updateAdminInvitationRecord(id, payload) {
+  const response = await api.put(`/api/admin/invitations/${encodeURIComponent(id)}`, payload);
+  return assertValidJsonEnvelope(response, "update admin invitation");
+}
+
+export async function publishAdminInvitationDirect(id, payload = {}) {
+  const response = await api.post(
+    `/api/admin/invitations/${encodeURIComponent(id)}/publish`,
+    payload
+  );
+  return assertValidJsonEnvelope(response, "admin publish invitation");
+}
+
+export async function toggleAdminInvitationArchive(id) {
+  const response = await api.patch(
+    `/api/admin/invitations/${encodeURIComponent(id)}/toggle`
+  );
+  return assertValidJsonEnvelope(response, "toggle admin invitation");
+}
+
+export async function deleteAdminInvitationRecord(id) {
+  const response = await api.delete(`/api/admin/invitations/${encodeURIComponent(id)}`);
+  return assertValidJsonEnvelope(response, "delete admin invitation");
+}
+
+export async function getAdminInvitationCatalogData() {
+  const response = await api.get("/api/admin/invitations/catalog");
+  return assertValidJsonEnvelope(response, "admin invitation catalog");
+}
+
+export async function createAdminTemplateRecord(payload) {
+  const response = await api.post("/api/admin/invitations/templates", payload);
+  return assertValidJsonEnvelope(response, "create admin template");
+}
+
+export async function updateAdminTemplateRecord(id, payload) {
+  const response = await api.put(
+    `/api/admin/invitations/templates/${encodeURIComponent(id)}`,
+    payload
+  );
+  return assertValidJsonEnvelope(response, "update admin template");
+}
+
+export async function toggleAdminTemplateRecord(id) {
+  const response = await api.patch(
+    `/api/admin/invitations/templates/${encodeURIComponent(id)}/toggle`
+  );
+  return assertValidJsonEnvelope(response, "toggle admin template");
+}
+
+export async function updateAdminPackageRecord(id, payload) {
+  const response = await api.put(
+    `/api/admin/invitations/packages/${encodeURIComponent(id)}`,
+    payload
+  );
+  return assertValidJsonEnvelope(response, "update admin package");
+}

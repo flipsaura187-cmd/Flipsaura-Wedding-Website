@@ -53,7 +53,7 @@ const UpdateInvitationSchema = z
 const UploadSignatureRequestSchema = z
   .object({
     fileType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-    fileSizeBytes: z.number().int().min(1).max(5 * 1024 * 1024),
+    fileSizeBytes: z.number().int().min(1).max(10 * 1024 * 1024),
   })
   .strict();
 
@@ -1013,7 +1013,7 @@ export async function createInvitationUploadSignature(req, res) {
       return res.status(400).json({
         ok: false,
         error:
-          "Only JPEG, PNG, or WEBP images up to 5MB are permitted for invitation uploads",
+          "Only JPEG, PNG, or WEBP images up to 10MB are permitted for invitation uploads",
       });
     }
 
@@ -1042,7 +1042,7 @@ export async function createInvitationUploadSignature(req, res) {
       data: {
         ...data,
         resourceType: "image",
-        maxFileSizeBytes: 5 * 1024 * 1024,
+        maxFileSizeBytes: 10 * 1024 * 1024,
         allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
       },
     });

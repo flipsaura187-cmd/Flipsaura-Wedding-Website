@@ -267,6 +267,11 @@ async function main() {
       })
     );
     assert.ok(unpaidHtml.includes('data-testid="invitation-watermark-overlay"'), "Watermark overlay must render for unpaid preview");
+    assert.ok(unpaidHtml.includes('data-testid="invitation-watermark-pattern"'), "Full-height repeating watermark pattern must render");
+    assert.ok(unpaidHtml.includes("background-repeat:repeat"), "Watermark pattern must use background-repeat:repeat across full height");
+    assert.ok(unpaidHtml.includes("background-position:center top"), "Watermark pattern must anchor at top to cover hero section");
+    assert.ok(unpaidHtml.includes("data:image/svg+xml"), "Watermark pattern must use crisp inline SVG tile");
+    assert.ok(unpaidHtml.includes("UNPAID%20PREVIEW"), "SVG tile must contain 'UNPAID PREVIEW'");
     assert.ok(unpaidHtml.includes("UNPAID PREVIEW"), "Watermark text 'UNPAID PREVIEW' must render");
 
     const paidHtml = ReactDOMServer.renderToStaticMarkup(

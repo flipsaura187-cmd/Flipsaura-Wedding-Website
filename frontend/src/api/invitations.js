@@ -136,7 +136,7 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 /**
  * Validates file type/size locally before requesting a signed Cloudinary upload signature.
@@ -154,7 +154,7 @@ export function validateInvitationImageFile(file) {
   if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
     return {
       valid: false,
-      reason: "Image size must be 5 MB or smaller.",
+      reason: "Image size must be 10 MB or smaller.",
     };
   }
   return { valid: true, reason: "" };

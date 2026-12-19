@@ -98,6 +98,149 @@ export default function TemplatePreviewModal({
     ? previewTier
     : activeTemplate.minPackageCode || supportedPackages[0] || "basic";
 
+  const isPlumVelvet =
+    activeTemplate?.layoutKey === "plum-velvet-envelope" ||
+    activeTemplate?.slug === "royal-plum-velvet-envelope";
+
+  if (isPlumVelvet) {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex flex-col bg-[#16040D] text-[#FAF1E4]"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("previewModal.dialogAria", { name: activeTemplate.name })}
+        data-testid="template-preview-modal"
+        data-fullscreen-preview="plum-velvet"
+      >
+        {/* Full-Screen Velvet Header Toolbar */}
+        <div className="flex w-full flex-wrap items-center justify-between gap-2.5 border-b border-[#DEC089]/25 bg-[#250816]/95 px-3 py-2.5 sm:px-6 shadow-md">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-serif text-base sm:text-lg font-bold text-[#FAF1E4] truncate">
+                {activeTemplate.name}
+              </h2>
+              <span className="rounded-full bg-[#4B122B] px-2.5 py-0.5 text-[11px] font-semibold text-[#DEC089] border border-[#DEC089]/30">
+                {activeTemplate.category}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[#FAF1E4]/75 flex items-center gap-1.5">
+              <Lock className="w-3 h-3 text-[#DEC089]" aria-hidden="true" />
+              <span className="truncate">{t("previewModal.watermarkedNote")}</span>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Desktop vs Mobile 390px Viewport Toggle */}
+            <div
+              className="inline-flex rounded-xl border border-[#DEC089]/25 bg-[#16040D]/70 p-0.5"
+              role="group"
+              aria-label={t("previewModal.viewportAria")}
+            >
+              <button
+                type="button"
+                onClick={() => setViewportMode("mobile")}
+                aria-pressed={viewportMode === "mobile"}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  viewportMode === "mobile"
+                    ? "bg-[#DEC089] text-[#250816] shadow-sm"
+                    : "text-[#FAF1E4]/80 hover:text-[#FAF1E4]"
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t("previewModal.mobile390")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewportMode("desktop")}
+                aria-pressed={viewportMode === "desktop"}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  viewportMode === "desktop"
+                    ? "bg-[#DEC089] text-[#250816] shadow-sm"
+                    : "text-[#FAF1E4]/80 hover:text-[#FAF1E4]"
+                }`}
+              >
+                <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t("previewModal.desktop")}</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setReplayKey((k) => k + 1)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DEC089]/30 bg-[#3B0D22] px-3 py-1.5 text-xs font-semibold text-[#FAF1E4] hover:bg-[#4B122B] transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#DEC089]" aria-hidden="true" />
+              <span>{t("previewModal.replayIntro")}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onCustomize?.({ ...activeTemplate, minPackageCode: effectiveTier })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#DEC089] px-3.5 py-1.5 text-xs font-semibold text-[#250816] shadow-sm hover:opacity-95 transition-opacity"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#6B1235]" aria-hidden="true" />
+              <span>{t("previewModal.customizeTemplate")}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("previewModal.closeAria")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#DEC089]/30 bg-[#3B0D22] text-[#FAF1E4] hover:bg-[#4B122B] transition-colors"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Full-Screen Immersive Preview Stage */}
+        <div className="flex-1 w-full overflow-y-auto bg-[#16040D] px-2 py-3 sm:px-6 sm:py-6">
+          {fetchNotice && (
+            <div className="mx-auto mb-3 flex max-w-2xl items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-950/60 px-3.5 py-2 text-xs text-amber-100">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#DEC089]" aria-hidden="true" />
+              <span>{fetchNotice}</span>
+            </div>
+          )}
+
+          {loadingDetails && (
+            <div className="mb-3 text-center text-xs text-[#DEC089]/80">
+              {t("previewModal.loadingDetails")}
+            </div>
+          )}
+
+          <div className="flex w-full justify-center">
+            <div
+              className={`w-full transition-all duration-300 ${
+                viewportMode === "mobile"
+                  ? "max-w-[390px] rounded-[28px] border-[5px] border-[#DEC089]/30 p-1 bg-[#250816] shadow-2xl"
+                  : "max-w-[780px]"
+              }`}
+              data-viewport-mode={viewportMode}
+            >
+              <InvitationRenderer
+                template={activeTemplate}
+                packageTier={effectiveTier}
+                watermark={true}
+                interactiveOpening={true}
+                replayKey={replayKey}
+                allowMusic={true}
+                showCountdown={true}
+                showLoveStory={true}
+                allowRsvp={true}
+                allowGuestWishes={true}
+                content={{ rsvpEnabled: true, guestWishesEnabled: true }}
+                demoShowcase={true}
+                compact={viewportMode === "mobile"}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col bg-espresso/80 backdrop-blur-md p-2 sm:p-5"

@@ -9,6 +9,7 @@ import {
   Monitor,
   RefreshCw,
   RotateCcw,
+  Share2,
   Smartphone,
   Trash2,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   createInvitationDraft,
   createInvitationPaymentOrder,
+  createInvitationPreviewShareLink,
   getInvitationPackages,
   getInvitationTemplateDetails,
   getInvitationTemplates,
@@ -34,6 +36,7 @@ import {
 } from "@/api/invitationFallbackCatalog";
 import InvitationRenderer from "@/components/invites/InvitationRenderer";
 import InvitationShareCard from "@/components/invites/InvitationShareCard";
+import SharePreviewModal from "@/components/invites/SharePreviewModal";
 import BuilderStepperNav, {
   BuilderStepFooterControls,
 } from "@/components/invites/builder/BuilderStepperNav";
@@ -159,6 +162,9 @@ export default function InviteBuilderPage() {
   const [checkoutStatus, setCheckoutStatus] = useState("idle");
   const [checkoutError, setCheckoutError] = useState("");
   const [publishedResult, setPublishedResult] = useState(null);
+  const [sharePreviewBusy, setSharePreviewBusy] = useState(false);
+  const [sharePreviewData, setSharePreviewData] = useState(null);
+  const [sharePreviewOpen, setSharePreviewOpen] = useState(false);
 
   const hasMountedDraftRef = useRef(false);
 
@@ -216,6 +222,7 @@ export default function InviteBuilderPage() {
             loadedTemplates.find((t) => t.slug === serverInv.templateSlug) || activeTpl;
           const base = createInitialBuilderDraft(matchedTpl, serverInv.selectedPackageCode);
           hasMountedDraftRef.current = false;
+          const restoredPrefs = serverInv.design?.customPreferences;
           setDraft({
             ...base,
             ownerId: currentUserId,
@@ -225,12 +232,15 @@ export default function InviteBuilderPage() {
             templateSlug: matchedTpl.slug,
             selectedPackageCode: serverInv.paidPackageCode || serverInv.selectedPackageCode || base.selectedPackageCode,
             desiredSlug: serverInv.slug || "",
+            designPreferences: restoredPrefs && typeof restoredPrefs === "object"
+              ? { ...base.designPreferences, ...restoredPrefs }
+              : base.designPreferences,
             content: {
               ...base.content,
               ...(serverInv.content || {}),
             },
           });
-          if (serverInv.status === "PUBLISHED" && serverInv.slug) {
+          if (serverInv.status === "PUBLISHED" && serverInv.watermarked === false && serverInv.slug) {
             setPublishedResult({
               slug: serverInv.slug,
               publicUrl:
@@ -238,6 +248,8 @@ export default function InviteBuilderPage() {
                   ? `${window.location.origin}/i/${encodeURIComponent(serverInv.slug)}`
                   : `/i/${encodeURIComponent(serverInv.slug)}`,
             });
+          } else {
+            setPublishedResult(null);
           }
           setServerSaveStatus("saved");
           setCatalogLoading(false);
@@ -256,8 +268,11 @@ export default function InviteBuilderPage() {
         ...restoredLocal,
         ownerId: currentUserId,
         draftId: currentUserId ? restoredLocal.draftId || null : null,
+        status: "DRAFT",
+        paidPackageCode: null,
         templateSlug: activeTpl.slug,
       });
+      setPublishedResult(null);
       setLocalSaveStatus("restored");
     } else if (currentUserId && typeof window !== "undefined") {
       // One-time migration only if user clicked "Sign In to Save & Publish" from a pure guest draft
@@ -537,10 +552,14 @@ export default function InviteBuilderPage() {
       const isPublishedEdit = Boolean(
         ownedDraftId && (draft.status === "PUBLISHED" || publishedResult)
       );
+      const publishedUpdateBody = {
+        content: payload.content,
+        ...(payload.designPreferences ? { designPreferences: payload.designPreferences } : {}),
+      };
       const savedInvitation = ownedDraftId
         ? await updateMyInvitationDraft(
             ownedDraftId,
-            isPublishedEdit ? { content: payload.content } : payload
+            isPublishedEdit ? publishedUpdateBody : payload
           )
         : await createInvitationDraft(payload);
 
@@ -564,6 +583,56 @@ export default function InviteBuilderPage() {
       setServerSaveError(
         err?.message || t("builder.errSyncBackend")
       );
+    }
+  };
+
+  const handleSharePreview = async () => {
+    if (!currentUserId) {
+      handleRequireLogin();
+      return;
+    }
+    if (!draft || apiOffline) {
+      setServerSaveError(t("previewShare.offlineError"));
+      return;
+    }
+
+    setSharePreviewBusy(true);
+    setServerSaveError("");
+    try {
+      const payload = serializeDraftForBackend(draft, pkgLimits);
+      const ownedDraftId =
+        draft.draftId && (!draft.ownerId || String(draft.ownerId) === currentUserId)
+          ? draft.draftId
+          : null;
+      const savedInvitation = ownedDraftId
+        ? await updateMyInvitationDraft(ownedDraftId, payload)
+        : await createInvitationDraft(payload);
+
+      const targetId = savedInvitation?.id || ownedDraftId;
+      if (!targetId) {
+        throw new Error(t("builder.errSyncBackend"));
+      }
+      setDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              ownerId: currentUserId,
+              draftId: targetId,
+              status: savedInvitation?.status || prev.status,
+              desiredSlug: savedInvitation?.slug || prev.desiredSlug,
+            }
+          : prev
+      );
+      setServerSaveStatus("saved");
+
+      const shareData = await createInvitationPreviewShareLink(targetId);
+      setSharePreviewData(shareData);
+      setSharePreviewOpen(true);
+    } catch (err) {
+      setServerSaveStatus("error");
+      setServerSaveError(err?.message || t("previewShare.generateError"));
+    } finally {
+      setSharePreviewBusy(false);
     }
   };
 
@@ -1014,6 +1083,8 @@ export default function InviteBuilderPage() {
                 onUpdateDraftMeta={updateDraftMeta}
                 onUpdateContent={updateContent}
                 onSaveToAccount={handleSaveToAccount}
+                onSharePreview={handleSharePreview}
+                sharePreviewBusy={sharePreviewBusy}
                 onAttemptCheckout={handleAttemptCheckout}
                 checkoutStatus={checkoutStatus}
                 checkoutError={checkoutError}
@@ -1083,6 +1154,23 @@ export default function InviteBuilderPage() {
                     <RotateCcw className="w-3 h-3 text-wine" aria-hidden="true" />
                     <span>{t("builder.replayIntro")}</span>
                   </button>
+
+                  {!publishedResult && (
+                    <button
+                      type="button"
+                      disabled={sharePreviewBusy}
+                      onClick={handleSharePreview}
+                      data-testid="builder-toolbar-share-preview-btn"
+                      className="inline-flex items-center gap-1 rounded-xl border border-amber-400/80 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                    >
+                      <Share2 className="w-3 h-3 text-wine" aria-hidden="true" />
+                      <span>
+                        {sharePreviewBusy
+                          ? t("previewShare.preparing")
+                          : t("previewShare.sharePreviewBtn")}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1100,6 +1188,7 @@ export default function InviteBuilderPage() {
                     packageTier={activePackage.code}
                     content={draft.content}
                     watermark={!publishedResult}
+                    watermarkLabel={!publishedResult ? "UNPAID PREVIEW" : undefined}
                     interactiveOpening={Boolean(draft.content.openingAnimationEnabled ?? true)}
                     replayKey={replayKey}
                     allowMusic={Boolean(pkgLimits.allowMusic && draft.content.music?.enabled)}
@@ -1120,6 +1209,19 @@ export default function InviteBuilderPage() {
           </aside>
         </div>
       </div>
+
+      <SharePreviewModal
+        isOpen={sharePreviewOpen}
+        previewUrl={sharePreviewData?.previewUrl || ""}
+        shareText={sharePreviewData?.shareText || ""}
+        whatsappShareUrl={sharePreviewData?.whatsappShareUrl || ""}
+        coupleTitle={`${draft?.content?.groomName || ""} & ${draft?.content?.brideName || ""}`.trim() || "Wedding Invitation"}
+        content={draft?.content || null}
+        template={activeTemplate}
+        designOverrides={draft?.designPreferences || null}
+        packageTier={activePackage?.code || "basic"}
+        onClose={() => setSharePreviewOpen(false)}
+      />
     </div>
   );
 }

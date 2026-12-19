@@ -8,6 +8,7 @@ import {
   Crown,
   Link2,
   Lock,
+  Share2,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -32,6 +33,8 @@ export default function StepPreviewAndPackage({
   onUpdateDraftMeta,
   onUpdateContent,
   onSaveToAccount,
+  onSharePreview,
+  sharePreviewBusy = false,
   onAttemptCheckout,
   checkoutStatus = "",
   checkoutError = "",
@@ -380,21 +383,39 @@ export default function StepPreviewAndPackage({
               <span>{t("builderSteps.preview.signInSavePublishBtn")}</span>
             </button>
           ) : (
-            <button
-              type="button"
-              disabled={serverSaveStatus === "saving"}
-              onClick={onSaveToAccount}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-wine/30 bg-ivory px-4 py-2 text-xs font-semibold text-wine hover:bg-champagne/60 disabled:opacity-50"
-            >
-              <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {serverSaveStatus === "saving"
-                  ? t("builderSteps.preview.savingDraft")
-                  : draft.draftId
-                  ? t("builderSteps.preview.syncDraftBtn")
-                  : t("builderSteps.preview.saveDraftBtn")}
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {!isPublished && onSharePreview && (
+                <button
+                  type="button"
+                  disabled={sharePreviewBusy || apiOffline}
+                  onClick={onSharePreview}
+                  data-testid="step7-share-preview-btn"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/80 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
+                  <span>
+                    {sharePreviewBusy
+                      ? t("previewShare.preparing")
+                      : t("previewShare.sharePreviewBtn")}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={serverSaveStatus === "saving"}
+                onClick={onSaveToAccount}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-wine/30 bg-ivory px-4 py-2 text-xs font-semibold text-wine hover:bg-champagne/60 disabled:opacity-50"
+              >
+                <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {serverSaveStatus === "saving"
+                    ? t("builderSteps.preview.savingDraft")
+                    : draft.draftId
+                    ? t("builderSteps.preview.syncDraftBtn")
+                    : t("builderSteps.preview.saveDraftBtn")}
+                </span>
+              </button>
+            </div>
           )}
         </div>
 

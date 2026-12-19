@@ -732,6 +732,7 @@ export default function InvitationRenderer({
   content,
   packageTier,
   watermark = true,
+  watermarkLabel,
   interactiveOpening = true,
   replayKey = 0,
   allowMusic = false,
@@ -1147,7 +1148,11 @@ export default function InvitationRenderer({
       )}
 
       {/* Watermark strictly overlaid when unpaid */}
-      <WatermarkOverlay visible={Boolean(watermark)} compact={compact || heroSummaryMode} />
+      <WatermarkOverlay
+        visible={Boolean(watermark)}
+        label={watermarkLabel}
+        compact={compact || heroSummaryMode}
+      />
 
       <article className="relative z-10 flex flex-col">
         {/* ================================================================

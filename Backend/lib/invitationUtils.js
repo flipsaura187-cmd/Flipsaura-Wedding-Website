@@ -764,6 +764,84 @@ export function buildPublicInvitationUrl(slug) {
   return `${getPublicSiteBaseUrl()}/i/${encodeURIComponent(slug)}`;
 }
 
+export const PREVIEW_TOKEN_REGEX = /^[0-9a-f]{32,64}$/i;
+
+export function generatePreviewToken() {
+  return crypto.randomBytes(24).toString("hex");
+}
+
+export function isValidPreviewToken(rawToken) {
+  if (typeof rawToken !== "string") return false;
+  return PREVIEW_TOKEN_REGEX.test(rawToken.trim());
+}
+
+export function buildPreviewShareUrl(token) {
+  if (!token || !isValidPreviewToken(token)) return "";
+  return `${getPublicSiteBaseUrl()}/preview/${encodeURIComponent(token.trim().toLowerCase())}`;
+}
+
+const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
+const ALLOWED_HEADING_FONTS = new Set([
+  "Playfair Display",
+  "Cormorant Garamond",
+  "DM Sans",
+  "Cinzel",
+  "Great Vibes",
+]);
+
+export function sanitizeDesignPreferences(rawPrefs) {
+  if (!rawPrefs || typeof rawPrefs !== "object") return null;
+  const result = {};
+  if (typeof rawPrefs.primaryWine === "string" && HEX_COLOR_REGEX.test(rawPrefs.primaryWine.trim())) {
+    result.primaryWine = rawPrefs.primaryWine.trim().toUpperCase();
+  }
+  if (typeof rawPrefs.accentGold === "string" && HEX_COLOR_REGEX.test(rawPrefs.accentGold.trim())) {
+    result.accentGold = rawPrefs.accentGold.trim().toUpperCase();
+  }
+  if (typeof rawPrefs.headingFont === "string" && ALLOWED_HEADING_FONTS.has(rawPrefs.headingFont.trim())) {
+    result.headingFont = rawPrefs.headingFont.trim();
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
+/**
+ * Strictly sanitized public preview payload for unpaid shared previews.
+ * Never exposes owner ID, internal document ID, slug, payment refs, or editing metadata.
+ */
+export function buildSharedPreviewPayload(invitation) {
+  if (!invitation) return null;
+  const content = normalizeInvitationContentForRead(invitation.content || {});
+  const design = invitation.designSnapshot && typeof invitation.designSnapshot === "object"
+    ? { ...invitation.designSnapshot }
+    : {};
+  return {
+    status: "PREVIEW",
+    watermarked: true,
+    watermarkLabel: "UNPAID PREVIEW",
+    templateSlug: invitation.templateSlug,
+    layoutKey: invitation.layoutKeySnapshot,
+    design,
+    packageTier: invitation.selectedPackageCode || "basic",
+    content,
+    updatedAt: invitation.updatedAt || invitation.lastEditedAt || null,
+  };
+}
+
+export function buildPreviewSharePayload(invitation) {
+  const previewUrl = buildPreviewShareUrl(invitation?.previewToken);
+  const bride = decodePlainAmpersand(invitation?.content?.brideName || "Bride") || "Bride";
+  const groom = decodePlainAmpersand(invitation?.content?.groomName || "Groom") || "Groom";
+  const message = `Preview our draft wedding invitation for ${groom} & ${bride} (Unpaid Preview):\n${previewUrl}`;
+  return {
+    previewUrl,
+    previewToken: String(invitation?.previewToken || "").toLowerCase(),
+    watermarked: true,
+    watermarkLabel: "UNPAID PREVIEW",
+    shareText: message,
+    whatsappShareUrl: previewUrl ? `https://wa.me/?text=${encodeURIComponent(message)}` : "",
+  };
+}
+
 export function buildPublicInvitationPayload(invitation) {
   if (!invitation) return null;
   const content = normalizeInvitationContentForRead(invitation.content || {});

@@ -29,6 +29,7 @@ import {
   resolveTemplateProfile,
   resolveTierVisualSystem,
 } from "./invitationThemes";
+import { resolveEventDisplay } from "./eventDisplay";
 
 function computeCountdownParts(weddingDate, weddingTime) {
   if (!weddingDate) return null;
@@ -1862,31 +1863,37 @@ export default function InvitationRenderer({
                     className="mx-auto max-w-lg divide-y"
                     style={{ borderColor: `${accentGold}40` }}
                   >
-                    {merged.events.map((eventItem, idx) => (
-                      <div
-                        key={eventItem.id || `${eventItem.type}-${idx}`}
-                        className="py-5 text-center"
-                        style={{ borderColor: `${accentGold}35` }}
-                      >
-                        <span
-                          className="font-royal text-[10px] uppercase tracking-[0.28em]"
-                          style={{ color: accentGold }}
+                    {merged.events.map((eventItem, idx) => {
+                      const eventDisplay = resolveEventDisplay(
+                        eventItem,
+                        t("renderer.defaultCeremony")
+                      );
+                      return (
+                        <div
+                          key={eventItem.id || `${eventItem.type}-${idx}`}
+                          className="py-5 text-center"
+                          style={{ borderColor: `${accentGold}35` }}
                         >
-                          {toRomanNumeral(idx)}. {eventItem.type || t("renderer.defaultCeremony")}
-                        </span>
-                        <h3
-                          className="mt-1 font-editorial text-2xl font-semibold"
-                          style={bodyHeadingStyle}
-                        >
-                          {eventItem.title || eventItem.type}
-                        </h3>
-                        <p className="mt-1.5 text-xs tracking-wide opacity-80">
-                          {[eventItem.date, eventItem.time, eventItem.venueName]
-                            .filter(Boolean)
-                            .join("  ·  ")}
-                        </p>
-                      </div>
-                    ))}
+                          <span
+                            className="font-royal text-[10px] uppercase tracking-[0.28em]"
+                            style={{ color: accentGold }}
+                          >
+                            {toRomanNumeral(idx)}. {eventDisplay.categoryLabel}
+                          </span>
+                          <h3
+                            className="mt-1 font-editorial text-2xl font-semibold"
+                            style={bodyHeadingStyle}
+                          >
+                            {eventDisplay.heading}
+                          </h3>
+                          <p className="mt-1.5 text-xs tracking-wide opacity-80">
+                            {[eventItem.date, eventItem.time, eventItem.venueName]
+                              .filter(Boolean)
+                              .join("  ·  ")}
+                          </p>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1896,49 +1903,55 @@ export default function InvitationRenderer({
                     className="mx-auto max-w-xl border-l pl-6 sm:pl-8 space-y-7"
                     style={{ borderColor: `${accentGold}75` }}
                   >
-                    {merged.events.map((eventItem, idx) => (
-                      <div
-                        key={eventItem.id || `${eventItem.type}-${idx}`}
-                        className="relative pb-6 border-b last:border-b-0 last:pb-0 text-left"
-                        style={{ borderColor: `${accentGold}30` }}
-                      >
-                        <span
-                          className="absolute -left-[29px] sm:-left-[37px] top-1.5 h-2.5 w-2.5 rounded-full border-2"
-                          style={{
-                            borderColor: palette.primaryWine,
-                            backgroundColor: isStarlightTheme ? "#120D1A" : profile.surfaceBg,
-                          }}
-                          aria-hidden="true"
-                        />
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span
-                            className="font-royal text-[10px] font-semibold uppercase tracking-[0.26em]"
-                            style={{ color: accentGold }}
-                          >
-                            0{idx + 1} &mdash; {eventItem.type || t("renderer.defaultCeremony")}
-                          </span>
-                          <span className="text-xs font-medium opacity-75">
-                            {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
-                          </span>
-                        </div>
-                        <h3
-                          className="mt-1.5 font-editorial text-2xl font-semibold"
-                          style={bodyHeadingStyle}
+                    {merged.events.map((eventItem, idx) => {
+                      const eventDisplay = resolveEventDisplay(
+                        eventItem,
+                        t("renderer.defaultCeremony")
+                      );
+                      return (
+                        <div
+                          key={eventItem.id || `${eventItem.type}-${idx}`}
+                          className="relative pb-6 border-b last:border-b-0 last:pb-0 text-left"
+                          style={{ borderColor: `${accentGold}30` }}
                         >
-                          {eventItem.title || eventItem.type}
-                        </h3>
-                        <p className="mt-1.5 text-xs opacity-80">
-                          {[
-                            eventItem.venueName,
-                            eventItem.dressCode
-                              ? t("renderer.attireLabel", { dressCode: eventItem.dressCode })
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join("  •  ")}
-                        </p>
-                      </div>
-                    ))}
+                          <span
+                            className="absolute -left-[29px] sm:-left-[37px] top-1.5 h-2.5 w-2.5 rounded-full border-2"
+                            style={{
+                              borderColor: palette.primaryWine,
+                              backgroundColor: isStarlightTheme ? "#120D1A" : profile.surfaceBg,
+                            }}
+                            aria-hidden="true"
+                          />
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span
+                              className="font-royal text-[10px] font-semibold uppercase tracking-[0.26em]"
+                              style={{ color: accentGold }}
+                            >
+                              {String(idx + 1).padStart(2, "0")} &mdash; {eventDisplay.categoryLabel}
+                            </span>
+                            <span className="text-xs font-medium opacity-75">
+                              {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
+                            </span>
+                          </div>
+                          <h3
+                            className="mt-1.5 font-editorial text-2xl font-semibold"
+                            style={bodyHeadingStyle}
+                          >
+                            {eventDisplay.heading}
+                          </h3>
+                          <p className="mt-1.5 text-xs opacity-80">
+                            {[
+                              eventItem.venueName,
+                              eventItem.dressCode
+                                ? t("renderer.attireLabel", { dressCode: eventItem.dressCode })
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join("  •  ")}
+                          </p>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1948,42 +1961,48 @@ export default function InvitationRenderer({
                     className="mx-auto max-w-2xl divide-y"
                     style={{ borderColor: `${accentGold}45` }}
                   >
-                    {merged.events.map((eventItem, idx) => (
-                      <div
-                        key={eventItem.id || `${eventItem.type}-${idx}`}
-                        className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-baseline text-left"
-                        style={{ borderColor: `${accentGold}35` }}
-                      >
-                        <div className="sm:col-span-4">
-                          <p
-                            className="font-royal text-xs font-semibold uppercase tracking-[0.24em]"
-                            style={{ color: accentGold }}
-                          >
-                            {toRomanNumeral(idx)}. {eventItem.type || t("renderer.defaultCeremony")}
-                          </p>
-                          <p className="mt-1 text-xs opacity-75">
-                            {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
-                          </p>
-                        </div>
+                    {merged.events.map((eventItem, idx) => {
+                      const eventDisplay = resolveEventDisplay(
+                        eventItem,
+                        t("renderer.defaultCeremony")
+                      );
+                      return (
+                        <div
+                          key={eventItem.id || `${eventItem.type}-${idx}`}
+                          className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-baseline text-left"
+                          style={{ borderColor: `${accentGold}35` }}
+                        >
+                          <div className="sm:col-span-4">
+                            <p
+                              className="font-royal text-xs font-semibold uppercase tracking-[0.24em]"
+                              style={{ color: accentGold }}
+                            >
+                              {toRomanNumeral(idx)}. {eventDisplay.categoryLabel}
+                            </p>
+                            <p className="mt-1 text-xs opacity-75">
+                              {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
+                            </p>
+                          </div>
 
-                        <div className="sm:col-span-8">
-                          <h3
-                            className="font-editorial text-2xl sm:text-3xl font-semibold leading-snug"
-                            style={bodyHeadingStyle}
-                          >
-                            {eventItem.title || eventItem.type}
-                          </h3>
-                          <div className="mt-2 space-y-0.5 text-xs opacity-85">
-                            {eventItem.venueName && <p>{eventItem.venueName}</p>}
-                            {eventItem.dressCode && (
-                              <p className="italic" style={{ color: accentGold }}>
-                                {t("renderer.attireLabel", { dressCode: eventItem.dressCode })}
-                              </p>
-                            )}
+                          <div className="sm:col-span-8">
+                            <h3
+                              className="font-editorial text-2xl sm:text-3xl font-semibold leading-snug"
+                              style={bodyHeadingStyle}
+                            >
+                              {eventDisplay.heading}
+                            </h3>
+                            <div className="mt-2 space-y-0.5 text-xs opacity-85">
+                              {eventItem.venueName && <p>{eventItem.venueName}</p>}
+                              {eventItem.dressCode && (
+                                <p className="italic" style={{ color: accentGold }}>
+                                  {t("renderer.attireLabel", { dressCode: eventItem.dressCode })}
+                                </p>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -2224,7 +2243,13 @@ export default function InvitationRenderer({
                         <p className="mt-3 text-xs sm:text-sm leading-relaxed opacity-85">
                           {merged.events
                             .filter((e) => e.dressCode)
-                            .map((e) => `${e.type}: ${e.dressCode}`)
+                            .map((e) => {
+                              const eventDisplay = resolveEventDisplay(
+                                e,
+                                t("renderer.defaultCeremony")
+                              );
+                              return `${eventDisplay.summaryLabel}: ${e.dressCode}`;
+                            })
                             .join("  •  ")}
                         </p>
                       )}

@@ -51,17 +51,28 @@ export default function SharePreviewModal({
 
   if (!isOpen) return null;
 
-  const safePreviewUrl = isSafePreviewInvitationUrl(previewUrl)
-    ? String(previewUrl).trim()
+  const safePreviewUrl = (() => {
+    const raw = typeof previewUrl === "string" ? previewUrl.trim() : "";
+    if (!isSafePreviewInvitationUrl(raw)) return "";
+    if (typeof window !== "undefined") {
+      try {
+        const parsed = new URL(raw);
+        return `${window.location.origin}${parsed.pathname}`;
+      } catch {
+        return raw;
+      }
+    }
+    return raw;
+  })();
+  const resolvedShareText = (() => {
+    if (safePreviewUrl && shareText && previewUrl && shareText.includes(previewUrl)) {
+      return shareText.replace(previewUrl, safePreviewUrl);
+    }
+    return `${coupleTitle} — Unpaid Wedding Invitation Preview:\n${safePreviewUrl}`;
+  })();
+  const resolvedWhatsappUrl = safePreviewUrl
+    ? `https://wa.me/?text=${encodeURIComponent(resolvedShareText)}`
     : "";
-  const resolvedShareText =
-    shareText ||
-    `${coupleTitle} — Unpaid Wedding Invitation Preview:\n${safePreviewUrl}`;
-  const resolvedWhatsappUrl =
-    whatsappShareUrl ||
-    (safePreviewUrl
-      ? `https://wa.me/?text=${encodeURIComponent(resolvedShareText)}`
-      : "");
 
   const handleCopy = async () => {
     if (!safePreviewUrl) return;

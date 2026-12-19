@@ -1152,6 +1152,7 @@ export default function InvitationRenderer({
         visible={Boolean(watermark)}
         label={watermarkLabel}
         compact={compact || heroSummaryMode}
+        isDark={Boolean(isStarlightTheme || isPlumVelvet)}
       />
 
       <article className="relative z-10 flex flex-col">

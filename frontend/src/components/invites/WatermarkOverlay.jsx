@@ -13,6 +13,7 @@ export default function WatermarkOverlay({
   visible = true,
   label,
   compact = false,
+  isDark = false,
 }) {
   const { t } = useTranslation("invites");
   if (!visible) return null;
@@ -27,16 +28,22 @@ export default function WatermarkOverlay({
       {/* Subtle diagonal repeating watermark grid */}
       <div
         aria-hidden="true"
-        className="absolute -inset-24 flex flex-wrap items-center justify-center gap-x-10 gap-y-14 opacity-[0.15]"
+        className={`absolute -inset-24 flex flex-wrap items-center justify-center gap-x-10 gap-y-14 ${
+          isDark ? "opacity-[0.28]" : "opacity-[0.18]"
+        }`}
         style={{ transform: "rotate(-24deg)" }}
       >
         {WATERMARK_ITEMS.map((idx) => (
           <span
             key={idx}
-            className={`font-sans font-bold uppercase tracking-[0.26em] text-espresso whitespace-nowrap ${
-              compact ? "text-[10px]" : "text-xs sm:text-sm"
-            }`}
-            style={{ textShadow: "0 1px 0 rgba(255,255,255,0.65)" }}
+            className={`font-sans font-bold uppercase tracking-[0.26em] whitespace-nowrap ${
+              isDark ? "text-[#FAF1E4]" : "text-espresso"
+            } ${compact ? "text-[10px]" : "text-xs sm:text-sm"}`}
+            style={{
+              textShadow: isDark
+                ? "0 1px 2px rgba(0,0,0,0.65)"
+                : "0 1px 0 rgba(255,255,255,0.65)",
+            }}
           >
             {resolvedLabel}
           </span>

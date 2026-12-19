@@ -213,16 +213,25 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     .join(" - ")
     .slice(0, 40);
 
-  const safeEvents = (content.events || []).slice(0, maxEvents).map((ev, idx) => ({
-    id: String(ev.id || `evt_${idx + 1}`).slice(0, 64),
-    type: EVENT_TYPE_OPTIONS.includes(ev.type) ? ev.type : "Custom",
-    title: String(ev.title || "").slice(0, 120),
-    date: String(ev.date || "").slice(0, 40),
-    time: String(ev.time || "").slice(0, 40),
-    venueName: String(ev.venueName || "").slice(0, 180),
-    manualAddress: String(ev.manualAddress || "").slice(0, 400),
-    dressCode: String(ev.dressCode || "").slice(0, 120),
-  }));
+  const safeEvents = (content.events || []).slice(0, maxEvents).map((ev, idx) => {
+    const rawType = String(ev.type || "").trim();
+    const isKnownType = EVENT_TYPE_OPTIONS.includes(rawType);
+    const resolvedType = isKnownType ? rawType : "Custom";
+    const rawTitle = String(ev.title || "").trim();
+    const fallbackCustomTitle =
+      !isKnownType && rawType && rawType.toLowerCase() !== "custom" ? rawType : "";
+
+    return {
+      id: String(ev.id || `evt_${idx + 1}`).slice(0, 64),
+      type: resolvedType,
+      title: (rawTitle || fallbackCustomTitle).slice(0, 120),
+      date: String(ev.date || "").slice(0, 40),
+      time: String(ev.time || "").slice(0, 40),
+      venueName: String(ev.venueName || "").slice(0, 180),
+      manualAddress: String(ev.manualAddress || "").slice(0, 400),
+      dressCode: String(ev.dressCode || "").slice(0, 120),
+    };
+  });
 
   const safeGallery = (content.gallery || []).slice(0, maxGallery).map((item, idx) => ({
     url: String(item.url || "").trim(),

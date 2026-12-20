@@ -337,10 +337,29 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     guestWishesEnabled: Boolean(pkgLimits.allowGuestWishes && content.guestWishesEnabled),
   };
 
+  const rawPrefs = draft?.designPreferences;
+  const designPreferences =
+    rawPrefs && typeof rawPrefs === "object"
+      ? {
+          ...(typeof rawPrefs.primaryWine === "string" && rawPrefs.primaryWine.trim()
+            ? { primaryWine: rawPrefs.primaryWine.trim() }
+            : {}),
+          ...(typeof rawPrefs.accentGold === "string" && rawPrefs.accentGold.trim()
+            ? { accentGold: rawPrefs.accentGold.trim() }
+            : {}),
+          ...(typeof rawPrefs.headingFont === "string" && rawPrefs.headingFont.trim()
+            ? { headingFont: rawPrefs.headingFont.trim() }
+            : {}),
+        }
+      : null;
+
   const payload = {
     templateSlug: draft.templateSlug,
     selectedPackageCode: draft.selectedPackageCode,
     content: strictContent,
+    ...(designPreferences && Object.keys(designPreferences).length > 0
+      ? { designPreferences }
+      : {}),
   };
 
   if (pkgLimits.allowCustomSlug && draft.desiredSlug?.trim()) {

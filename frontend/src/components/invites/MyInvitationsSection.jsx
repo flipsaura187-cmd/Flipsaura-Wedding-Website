@@ -10,12 +10,14 @@ import {
   MessageCircle,
   QrCode,
   RefreshCw,
+  Share2,
   Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import Link from "@/compat/Link";
 import {
+  createInvitationPreviewShareLink,
   createInvitationUpgradeOrder,
   deleteDraftInvitation,
   getInvitationPackages,
@@ -31,6 +33,7 @@ import {
 import { evaluateRazorpayKeyPolicy } from "@/pages/invite-builder";
 import InvitationShareCard from "./InvitationShareCard";
 import OwnerResponsesModal from "./OwnerResponsesModal";
+import SharePreviewModal from "./SharePreviewModal";
 import {
   normalizePublicInvitationUrl,
   replaceLegacyInvitationDomain,
@@ -59,6 +62,12 @@ export default function MyInvitationsSection({ onCountChange }) {
   const [editForm, setEditForm] = useState({});
   const [savingEdit, setSavingEdit] = useState(false);
   const [responsesInvite, setResponsesInvite] = useState(null);
+  const [previewShareState, setPreviewShareState] = useState({
+    open: false,
+    busyId: "",
+    invite: null,
+    data: null,
+  });
 
   const loadAll = async () => {
     setLoading(true);
@@ -112,6 +121,26 @@ export default function MyInvitationsSection({ onCountChange }) {
       setShareMeta({
         publicUrl: normalizeBaseUrl(inv.slug),
         slug: inv.slug,
+      });
+    }
+  };
+
+  const handleOpenDraftPreviewShare = async (inv) => {
+    setActionBanner({ type: "", text: "" });
+    setPreviewShareState((prev) => ({ ...prev, busyId: inv.id }));
+    try {
+      const data = await createInvitationPreviewShareLink(inv.id);
+      setPreviewShareState({
+        open: true,
+        busyId: "",
+        invite: inv,
+        data,
+      });
+    } catch (err) {
+      setPreviewShareState((prev) => ({ ...prev, busyId: "" }));
+      setActionBanner({
+        type: "error",
+        text: err?.message || t("previewShare.generateError"),
       });
     }
   };
@@ -433,6 +462,20 @@ export default function MyInvitationsSection({ onCountChange }) {
                           <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{t("myInvitations.resumeEditing")}</span>
                         </Link>
+                        <button
+                          type="button"
+                          disabled={previewShareState.busyId === inv.id}
+                          onClick={() => handleOpenDraftPreviewShare(inv)}
+                          data-testid={`share-preview-draft-${inv.id}`}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/80 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                        >
+                          <Share2 className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
+                          <span>
+                            {previewShareState.busyId === inv.id
+                              ? t("previewShare.preparing")
+                              : t("previewShare.sharePreviewBtn")}
+                          </span>
+                        </button>
                         {paidTier === "luxury" && (
                           <button
                             type="button"
@@ -747,6 +790,34 @@ export default function MyInvitationsSection({ onCountChange }) {
           onClose={() => setResponsesInvite(null)}
         />
       )}
+      <SharePreviewModal
+        isOpen={previewShareState.open}
+        previewUrl={previewShareState.data?.previewUrl || ""}
+        shareText={previewShareState.data?.shareText || ""}
+        whatsappShareUrl={previewShareState.data?.whatsappShareUrl || ""}
+        coupleTitle={
+          previewShareState.invite
+            ? `${previewShareState.invite.content?.groomName || "Groom"} & ${
+                previewShareState.invite.content?.brideName || "Bride"
+              }`
+            : "Wedding Invitation"
+        }
+        content={previewShareState.invite?.content || null}
+        template={
+          previewShareState.invite
+            ? templates.find((tpl) => tpl.slug === previewShareState.invite.templateSlug) || {
+                slug: previewShareState.invite.templateSlug,
+                layoutKey: previewShareState.invite.layoutKey,
+                designConfig: previewShareState.invite.design || {},
+              }
+            : null
+        }
+        designOverrides={previewShareState.invite?.design?.customPreferences || null}
+        packageTier={previewShareState.invite?.selectedPackageCode || "basic"}
+        onClose={() =>
+          setPreviewShareState({ open: false, busyId: "", invite: null, data: null })
+        }
+      />
     </div>
   );
 }

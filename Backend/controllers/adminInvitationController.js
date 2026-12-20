@@ -383,6 +383,7 @@ export async function createAdminInvitation(req, res) {
       selectedPackageCode: pkg.code,
       paidPackageCode: publishImmediately ? pkg.code : null,
       status: publishImmediately ? "PUBLISHED" : "DRAFT",
+      publishedByAdmin: Boolean(publishImmediately),
       ...(resolvedSlug ? { slug: resolvedSlug } : {}),
       slugLockedAt: publishImmediately ? now : null,
       publishedAt: publishImmediately ? now : null,
@@ -501,6 +502,7 @@ export async function updateAdminInvitation(req, res) {
         invitation.publishedAt = invitation.publishedAt || now;
         invitation.slugLockedAt = invitation.slugLockedAt || now;
         invitation.paidPackageCode = invitation.paidPackageCode || invitation.selectedPackageCode || "basic";
+        invitation.publishedByAdmin = true;
       }
     }
 
@@ -576,6 +578,7 @@ export async function publishAdminInvitation(req, res) {
 
     const now = new Date();
     invitation.status = "PUBLISHED";
+    invitation.publishedByAdmin = true;
     invitation.package = pkg._id;
     invitation.selectedPackageCode = pkg.code;
     invitation.paidPackageCode = pkg.code;

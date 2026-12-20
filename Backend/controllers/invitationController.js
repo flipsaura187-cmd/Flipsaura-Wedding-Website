@@ -16,6 +16,12 @@ import {
   buildPublicInvitationPayload,
   buildPublicInvitationUrl,
   buildWhatsAppSharePayload,
+  generatePreviewToken,
+  isValidPreviewToken,
+  sanitizeDesignPreferences,
+  buildSharedPreviewPayload,
+  buildPreviewSharePayload,
+  buildPreviewShareUrl,
   renderOpenGraphHtml,
 } from "../lib/invitationUtils.js";
 
@@ -31,6 +37,14 @@ export async function invalidatePublicInvitationCache(slug) {
   await cacheDel(`${PUBLIC_CACHE_PREFIX}${clean}`, `${OG_CACHE_PREFIX}${clean}`).catch(() => {});
 }
 
+const DesignPreferencesSchema = z
+  .object({
+    primaryWine: z.string().max(16).optional(),
+    accentGold: z.string().max(16).optional(),
+    headingFont: z.string().max(60).optional(),
+  })
+  .strict();
+
 const CreateDraftSchema = z
   .object({
     templateSlug: z.string().min(1).max(100).optional(),
@@ -38,6 +52,7 @@ const CreateDraftSchema = z
     selectedPackageCode: z.enum(["basic", "premium", "luxury"]).optional(),
     slug: z.string().max(80).optional(),
     content: z.record(z.string(), z.any()).optional(),
+    designPreferences: DesignPreferencesSchema.optional(),
   })
   .strict();
 
@@ -47,6 +62,7 @@ const UpdateInvitationSchema = z
     selectedPackageCode: z.enum(["basic", "premium", "luxury"]).optional(),
     slug: z.string().max(80).optional(),
     content: z.record(z.string(), z.any()).optional(),
+    designPreferences: DesignPreferencesSchema.optional(),
   })
   .strict();
 
@@ -77,7 +93,23 @@ const FORBIDDEN_POST_PUBLISH_TOP_KEYS = new Set([
   "latestPayment",
   "publishedAt",
   "slugLockedAt",
+  "previewToken",
+  "previewShareEnabled",
+  "publishedByAdmin",
 ]);
+
+async function verifyPaidInvitationOwnership(invitation, userId) {
+  if (!invitation || !userId) return false;
+  if (String(invitation.owner) !== String(userId)) return false;
+  const paidRecord = await InvitationPayment.findOne({
+    invitation: invitation._id,
+    owner: userId,
+    status: "PAID",
+  })
+    .select("_id")
+    .lean();
+  return Boolean(paidRecord);
+}
 
 const FORBIDDEN_POST_PUBLISH_CONTENT_KEYS = new Set([
   "gallery",
@@ -168,6 +200,10 @@ function mapOwnerInvitation(inv, pkgDoc = null) {
     watermarked: !isPublished,
     slug: inv.slug || null,
     publicUrl: isPublished && inv.slug ? buildPublicInvitationUrl(inv.slug) : null,
+    previewShareUrl:
+      !isPublished && inv.previewShareEnabled && inv.previewToken
+        ? buildPreviewShareUrl(inv.previewToken)
+        : null,
     content: normalizeInvitationContentForRead(inv.content || {}),
     publishedAt: inv.publishedAt || null,
     lastEditedAt: inv.lastEditedAt || null,
@@ -328,7 +364,7 @@ export async function createInvitationDraft(req, res) {
       });
     }
 
-    const { templateSlug, templateId, selectedPackageCode, slug, content } = parsed.data;
+    const { templateSlug, templateId, selectedPackageCode, slug, content, designPreferences } = parsed.data;
     if (!templateSlug && !templateId) {
       return res.status(400).json({
         ok: false,
@@ -402,6 +438,7 @@ export async function createInvitationDraft(req, res) {
       });
     }
 
+    const safeDesignPrefs = sanitizeDesignPreferences(designPreferences);
     const created = await Invitation.create({
       owner: req.user.id,
       template: tpl._id,
@@ -410,6 +447,7 @@ export async function createInvitationDraft(req, res) {
       designSnapshot: {
         ...(tpl.designConfig || {}),
         animationStyle: tpl.animationStyle,
+        ...(safeDesignPrefs ? { customPreferences: safeDesignPrefs } : {}),
       },
       package: pkg._id,
       selectedPackageCode: pkg.code,
@@ -577,6 +615,14 @@ export async function updateMyInvitation(req, res) {
 
     // 1. PUBLISHED FLOW: Free minor edits only (couple names, text, date, time, manual venue address)
     if (invitation.status === "PUBLISHED") {
+      const hasVerifiedPayment = await verifyPaidInvitationOwnership(invitation, req.user.id);
+      if (!hasVerifiedPayment) {
+        return res.status(403).json({
+          ok: false,
+          error: "Verified payment ownership is required to edit a published invitation",
+        });
+      }
+
       for (const key of Object.keys(rawBody)) {
         if (FORBIDDEN_POST_PUBLISH_TOP_KEYS.has(key)) {
           return res.status(403).json({
@@ -660,7 +706,7 @@ export async function updateMyInvitation(req, res) {
       });
     }
 
-    const { templateSlug, selectedPackageCode, slug, content } = parsedDraft.data;
+    const { templateSlug, selectedPackageCode, slug, content, designPreferences } = parsedDraft.data;
 
     let activeTemplate = null;
     if (templateSlug !== undefined) {
@@ -745,6 +791,22 @@ export async function updateMyInvitation(req, res) {
         error: draftLimitCheck.errors[0],
         errors: draftLimitCheck.errors,
       });
+    }
+
+    const safeDraftPrefs = sanitizeDesignPreferences(designPreferences);
+    if (safeDraftPrefs) {
+      const prevSnapshot =
+        invitation.designSnapshot && typeof invitation.designSnapshot === "object"
+          ? invitation.designSnapshot
+          : {};
+      invitation.designSnapshot = {
+        ...prevSnapshot,
+        customPreferences: {
+          ...(prevSnapshot.customPreferences || {}),
+          ...safeDraftPrefs,
+        },
+      };
+      invitation.markModified("designSnapshot");
     }
 
     invitation.lastEditedAt = new Date();
@@ -912,6 +974,16 @@ export async function getPublicInvitation(req, res) {
         return res.status(404).json({ ok: false, error: "Invitation not found" });
       }
 
+      if (!invitation.publishedByAdmin) {
+        const hasPaidRecord = await InvitationPayment.exists({
+          invitation: invitation._id,
+          status: "PAID",
+        });
+        if (!hasPaidRecord) {
+          return res.status(404).json({ ok: false, error: "Invitation not found" });
+        }
+      }
+
       publicPayload = buildPublicInvitationPayload(invitation);
       await cacheSetJSON(cacheKey, publicPayload, PUBLIC_CACHE_TTL_SEC);
     }
@@ -996,6 +1068,14 @@ export async function getInvitationShareInfo(req, res) {
       });
     }
 
+    const hasVerifiedPayment = await verifyPaidInvitationOwnership(invitation, req.user.id);
+    if (!hasVerifiedPayment) {
+      return res.status(403).json({
+        ok: false,
+        error: "Verified payment ownership is required to share an unwatermarked invitation",
+      });
+    }
+
     return res.json({
       ok: true,
       data: buildWhatsAppSharePayload(invitation),
@@ -1003,6 +1083,85 @@ export async function getInvitationShareInfo(req, res) {
   } catch (err) {
     console.error("[Invitations] getInvitationShareInfo error:", err.message);
     return res.status(500).json({ ok: false, error: "Failed to build sharing metadata" });
+  }
+}
+
+export async function createOrGetPreviewShareLink(req, res) {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ ok: false, error: "Invalid invitation ID" });
+    }
+
+    await dbConnect();
+    const invitation = await Invitation.findById(id);
+    if (!invitation) {
+      return res.status(404).json({ ok: false, error: "Invitation not found" });
+    }
+    if (String(invitation.owner) !== String(req.user.id)) {
+      return res.status(403).json({ ok: false, error: "Forbidden" });
+    }
+    if (invitation.status === "ARCHIVED_BY_ADMIN") {
+      return res.status(403).json({ ok: false, error: "This invitation has been archived by admin" });
+    }
+    if (invitation.status === "PUBLISHED") {
+      return res.status(409).json({
+        ok: false,
+        error: "This invitation is already published; use the live public link instead",
+      });
+    }
+
+    if (!invitation.previewToken || !isValidPreviewToken(invitation.previewToken)) {
+      invitation.previewToken = generatePreviewToken();
+    }
+    invitation.previewShareEnabled = true;
+    await invitation.save();
+
+    return res.json({
+      ok: true,
+      data: buildPreviewSharePayload(invitation),
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      return res.status(409).json({ ok: false, error: "Please retry generating the preview link" });
+    }
+    console.error("[Invitations] createOrGetPreviewShareLink error:", err.message);
+    return res.status(500).json({ ok: false, error: "Failed to generate preview link" });
+  }
+}
+
+export async function getSharedPreviewByToken(req, res) {
+  try {
+    const rawToken = String(req.params.token || "").trim().toLowerCase();
+    if (!isValidPreviewToken(rawToken)) {
+      return res.status(404).json({ ok: false, error: "Preview link not found or expired" });
+    }
+
+    await dbConnect();
+    const invitation = await Invitation.findOne({
+      previewToken: rawToken,
+      previewShareEnabled: true,
+      status: { $in: ["DRAFT", "PAYMENT_PENDING"] },
+    })
+      .select(
+        "-owner -initialPayment -latestPayment -activeInitialOrder -orderCreationLockUntil -orderCreationLockId -slug -minorEditCount -viewCount -paidPackageCode"
+      )
+      .lean();
+
+    if (!invitation) {
+      return res.status(404).json({ ok: false, error: "Preview link not found or expired" });
+    }
+
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      ok: true,
+      data: {
+        preview: buildSharedPreviewPayload(invitation),
+      },
+    });
+  } catch (err) {
+    console.error("[Invitations] getSharedPreviewByToken error:", err.message);
+    return res.status(500).json({ ok: false, error: "Failed to load invitation preview" });
   }
 }
 

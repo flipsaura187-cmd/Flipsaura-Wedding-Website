@@ -33,6 +33,7 @@ export const routeLoaders = {
   invites: () => import("@/pages/invites"),
   inviteBuilder: () => import("@/pages/invite-builder"),
   publicInvitation: () => import("@/pages/public-invitation"),
+  previewInvitation: () => import("@/pages/preview-invitation"),
 
   // Admin pages
   adminLayout: () => import("@/pages/admin/layout"),

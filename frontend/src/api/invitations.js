@@ -318,6 +318,41 @@ export async function getInvitationShareInfo(id) {
 }
 
 /**
+ * Generates or retrieves an unguessable shareable preview link for an unpaid draft invitation.
+ * Always remains watermarked until payment verification completes.
+ */
+export async function createInvitationPreviewShareLink(id) {
+  if (!id) throw new Error("Invitation ID is required.");
+  const response = await api.post(
+    `/api/invitations/${encodeURIComponent(id)}/preview-share`
+  );
+  return assertValidJsonEnvelope(response, "preview share link");
+}
+
+/**
+ * Fetches an unpaid watermarked shared preview by opaque token (no login required).
+ * Always enforces watermarked === true on the client as defense-in-depth.
+ */
+export async function getSharedInvitationPreview(token) {
+  if (!token || typeof token !== "string") {
+    throw new Error("Preview token is required.");
+  }
+  const response = await api.get(
+    `/api/invitations/preview/${encodeURIComponent(token.trim())}`
+  );
+  const data = assertValidJsonEnvelope(response, "shared preview");
+  if (!data.preview) {
+    throw new Error("Preview link not found or expired.");
+  }
+  return {
+    ...data.preview,
+    status: "PREVIEW",
+    watermarked: true,
+    watermarkLabel: "UNPAID PREVIEW",
+  };
+}
+
+/**
  * Switches template within the same paid tier at zero extra charge.
  */
 export async function switchPublishedTemplateSameTier(id, targetTemplateSlug) {

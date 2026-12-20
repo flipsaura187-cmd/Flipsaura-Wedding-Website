@@ -251,8 +251,10 @@ export default function InviteBuilderPage() {
             ownerId: currentUserId,
             adminTargetId: adminEditId && isAdminUser ? serverInv.id : "",
             draftId: serverInv.id,
+            status: serverInv.status || "DRAFT",
+            paidPackageCode: serverInv.paidPackageCode || null,
             templateSlug: matchedTpl.slug,
-            selectedPackageCode: serverInv.selectedPackageCode || base.selectedPackageCode,
+            selectedPackageCode: serverInv.paidPackageCode || serverInv.selectedPackageCode || base.selectedPackageCode,
             desiredSlug: serverInv.slug || "",
             designPreferences: restoredPrefs && typeof restoredPrefs === "object"
               ? { ...base.designPreferences, ...restoredPrefs }
@@ -262,6 +264,15 @@ export default function InviteBuilderPage() {
               ...(serverInv.content || {}),
             },
           });
+          if (!adminEditId && serverInv.status === "PUBLISHED" && serverInv.watermarked === false && serverInv.slug) {
+            setPublishedResult({
+              slug: serverInv.slug,
+              publicUrl: normalizePublicInvitationUrl(serverInv.publicUrl, serverInv.slug),
+              packageCode: serverInv.paidPackageCode || serverInv.selectedPackageCode,
+            });
+          } else {
+            setPublishedResult(null);
+          }
           setServerSaveStatus("saved");
           setCatalogLoading(false);
           return;
@@ -553,10 +564,23 @@ export default function InviteBuilderPage() {
     setServerSaveError("");
     try {
       const payload = serializeDraftForBackend(draft, pkgLimits);
+      const isPublishedCustomerEdit = Boolean(
+        !draft.adminTargetId &&
+          draft.draftId &&
+          (!draft.ownerId || String(draft.ownerId) === currentUserId) &&
+          (draft.status === "PUBLISHED" || publishedResult)
+      );
+      const publishedUpdateBody = {
+        content: payload.content,
+        ...(payload.designPreferences ? { designPreferences: payload.designPreferences } : {}),
+      };
       const savedInvitation = draft.adminTargetId && isAdminUser
         ? await updateAdminInvitationRecord(draft.adminTargetId, toAdminInvitationPayload(payload))
         : draft.draftId && (!draft.ownerId || String(draft.ownerId) === currentUserId)
-        ? await updateMyInvitationDraft(draft.draftId, payload)
+        ? await updateMyInvitationDraft(
+            draft.draftId,
+            isPublishedCustomerEdit ? publishedUpdateBody : payload
+          )
         : await createInvitationDraft(payload);
 
       if (savedInvitation?.id) {
@@ -566,6 +590,8 @@ export default function InviteBuilderPage() {
                 ...prev,
                 ownerId: currentUserId,
                 draftId: savedInvitation.id,
+                status: savedInvitation.status || prev.status,
+                paidPackageCode: savedInvitation.paidPackageCode || prev.paidPackageCode,
                 desiredSlug: savedInvitation.slug || prev.desiredSlug,
               }
             : prev
@@ -1111,6 +1137,7 @@ export default function InviteBuilderPage() {
                 packages={packages}
                 activePackage={activePackage}
                 isAuthenticated={Boolean(user)}
+                isPublished={draft.status === "PUBLISHED" || Boolean(publishedResult)}
                 isAdmin={isAdminUser}
                 apiOffline={apiOffline}
                 serverSaveStatus={serverSaveStatus}

@@ -613,7 +613,8 @@ export async function updateMyInvitation(req, res) {
       return res.status(403).json({ ok: false, error: "This invitation has been archived by admin" });
     }
 
-    // 1. PUBLISHED FLOW: Free minor edits only (couple names, text, date, time, manual venue address)
+    // 1. PUBLISHED FLOW: Verified PAID owners can edit full content & supported designPreferences without re-charging.
+    // Top-level ownership, payment, package, status, template, slug, and admin flags remain strictly locked.
     if (invitation.status === "PUBLISHED") {
       const hasVerifiedPayment = await verifyPaidInvitationOwnership(invitation, req.user.id);
       if (!hasVerifiedPayment) {
@@ -627,38 +628,30 @@ export async function updateMyInvitation(req, res) {
         if (FORBIDDEN_POST_PUBLISH_TOP_KEYS.has(key)) {
           return res.status(403).json({
             ok: false,
-            error: `Field '${key}' cannot be modified via free minor edits after publication`,
+            error: `Field '${key}' cannot be modified after publication; existing URL and payment state are preserved`,
           });
         }
       }
 
-      const parsedMinor = z.object({ content: z.record(z.string(), z.any()) }).strict().safeParse(rawBody);
-      if (!parsedMinor.success) {
+      const parsedPublished = z
+        .object({
+          content: z.record(z.string(), z.any()).optional(),
+          designPreferences: DesignPreferencesSchema.optional(),
+        })
+        .strict()
+        .safeParse(rawBody);
+      const hasContentPatch = Boolean(
+        parsedPublished.success &&
+          parsedPublished.data.content &&
+          Object.keys(parsedPublished.data.content).length > 0
+      );
+      const safePublishedPrefs = parsedPublished.success
+        ? sanitizeDesignPreferences(parsedPublished.data.designPreferences)
+        : null;
+      if (!parsedPublished.success || (!hasContentPatch && !safePublishedPrefs)) {
         return res.status(400).json({
           ok: false,
-          error: "Only minor invitation content edits are allowed after publication",
-        });
-      }
-
-      const rawContent = parsedMinor.data.content;
-      for (const contentKey of Object.keys(rawContent)) {
-        if (FORBIDDEN_POST_PUBLISH_CONTENT_KEYS.has(contentKey)) {
-          return res.status(403).json({
-            ok: false,
-            error: `Content field '${contentKey}' cannot be modified after publication; only minor text, date, time, and venue edits are permitted`,
-          });
-        }
-      }
-
-      const minorContentCheck = PublishedMinorContentSchema.safeParse(rawContent);
-      if (!minorContentCheck.success || Object.keys(minorContentCheck.data).length === 0) {
-        return res.status(400).json({
-          ok: false,
-          error:
-            minorContentCheck.success
-              ? "At least one allowed minor edit field is required"
-              : minorContentCheck.error.issues[0]?.message ||
-                "Only minor text, date, time, and venue edits are permitted after publication",
+          error: "At least one invitation content or design customization field is required",
         });
       }
 
@@ -668,21 +661,39 @@ export async function updateMyInvitation(req, res) {
         return res.status(500).json({ ok: false, error: "Paid package record missing" });
       }
 
-      const sanitized = sanitizeContentPayload(minorContentCheck.data, invitation.content);
-      if (!sanitized.ok) {
-        return res.status(400).json({ ok: false, error: sanitized.error });
+      if (hasContentPatch) {
+        const sanitized = sanitizeContentPayload(parsedPublished.data.content, invitation.content);
+        if (!sanitized.ok) {
+          return res.status(400).json({ ok: false, error: sanitized.error });
+        }
+
+        const limitCheck = validateContentAgainstPackage(sanitized.content, paidPkg);
+        if (!limitCheck.ok) {
+          return res.status(403).json({
+            ok: false,
+            error: limitCheck.errors[0],
+            errors: limitCheck.errors,
+          });
+        }
+
+        invitation.content = sanitized.content;
       }
 
-      const limitCheck = validateContentAgainstPackage(sanitized.content, paidPkg);
-      if (!limitCheck.ok) {
-        return res.status(403).json({
-          ok: false,
-          error: limitCheck.errors[0],
-          errors: limitCheck.errors,
-        });
+      if (safePublishedPrefs) {
+        const prevSnapshot =
+          invitation.designSnapshot && typeof invitation.designSnapshot === "object"
+            ? invitation.designSnapshot
+            : {};
+        invitation.designSnapshot = {
+          ...prevSnapshot,
+          customPreferences: {
+            ...(prevSnapshot.customPreferences || {}),
+            ...safePublishedPrefs,
+          },
+        };
+        invitation.markModified("designSnapshot");
       }
 
-      invitation.content = sanitized.content;
       invitation.lastEditedAt = new Date();
       invitation.minorEditCount = (invitation.minorEditCount || 0) + 1;
       await invitation.save();

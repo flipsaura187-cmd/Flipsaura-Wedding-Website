@@ -555,6 +555,17 @@ export default function MyInvitationsSection({ onCountChange }) {
                           </button>
                         )}
 
+                        <Link
+                          href={`/invites/builder/${encodeURIComponent(
+                            inv.templateSlug
+                          )}?draftId=${encodeURIComponent(inv.id)}`}
+                          data-testid={`edit-published-full-${inv.id}`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-wine/30 bg-ivory px-3 py-2 text-xs font-semibold text-wine hover:bg-champagne/60"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{t("myInvitations.editInvitation")}</span>
+                        </Link>
+
                         <button
                           type="button"
                           onClick={() => openPostPublishEdit(inv)}

@@ -534,7 +534,8 @@
         "users": "Users",
         "makeup": "Makeup Artists",
         "aiAssistant": "AI Assistant",
-        "invitations": "Digital Invitations"
+        "invitations": "Digital Invitations",
+        "payments": "Payments"
       }
     },
     "invitations": {
@@ -559,6 +560,33 @@
         "invitations": "Invitations",
         "templates": "Templates",
         "packages": "Packages"
+      }
+    },
+    "payments": {
+      "title": "Customer Payments",
+      "subtitle": "Service checkouts, direct bookings, digital invitations, vehicles और events के सभी customer Razorpay payments एक जगह देखें।",
+      "exportCsvBtn": "CSV डाउनलोड करें",
+      "refreshBtn": "रिफ्रेश करें",
+      "errLoad": "Customer payments लोड नहीं हो सके।",
+      "searchPlaceholder": "Customer नाम, email, फोन, payment ID, order ID या receipt खोजें...",
+      "loading": "Customer payments लोड हो रहे हैं...",
+      "empty": "चयनित फ़िल्टर के अनुसार कोई payment नहीं मिला।",
+      "detailTitle": "Payment लेन-देन विवरण",
+      "stats": {
+        "revenue": "कुल प्राप्त राशि",
+        "total": "कुल लेन-देन",
+        "paid": "सफल (Paid)",
+        "pending": "Pending",
+        "failed": "Failed / Refunded"
+      },
+      "cols": {
+        "txn": "Transaction / Receipt",
+        "customer": "ग्राहक (Customer)",
+        "service": "स्रोत व सेवा",
+        "amount": "राशि",
+        "status": "स्थिति",
+        "date": "तारीख",
+        "actions": "कार्रवाई"
       }
     },
     "dashboard": {

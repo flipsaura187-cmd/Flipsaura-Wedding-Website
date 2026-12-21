@@ -16,6 +16,7 @@ import {
   getInvitationPackages,
   getInvitationTemplateDetails,
   getInvitationTemplates,
+  getPublicShowcaseInvitations,
 } from "@/api/invitations";
 import {
   OFFLINE_PREVIEW_PACKAGES,
@@ -67,6 +68,8 @@ export default function InvitesPage() {
   const [packagesLoading, setPackagesLoading] = useState(true);
   const [packagesError, setPackagesError] = useState("");
   const [packagesOfflineMode, setPackagesOfflineMode] = useState(false);
+
+  const [showcaseCards, setShowcaseCards] = useState([]);
 
   const [selectedPackageFilter, setSelectedPackageFilter] = useState("all");
   const [featuredIndex, setFeaturedIndex] = useState(0);
@@ -123,6 +126,9 @@ export default function InvitesPage() {
   useEffect(() => {
     loadTemplates();
     loadPackages();
+    getPublicShowcaseInvitations()
+      .then((list) => setShowcaseCards(Array.isArray(list) ? list : []))
+      .catch(() => setShowcaseCards([]));
   }, [loadTemplates, loadPackages]);
 
   // Support deep linking via /invites/templates/:slug
@@ -265,17 +271,16 @@ export default function InvitesPage() {
                             setFeaturedIndex(idx);
                             setHeroReplayKey((k) => k + 1);
                           }}
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                            active
-                              ? "bg-wine text-ivory"
-                              : "bg-champagne/80 text-espresso hover:bg-champagne"
-                          }`}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${active
+                            ? "bg-wine text-ivory"
+                            : "bg-champagne/80 text-espresso hover:bg-champagne"
+                            }`}
                         >
                           {tpl.animationStyle === "gates"
                             ? t("landing.styleGates")
                             : tpl.animationStyle === "envelope"
-                            ? t("landing.styleEnvelope")
-                            : t("landing.styleClassic")}
+                              ? t("landing.styleEnvelope")
+                              : t("landing.styleClassic")}
                         </button>
                       );
                     })}
@@ -322,6 +327,92 @@ export default function InvitesPage() {
           </div>
         </div>
       </section>
+
+      {/* 1B. FEATURED LIVE DIGITAL INVITATION CARDS */}
+      {showcaseCards.length > 0 && (
+        <section className="py-10 sm:py-12 bg-white border-t border-amber-900/10">
+          <div className="mx-auto max-w-container px-4 sm:px-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-wine">
+                  {t("landing.showcaseEyebrow")}
+                </p>
+                <h2 className="mt-1 font-editorial text-2xl sm:text-3xl font-semibold text-espresso">
+                  {t("landing.showcaseTitle")}
+                </h2>
+              </div>
+              <p className="text-xs sm:text-sm text-muted max-w-md">
+                {t("landing.showcaseSubtitle")}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {showcaseCards.map((card) => {
+                const groom = card.content?.groomName || "Groom";
+                const bride = card.content?.brideName || "Bride";
+                const couple = `${groom} & ${bride}`;
+                const cardImage = card.content?.coverImageUrl || card.previewImage;
+                return (
+                  <div
+                    key={card.id}
+                    className="rounded-2xl border border-amber-900/15 bg-ivory/60 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="aspect-[16/10] bg-champagne/40 relative overflow-hidden">
+                        {cardImage ? (
+                          <img
+                            src={cardImage}
+                            alt={couple}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-3xl bg-gradient-to-br from-rose-900 to-wine text-amber-100 font-editorial">
+                            {couple}
+                          </div>
+                        )}
+                        <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-wine shadow-xs">
+                          {card.templateName || card.templateCategory}
+                        </span>
+                        <span className="absolute top-3 right-3 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white shadow-xs">
+                          {card.packageTier || "basic"}
+                        </span>
+                      </div>
+                      <div className="p-4 space-y-1">
+                        <h3 className="font-editorial text-xl font-semibold text-espresso truncate">
+                          {couple}
+                        </h3>
+                        <p className="text-xs text-muted truncate">
+                          {card.content?.weddingDate || t("landing.showcaseLiveCard")}
+                          {card.content?.primaryVenue?.venueName
+                            ? ` • ${card.content.primaryVenue.venueName}`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="px-4 pb-4 flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/i/${encodeURIComponent(card.slug)}`}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-wine px-3.5 py-2 text-xs font-semibold text-ivory hover:opacity-95 transition"
+                      >
+                        <span>{t("landing.showcaseOpenCard")}</span>
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href={`/invites/builder/${encodeURIComponent(card.templateSlug)}?package=${encodeURIComponent(card.packageTier || "basic")}`}
+                        className="inline-flex items-center justify-center rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60 transition"
+                      >
+                        {t("landing.showcaseCustomize")}
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 2. SIGNATURE TEMPLATE GALLERY */}
       <TemplateGallerySection

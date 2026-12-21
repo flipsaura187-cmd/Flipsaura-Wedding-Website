@@ -34,6 +34,9 @@ const {
 } = await import(
   pathToFileURL(path.join(BACKEND_ROOT, "controllers", "adminInvitationController.js")).href
 );
+const { listPublicShowcaseInvitations } = await import(
+  pathToFileURL(path.join(BACKEND_ROOT, "controllers", "invitationController.js")).href
+);
 
 const Invitation = (await import(pathToFileURL(path.join(BACKEND_ROOT, "models", "Invitation.js")).href)).default;
 const InvitationTemplate = (
@@ -42,6 +45,7 @@ const InvitationTemplate = (
 const InvitationPackage = (
   await import(pathToFileURL(path.join(BACKEND_ROOT, "models", "InvitationPackage.js")).href)
 ).default;
+const User = (await import(pathToFileURL(path.join(BACKEND_ROOT, "models", "User.js")).href)).default;
 
 function mockRes() {
   return {
@@ -167,14 +171,28 @@ Invitation.findById = (id) => {
   });
 };
 
-Invitation.find = () =>
+User.find = () => makeChain([{ _id: adminUserId }]);
+
+Invitation.find = (query = {}) =>
   makeChain(
-    invitationsStore.map((inv) => ({
-      ...inv,
-      owner: { _id: adminUserId, name: "Beplanr Admin", email: "admin@beplanr.com", role: "admin" },
-      package: pkgDoc,
-      template: tplDoc,
-    }))
+    invitationsStore
+      .filter((inv) => {
+        if (query.status && inv.status !== query.status) return false;
+        if (Array.isArray(query.$or)) {
+          return query.$or.some((cond) => {
+            if (cond.showInCustomerGallery === true) return inv.showInCustomerGallery === true;
+            if (cond.createdByAdmin === true) return inv.createdByAdmin === true && inv.showInCustomerGallery !== false;
+            return false;
+          });
+        }
+        return true;
+      })
+      .map((inv) => ({
+        ...inv,
+        owner: { _id: adminUserId, name: "Beplanr Admin", email: "admin@beplanr.com", role: "admin" },
+        package: pkgDoc,
+        template: tplDoc,
+      }))
   );
 Invitation.aggregate = async () => [
   { _id: "PUBLISHED", count: invitationsStore.filter((i) => i.status === "PUBLISHED").length },
@@ -290,6 +308,34 @@ Invitation.findByIdAndDelete = (id) => {
   assert.equal(tplRes.statusCode, 201);
   assert.equal(tplRes.body.data.template.slug, "emerald-royal-mandala");
   console.log("PASS: Admin invitation templates & packages catalog management verified");
+}
+
+// 4. Public showcase endpoint exposes admin-published cards safely without leaking private customer cards
+{
+  invitationsStore.push({
+    _id: new mongoose.Types.ObjectId(),
+    owner: new mongoose.Types.ObjectId(),
+    template: tplId,
+    templateSlug: "plum-velvet-couture",
+    layoutKeySnapshot: "plum-velvet-envelope",
+    selectedPackageCode: "luxury",
+    paidPackageCode: "luxury",
+    status: "PUBLISHED",
+    slug: "private-customer-card",
+    createdByAdmin: false,
+    showInCustomerGallery: false,
+    initialPayment: new mongoose.Types.ObjectId(),
+    content: { groomName: "Private", brideName: "Customer" },
+  });
+
+  const showcaseRes = mockRes();
+  await listPublicShowcaseInvitations({}, showcaseRes);
+  assert.equal(showcaseRes.statusCode, 200);
+  const slugs = showcaseRes.body.data.invitations.map((c) => c.slug);
+  assert.ok(slugs.includes("aarav-meera"), "Admin-published card must appear on customer showcase");
+  assert.ok(!slugs.includes("private-customer-card"), "Private customer card must stay hidden from showcase");
+  assert.equal(showcaseRes.body.data.invitations[0].owner, undefined, "Public showcase must not expose owner PII");
+  console.log("PASS: Public showcase exposes admin cards on customer side safely without private customer leak");
 }
 
 console.log("\nALL ADMIN DIGITAL INVITATIONS TESTS PASSED!");

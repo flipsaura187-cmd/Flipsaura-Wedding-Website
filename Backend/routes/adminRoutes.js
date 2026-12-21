@@ -95,6 +95,7 @@ import {
   toggleAdminInvitationTemplateStatus,
   updateAdminInvitationPackage,
 } from "../controllers/adminInvitationController.js";
+import { getAdminPayments } from "../controllers/adminPaymentsController.js";
 
 const router = express.Router();
 const adminOnly = [requireAuth, requireRole("admin")];
@@ -107,6 +108,7 @@ const adminAiLimiter = createInvitationRateLimiter({
 
 // General Admin Routes
 router.get("/stats", ...adminOnly, getAdminStats);
+router.get("/payments", ...adminOnly, getAdminPayments);
 router.get("/users", ...adminOnly, getUsers);
 router.put("/users", ...adminOnly, updateUser);
 router.delete("/users/:id", ...adminOnly, deleteUser);

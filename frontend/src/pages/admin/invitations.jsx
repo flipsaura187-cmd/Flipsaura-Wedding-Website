@@ -65,6 +65,7 @@ function emptyInvitationForm(defaultTemplateSlug = "plum-velvet-couture") {
     slug: "",
     ownerEmail: "",
     publishImmediately: true,
+    showInCustomerGallery: true,
     status: "PUBLISHED",
     brideName: "",
     groomName: "",
@@ -224,6 +225,7 @@ export default function AdminInvitationsPage() {
         slug: item.slug || "",
         ownerEmail: item.owner?.email || "",
         publishImmediately: item.status === "PUBLISHED",
+        showInCustomerGallery: Boolean(item.showInCustomerGallery),
         status: item.status || "DRAFT",
         brideName: c.brideName || "",
         groomName: c.groomName || "",
@@ -338,6 +340,7 @@ export default function AdminInvitationsPage() {
           selectedPackageCode: invForm.selectedPackageCode,
           slug: invForm.slug.trim() || undefined,
           status: invForm.status,
+          showInCustomerGallery: Boolean(invForm.showInCustomerGallery),
           content: contentPayload,
         });
         showBanner("success", "Digital invitation updated successfully.");
@@ -348,6 +351,7 @@ export default function AdminInvitationsPage() {
           slug: invForm.slug.trim() || undefined,
           ownerEmail: invForm.ownerEmail.trim() || undefined,
           publishImmediately: Boolean(invForm.publishImmediately),
+          showInCustomerGallery: Boolean(invForm.showInCustomerGallery),
           content: contentPayload,
         });
         showBanner(
@@ -583,11 +587,10 @@ export default function AdminInvitationsPage() {
       {/* Feedback Banner */}
       {actionBanner.text && (
         <div
-          className={`px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 ${
-            actionBanner.type === "error"
-              ? "bg-rose-50 border-rose-200 text-rose-800"
-              : "bg-emerald-50 border-emerald-200 text-emerald-800"
-          }`}
+          className={`px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 ${actionBanner.type === "error"
+            ? "bg-rose-50 border-rose-200 text-rose-800"
+            : "bg-emerald-50 border-emerald-200 text-emerald-800"
+            }`}
         >
           <span>{actionBanner.text}</span>
           <button type="button" onClick={() => setActionBanner({ type: "", text: "" })}>
@@ -639,11 +642,10 @@ export default function AdminInvitationsPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
-                activeTab === tab.id
-                  ? "bg-brand-600 text-white shadow-xs"
-                  : "bg-white border border-brand-100 text-ink/80 hover:bg-brand-50"
-              }`}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${activeTab === tab.id
+                ? "bg-brand-600 text-white shadow-xs"
+                : "bg-white border border-brand-100 text-ink/80 hover:bg-brand-50"
+                }`}
             >
               {tab.label}
             </button>
@@ -749,15 +751,24 @@ export default function AdminInvitationsPage() {
                             {coupleTitle}
                           </h3>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                              STATUS_BADGES[inv.status] || STATUS_BADGES.DRAFT
-                            }`}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_BADGES[inv.status] || STATUS_BADGES.DRAFT
+                              }`}
                           >
                             {inv.status}
                           </span>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
                             {pkgLabel}
                           </span>
+                          {(inv.showInCustomerGallery || inv.createdByAdmin) && inv.status === "PUBLISHED" && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+                              Visible on Customer Page
+                            </span>
+                          )}
+                          {inv.status !== "PUBLISHED" && inv.status !== "ARCHIVED_BY_ADMIN" && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                              Draft — Click Publish Free to show customers
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs text-muted truncate">
                           Template: <strong>{inv.template?.name || inv.templateSlug}</strong>
@@ -894,11 +905,10 @@ export default function AdminInvitationsPage() {
                       className="w-full h-full object-cover"
                     />
                     <span
-                      className={`absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                        tpl.active
-                          ? "bg-emerald-600 text-white"
-                          : "bg-slate-800/80 text-white"
-                      }`}
+                      className={`absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${tpl.active
+                        ? "bg-emerald-600 text-white"
+                        : "bg-slate-800/80 text-white"
+                        }`}
                     >
                       {tpl.active ? "ACTIVE" : "INACTIVE"}
                     </span>
@@ -936,11 +946,10 @@ export default function AdminInvitationsPage() {
                     <button
                       type="button"
                       onClick={() => handleToggleTemplate(tpl)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                        tpl.active
-                          ? "bg-amber-50 text-amber-800 border border-amber-200"
-                          : "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                      }`}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${tpl.active
+                        ? "bg-amber-50 text-amber-800 border border-amber-200"
+                        : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        }`}
                     >
                       {tpl.active ? "Disable" : "Enable"}
                     </button>
@@ -966,9 +975,8 @@ export default function AdminInvitationsPage() {
                     {pkg.code}
                   </span>
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      pkg.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
-                    }`}
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${pkg.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+                      }`}
                   >
                     {pkg.active ? "ACTIVE" : "INACTIVE"}
                   </span>
@@ -1453,6 +1461,19 @@ export default function AdminInvitationsPage() {
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
+                    checked={Boolean(invForm.showInCustomerGallery)}
+                    onChange={(e) =>
+                      setInvForm((p) => ({ ...p, showInCustomerGallery: e.target.checked }))
+                    }
+                    className="accent-brand-600 w-4 h-4"
+                  />
+                  <span className="font-semibold text-sky-800">
+                    Show on Customer Page (/invites &amp; Invites &amp; Gifts)
+                  </span>
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
                     checked={invForm.rsvpEnabled}
                     onChange={(e) =>
                       setInvForm((p) => ({ ...p, rsvpEnabled: e.target.checked }))
@@ -1501,10 +1522,10 @@ export default function AdminInvitationsPage() {
                   {savingInv
                     ? "Saving..."
                     : invForm.id
-                    ? "Save Changes"
-                    : invForm.publishImmediately
-                    ? "Create & Publish Live"
-                    : "Save as Draft"}
+                      ? "Save Changes"
+                      : invForm.publishImmediately
+                        ? "Create & Publish Live"
+                        : "Save as Draft"}
                 </button>
               </div>
             </form>

@@ -5,6 +5,7 @@ import {
   listActivePackages,
   listActiveTemplates,
   getTemplateDetails,
+  listPublicShowcaseInvitations,
   checkSlugAvailability,
   createInvitationDraft,
   listMyInvitations,
@@ -79,6 +80,7 @@ const guestSubmitLimiter = createInvitationRateLimiter({
 router.get("/packages", publicReadLimiter, listActivePackages);
 router.get("/templates", publicReadLimiter, listActiveTemplates);
 router.get("/templates/:slug", publicReadLimiter, getTemplateDetails);
+router.get("/showcase", publicReadLimiter, listPublicShowcaseInvitations);
 router.get("/public/:slug", publicReadLimiter, getPublicInvitation);
 router.post("/public/:slug/rsvp", publicReadLimiter, guestSubmitLimiter, submitPublicInvitationRsvp);
 router.get("/public/:slug/wishes", publicReadLimiter, listPublicInvitationWishes);

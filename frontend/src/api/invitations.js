@@ -82,6 +82,15 @@ export async function checkInvitationSlugAvailability(slug, excludeId = "") {
 }
 
 /**
+ * Fetches curated/admin-published public digital invitation cards for customer browsing.
+ */
+export async function getPublicShowcaseInvitations() {
+  const response = await api.get("/api/invitations/showcase");
+  const data = assertValidJsonEnvelope(response, "showcase invitations");
+  return Array.isArray(data.invitations) ? data.invitations : [];
+}
+
+/**
  * Fetches all invitations belonging to the currently authenticated user.
  */
 export async function listMyInvitations() {

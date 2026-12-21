@@ -9,6 +9,7 @@ import Pagination from "@/components/Pagination";
 import VenueListingView from "@/components/venue/VenueListingView";
 import HomeSetupListingView from "@/components/homesetup/HomeSetupListingView";
 import VehiclesPage from "@/pages/vehicles";
+import { getPublicShowcaseInvitations } from "@/api/invitations";
 import {
   fetchCategoryItems,
   fetchFilterMeta,
@@ -86,7 +87,18 @@ function StandardCategoryPage({ slug }) {
   const dispatch = useDispatch();
 
   const [page, setPage] = useState(parseInt(sp.get("page") || "1", 10));
-  const [cateringSubFilter, setCateringSubFilter] = useState("all"); // "all" | "starters" | "thali"
+  const [cateringSubFilter, setCateringSubFilter] = useState("all");
+  const [showcaseInvites, setShowcaseInvites] = useState([]);
+
+  useEffect(() => {
+    if (slug !== "invites-gifts") {
+      setShowcaseInvites([]);
+      return;
+    }
+    getPublicShowcaseInvitations()
+      .then((list) => setShowcaseInvites(Array.isArray(list) ? list : []))
+      .catch(() => setShowcaseInvites([]));
+  }, [slug]); // "all" | "starters" | "thali"
   const isCateringSlug =
     String(slug || "").toLowerCase().includes("catering") ||
     String(slug || "").toLowerCase().includes("food");
@@ -267,24 +279,83 @@ function StandardCategoryPage({ slug }) {
 
         {/* Digital Wedding Invitation Spotlight Banner inside Invites & Gifts */}
         {slug === "invites-gifts" && (
-          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-amber-900/15 bg-gradient-to-r from-ivory via-champagne/80 to-white p-5 shadow-sm">
-            <div>
-              <span className="inline-block rounded-full bg-wine/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-wine">
-                {t("category.digitalInviteBanner.badge")}
-              </span>
-              <h2 className="mt-1.5 font-serif text-lg sm:text-xl font-bold text-espresso">
-                {t("category.digitalInviteBanner.title")}
-              </h2>
-              <p className="mt-1 text-xs sm:text-sm text-muted max-w-2xl">
-                {t("category.digitalInviteBanner.description")}
-              </p>
+          <div className="mb-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-amber-900/15 bg-gradient-to-r from-ivory via-champagne/80 to-white p-5 shadow-sm">
+              <div>
+                <span className="inline-block rounded-full bg-wine/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-wine">
+                  {t("category.digitalInviteBanner.badge")}
+                </span>
+                <h2 className="mt-1.5 font-serif text-lg sm:text-xl font-bold text-espresso">
+                  {t("category.digitalInviteBanner.title")}
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-muted max-w-2xl">
+                  {t("category.digitalInviteBanner.description")}
+                </p>
+              </div>
+              <Link
+                href="/invites"
+                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-wine px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ivory shadow-sm hover:opacity-95 transition-opacity"
+              >
+                {t("category.digitalInviteBanner.cta")} &rarr;
+              </Link>
             </div>
-            <Link
-              href="/invites"
-              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-wine px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ivory shadow-sm hover:opacity-95 transition-opacity"
-            >
-              {t("category.digitalInviteBanner.cta")} &rarr;
-            </Link>
+
+            {showcaseInvites.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {showcaseInvites.slice(0, 6).map((card) => {
+                  const couple = `${card.content?.groomName || "Groom"} & ${card.content?.brideName || "Bride"}`;
+                  const img = card.content?.coverImageUrl || card.previewImage;
+                  return (
+                    <div
+                      key={card.id}
+                      className="bg-white rounded-2xl border border-brand-100 overflow-hidden shadow-xs flex flex-col justify-between"
+                    >
+                      <div className="flex items-center gap-3 p-3.5">
+                        {img ? (
+                          <img
+                            src={img}
+                            alt={couple}
+                            className="w-16 h-16 rounded-xl object-cover border border-brand-100 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center text-2xl shrink-0">
+                            💌
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-serif font-bold text-sm sm:text-base text-ink truncate">
+                            {couple}
+                          </div>
+                          <div className="text-xs text-muted truncate">
+                            {card.templateName || card.templateSlug}
+                          </div>
+                          <div className="text-[11px] text-ink/70 truncate">
+                            {card.content?.weddingDate || ""}
+                            {card.content?.primaryVenue?.venueName
+                              ? ` • ${card.content.primaryVenue.venueName}`
+                              : ""}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="px-3.5 pb-3.5 flex gap-2">
+                        <Link
+                          href={`/i/${encodeURIComponent(card.slug)}`}
+                          className="flex-1 text-center py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition"
+                        >
+                          View Digital Card &rarr;
+                        </Link>
+                        <Link
+                          href={`/invites/builder/${encodeURIComponent(card.templateSlug)}?package=${encodeURIComponent(card.packageTier || "basic")}`}
+                          className="px-3 py-2 rounded-xl border border-brand-200 text-xs font-semibold text-ink hover:bg-brand-50 transition"
+                        >
+                          Customize
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -302,11 +373,10 @@ function StandardCategoryPage({ slug }) {
                   key={tab.id}
                   type="button"
                   onClick={() => setCateringSubFilter(tab.id)}
-                  className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer border ${
-                    active
-                      ? "bg-orange-600 text-white border-orange-600 shadow-sm"
-                      : "bg-white text-ink/80 border-orange-200 hover:bg-orange-50"
-                  }`}
+                  className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer border ${active
+                    ? "bg-orange-600 text-white border-orange-600 shadow-sm"
+                    : "bg-white text-ink/80 border-orange-200 hover:bg-orange-50"
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -404,9 +474,8 @@ function StandardCategoryPage({ slug }) {
                 type="number"
                 min="0"
                 step="100"
-                className={`w-full px-2.5 sm:px-3 py-2 rounded-xl border bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs ${
-                  priceInvalid ? "border-amber-400 focus:ring-amber-400" : "border-brand-200"
-                }`}
+                className={`w-full px-2.5 sm:px-3 py-2 rounded-xl border bg-white text-ink text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted/60 shadow-xs ${priceInvalid ? "border-amber-400 focus:ring-amber-400" : "border-brand-200"
+                  }`}
                 placeholder={t("category.filters.maxPricePlaceholder", { unit: unitShort })}
                 value={filters.maxPrice}
                 onChange={(e) => updateFilter({ maxPrice: e.target.value })}
@@ -556,8 +625,8 @@ function StandardCategoryPage({ slug }) {
               {priceInvalid
                 ? t("category.emptyPriceInvalid")
                 : hasActiveFilters
-                ? t("category.emptyFiltered")
-                : t("category.emptyDefault")}
+                  ? t("category.emptyFiltered")
+                  : t("category.emptyDefault")}
             </p>
 
             {hasActiveFilters && (
@@ -574,22 +643,22 @@ function StandardCategoryPage({ slug }) {
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-6">
             {(isCateringSlug && cateringSubFilter !== "all"
               ? items.filter((it) => {
-                  const scList = Array.isArray(it.cateringSubcategories)
-                    ? it.cateringSubcategories
-                    : [];
-                  if (cateringSubFilter === "starters") {
-                    return Boolean(it.startersConfig?.enabled) || scList.includes("Starters");
-                  }
-                  if (cateringSubFilter === "thali") {
-                    return (
-                      Boolean(it.thaliConfig?.enabled) ||
-                      scList.includes("Thali") ||
-                      Number(it.pricePerPlateVeg) > 0 ||
-                      Number(it.pricePerPlateNonVeg) > 0
-                    );
-                  }
-                  return true;
-                })
+                const scList = Array.isArray(it.cateringSubcategories)
+                  ? it.cateringSubcategories
+                  : [];
+                if (cateringSubFilter === "starters") {
+                  return Boolean(it.startersConfig?.enabled) || scList.includes("Starters");
+                }
+                if (cateringSubFilter === "thali") {
+                  return (
+                    Boolean(it.thaliConfig?.enabled) ||
+                    scList.includes("Thali") ||
+                    Number(it.pricePerPlateVeg) > 0 ||
+                    Number(it.pricePerPlateNonVeg) > 0
+                  );
+                }
+                return true;
+              })
               : items
             ).map((it) => (
               <ItemCard key={it._id} item={it} />

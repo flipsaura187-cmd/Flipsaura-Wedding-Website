@@ -31,7 +31,13 @@
     "bridgeSubtitle": "पारंपरिक उपहारों के लिए Boxed Invitations, Calligraphy Stationery और Wedding Return Hampers का हमारा खास बाज़ार तैयार है।",
     "bridgeCta": "Cards और Gifts देखें",
     "errLoadTemplates": "Server से Invitation Templates लोड नहीं हो सके।",
-    "errLoadPackages": "Digital Invitation Packages लोड नहीं हो सके।"
+    "errLoadPackages": "Digital Invitation Packages लोड नहीं हो सके।",
+    "showcaseEyebrow": "Published Digital Cards",
+    "showcaseTitle": "Live Wedding Invitation Showcase",
+    "showcaseSubtitle": "Beplanr पर बने असली Digital Wedding Cards देखें और अपनी शादी के लिए वैसा ही Card Customize करें।",
+    "showcaseLiveCard": "Live Digital Invitation",
+    "showcaseOpenCard": "Live Card खोलें",
+    "showcaseCustomize": "ऐसा Card बनाएं"
   },
   "gallery": {
     "eyebrow": "चुनिंदा Wedding Stationery",

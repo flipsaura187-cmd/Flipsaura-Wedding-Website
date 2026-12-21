@@ -29,6 +29,7 @@ const AdminCreateInvitationSchema = z
     slug: z.string().max(80).optional(),
     ownerEmail: z.string().email().optional().or(z.literal("")),
     publishImmediately: z.boolean().optional(),
+    showInCustomerGallery: z.boolean().optional(),
     content: z.record(z.string(), z.any()).optional(),
   })
   .strict();
@@ -39,6 +40,7 @@ const AdminUpdateInvitationSchema = z
     selectedPackageCode: z.enum(["basic", "premium", "luxury"]).optional(),
     slug: z.string().max(80).optional(),
     status: z.enum(["DRAFT", "PAYMENT_PENDING", "PUBLISHED", "ARCHIVED_BY_ADMIN"]).optional(),
+    showInCustomerGallery: z.boolean().optional(),
     content: z.record(z.string(), z.any()).optional(),
   })
   .strict();
@@ -47,6 +49,7 @@ const AdminPublishSchema = z
   .object({
     packageCode: z.enum(["basic", "premium", "luxury"]).optional(),
     slug: z.string().max(80).optional(),
+    showInCustomerGallery: z.boolean().optional(),
   })
   .strict();
 
@@ -81,8 +84,8 @@ const AdminPackageUpdateSchema = z
 
 async function invalidateCatalogCaches() {
   await Promise.all([
-    cacheDel("invitations:packages:active").catch(() => {}),
-    cacheDelByPrefix("invitations:templates:").catch(() => {}),
+    cacheDel("invitations:packages:active").catch(() => { }),
+    cacheDelByPrefix("invitations:templates:").catch(() => { }),
   ]);
 }
 
@@ -134,34 +137,34 @@ function mapAdminInvitation(inv) {
   const ownerObj =
     inv.owner && typeof inv.owner === "object"
       ? {
-          id: String(inv.owner._id),
-          name: inv.owner.name || "",
-          email: inv.owner.email || "",
-          phone: inv.owner.phone || "",
-          role: inv.owner.role || "customer",
-        }
+        id: String(inv.owner._id),
+        name: inv.owner.name || "",
+        email: inv.owner.email || "",
+        phone: inv.owner.phone || "",
+        role: inv.owner.role || "customer",
+      }
       : { id: String(inv.owner || "") };
 
   const pkgObj =
     inv.package && typeof inv.package === "object"
       ? {
-          id: String(inv.package._id),
-          code: inv.package.code,
-          name: inv.package.name,
-          priceInr: inv.package.priceInr,
-        }
+        id: String(inv.package._id),
+        code: inv.package.code,
+        name: inv.package.name,
+        priceInr: inv.package.priceInr,
+      }
       : null;
 
   const tplObj =
     inv.template && typeof inv.template === "object"
       ? {
-          id: String(inv.template._id),
-          name: inv.template.name,
-          slug: inv.template.slug,
-          category: inv.template.category,
-          layoutKey: inv.template.layoutKey,
-          previewImage: inv.template.previewImage || "",
-        }
+        id: String(inv.template._id),
+        name: inv.template.name,
+        slug: inv.template.slug,
+        category: inv.template.category,
+        layoutKey: inv.template.layoutKey,
+        previewImage: inv.template.previewImage || "",
+      }
       : null;
 
   return {
@@ -178,6 +181,8 @@ function mapAdminInvitation(inv) {
     status: inv.status,
     slug: inv.slug || "",
     publicUrl: isPublished && inv.slug ? buildPublicInvitationUrl(inv.slug) : "",
+    createdByAdmin: Boolean(inv.createdByAdmin),
+    showInCustomerGallery: Boolean(inv.showInCustomerGallery),
     content: normalizeInvitationContentForRead(inv.content || {}),
     publishedAt: inv.publishedAt || null,
     lastEditedAt: inv.lastEditedAt || null,
@@ -319,6 +324,7 @@ export async function createAdminInvitation(req, res) {
       slug,
       ownerEmail,
       publishImmediately = true,
+      showInCustomerGallery,
       content = {},
     } = parsed.data;
 
@@ -370,6 +376,8 @@ export async function createAdminInvitation(req, res) {
     }
 
     const now = new Date();
+    const shouldShowInGallery =
+      typeof showInCustomerGallery === "boolean" ? showInCustomerGallery : true;
     const created = await Invitation.create({
       owner: ownerId,
       template: tpl._id,
@@ -383,6 +391,8 @@ export async function createAdminInvitation(req, res) {
       selectedPackageCode: pkg.code,
       paidPackageCode: publishImmediately ? pkg.code : null,
       status: publishImmediately ? "PUBLISHED" : "DRAFT",
+      createdByAdmin: true,
+      showInCustomerGallery: shouldShowInGallery,
       ...(resolvedSlug ? { slug: resolvedSlug } : {}),
       slugLockedAt: publishImmediately ? now : null,
       publishedAt: publishImmediately ? now : null,
@@ -441,7 +451,14 @@ export async function updateAdminInvitation(req, res) {
     }
 
     const prevSlug = invitation.slug || "";
-    const { templateSlug, selectedPackageCode, slug, status, content } = parsed.data;
+    const {
+      templateSlug,
+      selectedPackageCode,
+      slug,
+      status,
+      showInCustomerGallery,
+      content,
+    } = parsed.data;
 
     if (templateSlug) {
       const tpl = await InvitationTemplate.findOne({
@@ -502,6 +519,10 @@ export async function updateAdminInvitation(req, res) {
         invitation.slugLockedAt = invitation.slugLockedAt || now;
         invitation.paidPackageCode = invitation.paidPackageCode || invitation.selectedPackageCode || "basic";
       }
+    }
+
+    if (typeof showInCustomerGallery === "boolean") {
+      invitation.showInCustomerGallery = showInCustomerGallery;
     }
 
     invitation.lastEditedAt = new Date();
@@ -582,6 +603,12 @@ export async function publishAdminInvitation(req, res) {
     invitation.publishedAt = invitation.publishedAt || now;
     invitation.slugLockedAt = invitation.slugLockedAt || now;
     invitation.lastEditedAt = now;
+    if (typeof parsed.data.showInCustomerGallery === "boolean") {
+      invitation.showInCustomerGallery = parsed.data.showInCustomerGallery;
+    } else if (!invitation.initialPayment) {
+      invitation.createdByAdmin = true;
+      invitation.showInCustomerGallery = true;
+    }
     await invitation.save();
 
     if (prevSlug) await invalidatePublicInvitationCache(prevSlug);

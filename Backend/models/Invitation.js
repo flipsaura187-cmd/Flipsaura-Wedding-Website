@@ -185,6 +185,8 @@ const InvitationSchema = new mongoose.Schema(
     orderCreationLockUntil: { type: Date, default: null },
     orderCreationLockId: { type: String, default: null },
     publishedAt: { type: Date, default: null },
+    createdByAdmin: { type: Boolean, default: false, index: true },
+    showInCustomerGallery: { type: Boolean, default: false, index: true },
     lastEditedAt: { type: Date, default: null },
     minorEditCount: { type: Number, default: 0, min: 0 },
     viewCount: { type: Number, default: 0, min: 0 },
@@ -197,6 +199,7 @@ const InvitationSchema = new mongoose.Schema(
 
 InvitationSchema.index({ owner: 1, updatedAt: -1 });
 InvitationSchema.index({ slug: 1, status: 1 });
+InvitationSchema.index({ status: 1, showInCustomerGallery: 1, publishedAt: -1 });
 
 export default mongoose.models.Invitation ||
   mongoose.model("Invitation", InvitationSchema);

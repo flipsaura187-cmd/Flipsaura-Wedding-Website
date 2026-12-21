@@ -534,7 +534,8 @@
         "users": "Users",
         "makeup": "Makeup Artist",
         "aiAssistant": "AI Assistant",
-        "invitations": "Digital Invitations"
+        "invitations": "Digital Invitations",
+        "payments": "Payments"
       }
     },
     "invitations": {
@@ -559,6 +560,33 @@
         "invitations": "Invitations",
         "templates": "Templates",
         "packages": "Packages"
+      }
+    },
+    "payments": {
+      "title": "Customer Payments",
+      "subtitle": "Unified Razorpay transaction ledger across service checkouts, direct bookings, digital invitations, vehicles, and events.",
+      "exportCsvBtn": "Export CSV",
+      "refreshBtn": "Refresh",
+      "errLoad": "Failed to load customer payments.",
+      "searchPlaceholder": "Search customer name, email, phone, payment ID, order ID, or receipt...",
+      "loading": "Loading customer payments...",
+      "empty": "No customer payment transactions found matching your filters.",
+      "detailTitle": "Payment Transaction Details",
+      "stats": {
+        "revenue": "Collected Revenue",
+        "total": "Total Transactions",
+        "paid": "Paid",
+        "pending": "Pending",
+        "failed": "Failed / Refunded"
+      },
+      "cols": {
+        "txn": "Transaction / Receipt",
+        "customer": "Customer",
+        "service": "Source & Service",
+        "amount": "Amount",
+        "status": "Status",
+        "date": "Payment Date",
+        "actions": "Actions"
       }
     },
     "dashboard": {

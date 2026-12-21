@@ -31,7 +31,13 @@
     "bridgeSubtitle": "Our curated vendor marketplace for boxed invitations, calligraphy stationery, and wedding return hampers remains ready for traditional gifting.",
     "bridgeCta": "Browse Invites & Gifts",
     "errLoadTemplates": "Could not fetch invitation templates from server.",
-    "errLoadPackages": "Could not load digital invitation packages."
+    "errLoadPackages": "Could not load digital invitation packages.",
+    "showcaseEyebrow": "Published Digital Cards",
+    "showcaseTitle": "Live Wedding Invitation Showcase",
+    "showcaseSubtitle": "Explore real digital invitations published on Beplanr and customize any design for your own celebration.",
+    "showcaseLiveCard": "Live Digital Invitation",
+    "showcaseOpenCard": "Open Live Card",
+    "showcaseCustomize": "Customize Similar"
   },
   "gallery": {
     "eyebrow": "Curated Bridal Stationery",

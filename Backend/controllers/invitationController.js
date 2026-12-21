@@ -4,6 +4,7 @@ import InvitationPackage from "../models/InvitationPackage.js";
 import InvitationTemplate from "../models/InvitationTemplate.js";
 import Invitation from "../models/Invitation.js";
 import InvitationPayment from "../models/InvitationPayment.js";
+import User from "../models/User.js";
 import { createUploadSignature } from "../lib/cloudinary.js";
 import { cacheGetJSON, cacheSetJSON, cacheDel } from "../lib/redis.js";
 import {
@@ -26,9 +27,10 @@ const PUBLIC_CACHE_TTL_SEC = 300;
 const OG_CACHE_TTL_SEC = 300;
 
 export async function invalidatePublicInvitationCache(slug) {
+  await cacheDel("invitations:showcase:published").catch(() => {});
   if (!slug) return;
   const clean = String(slug).trim().toLowerCase();
-  await cacheDel(`${PUBLIC_CACHE_PREFIX}${clean}`, `${OG_CACHE_PREFIX}${clean}`).catch(() => {});
+  await cacheDel(`${PUBLIC_CACHE_PREFIX}${clean}`, `${OG_CACHE_PREFIX}${clean}`).catch(() => { });
 }
 
 const CreateDraftSchema = z
@@ -158,11 +160,11 @@ function mapOwnerInvitation(inv, pkgDoc = null) {
     paidPackageCode: inv.paidPackageCode || null,
     package: pkgDoc
       ? {
-          code: pkgDoc.code,
-          name: pkgDoc.name,
-          priceInr: pkgDoc.priceInr,
-          limits: pkgDoc.limits,
-        }
+        code: pkgDoc.code,
+        name: pkgDoc.name,
+        priceInr: pkgDoc.priceInr,
+        limits: pkgDoc.limits,
+      }
       : undefined,
     status: inv.status,
     watermarked: !isPublished,
@@ -272,6 +274,58 @@ export async function getTemplateDetails(req, res) {
   } catch (err) {
     console.error("[Invitations] getTemplateDetails error:", err.message);
     return res.status(500).json({ ok: false, error: "Failed to load template details" });
+  }
+}
+
+export async function listPublicShowcaseInvitations(req, res) {
+  try {
+    const cacheKey = "invitations:showcase:published";
+    const cached = await cacheGetJSON(cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      return res.json({ ok: true, data: { invitations: cached } });
+    }
+
+    await dbConnect();
+    const adminUsers = await User.find({ role: "admin" }).select("_id").lean();
+    const adminIds = adminUsers.map((u) => u._id);
+
+    const showcaseDocs = await Invitation.find({
+      status: "PUBLISHED",
+      slug: { $exists: true, $ne: "" },
+      $or: [
+        { showInCustomerGallery: true },
+        { showInCustomerGallery: { $ne: false }, createdByAdmin: true },
+        { showInCustomerGallery: { $ne: false }, initialPayment: null },
+        ...(adminIds.length > 0
+          ? [{ showInCustomerGallery: { $ne: false }, owner: { $in: adminIds } }]
+          : []),
+      ],
+    })
+      .select("-owner -initialPayment -latestPayment -minorEditCount")
+      .populate("template", "name slug category layoutKey animationStyle previewImage")
+      .sort({ publishedAt: -1, updatedAt: -1 })
+      .limit(24)
+      .lean();
+
+    const mapped = showcaseDocs.map((doc) => {
+      const base = buildPublicInvitationPayload(doc);
+      return {
+        ...base,
+        templateName: doc.template?.name || doc.templateSlug,
+        templateCategory: doc.template?.category || "Royal",
+        animationStyle:
+          doc.template?.animationStyle || doc.designSnapshot?.animationStyle || "classic",
+        previewImage: doc.template?.previewImage || "",
+      };
+    });
+
+    await cacheSetJSON(cacheKey, mapped, CATALOG_CACHE_TTL_SEC);
+    res.setHeader("X-Cache", "MISS");
+    return res.json({ ok: true, data: { invitations: mapped } });
+  } catch (err) {
+    console.error("[Invitations] listPublicShowcaseInvitations error:", err.message);
+    return res.status(500).json({ ok: false, error: "Failed to load digital invitation showcase" });
   }
 }
 
@@ -612,7 +666,7 @@ export async function updateMyInvitation(req, res) {
             minorContentCheck.success
               ? "At least one allowed minor edit field is required"
               : minorContentCheck.error.issues[0]?.message ||
-                "Only minor text, date, time, and venue edits are permitted after publication",
+              "Only minor text, date, time, and venue edits are permitted after publication",
         });
       }
 
@@ -920,7 +974,7 @@ export async function getPublicInvitation(req, res) {
     Invitation.updateOne(
       { slug: slugCheck.slug, status: "PUBLISHED" },
       { $inc: { viewCount: 1 } }
-    ).catch(() => {});
+    ).catch(() => { });
 
     res.setHeader("X-Cache", cacheStatus);
     return res.json({

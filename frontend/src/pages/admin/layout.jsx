@@ -54,6 +54,7 @@ export default function AdminLayout() {
     { href: "/admin/vehicles", label: t("admin.layout.nav.vehicles"), icon: "🚗" },
     { href: "/admin/vehicle-bookings", label: t("admin.layout.nav.vehicleBookings"), icon: "📋" },
     { href: "/admin/bookings", label: t("admin.layout.nav.bookings"), icon: "📅" },
+    { href: "/admin/payments", label: t("admin.layout.nav.payments"), icon: "💳" },
     { href: "/admin/users", label: t("admin.layout.nav.users"), icon: "👥" },
   ];
 

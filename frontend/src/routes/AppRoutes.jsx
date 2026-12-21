@@ -63,6 +63,7 @@ const AdminMakeup = lazyWithRetry(routeLoaders.adminMakeup);
 const AdminCategories = lazyWithRetry(routeLoaders.adminCategories);
 const AdminItems = lazyWithRetry(routeLoaders.adminItems);
 const AdminBookings = lazyWithRetry(routeLoaders.adminBookings);
+const AdminPayments = lazyWithRetry(routeLoaders.adminPayments);
 const AdminBlogs = lazyWithRetry(routeLoaders.adminBlogs);
 const AdminBlogCreate = lazyWithRetry(routeLoaders.adminBlogCreate);
 const AdminUsers = lazyWithRetry(routeLoaders.adminUsers);
@@ -168,6 +169,7 @@ function AppShell() {
               <Route path="categories" element={<AdminCategories />} />
               <Route path="items" element={<AdminItems />} />
               <Route path="bookings" element={<AdminBookings />} />
+              <Route path="payments" element={<AdminPayments />} />
               <Route path="vehicles" element={<AdminVehicles />} />
               <Route path="vehicle-bookings" element={<AdminVehicleBookings />} />
               <Route path="blogs" element={<AdminBlogs />} />

@@ -136,6 +136,14 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
       primaryWine: template?.designConfig?.palette?.primaryWine || "#7F1734",
       accentGold: template?.designConfig?.palette?.accentGold || "#C89D54",
       headingFont: template?.designConfig?.typography?.headingFont || "Playfair Display",
+      ...(template?.slug === "royal-plum-velvet-envelope" ||
+      template?.layoutKey === "plum-velvet-envelope"
+        ? {
+            showDressCode: true,
+            showHospitality: true,
+            familyDisplayOrder: "groom-first",
+          }
+        : {}),
     },
     content: {
       brideName: bride,
@@ -322,9 +330,13 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     personalMessage: String(content.personalMessage || "").slice(0, 1200),
     ...(String(content.dressCodeNote || "").trim()
       ? { dressCodeNote: String(content.dressCodeNote).slice(0, 240) }
+      : draft.templateSlug === "royal-plum-velvet-envelope"
+      ? { dressCodeNote: "" }
       : {}),
     ...(String(content.specialNotes || "").trim()
       ? { specialNotes: String(content.specialNotes).slice(0, 500) }
+      : draft.templateSlug === "royal-plum-velvet-envelope"
+      ? { specialNotes: "" }
       : {}),
     ...(String(content.thankYouNote || "").trim()
       ? { thankYouNote: String(content.thankYouNote).slice(0, 320) }
@@ -337,6 +349,7 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     guestWishesEnabled: Boolean(pkgLimits.allowGuestWishes && content.guestWishesEnabled),
   };
 
+  const isPlumVelvetTemplate = draft?.templateSlug === "royal-plum-velvet-envelope";
   const rawPrefs = draft?.designPreferences;
   const designPreferences =
     rawPrefs && typeof rawPrefs === "object"
@@ -349,6 +362,17 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
             : {}),
           ...(typeof rawPrefs.headingFont === "string" && rawPrefs.headingFont.trim()
             ? { headingFont: rawPrefs.headingFont.trim() }
+            : {}),
+          ...(isPlumVelvetTemplate && typeof rawPrefs.showDressCode === "boolean"
+            ? { showDressCode: rawPrefs.showDressCode }
+            : {}),
+          ...(isPlumVelvetTemplate && typeof rawPrefs.showHospitality === "boolean"
+            ? { showHospitality: rawPrefs.showHospitality }
+            : {}),
+          ...(isPlumVelvetTemplate &&
+          (rawPrefs.familyDisplayOrder === "bride-first" ||
+            rawPrefs.familyDisplayOrder === "groom-first")
+            ? { familyDisplayOrder: rawPrefs.familyDisplayOrder }
             : {}),
         }
       : null;

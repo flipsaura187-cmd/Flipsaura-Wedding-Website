@@ -121,6 +121,26 @@ export default function PlumVelvetEnvelope3D({
           cardLifted ? "opacity-0 -translate-y-2" : "opacity-100 translate-y-0"
         }`}
       >
+        <div
+          className="mx-auto mb-1.5 flex items-center justify-center"
+          data-testid="plum-envelope-ganesha"
+        >
+          <img
+            src="/images/invites/royal-plum-ganesha.jpg"
+            alt="Lord Ganesha auspicious emblem"
+            loading="eager"
+            decoding="async"
+            className={`${
+              compact ? "h-12 w-12 sm:h-14 sm:w-14" : "h-14 w-14 sm:h-16 sm:w-16"
+            } rounded-full object-cover object-center mix-blend-lighten opacity-95`}
+            style={{
+              WebkitMaskImage:
+                "radial-gradient(circle, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 98%)",
+              maskImage:
+                "radial-gradient(circle, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 98%)",
+            }}
+          />
+        </div>
         {headerBlessing && (
           <p className="max-w-full break-words font-royal text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.26em] text-[#DEC089]">
             {headerBlessing}

@@ -38,9 +38,16 @@ export default function StepFamilyAndGallery({
   onUpdateContent,
   onRequestUpgrade,
   onRequireLogin,
+  isPlumVelvet = false,
+  designPreferences = null,
+  onUpdateDesign,
 }) {
   const { t } = useTranslation("invites");
   const family = content.familyDetails || {};
+  const familyDisplayOrder =
+    isPlumVelvet && designPreferences?.familyDisplayOrder === "bride-first"
+      ? "bride-first"
+      : "groom-first";
   const loveStory = content.loveStory || { title: t("builderSteps.family.defaultLoveStoryTitle"), narrative: "" };
   const gallery = Array.isArray(content.gallery) ? content.gallery : [];
 
@@ -187,8 +194,51 @@ export default function StepFamilyAndGallery({
       </div>
 
       {/* Family Blessings */}
+      {isPlumVelvet && onUpdateDesign && (
+        <div
+          className="rounded-2xl border border-amber-900/15 bg-white p-3.5 flex flex-wrap items-center justify-between gap-2.5"
+          data-testid="family-order-control"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+            {t("builderSteps.family.displayOrderLabel")}
+          </p>
+          <div className="inline-flex rounded-xl border border-amber-900/15 bg-champagne/50 p-0.5">
+            <button
+              type="button"
+              aria-pressed={familyDisplayOrder === "groom-first"}
+              onClick={() => onUpdateDesign({ familyDisplayOrder: "groom-first" })}
+              data-testid="family-order-groom-first"
+              className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                familyDisplayOrder === "groom-first"
+                  ? "bg-wine text-ivory shadow-sm"
+                  : "text-espresso/80 hover:text-espresso"
+              }`}
+            >
+              {t("builderSteps.family.groomFirstBtn")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={familyDisplayOrder === "bride-first"}
+              onClick={() => onUpdateDesign({ familyDisplayOrder: "bride-first" })}
+              data-testid="family-order-bride-first"
+              className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                familyDisplayOrder === "bride-first"
+                  ? "bg-wine text-ivory shadow-sm"
+                  : "text-espresso/80 hover:text-espresso"
+              }`}
+            >
+              {t("builderSteps.family.brideFirstBtn")}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-3">
+        <div
+          className={`rounded-2xl border border-amber-900/15 bg-white p-4 space-y-3 ${
+            familyDisplayOrder === "bride-first" ? "order-2" : "order-1"
+          }`}
+        >
           <p className="text-xs font-semibold uppercase tracking-wider text-wine">
             {t("builderSteps.family.groomsFamily")}
           </p>
@@ -220,7 +270,11 @@ export default function StepFamilyAndGallery({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-amber-900/15 bg-white p-4 space-y-3">
+        <div
+          className={`rounded-2xl border border-amber-900/15 bg-white p-4 space-y-3 ${
+            familyDisplayOrder === "bride-first" ? "order-1" : "order-2"
+          }`}
+        >
           <p className="text-xs font-semibold uppercase tracking-wider text-wine">
             {t("builderSteps.family.bridesFamily")}
           </p>

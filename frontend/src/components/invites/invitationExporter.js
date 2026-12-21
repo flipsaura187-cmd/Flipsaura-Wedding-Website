@@ -476,9 +476,53 @@ export async function renderInvitationToCanvas({
     ? content.gallery.filter((g) => Boolean(sanitizeAssetUrl(g?.url)))
     : [];
 
+  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
+  const plumFamilyOrder =
+    isPlumVelvet && designOverrides?.familyDisplayOrder === "bride-first"
+      ? "bride-first"
+      : "groom-first";
+  const plumShowDressCode =
+    !isPlumVelvet || designOverrides?.showDressCode !== false;
+  const plumShowHospitality =
+    !isPlumVelvet || designOverrides?.showHospitality !== false;
+  const hasMainDressCode = Boolean(String(content?.dressCodeNote || "").trim());
+  const includeDressCodeInExport = isPlumVelvet
+    ? plumShowDressCode && hasMainDressCode
+    : hasMainDressCode;
+  const includeHospitalityInExport = isPlumVelvet
+    ? plumShowHospitality && Boolean(String(content?.specialNotes || "").trim())
+    : Boolean(String(content?.specialNotes || "").trim());
+
   // Preload all images in parallel with CORS safety
   const warnings = [];
-  const [coverRes, brideRes, groomRes, venueRes, ...galleryRes] = await Promise.all([
+  const loadLocalOrCorsImage = (rawUrl) => {
+    if (!rawUrl || typeof Image === "undefined") return Promise.resolve({ img: null, warning: null });
+    if (rawUrl.startsWith("/")) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        let done = false;
+        const finish = (r) => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve(r);
+        };
+        const t = setTimeout(() => finish({ img: null, warning: null }), 5000);
+        img.onload = () =>
+          finish({
+            img: img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null,
+            warning: null,
+          });
+        img.onerror = () => finish({ img: null, warning: null });
+        img.src = rawUrl;
+      });
+    }
+    return loadCorsImage(rawUrl);
+  };
+  const [ganeshaRes, coverRes, brideRes, groomRes, venueRes, ...galleryRes] = await Promise.all([
+    isPlumVelvet
+      ? loadLocalOrCorsImage("/images/invites/royal-plum-ganesha.jpg")
+      : Promise.resolve({ img: null }),
     loadCorsImage(content?.coverImageUrl),
     isPremiumOrHigher ? loadCorsImage(content?.bridePhoto?.url) : Promise.resolve({ img: null }),
     isPremiumOrHigher ? loadCorsImage(content?.groomPhoto?.url) : Promise.resolve({ img: null }),
@@ -501,6 +545,7 @@ export async function renderInvitationToCanvas({
   const mctx = measureCanvas.getContext("2d");
 
   let totalH = 120; // Top margin
+  if (ganeshaRes.img) totalH += 116; // Lord Ganesha emblem on Royal Plum Velvet
   totalH += 440; // Hero header (blessing, monogram, names, date/time, headline)
 
   if (coverRes.img) totalH += 560;
@@ -543,7 +588,11 @@ export async function renderInvitationToCanvas({
   }
 
   const personalMsg = String(content?.personalMessage || "").trim();
-  const dressAndNotesText = [content?.dressCodeNote, content?.specialNotes, content?.thankYouNote]
+  const dressAndNotesText = [
+    includeDressCodeInExport ? content?.dressCodeNote : "",
+    includeHospitalityInExport ? content?.specialNotes : "",
+    content?.thankYouNote,
+  ]
     .filter(Boolean)
     .join("  •  ");
   const closingCombined = [personalMsg, dressAndNotesText].filter(Boolean).join("\n\n");
@@ -620,6 +669,14 @@ export async function renderInvitationToCanvas({
   ctx.textAlign = "center";
 
   // 2. Hero Header
+  if (ganeshaRes.img) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighten";
+    const gSize = 104;
+    ctx.drawImage(ganeshaRes.img, W / 2 - gSize / 2, y - 54, gSize, gSize);
+    ctx.restore();
+    y += 84;
+  }
   ctx.fillStyle = accentGold;
   ctx.font = `600 18px ${sansStack}`;
   ctx.fillText(blessing.toUpperCase(), W / 2, y);
@@ -759,22 +816,46 @@ export async function renderInvitationToCanvas({
     const leftX = PAD + colW / 2;
     const rightX = W - PAD - colW / 2;
 
+    const brideFirst = isPlumVelvet && plumFamilyOrder === "bride-first";
+    const firstFam = brideFirst
+      ? {
+          label: "BRIDE'S FAMILY",
+          parents: content?.familyDetails?.brideParents || "",
+          note: content?.familyDetails?.brideFamilyNote || "",
+        }
+      : {
+          label: "GROOM'S FAMILY",
+          parents: content?.familyDetails?.groomParents || "",
+          note: content?.familyDetails?.groomFamilyNote || "",
+        };
+    const secondFam = brideFirst
+      ? {
+          label: "GROOM'S FAMILY",
+          parents: content?.familyDetails?.groomParents || "",
+          note: content?.familyDetails?.groomFamilyNote || "",
+        }
+      : {
+          label: "BRIDE'S FAMILY",
+          parents: content?.familyDetails?.brideParents || "",
+          note: content?.familyDetails?.brideFamilyNote || "",
+        };
+
     ctx.fillStyle = accentGold;
     ctx.font = `600 14px ${sansStack}`;
-    ctx.fillText("GROOM'S FAMILY", leftX, y);
-    ctx.fillText("BRIDE'S FAMILY", rightX, y);
+    ctx.fillText(firstFam.label, leftX, y);
+    ctx.fillText(secondFam.label, rightX, y);
     y += 34;
 
     ctx.fillStyle = inkText;
     ctx.font = `600 24px ${serifStack}`;
-    ctx.fillText(content?.familyDetails?.groomParents || "", leftX, y);
-    ctx.fillText(content?.familyDetails?.brideParents || "", rightX, y);
+    ctx.fillText(firstFam.parents, leftX, y);
+    ctx.fillText(secondFam.parents, rightX, y);
     y += 34;
 
     ctx.fillStyle = mutedText;
     ctx.font = `400 18px ${sansStack}`;
-    ctx.fillText(content?.familyDetails?.groomFamilyNote || "", leftX, y);
-    ctx.fillText(content?.familyDetails?.brideFamilyNote || "", rightX, y);
+    ctx.fillText(firstFam.note, leftX, y);
+    ctx.fillText(secondFam.note, rightX, y);
     y += 64;
     drawDivider(y);
     y += 56;
@@ -817,7 +898,9 @@ export async function renderInvitationToCanvas({
 
       ctx.fillStyle = mutedText;
       ctx.font = `400 18px ${sansStack}`;
-      const subLine = [ev.venueName, ev.dressCode ? `Dress Code: ${ev.dressCode}` : ""]
+      const showEventDressCode =
+        Boolean(ev.dressCode) && (!isPlumVelvet || includeDressCodeInExport);
+      const subLine = [ev.venueName, showEventDressCode ? `Dress Code: ${ev.dressCode}` : ""]
         .filter(Boolean)
         .join("  •  ");
       ctx.fillText(subLine, W / 2, y + 108);

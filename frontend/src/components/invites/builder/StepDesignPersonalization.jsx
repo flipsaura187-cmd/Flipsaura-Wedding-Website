@@ -1,8 +1,11 @@
 import React from "react";
 import {
   Check,
+  Eye,
+  EyeOff,
   RotateCcw,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -27,11 +30,14 @@ export default function StepDesignPersonalization({
   onReplayPreview,
   onRequestUpgrade,
   onRequireLogin,
+  isPlumVelvet = false,
 }) {
   const { t } = useTranslation("invites");
   const { content, designPreferences } = draft;
   const allowMusic = Boolean(pkgLimits?.allowMusic);
   const allowPhotoCrop = Boolean(pkgLimits?.allowPhotoCrop);
+  const showDressCode = designPreferences?.showDressCode !== false;
+  const showHospitality = designPreferences?.showHospitality !== false;
 
   const coverSlotValue = {
     url: content.coverImageUrl || "",
@@ -212,40 +218,150 @@ export default function StepDesignPersonalization({
 
       {/* Dress Code Summary, Special Hospitality Notes & Closing Thank-You Note */}
       <div className="space-y-4 rounded-2xl border border-amber-900/15 bg-white p-4">
-        <div>
-          <label
-            htmlFor="builder-dress-code-note"
-            className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
-          >
-            {t("builder.stepDesign.dressCodeNoteLabel")}
-          </label>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="builder-dress-code-note"
+              className="block text-xs font-semibold uppercase tracking-wider text-espresso"
+            >
+              {t("builder.stepDesign.dressCodeNoteLabel")}
+            </label>
+            {isPlumVelvet && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onUpdateDesign({ showDressCode: !showDressCode })}
+                  aria-pressed={showDressCode}
+                  data-testid="toggle-dress-code-btn"
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    showDressCode
+                      ? "border-wine/30 bg-rose-50/70 text-wine"
+                      : "border-amber-900/20 bg-stone-100 text-muted"
+                  }`}
+                >
+                  {showDressCode ? (
+                    <Eye className="w-3 h-3" aria-hidden="true" />
+                  ) : (
+                    <EyeOff className="w-3 h-3" aria-hidden="true" />
+                  )}
+                  <span>
+                    {showDressCode
+                      ? t("builder.stepDesign.sectionVisible")
+                      : t("builder.stepDesign.sectionHidden")}
+                  </span>
+                </button>
+                {String(content.dressCodeNote || "").trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateContent({ dressCodeNote: "" });
+                      onUpdateDesign({ showDressCode: false });
+                    }}
+                    data-testid="remove-dress-code-btn"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                  >
+                    <Trash2 className="w-3 h-3" aria-hidden="true" />
+                    <span>{t("builder.stepDesign.removeSection")}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           <input
             id="builder-dress-code-note"
             type="text"
             maxLength={240}
             value={content.dressCodeNote || ""}
-            onChange={(e) => onUpdateContent({ dressCodeNote: e.target.value })}
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              onUpdateContent({ dressCodeNote: nextVal });
+              if (isPlumVelvet && nextVal.trim() && !showDressCode) {
+                onUpdateDesign({ showDressCode: true });
+              }
+            }}
             placeholder={t("builder.stepDesign.dressCodeNotePlaceholder")}
-            className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+            className={`w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30 ${
+              isPlumVelvet && !showDressCode ? "opacity-60" : ""
+            }`}
           />
+          {isPlumVelvet && (
+            <p className="text-[11px] text-muted">
+              {t("builder.stepDesign.dressCodeAutoHideHint")}
+            </p>
+          )}
         </div>
 
-        <div>
-          <label
-            htmlFor="builder-special-notes"
-            className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
-          >
-            {t("builder.stepDesign.specialNotesLabel")}
-          </label>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="builder-special-notes"
+              className="block text-xs font-semibold uppercase tracking-wider text-espresso"
+            >
+              {t("builder.stepDesign.specialNotesLabel")}
+            </label>
+            {isPlumVelvet && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onUpdateDesign({ showHospitality: !showHospitality })}
+                  aria-pressed={showHospitality}
+                  data-testid="toggle-hospitality-btn"
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    showHospitality
+                      ? "border-wine/30 bg-rose-50/70 text-wine"
+                      : "border-amber-900/20 bg-stone-100 text-muted"
+                  }`}
+                >
+                  {showHospitality ? (
+                    <Eye className="w-3 h-3" aria-hidden="true" />
+                  ) : (
+                    <EyeOff className="w-3 h-3" aria-hidden="true" />
+                  )}
+                  <span>
+                    {showHospitality
+                      ? t("builder.stepDesign.sectionVisible")
+                      : t("builder.stepDesign.sectionHidden")}
+                  </span>
+                </button>
+                {String(content.specialNotes || "").trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateContent({ specialNotes: "" });
+                      onUpdateDesign({ showHospitality: false });
+                    }}
+                    data-testid="remove-hospitality-btn"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                  >
+                    <Trash2 className="w-3 h-3" aria-hidden="true" />
+                    <span>{t("builder.stepDesign.removeSection")}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           <textarea
             id="builder-special-notes"
             rows={2}
             maxLength={500}
             value={content.specialNotes || ""}
-            onChange={(e) => onUpdateContent({ specialNotes: e.target.value })}
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              onUpdateContent({ specialNotes: nextVal });
+              if (isPlumVelvet && nextVal.trim() && !showHospitality) {
+                onUpdateDesign({ showHospitality: true });
+              }
+            }}
             placeholder={t("builder.stepDesign.specialNotesPlaceholder")}
-            className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
+            className={`w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30 ${
+              isPlumVelvet && !showHospitality ? "opacity-60" : ""
+            }`}
           />
+          {isPlumVelvet && (
+            <p className="text-[11px] text-muted">
+              {t("builder.stepDesign.hospitalityAutoHideHint")}
+            </p>
+          )}
         </div>
 
         <div>

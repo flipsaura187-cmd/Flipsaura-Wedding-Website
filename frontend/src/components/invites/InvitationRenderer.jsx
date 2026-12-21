@@ -771,6 +771,14 @@ export default function InvitationRenderer({
   const isStarlightTheme = profile.isDark;
   const isPlumVelvet = layoutKey === "plum-velvet-envelope";
   const isPalaceHeroDark = layoutKey === "royal-palace-gates";
+  const plumFamilyOrder =
+    isPlumVelvet && designOverrides?.familyDisplayOrder === "bride-first"
+      ? "bride-first"
+      : "groom-first";
+  const plumShowDressCode =
+    !isPlumVelvet || designOverrides?.showDressCode !== false;
+  const plumShowHospitality =
+    !isPlumVelvet || designOverrides?.showHospitality !== false;
   const rendererRef = useRef(null);
   const [localReplayNonce, setLocalReplayNonce] = useState(0);
   const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
@@ -1220,6 +1228,33 @@ export default function InvitationRenderer({
                 : "opacity-100 scale-100"
             }`}
           >
+            {isPlumVelvet && (
+              <div
+                className="mx-auto mb-3 flex items-center justify-center"
+                data-testid="plum-hero-ganesha"
+              >
+                <img
+                  src="/images/invites/royal-plum-ganesha.jpg"
+                  alt={t("renderer.ganeshaAlt")}
+                  loading="eager"
+                  decoding="async"
+                  className={`${
+                    heroSummaryMode
+                      ? "h-12 w-12 sm:h-14 sm:w-14"
+                      : compact
+                      ? "h-14 w-14 sm:h-16 sm:w-16"
+                      : "h-16 w-16 sm:h-20 sm:w-20"
+                  } rounded-full object-cover object-center mix-blend-lighten opacity-95`}
+                  style={{
+                    WebkitMaskImage:
+                      "radial-gradient(circle, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 98%)",
+                    maskImage:
+                      "radial-gradient(circle, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 98%)",
+                  }}
+                />
+              </div>
+            )}
+
             {resolvedTierCode === "luxury" && (
               <p
                 className="mb-3 font-royal text-[10px] font-semibold uppercase tracking-[0.36em] break-words"
@@ -1766,53 +1801,84 @@ export default function InvitationRenderer({
                     : t("renderer.familyLove")}
                 </p>
 
-                <div
-                  className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x max-w-2xl mx-auto"
-                  style={{ borderColor: `${accentGold}40` }}
-                >
-                  {merged.familyDetails.groomParents && (
+                {(() => {
+                  const hasGroomParents = Boolean(merged.familyDetails.groomParents);
+                  const hasBrideParents = Boolean(merged.familyDetails.brideParents);
+                  const bothPresent = hasGroomParents && hasBrideParents;
+                  const orderedFamilies =
+                    isPlumVelvet && plumFamilyOrder === "bride-first"
+                      ? [
+                          hasBrideParents && {
+                            key: "bride",
+                            label: t("renderer.brideSide"),
+                            parents: merged.familyDetails.brideParents,
+                            note: merged.familyDetails.brideFamilyNote,
+                          },
+                          hasGroomParents && {
+                            key: "groom",
+                            label: t("renderer.groomSide"),
+                            parents: merged.familyDetails.groomParents,
+                            note: merged.familyDetails.groomFamilyNote,
+                          },
+                        ].filter(Boolean)
+                      : [
+                          hasGroomParents && {
+                            key: "groom",
+                            label: t("renderer.groomSide"),
+                            parents: merged.familyDetails.groomParents,
+                            note: merged.familyDetails.groomFamilyNote,
+                          },
+                          hasBrideParents && {
+                            key: "bride",
+                            label: t("renderer.brideSide"),
+                            parents: merged.familyDetails.brideParents,
+                            note: merged.familyDetails.brideFamilyNote,
+                          },
+                        ].filter(Boolean);
+
+                  return (
                     <div
-                      className="pb-5 sm:pb-0 sm:pr-7 text-center"
+                      data-testid="family-blessings-grid"
+                      data-family-order={isPlumVelvet ? plumFamilyOrder : "groom-first"}
+                      className={`grid grid-cols-1 ${
+                        bothPresent
+                          ? "sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x"
+                          : ""
+                      } max-w-2xl mx-auto`}
                       style={{ borderColor: `${accentGold}40` }}
                     >
-                      <p
-                        className="font-royal text-[9.5px] uppercase tracking-[0.26em] opacity-75"
-                        style={{ color: accentGold }}
-                      >
-                        {t("renderer.groomSide")}
-                      </p>
-                      <p className="mt-2 font-editorial text-xl font-semibold" style={bodyHeadingStyle}>
-                        {merged.familyDetails.groomParents}
-                      </p>
-                      {merged.familyDetails.groomFamilyNote && (
-                        <p className="mt-1.5 text-xs italic opacity-75">
-                          {merged.familyDetails.groomFamilyNote}
-                        </p>
-                      )}
+                      {orderedFamilies.map((fam, idx) => (
+                        <div
+                          key={fam.key}
+                          data-family-side={fam.key}
+                          className={`text-center ${
+                            bothPresent
+                              ? idx === 0
+                                ? "pb-5 sm:pb-0 sm:pr-7"
+                                : "pt-5 sm:pt-0 sm:pl-7"
+                              : ""
+                          }`}
+                          style={{ borderColor: `${accentGold}40` }}
+                        >
+                          <p
+                            className="font-royal text-[9.5px] uppercase tracking-[0.26em] opacity-75"
+                            style={{ color: accentGold }}
+                          >
+                            {fam.label}
+                          </p>
+                          <p className="mt-2 font-editorial text-xl font-semibold" style={bodyHeadingStyle}>
+                            {fam.parents}
+                          </p>
+                          {fam.note && (
+                            <p className="mt-1.5 text-xs italic opacity-75">
+                              {fam.note}
+                            </p>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                  )}
-                  {merged.familyDetails.brideParents && (
-                    <div
-                      className="pt-5 sm:pt-0 sm:pl-7 text-center"
-                      style={{ borderColor: `${accentGold}40` }}
-                    >
-                      <p
-                        className="font-royal text-[9.5px] uppercase tracking-[0.26em] opacity-75"
-                        style={{ color: accentGold }}
-                      >
-                        {t("renderer.brideSide")}
-                      </p>
-                      <p className="mt-2 font-editorial text-xl font-semibold" style={bodyHeadingStyle}>
-                        {merged.familyDetails.brideParents}
-                      </p>
-                      {merged.familyDetails.brideFamilyNote && (
-                        <p className="mt-1.5 text-xs italic opacity-75">
-                          {merged.familyDetails.brideFamilyNote}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
+                  );
+                })()}
               </section>
             )}
 
@@ -1964,7 +2030,10 @@ export default function InvitationRenderer({
                           <p className="mt-1.5 text-xs opacity-80">
                             {[
                               eventItem.venueName,
-                              eventItem.dressCode
+                              eventItem.dressCode &&
+                              (!isPlumVelvet ||
+                                (plumShowDressCode &&
+                                  Boolean(String(merged.dressCodeNote || "").trim())))
                                 ? t("renderer.attireLabel", { dressCode: eventItem.dressCode })
                                 : "",
                             ]
@@ -2019,11 +2088,14 @@ export default function InvitationRenderer({
                             </h3>
                             <div className="mt-2 space-y-0.5 text-xs opacity-85">
                               {eventItem.venueName && <p>{eventItem.venueName}</p>}
-                              {eventItem.dressCode && (
-                                <p className="italic" style={{ color: accentGold }}>
-                                  {t("renderer.attireLabel", { dressCode: eventItem.dressCode })}
-                                </p>
-                              )}
+                              {eventItem.dressCode &&
+                                (!isPlumVelvet ||
+                                  (plumShowDressCode &&
+                                    Boolean(String(merged.dressCodeNote || "").trim()))) && (
+                                  <p className="italic" style={{ color: accentGold }}>
+                                    {t("renderer.attireLabel", { dressCode: eventItem.dressCode })}
+                                  </p>
+                                )}
                             </div>
                           </div>
                         </div>
@@ -2235,10 +2307,36 @@ export default function InvitationRenderer({
             )}
 
             {/* 8B. DRESS CODE & SPECIAL NOTES (Royal Plum Velvet & Custom Attire Notes) */}
-            {(isPlumVelvet || merged.dressCodeNote || merged.specialNotes) &&
-              (merged.dressCodeNote ||
-                merged.specialNotes ||
-                merged.events.some((e) => e.dressCode)) && (
+            {(() => {
+              const hasMainDressCode = Boolean(String(merged.dressCodeNote || "").trim());
+              const hasHospitality = Boolean(String(merged.specialNotes || "").trim());
+              const showEventDressFallback =
+                !isPlumVelvet && !hasMainDressCode && merged.events.some((e) => e.dressCode);
+
+              const showDressBlock = isPlumVelvet
+                ? plumShowDressCode && hasMainDressCode
+                : hasMainDressCode || showEventDressFallback;
+              const showHospitalityBlock = isPlumVelvet
+                ? plumShowHospitality && hasHospitality
+                : hasHospitality;
+
+              if (!showDressBlock && !showHospitalityBlock) return null;
+
+              const sectionEyebrow =
+                isPlumVelvet && showDressBlock && !showHospitalityBlock
+                  ? t("renderer.attireOnlyLabel")
+                  : isPlumVelvet && !showDressBlock && showHospitalityBlock
+                  ? t("renderer.hospitalityOnlyLabel")
+                  : t("renderer.attireSpecialNotes");
+
+              const sectionHeading =
+                isPlumVelvet && showDressBlock && !showHospitalityBlock
+                  ? t("renderer.dressCodeOnlyHeading")
+                  : isPlumVelvet && !showDressBlock && showHospitalityBlock
+                  ? t("renderer.hospitalityOnlyHeading")
+                  : t("renderer.dressCodeHospitality");
+
+              return (
                 <section
                   className="px-6 py-10 sm:px-12"
                   data-testid="dress-code-notes-section"
@@ -2258,7 +2356,7 @@ export default function InvitationRenderer({
                       style={{ color: accentGold }}
                     >
                       <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{t("renderer.attireSpecialNotes")}</span>
+                      <span>{sectionEyebrow}</span>
                     </p>
                     <h3
                       className={`mt-1.5 font-editorial font-semibold ${
@@ -2268,36 +2366,44 @@ export default function InvitationRenderer({
                       }`}
                       style={bodyHeadingStyle}
                     >
-                      {t("renderer.dressCodeHospitality")}
+                      {sectionHeading}
                     </h3>
-                    {merged.dressCodeNote && (
-                      <p className="mt-3 text-sm font-medium leading-relaxed opacity-95">
+                    {showDressBlock && hasMainDressCode && (
+                      <p
+                        className="mt-3 text-sm font-medium leading-relaxed opacity-95"
+                        data-testid="dress-code-summary-text"
+                      >
                         {merged.dressCodeNote}
                       </p>
                     )}
-                    {merged.specialNotes && (
-                      <p className="mt-2.5 text-xs sm:text-sm leading-relaxed opacity-80">
+                    {showHospitalityBlock && (
+                      <p
+                        className={`${
+                          showDressBlock ? "mt-2.5" : "mt-3"
+                        } text-xs sm:text-sm leading-relaxed opacity-80`}
+                        data-testid="hospitality-notes-text"
+                      >
                         {merged.specialNotes}
                       </p>
                     )}
-                    {!merged.dressCodeNote &&
-                      merged.events.some((e) => e.dressCode) && (
-                        <p className="mt-3 text-xs sm:text-sm leading-relaxed opacity-85">
-                          {merged.events
-                            .filter((e) => e.dressCode)
-                            .map((e) => {
-                              const eventDisplay = resolveEventDisplay(
-                                e,
-                                t("renderer.defaultCeremony")
-                              );
-                              return `${eventDisplay.summaryLabel}: ${e.dressCode}`;
-                            })
-                            .join("  •  ")}
-                        </p>
-                      )}
+                    {showEventDressFallback && (
+                      <p className="mt-3 text-xs sm:text-sm leading-relaxed opacity-85">
+                        {merged.events
+                          .filter((e) => e.dressCode)
+                          .map((e) => {
+                            const eventDisplay = resolveEventDisplay(
+                              e,
+                              t("renderer.defaultCeremony")
+                            );
+                            return `${eventDisplay.summaryLabel}: ${e.dressCode}`;
+                          })
+                          .join("  •  ")}
+                      </p>
+                    )}
                   </div>
                 </section>
-              )}
+              );
+            })()}
 
             {/* 9. LUXURY RSVP & WISHES SALON */}
             <LuxuryGuestInteractions

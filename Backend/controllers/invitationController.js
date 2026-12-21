@@ -42,6 +42,9 @@ const DesignPreferencesSchema = z
     primaryWine: z.string().max(16).optional(),
     accentGold: z.string().max(16).optional(),
     headingFont: z.string().max(60).optional(),
+    showDressCode: z.boolean().optional(),
+    showHospitality: z.boolean().optional(),
+    familyDisplayOrder: z.enum(["groom-first", "bride-first"]).optional(),
   })
   .strict();
 

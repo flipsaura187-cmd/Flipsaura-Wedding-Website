@@ -846,6 +846,15 @@ export function sanitizeDesignPreferences(rawPrefs) {
   if (typeof rawPrefs.headingFont === "string" && ALLOWED_HEADING_FONTS.has(rawPrefs.headingFont.trim())) {
     result.headingFont = rawPrefs.headingFont.trim();
   }
+  if (typeof rawPrefs.showDressCode === "boolean") {
+    result.showDressCode = rawPrefs.showDressCode;
+  }
+  if (typeof rawPrefs.showHospitality === "boolean") {
+    result.showHospitality = rawPrefs.showHospitality;
+  }
+  if (rawPrefs.familyDisplayOrder === "bride-first" || rawPrefs.familyDisplayOrder === "groom-first") {
+    result.familyDisplayOrder = rawPrefs.familyDisplayOrder;
+  }
   return Object.keys(result).length > 0 ? result : null;
 }
 

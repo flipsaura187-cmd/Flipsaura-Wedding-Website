@@ -1101,6 +1101,10 @@ export default function InviteBuilderPage() {
                 pkgLimits={pkgLimits}
                 isAuthenticated={Boolean(user)}
                 apiOffline={apiOffline}
+                isPlumVelvet={
+                  activeTemplate?.layoutKey === "plum-velvet-envelope" ||
+                  draft.templateSlug === "royal-plum-velvet-envelope"
+                }
                 onSelectTemplate={handleSelectTemplate}
                 onUpdateDesign={updateDesignPreferences}
                 onUpdateContent={updateContent}
@@ -1122,6 +1126,12 @@ export default function InviteBuilderPage() {
                 packageName={activePackage.name}
                 isAuthenticated={Boolean(user)}
                 apiOffline={apiOffline}
+                isPlumVelvet={
+                  activeTemplate?.layoutKey === "plum-velvet-envelope" ||
+                  draft.templateSlug === "royal-plum-velvet-envelope"
+                }
+                designPreferences={draft.designPreferences}
+                onUpdateDesign={updateDesignPreferences}
                 onUpdateContent={updateContent}
                 onRequestUpgrade={(targetCode) => {
                   handleSelectPackage(targetCode);

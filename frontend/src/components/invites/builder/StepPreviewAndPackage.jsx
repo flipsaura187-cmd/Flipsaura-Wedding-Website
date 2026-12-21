@@ -8,6 +8,7 @@ import {
   Crown,
   Link2,
   Lock,
+  Share2,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -24,6 +25,7 @@ export default function StepPreviewAndPackage({
   packages = [],
   activePackage,
   isAuthenticated = false,
+  isPublished = false,
   isAdmin = false,
   apiOffline = false,
   serverSaveStatus = "idle",
@@ -32,6 +34,8 @@ export default function StepPreviewAndPackage({
   onUpdateDraftMeta,
   onUpdateContent,
   onSaveToAccount,
+  onSharePreview,
+  sharePreviewBusy = false,
   onAttemptCheckout,
   onAdminFreePublish,
   checkoutStatus = "",
@@ -131,9 +135,9 @@ export default function StepPreviewAndPackage({
               <button
                 key={pkg.code}
                 type="button"
-                disabled={!supported}
+                disabled={!supported || isPublished}
                 aria-pressed={selected}
-                onClick={() => onSelectPackage?.(pkg.code)}
+                onClick={() => !isPublished && onSelectPackage?.(pkg.code)}
                 data-testid={`builder-pkg-${pkg.code}`}
                 className={`flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/60 focus-visible:ring-offset-1 ${
                   !supported
@@ -381,21 +385,39 @@ export default function StepPreviewAndPackage({
               <span>{t("builderSteps.preview.signInSavePublishBtn")}</span>
             </button>
           ) : (
-            <button
-              type="button"
-              disabled={serverSaveStatus === "saving"}
-              onClick={onSaveToAccount}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-wine/30 bg-ivory px-4 py-2 text-xs font-semibold text-wine hover:bg-champagne/60 disabled:opacity-50"
-            >
-              <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {serverSaveStatus === "saving"
-                  ? t("builderSteps.preview.savingDraft")
-                  : draft.draftId
-                  ? t("builderSteps.preview.syncDraftBtn")
-                  : t("builderSteps.preview.saveDraftBtn")}
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {onSharePreview && (
+                <button
+                  type="button"
+                  disabled={sharePreviewBusy || apiOffline}
+                  onClick={onSharePreview}
+                  data-testid="step7-share-preview-btn"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/80 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
+                  <span>
+                    {sharePreviewBusy
+                      ? t("previewShare.preparing")
+                      : t("previewShare.sharePreviewBtn")}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={serverSaveStatus === "saving"}
+                onClick={onSaveToAccount}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-wine/30 bg-ivory px-4 py-2 text-xs font-semibold text-wine hover:bg-champagne/60 disabled:opacity-50"
+              >
+                <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {serverSaveStatus === "saving"
+                    ? t("builderSteps.preview.savingDraft")
+                    : draft.draftId
+                    ? t("builderSteps.preview.syncDraftBtn")
+                    : t("builderSteps.preview.saveDraftBtn")}
+                </span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -413,58 +435,82 @@ export default function StepPreviewAndPackage({
           </div>
         )}
 
-        {/* Strict Payment & Publish Button Guard */}
+        {/* Strict Payment & Publish Button Guard (No Re-Charging for Published Invitations) */}
         <div className="pt-2 border-t border-amber-900/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-xs text-muted">
-            {apiOffline ? (
-              <span className="text-amber-800 font-medium">
-                {t("builderSteps.preview.apiOfflinePublishDisabled")}
-              </span>
-            ) : !isAuthenticated ? (
-              <span>{t("builderSteps.preview.signInBeforeCheckout")}</span>
-            ) : !draft.draftId ? (
-              <span>{t("builderSteps.preview.saveBeforeCheckout")}</span>
-            ) : (
-              <span>
-                {t("builderSteps.preview.serverVerifiedPriceLabel")}{" "}
-                <strong className="text-espresso">&#8377;{activePackage?.priceInr || 299}</strong> ({activePackage?.name})
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {isAdmin && typeof onAdminFreePublish === "function" && (
+          {isPublished && !draft.adminTargetId ? (
+            <>
+              <div className="text-xs text-emerald-900 font-medium">
+                {draft.desiredSlug ? `/i/${draft.desiredSlug}` : t("builderSteps.preview.draftSyncedMsg")}
+              </div>
               <button
                 type="button"
-                disabled={apiOffline || checkoutStatus === "loading"}
-                onClick={onAdminFreePublish}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                disabled={serverSaveStatus === "saving"}
+                onClick={onSaveToAccount}
+                data-testid="save-published-updates-btn"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 disabled:opacity-45"
               >
-                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <CloudUpload className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
                 <span>
-                  {checkoutStatus === "loading"
-                    ? "Publishing..."
-                    : "Admin Direct Publish (Free)"}
+                  {serverSaveStatus === "saving"
+                    ? t("builderSteps.preview.savingDraft")
+                    : t("builderSteps.preview.syncDraftBtn")}
                 </span>
               </button>
-            )}
+            </>
+          ) : (
+            <>
+              <div className="text-xs text-muted">
+                {apiOffline ? (
+                  <span className="text-amber-800 font-medium">
+                    {t("builderSteps.preview.apiOfflinePublishDisabled")}
+                  </span>
+                ) : !isAuthenticated ? (
+                  <span>{t("builderSteps.preview.signInBeforeCheckout")}</span>
+                ) : !draft.draftId ? (
+                  <span>{t("builderSteps.preview.saveBeforeCheckout")}</span>
+                ) : (
+                  <span>
+                    {t("builderSteps.preview.serverVerifiedPriceLabel")}{" "}
+                    <strong className="text-espresso">&#8377;{activePackage?.priceInr || 299}</strong> ({activePackage?.name})
+                  </span>
+                )}
+              </div>
 
-            <button
-              type="button"
-              disabled={!canAttemptPublish || checkoutStatus === "loading"}
-              onClick={onAttemptCheckout}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-              <span>
-                {checkoutStatus === "loading"
-                  ? t("builderSteps.preview.initializingCheckout")
-                  : t("builderSteps.preview.payAndPublishBtn", {
-                      price: activePackage?.priceInr || 299,
-                    })}
-              </span>
-            </button>
-          </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {isAdmin && typeof onAdminFreePublish === "function" && (
+                  <button
+                    type="button"
+                    disabled={apiOffline || checkoutStatus === "loading"}
+                    onClick={onAdminFreePublish}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {checkoutStatus === "loading"
+                        ? "Publishing..."
+                        : "Admin Direct Publish (Free)"}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={!canAttemptPublish || checkoutStatus === "loading"}
+                  onClick={onAttemptCheckout}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-wine px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+                  <span>
+                    {checkoutStatus === "loading"
+                      ? t("builderSteps.preview.initializingCheckout")
+                      : t("builderSteps.preview.payAndPublishBtn", {
+                          price: activePackage?.priceInr || 299,
+                        })}
+                  </span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
         {checkoutError && (

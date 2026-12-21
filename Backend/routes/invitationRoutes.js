@@ -17,6 +17,8 @@ import {
   getPublicInvitation,
   getInvitationOpenGraph,
   getInvitationShareInfo,
+  createOrGetPreviewShareLink,
+  getSharedPreviewByToken,
   createInvitationUploadSignature,
 } from "../controllers/invitationController.js";
 import {
@@ -81,6 +83,7 @@ router.get("/packages", publicReadLimiter, listActivePackages);
 router.get("/templates", publicReadLimiter, listActiveTemplates);
 router.get("/templates/:slug", publicReadLimiter, getTemplateDetails);
 router.get("/showcase", publicReadLimiter, listPublicShowcaseInvitations);
+router.get("/preview/:token", publicReadLimiter, getSharedPreviewByToken);
 router.get("/public/:slug", publicReadLimiter, getPublicInvitation);
 router.post("/public/:slug/rsvp", publicReadLimiter, guestSubmitLimiter, submitPublicInvitationRsvp);
 router.get("/public/:slug/wishes", publicReadLimiter, listPublicInvitationWishes);
@@ -96,6 +99,7 @@ router.post("/", requireAuth, draftWriteLimiter, createInvitationDraft);
 // 3. Authenticated Owner Invitation Instance Endpoints (placed after static segments)
 router.get("/:id", requireAuth, publicReadLimiter, getMyInvitationDetails);
 router.get("/:id/preview", requireAuth, publicReadLimiter, getMyInvitationPreview);
+router.post("/:id/preview-share", requireAuth, draftWriteLimiter, createOrGetPreviewShareLink);
 router.patch("/:id", requireAuth, draftWriteLimiter, updateMyInvitation);
 router.delete("/:id", requireAuth, draftWriteLimiter, deleteDraftInvitation);
 router.post("/:id/switch-template", requireAuth, draftWriteLimiter, switchPublishedTemplateSameTier);

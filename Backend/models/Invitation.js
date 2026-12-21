@@ -102,6 +102,21 @@ const InvitationSchema = new mongoose.Schema(
       trim: true,
     },
     slugLockedAt: { type: Date, default: null },
+    previewToken: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+      maxlength: 64,
+    },
+    previewShareEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    publishedByAdmin: {
+      type: Boolean,
+      default: false,
+    },
     content: {
       brideName: { type: String, trim: true, maxlength: 80, default: "" },
       groomName: { type: String, trim: true, maxlength: 80, default: "" },

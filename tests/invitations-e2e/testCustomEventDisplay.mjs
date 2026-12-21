@@ -518,12 +518,9 @@ async function main() {
           );
           if (tpl.layoutKey === "plum-velvet-envelope") {
             assert(
-              visibleText.includes("Wedding Celebration: Royal Ethnic"),
-              `[${tpl.slug}/${tier}] Section 8B dress-code summary must show 'Wedding Celebration: Royal Ethnic'`
-            );
-            assert(
-              visibleText.includes("Haldi: Sunshine Yellow"),
-              `[${tpl.slug}/${tier}] Section 8B dress-code summary must preserve predefined 'Haldi: Sunshine Yellow'`
+              !visibleText.includes("Wedding Celebration: Royal Ethnic") &&
+                !visibleText.includes("Haldi: Sunshine Yellow"),
+              `[${tpl.slug}/${tier}] Event-wise dress codes must stay hidden when main dressCodeNote is empty`
             );
             assert(
               visibleText.includes("Royal Heritage Edition") &&

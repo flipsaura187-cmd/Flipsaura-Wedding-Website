@@ -12,7 +12,7 @@ import { resolveEventDisplay } from "./eventDisplay";
  * - Supports arbitrarily long invitations with 10-25+ ceremonies across multiple A4 PDF pages.
  */
 
-export function buildSafeFilename(slug, coupleTitle, ext = "png") {
+export function buildSafeFilename(slug, coupleTitle, ext = "png", isPreview = false) {
   const raw = String(slug || coupleTitle || "wedding-invitation")
     .trim()
     .toLowerCase()
@@ -21,7 +21,30 @@ export function buildSafeFilename(slug, coupleTitle, ext = "png") {
     .slice(0, 64);
   const base = raw || "wedding-invitation";
   const cleanExt = String(ext || "png").replace(/[^a-z0-9]/gi, "").toLowerCase();
-  return `${base}-invitation.${cleanExt}`;
+  return `${base}-${isPreview ? "unpaid-preview" : "invitation"}.${cleanExt}`;
+}
+
+/**
+ * Validates that a preview share URL uses the safe /preview/<token> format and never exposes builder IDs.
+ */
+export function isSafePreviewInvitationUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    if (
+      parsed.pathname.includes("/invites/builder") ||
+      parsed.searchParams.has("draftId")
+    ) {
+      return false;
+    }
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    return parts.length === 2 && parts[0] === "preview" && /^[0-9a-f]{32,64}$/i.test(parts[1]);
+  } catch {
+    return false;
+  }
 }
 
 const CANONICAL_PUBLIC_ORIGIN = "https://beplanr.com";
@@ -384,6 +407,7 @@ export async function renderInvitationToCanvas({
   designOverrides = {},
   packageTier = "basic",
   watermark = false,
+  watermarkLabel = "BEPLANR • UNPAID PREVIEW",
 } = {}) {
   if (typeof document === "undefined") {
     throw new Error("Canvas export requires a browser environment.");
@@ -452,9 +476,53 @@ export async function renderInvitationToCanvas({
     ? content.gallery.filter((g) => Boolean(sanitizeAssetUrl(g?.url)))
     : [];
 
+  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
+  const plumFamilyOrder =
+    isPlumVelvet && designOverrides?.familyDisplayOrder === "bride-first"
+      ? "bride-first"
+      : "groom-first";
+  const plumShowDressCode =
+    !isPlumVelvet || designOverrides?.showDressCode !== false;
+  const plumShowHospitality =
+    !isPlumVelvet || designOverrides?.showHospitality !== false;
+  const hasMainDressCode = Boolean(String(content?.dressCodeNote || "").trim());
+  const includeDressCodeInExport = isPlumVelvet
+    ? plumShowDressCode && hasMainDressCode
+    : hasMainDressCode;
+  const includeHospitalityInExport = isPlumVelvet
+    ? plumShowHospitality && Boolean(String(content?.specialNotes || "").trim())
+    : Boolean(String(content?.specialNotes || "").trim());
+
   // Preload all images in parallel with CORS safety
   const warnings = [];
-  const [coverRes, brideRes, groomRes, venueRes, ...galleryRes] = await Promise.all([
+  const loadLocalOrCorsImage = (rawUrl) => {
+    if (!rawUrl || typeof Image === "undefined") return Promise.resolve({ img: null, warning: null });
+    if (rawUrl.startsWith("/")) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        let done = false;
+        const finish = (r) => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve(r);
+        };
+        const t = setTimeout(() => finish({ img: null, warning: null }), 5000);
+        img.onload = () =>
+          finish({
+            img: img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null,
+            warning: null,
+          });
+        img.onerror = () => finish({ img: null, warning: null });
+        img.src = rawUrl;
+      });
+    }
+    return loadCorsImage(rawUrl);
+  };
+  const [ganeshaRes, coverRes, brideRes, groomRes, venueRes, ...galleryRes] = await Promise.all([
+    isPlumVelvet
+      ? loadLocalOrCorsImage("/images/invites/royal-plum-ganesha.png")
+      : Promise.resolve({ img: null }),
     loadCorsImage(content?.coverImageUrl),
     isPremiumOrHigher ? loadCorsImage(content?.bridePhoto?.url) : Promise.resolve({ img: null }),
     isPremiumOrHigher ? loadCorsImage(content?.groomPhoto?.url) : Promise.resolve({ img: null }),
@@ -477,6 +545,7 @@ export async function renderInvitationToCanvas({
   const mctx = measureCanvas.getContext("2d");
 
   let totalH = 120; // Top margin
+  if (ganeshaRes.img) totalH += 156; // Transparent royal gold Lord Ganesha portrait on Royal Plum Velvet
   totalH += 440; // Hero header (blessing, monogram, names, date/time, headline)
 
   if (coverRes.img) totalH += 560;
@@ -519,7 +588,11 @@ export async function renderInvitationToCanvas({
   }
 
   const personalMsg = String(content?.personalMessage || "").trim();
-  const dressAndNotesText = [content?.dressCodeNote, content?.specialNotes, content?.thankYouNote]
+  const dressAndNotesText = [
+    includeDressCodeInExport ? content?.dressCodeNote : "",
+    includeHospitalityInExport ? content?.specialNotes : "",
+    content?.thankYouNote,
+  ]
     .filter(Boolean)
     .join("  •  ");
   const closingCombined = [personalMsg, dressAndNotesText].filter(Boolean).join("\n\n");
@@ -596,6 +669,13 @@ export async function renderInvitationToCanvas({
   ctx.textAlign = "center";
 
   // 2. Hero Header
+  if (ganeshaRes.img) {
+    ctx.save();
+    const gSize = 144;
+    ctx.drawImage(ganeshaRes.img, W / 2 - gSize / 2, y - 58, gSize, gSize);
+    ctx.restore();
+    y += 116;
+  }
   ctx.fillStyle = accentGold;
   ctx.font = `600 18px ${sansStack}`;
   ctx.fillText(blessing.toUpperCase(), W / 2, y);
@@ -735,22 +815,46 @@ export async function renderInvitationToCanvas({
     const leftX = PAD + colW / 2;
     const rightX = W - PAD - colW / 2;
 
+    const brideFirst = isPlumVelvet && plumFamilyOrder === "bride-first";
+    const firstFam = brideFirst
+      ? {
+          label: "BRIDE'S FAMILY",
+          parents: content?.familyDetails?.brideParents || "",
+          note: content?.familyDetails?.brideFamilyNote || "",
+        }
+      : {
+          label: "GROOM'S FAMILY",
+          parents: content?.familyDetails?.groomParents || "",
+          note: content?.familyDetails?.groomFamilyNote || "",
+        };
+    const secondFam = brideFirst
+      ? {
+          label: "GROOM'S FAMILY",
+          parents: content?.familyDetails?.groomParents || "",
+          note: content?.familyDetails?.groomFamilyNote || "",
+        }
+      : {
+          label: "BRIDE'S FAMILY",
+          parents: content?.familyDetails?.brideParents || "",
+          note: content?.familyDetails?.brideFamilyNote || "",
+        };
+
     ctx.fillStyle = accentGold;
     ctx.font = `600 14px ${sansStack}`;
-    ctx.fillText("GROOM'S FAMILY", leftX, y);
-    ctx.fillText("BRIDE'S FAMILY", rightX, y);
+    ctx.fillText(firstFam.label, leftX, y);
+    ctx.fillText(secondFam.label, rightX, y);
     y += 34;
 
     ctx.fillStyle = inkText;
     ctx.font = `600 24px ${serifStack}`;
-    ctx.fillText(content?.familyDetails?.groomParents || "", leftX, y);
-    ctx.fillText(content?.familyDetails?.brideParents || "", rightX, y);
+    ctx.fillText(firstFam.parents, leftX, y);
+    ctx.fillText(secondFam.parents, rightX, y);
     y += 34;
 
     ctx.fillStyle = mutedText;
     ctx.font = `400 18px ${sansStack}`;
-    ctx.fillText(content?.familyDetails?.groomFamilyNote || "", leftX, y);
-    ctx.fillText(content?.familyDetails?.brideFamilyNote || "", rightX, y);
+    ctx.fillText(firstFam.note, leftX, y);
+    ctx.fillText(secondFam.note, rightX, y);
     y += 64;
     drawDivider(y);
     y += 56;
@@ -793,7 +897,9 @@ export async function renderInvitationToCanvas({
 
       ctx.fillStyle = mutedText;
       ctx.font = `400 18px ${sansStack}`;
-      const subLine = [ev.venueName, ev.dressCode ? `Dress Code: ${ev.dressCode}` : ""]
+      const showEventDressCode =
+        Boolean(ev.dressCode) && (!isPlumVelvet || includeDressCodeInExport);
+      const subLine = [ev.venueName, showEventDressCode ? `Dress Code: ${ev.dressCode}` : ""]
         .filter(Boolean)
         .join("  •  ");
       ctx.fillText(subLine, W / 2, y + 108);
@@ -895,16 +1001,32 @@ export async function renderInvitationToCanvas({
   ctx.font = `600 14px ${sansStack}`;
   ctx.fillText("CRAFTED WITH BEPLANR DIGITAL ATELIER", W / 2, canvas.height - 62);
 
-  // 12. Watermark strictly applied when unpaid/draft
+  // 12. Watermark strictly applied when unpaid/draft/shared preview
   if (watermark) {
+    const labelText = String(watermarkLabel || "BEPLANR • UNPAID PREVIEW")
+      .trim()
+      .toUpperCase();
     ctx.save();
-    ctx.fillStyle = isDark ? "rgba(255,255,255,0.12)" : "rgba(127,23,52,0.12)";
-    ctx.font = `700 44px ${sansStack}`;
+    ctx.fillStyle = isDark ? "rgba(255,255,255,0.20)" : "rgba(127,23,52,0.18)";
+    ctx.font = `700 46px ${sansStack}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.translate(W / 2, canvas.height / 2);
     ctx.rotate(-Math.PI / 6);
-    for (let wy = -canvas.height / 2; wy <= canvas.height / 2; wy += 320) {
-      ctx.fillText("BEPLANR PREVIEW • DRAFT", 0, wy);
+    for (let wy = -canvas.height; wy <= canvas.height; wy += 280) {
+      ctx.fillText(labelText, 0, wy);
     }
+    ctx.restore();
+
+    // High-visibility bottom watermark ribbon
+    ctx.save();
+    ctx.fillStyle = "rgba(42,23,38,0.88)";
+    ctx.fillRect(0, canvas.height - 96, W, 96);
+    ctx.fillStyle = "#FAF1E4";
+    ctx.font = `700 22px ${sansStack}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${labelText}  •  PAY TO REMOVE WATERMARK`, W / 2, canvas.height - 48);
     ctx.restore();
   }
 
@@ -937,7 +1059,7 @@ export async function exportInvitationPng(options = {}) {
     );
   });
 
-  const filename = buildSafeFilename(slug, coupleTitle, "png");
+  const filename = buildSafeFilename(slug, coupleTitle, "png", Boolean(options.watermark));
   const file =
     typeof File !== "undefined"
       ? new File([blob], filename, { type: "image/png" })
@@ -1002,7 +1124,7 @@ export async function exportInvitationPdf(options = {}) {
 
   const pdfBytes = buildPdfFromJpegPages(pages);
   const blob = new Blob([pdfBytes], { type: "application/pdf" });
-  const filename = buildSafeFilename(slug, coupleTitle, "pdf");
+  const filename = buildSafeFilename(slug, coupleTitle, "pdf", Boolean(options.watermark));
 
   if (autoDownload) {
     triggerBlobDownload(blob, filename);
@@ -1027,9 +1149,13 @@ export async function shareInvitationNative({
   text = "",
   publicUrl = "",
   pngFile = null,
+  allowPreviewUrl = false,
 } = {}) {
-  if (!isSafePublicInvitationUrl(publicUrl)) {
-    throw new Error("Only published public invitations can be shared.");
+  const isValidUrl =
+    isSafePublicInvitationUrl(publicUrl) ||
+    (allowPreviewUrl && isSafePreviewInvitationUrl(publicUrl));
+  if (!isValidUrl) {
+    throw new Error("Only valid public or preview invitation links can be shared.");
   }
 
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {

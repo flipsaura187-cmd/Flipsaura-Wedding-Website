@@ -120,6 +120,11 @@ export default function PublicInvitationPage() {
     };
   }, [invitation]);
 
+  const designOverrides = useMemo(() => {
+    const custom = invitation?.design?.customPreferences;
+    return custom && typeof custom === "object" ? custom : null;
+  }, [invitation]);
+
   const activePackage = useMemo(() => {
     return resolvePackageConfig(packages, invitation?.packageTier || "basic");
   }, [packages, invitation?.packageTier]);
@@ -221,6 +226,7 @@ export default function PublicInvitationPage() {
                 template={templateAdapter}
                 packageTier={invitation.packageTier || "basic"}
                 content={invitation.content}
+                designOverrides={designOverrides}
                 watermark={false}
                 interactiveOpening={Boolean(invitation.content?.openingAnimationEnabled ?? true)}
                 replayKey={replayKey}
@@ -261,6 +267,7 @@ export default function PublicInvitationPage() {
               allowQrExport={Boolean(pkgLimits.allowQrExport)}
               invitationContent={invitation.content}
               template={templateAdapter}
+              designOverrides={designOverrides}
               packageTier={invitation.packageTier || "basic"}
               compact={true}
             />

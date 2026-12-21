@@ -45,6 +45,7 @@ const EventFailedPage = lazyWithRetry(routeLoaders.eventFailed);
 const InvitesPage = lazyWithRetry(routeLoaders.invites);
 const InviteBuilderPage = lazyWithRetry(routeLoaders.inviteBuilder);
 const PublicInvitationPage = lazyWithRetry(routeLoaders.publicInvitation);
+const PreviewInvitationPage = lazyWithRetry(routeLoaders.previewInvitation);
 
 // Admin pages (lazy-loaded with stale-chunk recovery)
 const AdminLayout = lazyWithRetry(routeLoaders.adminLayout);
@@ -97,7 +98,7 @@ function RouteFallback() {
 
 function AppShell() {
   const { pathname } = useLocation();
-  const isStandaloneInvite = pathname.startsWith("/i/");
+  const isStandaloneInvite = pathname.startsWith("/i/") || pathname.startsWith("/preview/");
 
   return (
     <>
@@ -121,6 +122,7 @@ function AppShell() {
             <Route path="/invites/builder" element={<InviteBuilderPage />} />
             <Route path="/invites/builder/:templateSlug" element={<InviteBuilderPage />} />
             <Route path="/i/:slug" element={<PublicInvitationPage />} />
+            <Route path="/preview/:token" element={<PreviewInvitationPage />} />
             <Route path="/categories/:slug" element={<CategoryPage />} />
             <Route path="/venues" element={<VenueListingView />} />
             <Route path="/venue_details/:id" element={<VenueDetailPage />} />

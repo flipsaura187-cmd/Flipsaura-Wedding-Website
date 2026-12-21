@@ -1230,27 +1230,21 @@ export default function InvitationRenderer({
           >
             {isPlumVelvet && (
               <div
-                className="mx-auto mb-3 flex items-center justify-center"
+                className="mx-auto mb-3.5 flex items-center justify-center"
                 data-testid="plum-hero-ganesha"
               >
                 <img
-                  src="/images/invites/royal-plum-ganesha.jpg"
+                  src="/images/invites/royal-plum-ganesha.png"
                   alt={t("renderer.ganeshaAlt")}
                   loading="eager"
                   decoding="async"
                   className={`${
                     heroSummaryMode
-                      ? "h-12 w-12 sm:h-14 sm:w-14"
+                      ? "h-16 w-16 sm:h-20 sm:w-20"
                       : compact
-                      ? "h-14 w-14 sm:h-16 sm:w-16"
-                      : "h-16 w-16 sm:h-20 sm:w-20"
-                  } rounded-full object-cover object-center mix-blend-lighten opacity-95`}
-                  style={{
-                    WebkitMaskImage:
-                      "radial-gradient(circle, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 98%)",
-                    maskImage:
-                      "radial-gradient(circle, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 98%)",
-                  }}
+                      ? "h-20 w-20 sm:h-24 sm:w-24"
+                      : "h-24 w-24 sm:h-28 sm:w-28"
+                  } object-contain object-center select-none pointer-events-none drop-shadow-[0_6px_18px_rgba(222,192,137,0.28)]`}
                 />
               </div>
             )}

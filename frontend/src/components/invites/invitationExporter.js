@@ -521,7 +521,7 @@ export async function renderInvitationToCanvas({
   };
   const [ganeshaRes, coverRes, brideRes, groomRes, venueRes, ...galleryRes] = await Promise.all([
     isPlumVelvet
-      ? loadLocalOrCorsImage("/images/invites/royal-plum-ganesha.jpg")
+      ? loadLocalOrCorsImage("/images/invites/royal-plum-ganesha.png")
       : Promise.resolve({ img: null }),
     loadCorsImage(content?.coverImageUrl),
     isPremiumOrHigher ? loadCorsImage(content?.bridePhoto?.url) : Promise.resolve({ img: null }),
@@ -545,7 +545,7 @@ export async function renderInvitationToCanvas({
   const mctx = measureCanvas.getContext("2d");
 
   let totalH = 120; // Top margin
-  if (ganeshaRes.img) totalH += 116; // Lord Ganesha emblem on Royal Plum Velvet
+  if (ganeshaRes.img) totalH += 156; // Transparent royal gold Lord Ganesha portrait on Royal Plum Velvet
   totalH += 440; // Hero header (blessing, monogram, names, date/time, headline)
 
   if (coverRes.img) totalH += 560;
@@ -671,11 +671,10 @@ export async function renderInvitationToCanvas({
   // 2. Hero Header
   if (ganeshaRes.img) {
     ctx.save();
-    ctx.globalCompositeOperation = "lighten";
-    const gSize = 104;
-    ctx.drawImage(ganeshaRes.img, W / 2 - gSize / 2, y - 54, gSize, gSize);
+    const gSize = 144;
+    ctx.drawImage(ganeshaRes.img, W / 2 - gSize / 2, y - 58, gSize, gSize);
     ctx.restore();
-    y += 84;
+    y += 116;
   }
   ctx.fillStyle = accentGold;
   ctx.font = `600 18px ${sansStack}`;

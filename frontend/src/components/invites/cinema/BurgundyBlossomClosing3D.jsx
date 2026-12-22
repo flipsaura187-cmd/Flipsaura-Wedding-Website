@@ -107,7 +107,7 @@ export default function BurgundyBlossomClosing3D({
                 <circle cx="60" cy="10" r="2.2" fill={palette.botanical} />
               </svg>
 
-              <p className="font-editorial italic text-lg sm:text-xl leading-relaxed break-words max-w-[300px]">
+              <p className="font-editorial italic text-base sm:text-lg leading-relaxed break-words max-w-[300px]">
                 &ldquo;{thankYouText}&rdquo;
               </p>
 

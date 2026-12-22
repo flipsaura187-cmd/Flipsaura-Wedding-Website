@@ -1072,6 +1072,7 @@ export default function InviteBuilderPage() {
                 content={draft.content}
                 pkgLimits={pkgLimits}
                 packageName={activePackage.name}
+                isBurgundyBlossom={activeTemplate?.layoutKey === "burgundy-blossom-3d"}
                 onUpdateContent={updateContent}
                 onRequestUpgrade={(targetCode) => {
                   handleSelectPackage(targetCode);

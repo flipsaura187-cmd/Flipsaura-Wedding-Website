@@ -145,19 +145,19 @@ export default function BurgundyBlossomEnvelope3D({
               </p>
             )}
             <p
-              className="font-editorial text-4xl sm:text-5xl leading-[1.02] tracking-tight break-words"
+              className="font-editorial text-3xl sm:text-4xl leading-[1.06] tracking-tight break-words"
               style={{ color: "#1C1F1E" }}
             >
               {groomName}
             </p>
             <span
-              className="my-2 font-editorial italic text-xl"
+              className="my-1.5 font-editorial italic text-lg"
               style={{ color: "#C69C9E" }}
             >
               &amp;
             </span>
             <p
-              className="font-editorial text-4xl sm:text-5xl leading-[1.02] tracking-tight break-words"
+              className="font-editorial text-3xl sm:text-4xl leading-[1.06] tracking-tight break-words"
               style={{ color: "#1C1F1E" }}
             >
               {brideName}
@@ -266,7 +266,7 @@ export default function BurgundyBlossomEnvelope3D({
               </p>
             )}
             <h2
-              className="font-editorial text-2xl sm:text-[44px] leading-[1.05] tracking-tight break-words"
+              className="font-editorial text-2xl sm:text-4xl leading-[1.08] tracking-tight break-words"
               style={{ color: palette.inkOnDark }}
             >
               {groomName}
@@ -288,7 +288,7 @@ export default function BurgundyBlossomEnvelope3D({
               />
             </div>
             <h2
-              className="font-editorial text-2xl sm:text-[44px] leading-[1.05] tracking-tight break-words"
+              className="font-editorial text-2xl sm:text-4xl leading-[1.08] tracking-tight break-words"
               style={{ color: palette.inkOnDark }}
             >
               {brideName}

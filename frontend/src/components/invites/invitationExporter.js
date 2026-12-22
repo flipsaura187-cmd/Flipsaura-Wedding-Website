@@ -432,7 +432,8 @@ export async function renderInvitationToCanvas({
   const isDark = Boolean(
     profile.isDark ||
       layoutKey === "starlight-velvet-mehfil" ||
-      layoutKey === "plum-velvet-envelope"
+      layoutKey === "plum-velvet-envelope" ||
+      layoutKey === "burgundy-blossom-3d"
   );
 
   const bgColor = isDark
@@ -476,7 +477,8 @@ export async function renderInvitationToCanvas({
     ? content.gallery.filter((g) => Boolean(sanitizeAssetUrl(g?.url)))
     : [];
 
-  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
+  const isPlumVelvet =
+    layoutKey === "plum-velvet-envelope" || layoutKey === "burgundy-blossom-3d";
   const plumFamilyOrder =
     isPlumVelvet && designOverrides?.familyDisplayOrder === "bride-first"
       ? "bride-first"

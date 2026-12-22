@@ -938,6 +938,9 @@
     "attireOnlyLabel": "परिधान निर्देश",
     "hospitalityOnlyLabel": "मेहमानों का स्वागत",
     "ganeshaAlt": "श्री गणेश शुभ प्रतीक",
+    "middle3dLabel": "इंटरैक्टिव स्मृति चिह्न",
+    "middle3dTapHint": "कार्ड पलटने के लिए टैप करें",
+    "middle3dBackNote": "दो दिल, एक शाश्वत उत्सव",
     "endlessGratitude": "दिल से आभार",
     "defaultThankYouNote": "अपने प्यार और आशीर्वाद से हमारे इस खास दिन को यादगार बनाने के लिए धन्यवाद।",
     "replayEnvelope": "Envelope फिर चलाएं",
@@ -957,7 +960,8 @@
       "editorial-monogram": "Vogue Heritage Lookbook",
       "royal-palace-gates": "शाही महल अंदाज़",
       "starlight-seal-gates": "चाँदनी मुगल महफ़िल",
-      "plum-velvet-envelope": "Grand Velvet Burgundy Couture"
+      "plum-velvet-envelope": "Grand Velvet Burgundy Couture",
+      "burgundy-blossom-3d": "Burgundy & Blush Botanical Atelier"
     },
     "unlockCta": {
       "floral-ivory-classic": "Invitation खोलें",

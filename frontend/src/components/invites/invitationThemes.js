@@ -194,7 +194,101 @@ export const TEMPLATE_VISUAL_PROFILES = {
     unlockCtaLabel: "Break Velvet Seal",
     sampleNames: { groom: "Nayan", bride: "Arushi", monogram: "N & A" },
   },
+  "burgundy-blossom-3d": {
+    slug: "burgundy-blossom-atelier",
+    badge: "3D Emerald Royale",
+    collectionName: "Burgundy Blossom Atelier",
+    artworkImage: "",
+    layoutMode: "burgundy-blossom-suite",
+    motifKind: "floral-vine",
+    portraitShape: "editorial-pill",
+    patternKind: "none",
+    isDark: false,
+    surfaceBg: "#F5EFE4",
+    headerOverlay:
+      "radial-gradient(ellipse at 50% 24%, rgba(28, 86, 76, 0.88) 0%, rgba(18, 60, 53, 0.96) 56%, #0D2B26 100%)",
+    cardBg: "rgba(250, 246, 238, 0.92)",
+    secondaryBg: "#ECE5D6",
+    taglinePrefix: "Emerald Royale Editorial Suite",
+    gateSubtitle: "Deep Emerald, Warm Ivory, Antique Champagne & Sage",
+    displayFontClass: "font-editorial",
+    unlockCtaLabel: "Enter Invitation",
+    sampleNames: { groom: "Vivaan", bride: "Meher", monogram: "V & M" },
+  },
 };
+
+export const BURGUNDY_BLOSSOM_COLOR_THEMES = {
+  "burgundy-gold": {
+    id: "burgundy-gold",
+    label: "Burgundy & Gold",
+    subtitle: "Deep burgundy plum, antique gold & rich velvet luxury",
+    isDark: true,
+    stageBg:
+      "radial-gradient(ellipse at 50% 24%, #5A1633 0%, #31091B 56%, #1D0410 100%)",
+    doorBgLeft:
+      "linear-gradient(150deg, #4A112A 0%, #2C0818 65%, #1A040E 100%)",
+    doorBgRight:
+      "linear-gradient(210deg, #4A112A 0%, #2C0818 65%, #1A040E 100%)",
+    surfaceBg: "#FBF4EC",
+    innerCardBg: "linear-gradient(155deg, #FCF8F2 0%, #F4EAE2 100%)",
+    darkCardBg: "linear-gradient(155deg, #4D122C 0%, #2A0716 100%)",
+    accent: "#D8B474",
+    accentSoft: "#E6C994",
+    botanical: "#F3DDE0",
+    inkOnDark: "#FAF4EB",
+    inkMutedOnDark: "rgba(250, 244, 235, 0.76)",
+    inkOnLight: "#2A1726",
+    sealGradient:
+      "radial-gradient(circle at 32% 28%, #FCEAD2 0%, #D8B474 52%, #8A5E22 100%)",
+    sealText: "#2A0817",
+    frameOffsetBg: "linear-gradient(145deg, #4A112A 0%, #2C0818 100%)",
+    frameBorder: "rgba(216, 180, 116, 0.6)",
+    buttonBg: "rgba(38, 7, 21, 0.72)",
+    swatches: ["#31091B", "#5A1633", "#D8B474", "#FAF4EB"],
+  },
+  "cream-blush-botanical": {
+    id: "cream-blush-botanical",
+    label: "Cream & Blush Botanical",
+    subtitle: "Warm ivory, soft blush pink, botanical green & champagne",
+    isDark: false,
+    stageBg:
+      "radial-gradient(ellipse at 50% 24%, #FBF6F0 0%, #F4E6E6 56%, #EAD7D9 100%)",
+    doorBgLeft:
+      "linear-gradient(150deg, #FBF7F2 0%, #F3E2E4 68%, #EAD4D7 100%)",
+    doorBgRight:
+      "linear-gradient(210deg, #FBF7F2 0%, #F3E2E4 68%, #EAD4D7 100%)",
+    surfaceBg: "#FCF8F2",
+    innerCardBg: "linear-gradient(155deg, #FFFFFF 0%, #F9F0EE 100%)",
+    darkCardBg: "linear-gradient(155deg, #567062 0%, #3E5549 100%)",
+    accent: "#C8AD7E",
+    accentSoft: "#4F685B",
+    botanical: "#4F685B",
+    inkOnDark: "#2D2829",
+    inkMutedOnDark: "rgba(45, 40, 41, 0.76)",
+    inkOnLight: "#2D2829",
+    sealGradient:
+      "radial-gradient(circle at 32% 28%, #F6E9D2 0%, #C8AD7E 54%, #8E7448 100%)",
+    sealText: "#2D2829",
+    frameOffsetBg: "linear-gradient(145deg, #EBD1D4 0%, #DFC0C4 100%)",
+    frameBorder: "rgba(79, 104, 91, 0.35)",
+    buttonBg: "rgba(252, 248, 242, 0.88)",
+    swatches: ["#FCF8F2", "#EBD1D4", "#4F685B", "#C8AD7E"],
+  },
+};
+
+export function resolveBlossomColorTheme(colorTheme = "burgundy-gold") {
+  return (
+    BURGUNDY_BLOSSOM_COLOR_THEMES[colorTheme] ||
+    BURGUNDY_BLOSSOM_COLOR_THEMES["burgundy-gold"]
+  );
+}
+
+export function isLuxuryEnvelopeSuite(layoutKey = "") {
+  return (
+    layoutKey === "plum-velvet-envelope" ||
+    layoutKey === "burgundy-blossom-3d"
+  );
+}
 
 export function resolveTierVisualSystem(packageTier = "basic") {
   const key = String(packageTier || "basic").toLowerCase();

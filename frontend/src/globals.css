@@ -134,6 +134,23 @@
   animation: plumEnvelopeFloat 4.8s ease-in-out infinite;
 }
 
+@keyframes blossomMedallionSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-blossom-float {
+  animation: plumEnvelopeFloat 5.2s ease-in-out infinite;
+}
+
+.animate-blossom-medallion {
+  animation: blossomMedallionSpin 28s linear infinite;
+}
+
 .animate-seal-halo {
   animation: plumSealHalo 2.6s ease-in-out infinite;
 }
@@ -202,6 +219,8 @@
   .animate-invite-reveal,
   .animate-invite-eq,
   .animate-plum-float,
+  .animate-blossom-float,
+  .animate-blossom-medallion,
   .animate-seal-halo,
   .animate-gold-sheen {
     animation: none !important;

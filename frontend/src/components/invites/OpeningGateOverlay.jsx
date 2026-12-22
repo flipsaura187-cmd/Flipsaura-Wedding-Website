@@ -7,6 +7,7 @@ import {
   createAmbientSoundscapeController,
 } from "./ambientAudio";
 import PlumVelvetEnvelope3D from "./cinema/PlumVelvetEnvelope3D";
+import BurgundyBlossomEnvelope3D from "./cinema/BurgundyBlossomEnvelope3D";
 import { resolveTemplateProfile } from "./invitationThemes";
 
 const PETAL_POSITIONS = [
@@ -73,6 +74,7 @@ export default function OpeningGateOverlay({
   layoutKey = "floral-ivory-classic",
   packageTier = "basic",
   palette = {},
+  colorTheme = "burgundy-gold",
   groomName = "Aarav",
   brideName = "Meera",
   monogramInitials = "",
@@ -118,10 +120,12 @@ export default function OpeningGateOverlay({
     defaultValue: profile.unlockCtaLabel,
   });
   const resolvedUnlockCtaText =
-    (layoutKey === "plum-velvet-envelope" && String(sealCtaLabel || "").trim()) ||
+    ((layoutKey === "plum-velvet-envelope" || layoutKey === "burgundy-blossom-3d") &&
+      String(sealCtaLabel || "").trim()) ||
     unlockCtaText;
   const resolvedFormalInvitationLabel =
-    (layoutKey === "plum-velvet-envelope" && String(formalInviteLabel || "").trim()) ||
+    ((layoutKey === "plum-velvet-envelope" || layoutKey === "burgundy-blossom-3d") &&
+      String(formalInviteLabel || "").trim()) ||
     t("renderer.formalInvitation");
 
   useEffect(() => {
@@ -210,7 +214,7 @@ export default function OpeningGateOverlay({
     const durationMs =
       animationStyle === "gates"
         ? 950
-        : layoutKey === "plum-velvet-envelope"
+        : layoutKey === "plum-velvet-envelope" || layoutKey === "burgundy-blossom-3d"
         ? 1400
         : animationStyle === "envelope"
         ? 850
@@ -475,6 +479,27 @@ export default function OpeningGateOverlay({
               venueName={venueName}
               formalInvitationLabel={resolvedFormalInvitationLabel}
               unlockCtaText={resolvedUnlockCtaText}
+              colorTheme={colorTheme}
+              phase={phase}
+              reducedMotion={reducedMotion}
+              compact={compact}
+              onRequestOpen={() => triggerOpen(false)}
+            />
+          )}
+
+          {/* ENVELOPE: Burgundy Blossom Atelier 3D Dual-Tone Envelope (Template #8) */}
+          {animationStyle === "envelope" && layoutKey === "burgundy-blossom-3d" && (
+            <BurgundyBlossomEnvelope3D
+              groomName={groomName}
+              brideName={brideName}
+              monogram={monogram}
+              headerBlessing={headerBlessing}
+              coverHeadline={coverHeadline}
+              weddingDate={formattedShortDate}
+              venueName={venueName}
+              formalInvitationLabel={resolvedFormalInvitationLabel}
+              unlockCtaText={resolvedUnlockCtaText}
+              colorTheme={colorTheme}
               phase={phase}
               reducedMotion={reducedMotion}
               compact={compact}
@@ -483,7 +508,9 @@ export default function OpeningGateOverlay({
           )}
 
           {/* ENVELOPE: Sunlit Textured Paper + Hinged V-Flap + Wax Seal */}
-          {animationStyle === "envelope" && layoutKey !== "plum-velvet-envelope" && (
+          {animationStyle === "envelope" &&
+            layoutKey !== "plum-velvet-envelope" &&
+            layoutKey !== "burgundy-blossom-3d" && (
             <div
               className={`relative h-full w-full flex items-center justify-center transition-opacity duration-700 ${
                 isAnimatingOpen ? "opacity-0" : "opacity-100"

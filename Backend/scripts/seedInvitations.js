@@ -445,6 +445,71 @@ export const DEFAULT_INVITATION_TEMPLATES = [
     active: true,
     sortOrder: 7,
   },
+  {
+    templateId: "tpl_burgundy_blossom_atelier",
+    slug: "burgundy-blossom-atelier",
+    name: "Burgundy Blossom Atelier",
+    category: "Luxury",
+    description:
+      "Dual-tone deep burgundy & antique gold blended with warm cream and blush-pink botanical sections, featuring 3D opening, interactive middle crest, and 3D closing keepsake.",
+    layoutKey: "burgundy-blossom-3d",
+    animationStyle: "envelope",
+    previewImage: "/images/invites/placeholders/burgundy-blossom-primary.png",
+    secondaryPreviewImage: "/images/invites/placeholders/burgundy-blossom-secondary.png",
+    isPlaceholderPreview: true,
+    supportedPackages: ["luxury"],
+    minPackageCode: "luxury",
+    designConfig: {
+      palette: {
+        ivoryBg: "#FBF4EC",
+        champagneBg: "#F3DDE0",
+        primaryWine: "#4A102A",
+        accentGold: "#D8B474",
+        inkText: "#2E0919",
+      },
+      typography: {
+        headingFont: "Cormorant Garamond",
+        bodyFont: "DM Sans",
+        scriptFont: "Playfair Display",
+      },
+      ornamentStyle: "burgundy-blossom-3d",
+      customOptions: { petalDrift: true, velvetFoil: true, interactive3D: true },
+    },
+    sampleContent: {
+      brideName: "Meher",
+      groomName: "Vivaan",
+      brideBio:
+        "Fine arts curator and floral enthusiast who cherishes timeless heirlooms, sunlit courtyards, and handwritten notes.",
+      groomBio:
+        "Architect and music lover drawn to warm hospitality, heritage craftsmanship, and unhurried evenings with loved ones.",
+      monogramInitials: "V & M",
+      headerBlessing: "With the Loving Blessings of Both Families",
+      weddingDate: "2027-03-14",
+      weddingTime: "7:00 PM",
+      coverHeadline:
+        "Together With Our Families, We Invite You To Celebrate Our Wedding",
+      loveStory: {
+        title: "Our Story in Bloom",
+        narrative:
+          "Across seasons of quiet laughter, shared journeys, and warm family traditions, our paths unfolded gracefully into a lifelong promise. We cannot wait to celebrate this new chapter surrounded by your blessings.",
+      },
+      primaryVenue: {
+        venueName: "The Blossom Heritage Pavilion",
+        manualAddress:
+          "Rosewood Courtyard Estate, Civil Lines, Udaipur, Rajasthan 313001",
+        landmark: "Garden Lotus Gate Entrance",
+        mapUrl: "https://maps.google.com/?q=Udaipur+Rajasthan",
+      },
+      dressCodeNote:
+        "Royal Festive Couture • Burgundy, Blush Rose, Warm Cream & Antique Gold",
+      specialNotes:
+        "Complimentary valet service and welcome refreshments begin at 5:30 PM. Kindly RSVP so we can prepare your seating.",
+      thankYouNote:
+        "Your presence, warmth, and blessings are the greatest gift we could ever receive.",
+    },
+    active: true,
+    sortOrder: 8,
+  },
 ];
 
 /**

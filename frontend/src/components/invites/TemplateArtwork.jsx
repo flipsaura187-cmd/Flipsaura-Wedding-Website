@@ -48,6 +48,7 @@ export default function TemplateArtwork({
 
   const isDark = profile.isDark;
   const isPlumVelvet = layoutKey === "plum-velvet-envelope";
+  const isBurgundyBlossom = layoutKey === "burgundy-blossom-3d";
   const isPalace = layoutKey === "royal-palace-gates";
   const isEditorial = layoutKey === "editorial-monogram";
   const displayFont = profile.displayFontClass || "font-editorial";
@@ -59,6 +60,8 @@ export default function TemplateArtwork({
         backgroundColor: profile.surfaceBg,
         backgroundImage: isPlumVelvet
           ? "radial-gradient(ellipse at 50% 25%, rgba(145,28,72,0.58) 0%, rgba(72,13,38,0.88) 52%, #210613 100%)"
+          : isBurgundyBlossom
+          ? "linear-gradient(165deg, #4A102A 0%, #2C0818 48%, #F4DFE2 50%, #FBF4EC 100%)"
           : undefined,
       }}
     >

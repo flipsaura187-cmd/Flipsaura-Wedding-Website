@@ -932,6 +932,9 @@
     "attireOnlyLabel": "Attire Guide",
     "hospitalityOnlyLabel": "Guest Hospitality",
     "ganeshaAlt": "Lord Ganesha auspicious emblem",
+    "middle3dLabel": "Interactive Keepsake Crest",
+    "middle3dTapHint": "Tap card to flip",
+    "middle3dBackNote": "Two hearts, one timeless celebration",
     "endlessGratitude": "With Endless Gratitude",
     "defaultThankYouNote": "Thank you for blessing our celebration with your love and presence.",
     "replayEnvelope": "Replay Envelope",
@@ -951,7 +954,8 @@
       "editorial-monogram": "Vogue Heritage Lookbook",
       "royal-palace-gates": "Royal Courtyard Proclamation",
       "starlight-seal-gates": "Moonlit Mughal Soiree",
-      "plum-velvet-envelope": "Grand Velvet Burgundy Couture"
+      "plum-velvet-envelope": "Grand Velvet Burgundy Couture",
+      "burgundy-blossom-3d": "Burgundy & Blush Botanical Atelier"
     },
     "unlockCta": {
       "floral-ivory-classic": "Unveil Invitation",

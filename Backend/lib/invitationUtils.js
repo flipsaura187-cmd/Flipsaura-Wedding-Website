@@ -855,6 +855,9 @@ export function sanitizeDesignPreferences(rawPrefs) {
   if (rawPrefs.familyDisplayOrder === "bride-first" || rawPrefs.familyDisplayOrder === "groom-first") {
     result.familyDisplayOrder = rawPrefs.familyDisplayOrder;
   }
+  if (rawPrefs.colorTheme === "burgundy-gold" || rawPrefs.colorTheme === "cream-blush-botanical") {
+    result.colorTheme = rawPrefs.colorTheme;
+  }
   return Object.keys(result).length > 0 ? result : null;
 }
 

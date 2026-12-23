@@ -100,7 +100,9 @@ export default function TemplatePreviewModal({
 
   const isPlumVelvet =
     activeTemplate?.layoutKey === "plum-velvet-envelope" ||
-    activeTemplate?.slug === "royal-plum-velvet-envelope";
+    activeTemplate?.slug === "royal-plum-velvet-envelope" ||
+    activeTemplate?.layoutKey === "burgundy-blossom-3d" ||
+    activeTemplate?.slug === "burgundy-blossom-atelier";
 
   if (isPlumVelvet) {
     return (

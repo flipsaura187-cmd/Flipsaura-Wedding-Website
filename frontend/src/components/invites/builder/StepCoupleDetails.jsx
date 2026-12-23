@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
 import { buildCoupleMonogram } from "@/api/invitations";
+import { BURGUNDY_BLOSSOM_COLOR_THEMES } from "../invitationThemes";
 import PhotoSlotUploader from "./PhotoSlotUploader";
 
 const BLESSING_SUGGESTIONS = [
@@ -22,7 +23,12 @@ export default function StepCoupleDetails({
   onRequireLogin,
 }) {
   const { t } = useTranslation("invites");
-  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
+  const isPlumVelvet =
+    layoutKey === "plum-velvet-envelope" ||
+    layoutKey === "burgundy-blossom-3d";
+  const isBurgundyBlossom = layoutKey === "burgundy-blossom-3d";
+  const activeColorTheme =
+    content?.designPreferences?.colorTheme || "burgundy-gold";
   const allowPortraits = Boolean(pkgLimits?.allowPortraitPhotos);
   const allowCrop = Boolean(pkgLimits?.allowPhotoCrop);
   const handleNameChange = (field, value) => {
@@ -346,6 +352,72 @@ export default function StepCoupleDetails({
           </div>
         </div>
       </div>
+
+      {/* Template #8 Only — Dual Colour Theme Selection */}
+      {isBurgundyBlossom && (
+        <div
+          data-testid="template8-theme-selector"
+          className="rounded-2xl border border-amber-900/15 bg-white/85 p-4 space-y-3"
+        >
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+              Colour Theme
+            </p>
+            <p className="text-[11px] text-espresso/65 mt-0.5">
+              Choose your preferred luxury palette. Switching themes preserves all text, events, and uploaded photos.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {Object.values(BURGUNDY_BLOSSOM_COLOR_THEMES).map((theme) => {
+              const selected = activeColorTheme === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  data-testid={`theme-card-${theme.id}`}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    onUpdateContent({
+                      designPreferences: {
+                        ...(content?.designPreferences || {}),
+                        colorTheme: theme.id,
+                      },
+                    })
+                  }
+                  className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                    selected
+                      ? "border-wine ring-2 ring-wine/25 bg-wine/5"
+                      : "border-amber-900/15 bg-white hover:border-amber-900/35"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-xs font-semibold text-espresso">
+                      {theme.label}
+                    </span>
+                    {selected && (
+                      <span className="rounded-full bg-wine px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white">
+                        Selected
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    {theme.swatches.map((hex) => (
+                      <span
+                        key={hex}
+                        className="h-5 w-5 rounded-full border border-black/10 shadow-xs"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-[10px] leading-snug text-espresso/65">
+                    {theme.subtitle}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

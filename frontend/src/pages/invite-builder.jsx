@@ -1072,6 +1072,7 @@ export default function InviteBuilderPage() {
                 content={draft.content}
                 pkgLimits={pkgLimits}
                 packageName={activePackage.name}
+                isBurgundyBlossom={activeTemplate?.layoutKey === "burgundy-blossom-3d"}
                 onUpdateContent={updateContent}
                 onRequestUpgrade={(targetCode) => {
                   handleSelectPackage(targetCode);
@@ -1103,7 +1104,9 @@ export default function InviteBuilderPage() {
                 apiOffline={apiOffline}
                 isPlumVelvet={
                   activeTemplate?.layoutKey === "plum-velvet-envelope" ||
-                  draft.templateSlug === "royal-plum-velvet-envelope"
+                  draft.templateSlug === "royal-plum-velvet-envelope" ||
+                  activeTemplate?.layoutKey === "burgundy-blossom-3d" ||
+                  draft.templateSlug === "burgundy-blossom-atelier"
                 }
                 onSelectTemplate={handleSelectTemplate}
                 onUpdateDesign={updateDesignPreferences}
@@ -1128,7 +1131,9 @@ export default function InviteBuilderPage() {
                 apiOffline={apiOffline}
                 isPlumVelvet={
                   activeTemplate?.layoutKey === "plum-velvet-envelope" ||
-                  draft.templateSlug === "royal-plum-velvet-envelope"
+                  draft.templateSlug === "royal-plum-velvet-envelope" ||
+                  activeTemplate?.layoutKey === "burgundy-blossom-3d" ||
+                  draft.templateSlug === "burgundy-blossom-atelier"
                 }
                 designPreferences={draft.designPreferences}
                 onUpdateDesign={updateDesignPreferences}

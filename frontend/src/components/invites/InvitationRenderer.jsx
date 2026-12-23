@@ -15,6 +15,9 @@ import {
 } from "lucide-react";
 import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
 import OpeningGateOverlay from "./OpeningGateOverlay";
+import BurgundyBlossomInterlude3D from "./cinema/BurgundyBlossomInterlude3D";
+import BurgundyBlossomClosing3D from "./cinema/BurgundyBlossomClosing3D";
+import EditorialPhotoFrame3D from "./cinema/EditorialPhotoFrame3D";
 import WatermarkOverlay from "./WatermarkOverlay";
 import LuxuryGuestInteractions from "./LuxuryGuestInteractions";
 import { cldUrl } from "@/lib/cloudinary";
@@ -26,6 +29,7 @@ import {
 } from "./InvitationOrnaments";
 import {
   getPortraitFrameClass,
+  resolveBlossomColorTheme,
   resolveTemplateProfile,
   resolveTierVisualSystem,
 } from "./invitationThemes";
@@ -171,25 +175,40 @@ function RoyalPlumPortraitCard({
   bodyHeadingStyle,
   isImageBroken,
   onImageError,
+  isEmerald = false,
+  colorTheme = "burgundy-gold",
 }) {
   const hasUsablePhoto = Boolean(photoSlot?.url) && !isImageBroken;
   const initialLetter = String(personName || roleLabel || "W").trim().charAt(0).toUpperCase();
+  const blossomTheme = isEmerald ? resolveBlossomColorTheme(colorTheme) : null;
 
   return (
-    <figure className="text-center flex flex-col items-center">
+    <figure className="text-center flex flex-col items-center perspective-1400">
       <div
-        className="relative w-full max-w-[260px] sm:max-w-[272px] rounded-t-[140px] rounded-b-[20px] p-2 sm:p-2.5 border shadow-[0_22px_52px_rgba(10,2,7,0.58)]"
+        className={`relative w-full max-w-[260px] sm:max-w-[272px] rounded-t-[140px] rounded-b-[20px] p-2 sm:p-2.5 border shadow-[0_22px_52px_rgba(10,2,7,0.35)] transition-transform duration-500 ${
+          isEmerald ? "hover:-translate-y-1.5 hover:[transform:rotateX(3deg)_rotateY(-3deg)]" : ""
+        }`}
         style={{
-          borderColor: `${accentGold}75`,
-          background:
-            "linear-gradient(160deg, rgba(84,18,46,0.45) 0%, rgba(37,8,22,0.92) 55%, rgba(25,5,15,0.98) 100%)",
+          borderColor: isEmerald ? blossomTheme.frameBorder : `${accentGold}75`,
+          background: isEmerald
+            ? blossomTheme.doorBgLeft
+            : "linear-gradient(160deg, rgba(84,18,46,0.45) 0%, rgba(37,8,22,0.92) 55%, rgba(25,5,15,0.98) 100%)",
         }}
       >
         <div
           className="relative aspect-[3/4] w-full overflow-hidden rounded-t-[130px] rounded-b-[14px] border"
-          style={{ borderColor: `${accentGold}55` }}
+          style={{ borderColor: isEmerald ? blossomTheme.accent : `${accentGold}55` }}
         >
           {hasUsablePhoto ? (
+            isEmerald ? (
+              <EditorialPhotoFrame3D
+                src={cldUrl(photoSlot.url, "f_auto,q_auto,w_800")}
+                alt={`${personName || roleLabel} portrait`}
+                aspectClass="aspect-[3/4]"
+                colorTheme={colorTheme}
+                offsetLayer={false}
+              />
+            ) : (
             <>
               <img
                 src={cldUrl(photoSlot.url, "f_auto,q_auto,w_800")}
@@ -207,18 +226,21 @@ function RoyalPlumPortraitCard({
               <div
                 className="pointer-events-none absolute inset-0"
                 style={{
-                  background:
-                    "linear-gradient(180deg, rgba(37,8,22,0) 62%, rgba(37,8,22,0.72) 100%)",
+                  background: isEmerald
+                    ? "linear-gradient(180deg, rgba(18,60,53,0) 62%, rgba(18,60,53,0.72) 100%)"
+                    : "linear-gradient(180deg, rgba(37,8,22,0) 62%, rgba(37,8,22,0.72) 100%)",
                 }}
                 aria-hidden="true"
               />
             </>
+            )
           ) : (
             <div
               className="relative flex h-full w-full flex-col items-center justify-center p-6"
               style={{
-                background:
-                  "radial-gradient(circle at 50% 34%, rgba(139,30,63,0.52) 0%, rgba(45,10,27,0.94) 64%, rgba(26,5,16,0.98) 100%)",
+                background: isEmerald
+                  ? blossomTheme.darkCardBg
+                  : "radial-gradient(circle at 50% 34%, rgba(139,30,63,0.52) 0%, rgba(45,10,27,0.94) 64%, rgba(26,5,16,0.98) 100%)",
               }}
             >
               <div
@@ -307,6 +329,8 @@ function PlumGalleryShowcase({
   activeIndex = 0,
   onSelectIndex,
   accentGold = "#DEC089",
+  isBlossom = false,
+  colorTheme = "burgundy-gold",
 }) {
   const { t } = useTranslation("invites");
   const [failedUrls, setFailedUrls] = useState({});
@@ -374,6 +398,17 @@ function PlumGalleryShowcase({
               }`}
             >
               {!isBroken && cleanUrl ? (
+                isBlossom ? (
+                  <EditorialPhotoFrame3D
+                    src={cldUrl(cleanUrl, "f_auto,q_auto,w_1200")}
+                    alt={item.caption || `${catLabel} ${idx + 1}`}
+                    aspectClass="aspect-[4/3] sm:aspect-[16/10]"
+                    colorTheme={colorTheme}
+                    offsetLayer={false}
+                    className="h-full w-full cursor-zoom-in"
+                    onClick={() => setLightboxOpen(true)}
+                  />
+                ) : (
                 <button
                   type="button"
                   onClick={() => setLightboxOpen(true)}
@@ -396,6 +431,7 @@ function PlumGalleryShowcase({
                     }}
                   />
                 </button>
+                )
               ) : (
                 <div
                   className="flex h-full w-full flex-col items-center justify-center p-6 text-center"
@@ -769,8 +805,18 @@ export default function InvitationRenderer({
   const profile = resolveTemplateProfile(layoutKey);
   const animationStyle = template?.animationStyle || "classic";
   const isStarlightTheme = profile.isDark;
-  const isPlumVelvet = layoutKey === "plum-velvet-envelope";
-  const isPalaceHeroDark = layoutKey === "royal-palace-gates";
+  const isBurgundyBlossom = layoutKey === "burgundy-blossom-3d";
+  const blossomColorTheme =
+    designOverrides?.colorTheme ||
+    content?.designPreferences?.colorTheme ||
+    "burgundy-gold";
+  const blossomTheme = isBurgundyBlossom
+    ? resolveBlossomColorTheme(blossomColorTheme)
+    : null;
+  const isPlumVelvet = layoutKey === "plum-velvet-envelope" || isBurgundyBlossom;
+  const isPalaceHeroDark =
+    layoutKey === "royal-palace-gates" ||
+    (isBurgundyBlossom && Boolean(blossomTheme?.isDark));
   const plumFamilyOrder =
     isPlumVelvet && designOverrides?.familyDisplayOrder === "bride-first"
       ? "bride-first"
@@ -1134,6 +1180,7 @@ export default function InvitationRenderer({
           layoutKey={layoutKey}
           packageTier={resolvedTierCode}
           palette={palette}
+          colorTheme={blossomColorTheme}
           groomName={merged.groomName}
           brideName={merged.brideName}
           monogramInitials={merged.monogramInitials}
@@ -1197,7 +1244,11 @@ export default function InvitationRenderer({
               )}
               <div
                 className="pointer-events-none absolute inset-0"
-                style={{ background: profile.headerOverlay }}
+                style={{
+                  background: isBurgundyBlossom
+                    ? blossomTheme.stageBg
+                    : profile.headerOverlay,
+                }}
               />
             </>
           )}
@@ -1530,7 +1581,16 @@ export default function InvitationRenderer({
                     accentGold={accentGold}
                     primaryWine={palette.primaryWine}
                   />
-                  <p className="mt-4 font-editorial italic text-[15px] sm:text-lg leading-relaxed text-[#FAF1E4]/95 break-words">
+                  <p
+                    className={`mt-4 font-editorial italic text-[15px] sm:text-lg leading-relaxed break-words ${
+                      isBurgundyBlossom ? "" : "text-[#FAF1E4]/95"
+                    }`}
+                    style={
+                      isBurgundyBlossom
+                        ? { color: blossomTheme.inkOnLight }
+                        : undefined
+                    }
+                  >
                     &ldquo;{merged.personalMessage}&rdquo;
                   </p>
                 </div>
@@ -1572,6 +1632,8 @@ export default function InvitationRenderer({
                       }`}
                     >
                       <RoyalPlumPortraitCard
+                        isEmerald={isBurgundyBlossom}
+                        colorTheme={blossomColorTheme}
                         roleLabel={t("renderer.theBride")}
                         personName={merged.brideName}
                         bio={merged.brideBio}
@@ -1609,6 +1671,8 @@ export default function InvitationRenderer({
                       </div>
 
                       <RoyalPlumPortraitCard
+                        isEmerald={isBurgundyBlossom}
+                        colorTheme={blossomColorTheme}
                         roleLabel={t("renderer.theGroom")}
                         personName={merged.groomName}
                         bio={merged.groomBio}
@@ -1874,6 +1938,22 @@ export default function InvitationRenderer({
                   );
                 })()}
               </section>
+            )}
+
+            {/* 5B. MIDDLE 3D INTERACTIVE KEEPSAKE (Template #8 — Burgundy Blossom Atelier ONLY) */}
+            {isBurgundyBlossom && (
+              <BurgundyBlossomInterlude3D
+                monogram={merged.monogramInitials}
+                groomName={merged.groomName}
+                brideName={merged.brideName}
+                weddingDate={formatReadableDate(merged.weddingDate, t("renderer.saveTheDate"))}
+                venueName={merged.primaryVenue?.venueName || ""}
+                colorTheme={blossomColorTheme}
+                accentGold={accentGold}
+                label={t("renderer.middle3dLabel")}
+                tapHint={t("renderer.middle3dTapHint")}
+                backNote={t("renderer.middle3dBackNote")}
+              />
             )}
 
             {/* 6. CEREMONY TIMELINE — Structurally Unique Across Basic / Premium / Luxury */}
@@ -2235,6 +2315,8 @@ export default function InvitationRenderer({
                 </div>
                 {isPlumVelvet ? (
                   <PlumGalleryShowcase
+                  isBlossom={isBurgundyBlossom}
+                  colorTheme={blossomColorTheme}
                     photos={validGalleryPhotos}
                     activeIndex={safeGalleryIndex}
                     onSelectIndex={setActiveGalleryIdx}
@@ -2414,7 +2496,32 @@ export default function InvitationRenderer({
             />
 
             {/* 10. FINAL THANK-YOU SCREEN & CLOSING BLESSING FOOTER */}
-            {(merged.personalMessage || merged.thankYouNote || isPlumVelvet) && (
+            {isBurgundyBlossom ? (
+              <BurgundyBlossomClosing3D
+                groomName={merged.groomName}
+                brideName={merged.brideName}
+                monogram={merged.monogramInitials}
+                colorTheme={blossomColorTheme}
+                thankYouText={
+                  merged.thankYouNote ||
+                  merged.personalMessage ||
+                  t("renderer.defaultThankYouNote")
+                }
+                eyebrow={t("renderer.endlessGratitude")}
+                replayLabel={t("renderer.replayEnvelope")}
+                accentGold={accentGold}
+                watermark={Boolean(watermark)}
+                interactiveOpening={Boolean(interactiveOpening)}
+                onReplay={() => {
+                  setLocalReplayNonce((n) => n + 1);
+                  rendererRef.current?.scrollIntoView?.({
+                    behavior: "smooth",
+                    block: "start",
+                  });
+                }}
+              />
+            ) : (
+            (merged.personalMessage || merged.thankYouNote || isPlumVelvet) && (
               <footer
                 className={`px-6 sm:px-12 text-center ${
                   isPlumVelvet && watermark ? "pt-12 pb-20 sm:pb-24" : "py-12"
@@ -2494,6 +2601,7 @@ export default function InvitationRenderer({
                   </button>
                 )}
               </footer>
+            )
             )}
           </div>
         )}

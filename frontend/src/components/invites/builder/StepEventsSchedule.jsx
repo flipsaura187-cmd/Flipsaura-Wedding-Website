@@ -10,6 +10,7 @@ export default function StepEventsSchedule({
   content,
   pkgLimits,
   packageName = "Basic",
+  isBurgundyBlossom = false,
   onUpdateContent,
   onRequestUpgrade,
 }) {
@@ -134,13 +135,24 @@ export default function StepEventsSchedule({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className={isBurgundyBlossom && eventItem.type !== "Custom" ? "sm:col-span-2" : ""}>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
                   {t("builder.stepEvents.ceremonyType")}
                 </label>
                 <select
+                  data-testid={`event-type-select-${idx}`}
                   value={eventItem.type || "Wedding"}
-                  onChange={(e) => updateEventField(idx, { type: e.target.value })}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    if (isBurgundyBlossom) {
+                      updateEventField(idx, {
+                        type: nextType,
+                        title: nextType === "Custom" ? "" : nextType,
+                      });
+                    } else {
+                      updateEventField(idx, { type: nextType });
+                    }
+                  }}
                   className="w-full rounded-xl border border-amber-900/20 bg-ivory/40 px-3 py-2 text-sm text-espresso"
                 >
                   {EVENT_TYPE_OPTIONS.map((typeOption) => (
@@ -153,19 +165,22 @@ export default function StepEventsSchedule({
                 </select>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-                  {t("builder.stepEvents.eventTitle")}
-                </label>
-                <input
-                  type="text"
-                  maxLength={100}
-                  value={eventItem.title || ""}
-                  onChange={(e) => updateEventField(idx, { title: e.target.value })}
-                  placeholder={t("builder.stepEvents.eventTitlePlaceholder")}
-                  className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
-                />
-              </div>
+              {(!isBurgundyBlossom || eventItem.type === "Custom") && (
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+                    {t("builder.stepEvents.eventTitle")}
+                  </label>
+                  <input
+                    type="text"
+                    data-testid={`event-title-input-${idx}`}
+                    maxLength={100}
+                    value={eventItem.title || ""}
+                    onChange={(e) => updateEventField(idx, { title: e.target.value })}
+                    placeholder={t("builder.stepEvents.eventTitlePlaceholder")}
+                    className="w-full rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-sm text-espresso"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">

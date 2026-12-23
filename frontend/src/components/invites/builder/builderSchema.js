@@ -137,7 +137,9 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
       accentGold: template?.designConfig?.palette?.accentGold || "#C89D54",
       headingFont: template?.designConfig?.typography?.headingFont || "Playfair Display",
       ...(template?.slug === "royal-plum-velvet-envelope" ||
-      template?.layoutKey === "plum-velvet-envelope"
+      template?.layoutKey === "plum-velvet-envelope" ||
+      template?.slug === "burgundy-blossom-atelier" ||
+      template?.layoutKey === "burgundy-blossom-3d"
         ? {
             showDressCode: true,
             showHospitality: true,
@@ -330,12 +332,14 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     personalMessage: String(content.personalMessage || "").slice(0, 1200),
     ...(String(content.dressCodeNote || "").trim()
       ? { dressCodeNote: String(content.dressCodeNote).slice(0, 240) }
-      : draft.templateSlug === "royal-plum-velvet-envelope"
+      : draft.templateSlug === "royal-plum-velvet-envelope" ||
+        draft.templateSlug === "burgundy-blossom-atelier"
       ? { dressCodeNote: "" }
       : {}),
     ...(String(content.specialNotes || "").trim()
       ? { specialNotes: String(content.specialNotes).slice(0, 500) }
-      : draft.templateSlug === "royal-plum-velvet-envelope"
+      : draft.templateSlug === "royal-plum-velvet-envelope" ||
+        draft.templateSlug === "burgundy-blossom-atelier"
       ? { specialNotes: "" }
       : {}),
     ...(String(content.thankYouNote || "").trim()
@@ -349,7 +353,9 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
     guestWishesEnabled: Boolean(pkgLimits.allowGuestWishes && content.guestWishesEnabled),
   };
 
-  const isPlumVelvetTemplate = draft?.templateSlug === "royal-plum-velvet-envelope";
+  const isPlumVelvetTemplate =
+    draft?.templateSlug === "royal-plum-velvet-envelope" ||
+    draft?.templateSlug === "burgundy-blossom-atelier";
   const rawPrefs = draft?.designPreferences;
   const designPreferences =
     rawPrefs && typeof rawPrefs === "object"
@@ -373,6 +379,11 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
           (rawPrefs.familyDisplayOrder === "bride-first" ||
             rawPrefs.familyDisplayOrder === "groom-first")
             ? { familyDisplayOrder: rawPrefs.familyDisplayOrder }
+            : {}),
+          ...(isPlumVelvetTemplate &&
+          (rawPrefs.colorTheme === "burgundy-gold" ||
+            rawPrefs.colorTheme === "cream-blush-botanical")
+            ? { colorTheme: rawPrefs.colorTheme }
             : {}),
         }
       : null;

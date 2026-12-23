@@ -108,6 +108,7 @@
   },
   "itemCard": {
     "featured": "Featured",
+    "sameLocality": "एक ही इलाका",
     "india": "India",
     "roomsCount": "{{count}} Rooms",
     "setupsIncluded": "{{count}} Setups शामिल",

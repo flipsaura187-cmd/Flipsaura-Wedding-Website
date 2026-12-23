@@ -5,6 +5,8 @@ import { useRouter } from "@/compat/navigation";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import AddToCartButton from "@/components/AddToCartButton";
+import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
+import { addDaysIso, computeStayNights, getLocalTodayIso } from "@/lib/hotelDateUtils";
 
 function getAmenityIcon(name) {
   const lower = (name || "").toLowerCase();
@@ -50,6 +52,26 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
     room: null,
     activePhotoIndex: 0,
   });
+
+  // Availability & Check-in / Check-out Date modal triggered when clicking "Book Room"
+  const [bookingModal, setBookingModal] = useState({
+    isOpen: false,
+    room: null,
+    checkIn: "",
+    checkOut: "",
+    dateError: "",
+  });
+  const [roomAvailState, setRoomAvailState] = useState({
+    loading: false,
+    available: false,
+    remainingRooms: 0,
+    totalRooms: 0,
+    nights: 0,
+    perNightPrice: 0,
+    totalPrice: 0,
+    error: "",
+  });
+  const todayIso = getLocalTodayIso();
 
   const hotelId = item?._id;
 
@@ -117,7 +139,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
 
   // Lock body scroll when any modal is open
   useEffect(() => {
-    if (galleryModal.isOpen || detailsModal.isOpen) {
+    if (galleryModal.isOpen || detailsModal.isOpen || bookingModal.isOpen) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";
@@ -125,7 +147,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
     return () => {
       document.body.style.overflow = "";
     };
-  }, [galleryModal.isOpen, detailsModal.isOpen]);
+  }, [galleryModal.isOpen, detailsModal.isOpen, bookingModal.isOpen]);
 
   // Gallery keyboard controls
   useEffect(() => {
@@ -165,6 +187,20 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [detailsModal.isOpen]);
 
+  // Booking Availability Modal keyboard controls
+  useEffect(() => {
+    if (!bookingModal.isOpen) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        closeBookingModal();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [bookingModal.isOpen]);
+
   // Dynamically fetch rooms from MongoDB
   useEffect(() => {
     if (!hotelId) return;
@@ -189,13 +225,154 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
     };
   }, [hotelId]);
 
+  // Live availability & pricing check whenever Check-in / Check-out dates change
+  useEffect(() => {
+    if (!bookingModal.isOpen || !bookingModal.room?._id) return;
+    if (!bookingModal.checkIn || !bookingModal.checkOut) {
+      setRoomAvailState({
+        loading: false,
+        available: false,
+        remainingRooms: bookingModal.room.availableRooms || 0,
+        totalRooms: bookingModal.room.availableRooms || 0,
+        nights: 0,
+        perNightPrice: Number(bookingModal.room.pricePerNight) || 0,
+        totalPrice: 0,
+        error: "",
+      });
+      return;
+    }
+
+    const nights = computeStayNights(bookingModal.checkIn, bookingModal.checkOut);
+    if (nights <= 0) {
+      setRoomAvailState({
+        loading: false,
+        available: false,
+        remainingRooms: 0,
+        totalRooms: bookingModal.room.availableRooms || 0,
+        nights: 0,
+        perNightPrice: Number(bookingModal.room.pricePerNight) || 0,
+        totalPrice: 0,
+        error: t("hotelRooms.checkOutAfterCheckInError"),
+      });
+      return;
+    }
+
+    let active = true;
+    setRoomAvailState((prev) => ({ ...prev, loading: true, error: "" }));
+
+    api
+      .get(`/api/rooms/${bookingModal.room._id}/availability`, {
+        params: {
+          checkIn: bookingModal.checkIn,
+          checkOut: bookingModal.checkOut,
+        },
+      })
+      .then((res) => {
+        if (!active) return;
+        const d = res.data?.data;
+        if (d) {
+          setRoomAvailState({
+            loading: false,
+            available: Boolean(d.available),
+            remainingRooms: Number(d.remainingRooms ?? 0),
+            totalRooms: Number(d.totalRooms ?? 0),
+            nights: Number(d.nights ?? nights),
+            perNightPrice: Number(d.perNightPrice ?? bookingModal.room.pricePerNight ?? 0),
+            totalPrice: Number(d.totalPrice ?? 0),
+            error: d.available ? "" : d.error || t("hotelRooms.datesUnavailableFallback"),
+          });
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setRoomAvailState((prev) => ({
+          ...prev,
+          loading: false,
+          available: false,
+          error: err?.response?.data?.error || t("hotelRooms.datesUnavailableFallback"),
+        }));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [bookingModal.isOpen, bookingModal.room?._id, bookingModal.checkIn, bookingModal.checkOut, t]);
+
   const handleBookRoom = (room) => {
+    const defaultIn = todayIso;
+    const defaultOut = addDaysIso(todayIso, 1);
+    setBookingModal({
+      isOpen: true,
+      room,
+      checkIn: defaultIn,
+      checkOut: defaultOut,
+      dateError: "",
+    });
+  };
+
+  const closeBookingModal = () => {
+    setBookingModal({
+      isOpen: false,
+      room: null,
+      checkIn: "",
+      checkOut: "",
+      dateError: "",
+    });
+  };
+
+  const handleModalCheckInChange = (nextCheckIn) => {
+    setBookingModal((prev) => {
+      const cleanIn = nextCheckIn || "";
+      let nextOut = prev.checkOut;
+      if (cleanIn && (!nextOut || nextOut <= cleanIn)) {
+        nextOut = addDaysIso(cleanIn, 1);
+      }
+      return {
+        ...prev,
+        checkIn: cleanIn,
+        checkOut: nextOut,
+        dateError: "",
+      };
+    });
+  };
+
+  const handleModalCheckOutChange = (nextCheckOut) => {
+    setBookingModal((prev) => ({
+      ...prev,
+      checkOut: nextCheckOut || "",
+      dateError: "",
+    }));
+  };
+
+  const proceedRoomBookingCheckout = () => {
+    const room = bookingModal.room;
+    if (!room) return;
+    const nights = computeStayNights(bookingModal.checkIn, bookingModal.checkOut);
+    if (!bookingModal.checkIn || !bookingModal.checkOut || nights <= 0) {
+      setBookingModal((prev) => ({
+        ...prev,
+        dateError: t("hotelRooms.selectCheckInOutError"),
+      }));
+      return;
+    }
+    if (roomAvailState.loading) return;
+    if (!roomAvailState.available) {
+      setBookingModal((prev) => ({
+        ...prev,
+        dateError: roomAvailState.error || t("hotelRooms.datesUnavailableFallback"),
+      }));
+      return;
+    }
+    const perNight = roomAvailState.perNightPrice || Number(room.pricePerNight) || 0;
     const query = new URLSearchParams({
       itemId: hotelId,
       roomId: room._id,
       roomName: room.name,
-      price: String(room.pricePerNight),
+      price: String(perNight),
+      date: bookingModal.checkIn,
+      endDate: bookingModal.checkOut,
     });
+    closeBookingModal();
     router.push(`/checkout?${query.toString()}`);
   };
 
@@ -217,7 +394,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
         </div>
 
         {rooms.length > 0 && (
-          <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+          <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 shadow-xs">
             <span>✓</span> {rooms.length === 1 ? t("hotelRooms.roomTypesSingle", { count: rooms.length }) : t("hotelRooms.roomTypesPlural", { count: rooms.length })}
           </span>
         )}
@@ -286,7 +463,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
             return (
               <div
                 key={room._id}
-                className="bg-white rounded-3xl border border-pink-200/90 overflow-hidden shadow-sm hover:shadow-xl hover:border-pink-300 transition-all duration-300 flex flex-col group"
+                className="bg-white rounded-3xl border border-pink-200/80 overflow-hidden shadow-[0_14px_38px_-12px_rgba(184,36,107,0.16),0_4px_14px_-4px_rgba(15,23,42,0.08)] hover:shadow-[0_22px_50px_-12px_rgba(184,36,107,0.28)] hover:-translate-y-1 hover:border-pink-300 transition-all duration-300 flex flex-col group"
               >
                 {/* Room Photo Gallery Container with Interactive Carousel */}
                 <div
@@ -302,6 +479,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                     decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 via-black/10 to-transparent" />
 
                   {/* Room Type badge top-left */}
                   <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
@@ -373,7 +551,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 </div>
 
                 {/* Compact Room Info (MakeMyTrip Style) */}
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
+                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4 bg-gradient-to-b from-white via-white to-brand-50/20">
                   <div className="space-y-3">
                     {/* Header + Capacity */}
                     <div>
@@ -884,6 +1062,205 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Room Availability & Check-in Date Selection Modal (opened on Book Room click) */}
+      {bookingModal.isOpen && bookingModal.room && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 select-none animate-in fade-in duration-200"
+          onClick={closeBookingModal}
+        >
+          <div
+            className="w-full sm:max-w-3xl lg:max-w-5xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden animate-in slide-in-from-bottom duration-300"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3 shrink-0 bg-white">
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200/60">
+                  {bookingModal.room.roomType || t("hotelRooms.deluxeFallback")}
+                </span>
+                <h3 className="font-serif font-bold text-lg sm:text-xl text-ink mt-0.5 truncate">
+                  {bookingModal.room.name}
+                </h3>
+                <p className="text-xs text-muted truncate">
+                  {t("hotelRooms.availabilityModalSubtitle")}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeBookingModal}
+                className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center text-base font-bold transition shrink-0 cursor-pointer"
+                title={t("common.closeEsc")}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body (2 columns on desktop, single column on mobile) */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left Column: Room Summary, Date Inputs & Price Breakdown */}
+                <div className="lg:col-span-5 space-y-4">
+                  {/* Quick Room Rate Strip */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-brand-50/70 border border-brand-100">
+                    <div className="flex items-center gap-3 text-xs text-ink font-medium">
+                      <span>🛏️ {bookingModal.room.bedType || t("hotelRooms.kingBedFallback")}</span>
+                      <span>•</span>
+                      <span>👥 {t("hotelRooms.maxGuests", { count: bookingModal.room.maxGuests || 2 })}</span>
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-lg font-extrabold text-[#b8246b]">
+                        ₹{bookingModal.room.pricePerNight?.toLocaleString("en-IN")}
+                      </span>
+                      <span className="text-[11px] text-muted font-medium">
+                        / {t("hotelRooms.perNightLabel")}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Check-in & Check-out Date Pickers */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-ink mb-1">
+                        {t("hotelRooms.checkInDateLabel")}
+                      </label>
+                      <input
+                        type="date"
+                        min={todayIso}
+                        value={bookingModal.checkIn}
+                        onChange={(e) => handleModalCheckInChange(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-ink mb-1">
+                        {t("hotelRooms.checkOutDateLabel")}
+                      </label>
+                      <input
+                        type="date"
+                        min={bookingModal.checkIn ? addDaysIso(bookingModal.checkIn, 1) : addDaysIso(todayIso, 1)}
+                        value={bookingModal.checkOut}
+                        onChange={(e) => handleModalCheckOutChange(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live Room Availability & Nightly Price Breakdown */}
+                  {bookingModal.checkIn && bookingModal.checkOut && (
+                    <div
+                      className={`p-4 rounded-2xl border space-y-3 ${
+                        roomAvailState.loading
+                          ? "bg-slate-50 border-slate-200"
+                          : roomAvailState.available
+                            ? "bg-emerald-50/70 border-emerald-200"
+                            : "bg-rose-50/80 border-rose-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                        {roomAvailState.loading ? (
+                          <span className="text-slate-600">{t("hotelRooms.checkingAvailability")}</span>
+                        ) : roomAvailState.available ? (
+                          <span className="text-emerald-800">
+                            ✓ {t("hotelRooms.availableForNights", {
+                              nights: roomAvailState.nights,
+                              remaining: roomAvailState.remainingRooms,
+                            })}
+                          </span>
+                        ) : (
+                          <span className="text-rose-700">
+                            ⚠️ {roomAvailState.error || t("hotelRooms.datesUnavailableFallback")}
+                          </span>
+                        )}
+                      </div>
+
+                      {roomAvailState.nights > 0 && (
+                        <div className="pt-2.5 border-t border-black/10 space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between text-ink/80">
+                            <span>{t("hotelRooms.perNightTariffLabel")}</span>
+                            <span className="font-semibold text-ink">
+                              ₹{roomAvailState.perNightPrice.toLocaleString("en-IN")} / {t("hotelRooms.perNightLabel")}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-ink/80">
+                            <span>{t("hotelRooms.nightsCountLabel")}</span>
+                            <span className="font-semibold text-ink">
+                              {roomAvailState.nights} {roomAvailState.nights === 1 ? t("hotelRooms.nightSingular") : t("hotelRooms.nightsPlural")} (₹{roomAvailState.perNightPrice.toLocaleString("en-IN")} × {roomAvailState.nights})
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-sm font-extrabold text-ink pt-1.5 border-t border-black/10">
+                            <span>{t("hotelRooms.finalPayableLabel")}</span>
+                            <span className="text-[#b8246b] text-base">
+                              ₹{roomAvailState.totalPrice.toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {bookingModal.dateError && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                      ⚠️ {bookingModal.dateError}
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Column: Live Room Availability Calendar */}
+                <div className="lg:col-span-7">
+                  <MusicAvailabilityCalendar
+                    itemId={hotelId}
+                    endpoint={`/api/rooms/${bookingModal.room._id}/availability`}
+                    mode="customer"
+                    compact={true}
+                    selectedDate={bookingModal.checkIn}
+                    onSelectDate={(nextDate) => {
+                      if (nextDate) handleModalCheckInChange(nextDate);
+                    }}
+                    initialAvailability={item?.scheduleAvailability || item?.musicAvailability || null}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Sticky Footer */}
+            <div className="p-4 sm:p-5 border-t border-gray-100 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-lg">
+              <div>
+                <span className="text-[11px] uppercase tracking-wider font-bold text-gray-500 block">
+                  {roomAvailState.nights > 0
+                    ? t("hotelRooms.stayTotalLabel", { nights: roomAvailState.nights })
+                    : t("hotelRooms.chooseDatePrompt")}
+                </span>
+                <span className="text-sm sm:text-lg font-extrabold text-[#b8246b]">
+                  {roomAvailState.nights > 0
+                    ? `₹${roomAvailState.totalPrice.toLocaleString("en-IN")}`
+                    : `₹${bookingModal.room.pricePerNight?.toLocaleString("en-IN")} / ${t("hotelRooms.perNightLabel")}`}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={closeBookingModal}
+                  className="px-4 py-2.5 rounded-full border border-gray-200 hover:bg-gray-50 text-xs sm:text-sm font-semibold text-gray-700 transition cursor-pointer"
+                >
+                  {t("hotelRooms.cancelBtn")}
+                </button>
+                <button
+                  type="button"
+                  onClick={proceedRoomBookingCheckout}
+                  disabled={roomAvailState.loading || (bookingModal.checkIn && bookingModal.checkOut && !roomAvailState.available)}
+                  className="px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-xs sm:text-sm shadow-lg shadow-brand-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>{t("hotelRooms.continueToCheckout")}</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </section>

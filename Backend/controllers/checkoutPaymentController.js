@@ -28,6 +28,7 @@ import {
   isMusicSingerItem,
   syncItemBookedDates,
 } from "../lib/musicAvailability.js";
+import { checkRoomRangeAvailability } from "../lib/roomAvailability.js";
 
 const CreateCheckoutOrderSchema = z
   .object({
@@ -122,16 +123,33 @@ async function finalizeCheckoutOrder({
 
     // Re-verify schedule availability across categories inside distributed lock before creating bookings
     for (const line of freshOrder.items) {
-      const requireDate = isMusicSingerItem({ categorySlug: line.categorySlug });
-      if (requireDate || line.serviceDate) {
-        const avail = await assertItemDateAvailable(line.item, line.serviceDate, {
-          requireDate,
-          allowMultipleRooms: line.itemType === "room",
+      if (line.itemType === "room" && line.room) {
+        const roomAvail = await checkRoomRangeAvailability({
+          roomId: line.room,
+          hotelId: line.item,
+          checkIn: line.serviceDate,
+          checkOut: line.endDate,
+          userId: freshOrder.user,
+          requireCheckOut: false,
+          allowSingleNightFallback: true,
         });
-        if (!avail.ok) {
-          const err = new Error(avail.error);
-          err.status = avail.status || 409;
+        if (!roomAvail.ok || !roomAvail.available) {
+          const err = new Error(roomAvail.error || "Selected hotel room is no longer available.");
+          err.status = roomAvail.status || 409;
           throw err;
+        }
+      } else {
+        const requireDate = isMusicSingerItem({ categorySlug: line.categorySlug });
+        if (requireDate || line.serviceDate) {
+          const avail = await assertItemDateAvailable(line.item, line.serviceDate, {
+            requireDate,
+            allowMultipleRooms: line.itemType === "room",
+          });
+          if (!avail.ok) {
+            const err = new Error(avail.error);
+            err.status = avail.status || 409;
+            throw err;
+          }
         }
       }
     }

@@ -8,6 +8,7 @@ import { getCurrentUser } from "../middleware/auth.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { resolveCategorySlug } from "./categoryController.js";
 import { getItemScheduleData, getMusicItemAvailabilityData, getTodayIsoDate } from "../lib/musicAvailability.js";
+import { findHotelsNearLocation, reverseGeocodeCoordinates } from "../lib/hotelNearMe.js";
 import {
   cacheGetJSON,
   cacheSetJSON,
@@ -594,6 +595,40 @@ export async function getItems(req, res) {
   };
 
   const sortKey = req.query.sort;
+  const nearCity = String(req.query.nearCity || "").trim();
+  const nearLocality = String(req.query.nearLocality || "").trim();
+  const isHotelNearMe =
+    (resolvedCategorySlug === "hotels" || resolvedCategorySlug === "hotels-resorts") &&
+    (Boolean(nearCity) || Boolean(nearLocality));
+
+  if (isHotelNearMe) {
+    const nearResult = await findHotelsNearLocation({
+      baseQuery: q,
+      nearCity,
+      nearLocality,
+      sortKey,
+      page,
+      limit,
+    });
+    const reconciledNear = await reconcileItemReviewStats(nearResult.items || []);
+    const nearPayload = {
+      ok: true,
+      data: {
+        items: reconciledNear,
+        total: nearResult.total,
+        page: nearResult.page,
+        totalPages: nearResult.totalPages,
+        nearMeMeta: nearResult.nearMeMeta,
+      },
+    };
+    if (isPublicList) {
+      await cacheSetJSON(cacheKey, nearPayload, 120);
+      res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+      res.setHeader("X-Cache", "MISS");
+    }
+    return res.json(nearPayload);
+  }
+
   const usePhotographyPackageSort =
     (resolvedCategorySlug === "photographer-videographer" ||
       resolvedCategorySlug === "orchestra-live-band" ||
@@ -692,6 +727,17 @@ export async function getItems(req, res) {
   }
 
   return res.json(payload);
+}
+
+export async function reverseGeocodeLocation(req, res) {
+  const lat = req.query.lat ?? req.query.latitude;
+  const lng = req.query.lng ?? req.query.lon ?? req.query.longitude;
+  const result = await reverseGeocodeCoordinates(lat, lng);
+  if (!result.ok) {
+    return res.status(result.status || 400).json({ ok: false, error: result.error });
+  }
+  res.setHeader("Cache-Control", "no-store");
+  return res.json({ ok: true, data: result.data });
 }
 
 export async function getFilterOptions(req, res) {

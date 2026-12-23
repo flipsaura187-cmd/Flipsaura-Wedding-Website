@@ -14,6 +14,10 @@ import {
   syncItemBookedDates,
   withItemDateLock,
 } from "../lib/musicAvailability.js";
+import {
+  checkRoomRangeAvailability,
+  withRoomBookingLock,
+} from "../lib/roomAvailability.js";
 
 export async function createOrder(req, res) {
   const { bookingId } = req.body;
@@ -27,12 +31,35 @@ export async function createOrder(req, res) {
   }
 
   const bookingItem = await Item.findById(booking.item).populate("category", "name slug").lean();
-  const avail = await assertItemDateAvailable(bookingItem || booking.item, booking.eventDate, {
-    excludeBookingId: booking._id,
-    requireDate: isMusicSingerItem(bookingItem),
-  });
-  if (!avail.ok) {
-    return res.status(avail.status || 409).json({ ok: false, error: avail.error });
+  if (booking.room) {
+    const roomCheck = await checkRoomRangeAvailability({
+      roomId: booking.room,
+      hotelId: booking.item,
+      checkIn: booking.eventDate,
+      checkOut: booking.endDate,
+      excludeBookingId: booking._id,
+      userId: req.user.id,
+      requireCheckOut: true,
+    });
+    if (!roomCheck.ok || !roomCheck.available) {
+      return res.status(roomCheck.status || 409).json({
+        ok: false,
+        error: roomCheck.error || "Selected hotel room is no longer available for these dates.",
+      });
+    }
+    if (Math.round(Number(booking.amount || 0)) !== Math.round(Number(roomCheck.totalPrice || 0))) {
+      booking.unitPrice = roomCheck.perNightPrice;
+      booking.quantity = roomCheck.nights;
+      booking.amount = roomCheck.totalPrice;
+    }
+  } else {
+    const avail = await assertItemDateAvailable(bookingItem || booking.item, booking.eventDate, {
+      excludeBookingId: booking._id,
+      requireDate: isMusicSingerItem(bookingItem),
+    });
+    if (!avail.ok) {
+      return res.status(avail.status || 409).json({ ok: false, error: avail.error });
+    }
   }
 
   const order = await getRazorpay().orders.create({
@@ -85,62 +112,99 @@ export async function verifyPayment(req, res) {
   const itemForLock = await Item.findById(existingBooking.item).populate("category", "name slug").lean();
   const isMusicListing = isMusicSingerItem(itemForLock);
 
-  const lockResult = await withItemDateLock(
-    existingBooking.item,
-    existingBooking.eventDate || null,
-    async () => {
-      const booking = await Booking.findById(bookingId);
-      if (!booking) return { status: 404, body: { ok: false, error: "Booking not found" } };
+  const runLockedVerify = async () => {
+    const booking = await Booking.findById(bookingId);
+    if (!booking) return { status: 404, body: { ok: false, error: "Booking not found" } };
 
-      // Idempotency: if booking is already paid, do not re-send duplicate emails or notifications
-      if (booking.status === "paid") {
-        console.log(`[Payment] Booking ${booking._id} already verified as paid. Skipping duplicate processing.`);
-        return { status: 200, body: { ok: true, data: { booking } }, alreadyPaid: true };
-      }
-
-      if (itemForLock) {
-        const avail = await assertItemDateAvailable(itemForLock, booking.eventDate, {
-          excludeBookingId: booking._id,
-          requireDate: isMusicListing,
-        });
-        if (!avail.ok) {
-          booking.status = "failed";
-          booking.paymentStatus = "failed";
-          booking.payment = {
-            ...(booking.payment || {}),
-            orderId: razorpay_order_id,
-            paymentId: razorpay_payment_id,
-            failureReason: avail.error,
-          };
-          await booking.save();
-          return { status: avail.status || 409, body: { ok: false, error: avail.error } };
-        }
-      }
-
-      booking.status = "paid";
-      booking.paymentStatus = "paid";
-      booking.payment = {
-        provider: "razorpay",
-        orderId: razorpay_order_id,
-        paymentId: razorpay_payment_id,
-        signature: razorpay_signature,
-        paidAt: new Date(),
-      };
-      booking.statusHistory = booking.statusHistory || [];
-      booking.statusHistory.push({
-        status: "paid",
-        label: "Payment Verified",
-        note: `Razorpay payment ${razorpay_payment_id} verified`,
-        updatedBy: req.user.id,
-        updatedByRole: "system",
-        timestamp: new Date(),
-      });
-      await booking.save();
-      await syncItemBookedDates(booking.item);
-      await invalidateCustomerDashboardCache(booking.user);
-      return { status: 200, booking, alreadyPaid: false };
+    // Idempotency: if booking is already paid, do not re-send duplicate emails or notifications
+    if (booking.status === "paid") {
+      console.log(`[Payment] Booking ${booking._id} already verified as paid. Skipping duplicate processing.`);
+      return { status: 200, body: { ok: true, data: { booking } }, alreadyPaid: true };
     }
-  );
+
+    if (booking.room) {
+      const roomCheck = await checkRoomRangeAvailability({
+        roomId: booking.room,
+        hotelId: booking.item,
+        checkIn: booking.eventDate,
+        checkOut: booking.endDate,
+        excludeBookingId: booking._id,
+        userId: booking.user,
+        requireCheckOut: true,
+      });
+      if (!roomCheck.ok || !roomCheck.available) {
+        booking.status = "failed";
+        booking.paymentStatus = "failed";
+        booking.payment = {
+          ...(booking.payment || {}),
+          orderId: razorpay_order_id,
+          paymentId: razorpay_payment_id,
+          failureReason: roomCheck.error,
+        };
+        await booking.save();
+        return { status: roomCheck.status || 409, body: { ok: false, error: roomCheck.error } };
+      }
+      if (Math.round(Number(booking.amount || 0)) !== Math.round(Number(roomCheck.totalPrice || 0))) {
+        booking.status = "failed";
+        booking.paymentStatus = "failed";
+        booking.payment = {
+          ...(booking.payment || {}),
+          orderId: razorpay_order_id,
+          paymentId: razorpay_payment_id,
+          failureReason: "Room price mismatch detected during payment verification.",
+        };
+        await booking.save();
+        return {
+          status: 409,
+          body: { ok: false, error: "Room tariff changed before confirmation. Please retry booking with current price." },
+        };
+      }
+    } else if (itemForLock) {
+      const avail = await assertItemDateAvailable(itemForLock, booking.eventDate, {
+        excludeBookingId: booking._id,
+        requireDate: isMusicListing,
+      });
+      if (!avail.ok) {
+        booking.status = "failed";
+        booking.paymentStatus = "failed";
+        booking.payment = {
+          ...(booking.payment || {}),
+          orderId: razorpay_order_id,
+          paymentId: razorpay_payment_id,
+          failureReason: avail.error,
+        };
+        await booking.save();
+        return { status: avail.status || 409, body: { ok: false, error: avail.error } };
+      }
+    }
+
+    booking.status = "paid";
+    booking.paymentStatus = "paid";
+    booking.payment = {
+      provider: "razorpay",
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      signature: razorpay_signature,
+      paidAt: new Date(),
+    };
+    booking.statusHistory = booking.statusHistory || [];
+    booking.statusHistory.push({
+      status: "paid",
+      label: "Payment Verified",
+      note: `Razorpay payment ${razorpay_payment_id} verified`,
+      updatedBy: req.user.id,
+      updatedByRole: "system",
+      timestamp: new Date(),
+    });
+    await booking.save();
+    await syncItemBookedDates(booking.item);
+    await invalidateCustomerDashboardCache(booking.user);
+    return { status: 200, booking, alreadyPaid: false };
+  };
+
+  const lockResult = existingBooking.room
+    ? await withRoomBookingLock(existingBooking.room, runLockedVerify)
+    : await withItemDateLock(existingBooking.item, existingBooking.eventDate || null, runLockedVerify);
 
   if (lockResult.alreadyPaid || lockResult.status !== 200) {
     return res.status(lockResult.status).json(lockResult.body);

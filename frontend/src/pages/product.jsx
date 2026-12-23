@@ -572,16 +572,16 @@ export default function ProductPage() {
             /* HOTEL VIEW: Room Priority Layout (Rooms first, Hotel overview below) */
             <>
               {/* Hotel Header Bar */}
-              <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-brand-100">
+              <div className="mb-8 p-5 sm:p-7 rounded-3xl bg-gradient-to-r from-brand-50/80 via-white to-ivory border border-brand-200/80 shadow-[0_12px_36px_-12px_rgba(184,36,107,0.16),0_4px_14px_-4px_rgba(15,23,42,0.06)] flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="text-xs font-semibold text-muted bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100">
+                    <span className="text-xs font-semibold text-muted bg-white px-2.5 py-1 rounded-lg border border-brand-100 shadow-2xs">
                       📍 {item.city || t("detail.panIndia")}
                     </span>
-                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 shadow-2xs">
                       ✓ {t("detail.verifiedHotelPartner")}
                     </span>
-                    <span className="text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100">
+                    <span className="text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-100 shadow-2xs">
                       🔒 {t("detail.directRoomReservation")}
                     </span>
                   </div>
@@ -600,7 +600,7 @@ export default function ProductPage() {
                     )}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="py-2.5 px-4 rounded-xl text-emerald-800 font-semibold text-xs md:text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shadow-xs inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="py-2.5 px-4 rounded-xl text-emerald-800 font-semibold text-xs md:text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shadow-sm hover:shadow-md inline-flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     💬 {t("detail.conciergeAssistance")}
                   </a>
@@ -610,7 +610,7 @@ export default function ProductPage() {
                       const el = document.getElementById("hotel-overview-section");
                       if (el) el.scrollIntoView({ behavior: "smooth" });
                     }}
-                    className="py-2.5 px-4 rounded-xl text-brand-700 font-semibold text-xs md:text-sm bg-brand-50 hover:bg-brand-100/70 border border-brand-200 shadow-xs inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="py-2.5 px-4 rounded-xl text-brand-700 font-semibold text-xs md:text-sm bg-white hover:bg-brand-50 border border-brand-200 shadow-sm hover:shadow-md inline-flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <span>🏨 {t("detail.hotelInfoAmenities")}</span>
                     <span>↓</span>
@@ -623,20 +623,8 @@ export default function ProductPage() {
                 <HotelRoomsSection item={item} isTopPriority={true} />
               </div>
 
-              {/* LIVE AVAILABILITY CALENDAR FOR HOTEL */}
-              <div id="music-availability-calendar" className="mt-8 scroll-mt-24">
-                <MusicAvailabilityCalendar
-                  itemId={item._id}
-                  endpoint={`/api/items/${item._id}/schedule`}
-                  mode="customer"
-                  selectedDate={selectedMusicDate}
-                  onSelectDate={handleSelectMusicDate}
-                  initialAvailability={item.scheduleAvailability || item.musicAvailability || null}
-                />
-              </div>
-
               {/* HOTEL OVERVIEW SECTION: MOVED DOWN BELOW ROOMS WITH SMALL IMAGE & SMALL DESCRIPTION BELOW IT */}
-              <section id="hotel-overview-section" className="mt-14 pt-10 border-t border-brand-100 scroll-mt-20">
+              <section id="hotel-overview-section" className="mt-14 p-5 sm:p-8 rounded-3xl bg-white border border-brand-100 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.1)] scroll-mt-20">
                 <div className="mb-6">
                   <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1 block">
                     {t("detail.propertyOverview")}
@@ -646,9 +634,9 @@ export default function ProductPage() {
                   </h2>
                 </div>
 
-                <div className="flex flex-col lg:flex-row gap-8 items-start">
-                  {/* Small Image & Description Below */}
-                  <div className="w-full lg:w-[360px] shrink-0 space-y-3">
+                <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 items-start">
+                  {/* Left Column (40%): Image, Thumbnails & Description */}
+                  <div className="lg:col-span-4 w-full space-y-3">
                     <div
                       className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-brand-100 bg-brand-50 shadow-sm cursor-zoom-in group"
                       onClick={() => setShowLightbox(true)}
@@ -706,7 +694,7 @@ export default function ProductPage() {
                     )}
 
                     {/* Small description below image */}
-                    <div className="p-4 bg-brand-50/60 rounded-2xl border border-brand-100/80 space-y-1.5">
+                    <div className="p-4 sm:p-5 bg-brand-50/70 rounded-2xl border border-brand-100 shadow-sm space-y-1.5">
                       <h4 className="font-serif font-bold text-ink text-sm">
                         {t("detail.propertyDescription")}
                       </h4>
@@ -716,10 +704,10 @@ export default function ProductPage() {
                     </div>
                   </div>
 
-                  {/* Rest of Hotel Information: Amenities, Vendor Info */}
-                  <div className="flex-1 w-full space-y-6">
+                  {/* Right Column (60%): Amenities, Vendor Info */}
+                  <div className="lg:col-span-6 w-full min-w-0 space-y-6">
                     {/* Vendor / Business Details Card */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white rounded-2xl border border-brand-100 shadow-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white rounded-2xl border border-brand-100 shadow-md shadow-brand-500/5">
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-2xl bg-brand-50 border border-brand-100 flex items-center justify-center text-xl text-brand-700 shrink-0">
                           🏨

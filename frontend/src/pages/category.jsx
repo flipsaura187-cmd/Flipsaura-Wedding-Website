@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from "@/compat/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import ItemCard from "@/components/ItemCard";
 import Pagination from "@/components/Pagination";
+import HotelNearMeBar from "@/components/HotelNearMeBar";
 import VenueListingView from "@/components/venue/VenueListingView";
 import HomeSetupListingView from "@/components/homesetup/HomeSetupListingView";
 import VehiclesPage from "@/pages/vehicles";
@@ -102,9 +103,14 @@ function StandardCategoryPage({ slug }) {
   const isCateringSlug =
     String(slug || "").toLowerCase().includes("catering") ||
     String(slug || "").toLowerCase().includes("food");
+  const isHotelsCategory = slug === "hotels" || slug === "hotels-resorts";
+  const nearMeAutoTrigger = isHotelsCategory && sp.get("nearMe") === "1";
+  const [manualCitySignal, setManualCitySignal] = useState(0);
   const [filters, setFilters] = useState({
     q: sp.get("q") || "",
     district: sp.get("district") || sp.get("city") || "",
+    nearCity: isHotelsCategory ? (sp.get("nearCity") || "") : "",
+    nearLocality: isHotelsCategory ? (sp.get("nearLocality") || "") : "",
     minPrice: sp.get("minPrice") || "",
     maxPrice: sp.get("maxPrice") || "",
     sort: sp.get("sort") || "newest",
@@ -114,11 +120,13 @@ function StandardCategoryPage({ slug }) {
     const p = { page: String(page), limit: "20" };
     if (filters.q?.trim()) p.q = filters.q.trim();
     if (filters.district?.trim()) p.district = filters.district.trim();
+    if (isHotelsCategory && filters.nearCity?.trim()) p.nearCity = filters.nearCity.trim();
+    if (isHotelsCategory && filters.nearLocality?.trim()) p.nearLocality = filters.nearLocality.trim();
     if (filters.minPrice !== "") p.minPrice = filters.minPrice;
     if (filters.maxPrice !== "") p.maxPrice = filters.maxPrice;
     if (filters.sort && filters.sort !== "newest") p.sort = filters.sort;
     return p;
-  }, [page, filters]);
+  }, [page, filters, isHotelsCategory]);
 
   // Scroll smoothly to top on page change so user sees start of next page
   useEffect(() => {
@@ -134,6 +142,7 @@ function StandardCategoryPage({ slug }) {
   const totalPages = cachedData?.totalPages || 1;
   const totalCount = cachedData?.total ?? items.length;
   const warningMessage = cachedData?.warning || "";
+  const nearMeMeta = cachedData?.nearMeMeta || null;
   const loading = !cachedData && isLoadingFromRedux;
 
   const filterMeta = filterMetaFromRedux || {
@@ -191,6 +200,8 @@ function StandardCategoryPage({ slug }) {
     const nextParams = new URLSearchParams();
     if (next.q?.trim()) nextParams.set("q", next.q.trim());
     if (next.district?.trim()) nextParams.set("district", next.district.trim());
+    if (isHotelsCategory && next.nearCity?.trim()) nextParams.set("nearCity", next.nearCity.trim());
+    if (isHotelsCategory && next.nearLocality?.trim()) nextParams.set("nearLocality", next.nearLocality.trim());
     if (next.minPrice !== "") nextParams.set("minPrice", next.minPrice);
     if (next.maxPrice !== "") nextParams.set("maxPrice", next.maxPrice);
     if (next.sort && next.sort !== "newest") nextParams.set("sort", next.sort);
@@ -203,6 +214,8 @@ function StandardCategoryPage({ slug }) {
     setFilters({
       q: "",
       district: "",
+      nearCity: "",
+      nearLocality: "",
       minPrice: "",
       maxPrice: "",
       sort: "newest",
@@ -218,6 +231,8 @@ function StandardCategoryPage({ slug }) {
   const hasActiveFilters = Boolean(
     filters.q ||
     filters.district ||
+    filters.nearCity ||
+    filters.nearLocality ||
     filters.minPrice ||
     filters.maxPrice ||
     (filters.sort && filters.sort !== "newest")
@@ -383,6 +398,33 @@ function StandardCategoryPage({ slug }) {
               );
             })}
           </div>
+        )}
+
+        {/* Hotels Near Me Geolocation & City Discovery (Hotels Only) */}
+        {isHotelsCategory && (
+          <HotelNearMeBar
+            activeCity={filters.nearCity}
+            activeLocality={filters.nearLocality}
+            nearMeMeta={nearMeMeta}
+            totalCount={totalCount}
+            loading={loading}
+            availableDistricts={biharDistricts}
+            autoTrigger={nearMeAutoTrigger}
+            manualOpenSignal={manualCitySignal}
+            onApplyNearMe={({ nearCity, nearLocality }) =>
+              updateFilter({
+                district: "",
+                nearCity: nearCity || "",
+                nearLocality: nearLocality || "",
+              })
+            }
+            onClearNearMe={() =>
+              updateFilter({
+                nearCity: "",
+                nearLocality: "",
+              })
+            }
+          />
         )}
 
         {/* Responsive Filter Bar */}
@@ -617,26 +659,45 @@ function StandardCategoryPage({ slug }) {
           </div>
         ) : items.length === 0 ? (
           <div className="p-10 md:p-14 text-center bg-brand-50/40 rounded-2xl border border-brand-100 max-w-2xl mx-auto my-6">
-            <div className="text-4xl mb-3">🔍</div>
+            <div className="text-4xl mb-3">{isHotelsCategory && (filters.nearCity || filters.nearLocality) ? "📍" : "🔍"}</div>
             <h3 className="font-serif text-xl font-bold text-ink mb-2">
-              {t("category.emptyTitle")}
+              {isHotelsCategory && (filters.nearCity || filters.nearLocality)
+                ? t("hotelsNearMe.emptyTitle", {
+                    location: [filters.nearLocality, filters.nearCity].filter(Boolean).join(", "),
+                  })
+                : t("category.emptyTitle")}
             </h3>
             <p className="text-sm text-muted mb-6">
               {priceInvalid
                 ? t("category.emptyPriceInvalid")
-                : hasActiveFilters
-                  ? t("category.emptyFiltered")
-                  : t("category.emptyDefault")}
+                : isHotelsCategory && (filters.nearCity || filters.nearLocality)
+                  ? t("hotelsNearMe.emptyDesc")
+                  : hasActiveFilters
+                    ? t("category.emptyFiltered")
+                    : t("category.emptyDefault")}
             </p>
 
             {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
-              >
-                {t("common.resetAllFilters")}
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {isHotelsCategory && (filters.nearCity || filters.nearLocality) && (
+                  <button
+                    type="button"
+                    onClick={() => setManualCitySignal((s) => s + 1)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-brand-300 bg-white hover:bg-brand-50 text-brand-700 font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                  >
+                    📍 {t("hotelsNearMe.tryAnotherCityBtn")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
+                >
+                  {isHotelsCategory && (filters.nearCity || filters.nearLocality)
+                    ? t("hotelsNearMe.viewAllHotelsBtn")
+                    : t("common.resetAllFilters")}
+                </button>
+              </div>
             )}
           </div>
         ) : (

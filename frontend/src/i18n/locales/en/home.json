@@ -76,6 +76,7 @@
   "featured": {
     "eyebrow": "Trending",
     "title": "Featured listings",
+    "hotelsNearMeCta": "Hotels Near Me",
     "emptyPrefix": "No listings yet — admins can add categories & items from"
   },
   "reviews": {

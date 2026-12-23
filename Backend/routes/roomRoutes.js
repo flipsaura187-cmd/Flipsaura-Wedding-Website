@@ -3,6 +3,7 @@ import { getCurrentUser, requireAuth, requireRole } from "../middleware/auth.js"
 import {
   getRooms,
   getRoom,
+  getRoomAvailability,
   createRoom,
   updateRoom,
   deleteRoom,
@@ -20,6 +21,7 @@ async function optionalAuth(req, res, next) {
 
 // Public or vendor listing
 router.get("/", optionalAuth, getRooms);
+router.get("/:id/availability", optionalAuth, getRoomAvailability);
 router.get("/:id", optionalAuth, getRoom);
 
 // Vendor & Admin CRUD mutations

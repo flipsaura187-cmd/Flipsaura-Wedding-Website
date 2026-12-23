@@ -76,6 +76,7 @@
   "featured": {
     "eyebrow": "लोकप्रिय",
     "title": "Featured Listings",
+    "hotelsNearMeCta": "मेरे आस-पास Hotels",
     "emptyPrefix": "अभी कोई Listing Available नहीं है — Admin Categories और Services यहाँ से जोड़ सकते हैं:"
   },
   "reviews": {

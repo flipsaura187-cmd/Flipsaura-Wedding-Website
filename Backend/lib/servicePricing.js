@@ -3,6 +3,7 @@ import Item from "../models/Item.js";
 import Room from "../models/Room.js";
 import Booking from "../models/Booking.js";
 import { assertItemDateAvailable } from "./musicAvailability.js";
+import { checkRoomRangeAvailability, computeHotelNights } from "./roomAvailability.js";
 
 const ACTIVE_BOOKING_STATUSES = ["paid", "confirmed", "scheduled", "in_progress"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -260,21 +261,32 @@ export async function validateAndPriceCartLine({
 
   let qty = Math.max(1, Math.min(10000, Number(quantity) || 1));
   if (resolved.itemType === "room" && safeDate && safeEndDate) {
-    qty = Math.max(qty, computeDaysBetween(safeDate, safeEndDate));
+    const nights = computeHotelNights(safeDate, safeEndDate);
+    if (nights <= 0) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Check-out date must be after check-in date (minimum 1 night stay).",
+      };
+    }
+    qty = nights;
   }
 
   if (checkAvailability && safeDate) {
     if (resolved.itemType === "room" && room) {
-      const overlappingBookings = await Booking.countDocuments({
-        room: room._id,
-        eventDate: safeDate,
-        status: { $in: ACTIVE_BOOKING_STATUSES },
+      const roomAvail = await checkRoomRangeAvailability({
+        roomId: room._id,
+        hotelId: item._id,
+        checkIn: safeDate,
+        checkOut: safeEndDate,
+        requireCheckOut: false,
+        allowSingleNightFallback: true,
       });
-      if (typeof room.availableRooms === "number" && overlappingBookings >= room.availableRooms) {
+      if (!roomAvail.ok || !roomAvail.available) {
         return {
           ok: false,
-          status: 409,
-          error: `"${room.name}" is fully booked on ${safeDate}. Please choose another date or room.`,
+          status: roomAvail.status || 409,
+          error: roomAvail.error || `"${room.name}" is unavailable for the selected dates.`,
         };
       }
     } else {

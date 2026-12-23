@@ -108,6 +108,7 @@
   },
   "itemCard": {
     "featured": "Featured",
+    "sameLocality": "Same Locality",
     "india": "India",
     "roomsCount": "{{count}} Rooms",
     "setupsIncluded": "{{count}} Setups Included",

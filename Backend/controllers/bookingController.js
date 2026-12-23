@@ -12,6 +12,10 @@ import {
   syncItemBookedDates,
   withItemDateLock,
 } from "../lib/musicAvailability.js";
+import {
+  checkRoomRangeAvailability,
+  withRoomBookingLock,
+} from "../lib/roomAvailability.js";
 
 const STATUS_LABELS = {
   pending: "Booking Placed",
@@ -69,6 +73,78 @@ export async function createBooking(req, res) {
   }
 
   const eventDate = String(req.body.eventDate || "").trim();
+  const endDate = String(req.body.endDate || "").trim();
+  const roomId = req.body.roomId ? String(req.body.roomId).trim() : null;
+
+  // Hotel Room Stay Flow: strictly validate check-in/check-out availability & compute nights * perNightPrice on server
+  if (roomId) {
+    return withRoomBookingLock(roomId, async () => {
+      const roomCheck = await checkRoomRangeAvailability({
+        roomId,
+        hotelId: item._id,
+        checkIn: eventDate,
+        checkOut: endDate,
+        userId: req.user.id,
+        requireCheckOut: true,
+      });
+
+      if (!roomCheck.ok || !roomCheck.available) {
+        return res.status(roomCheck.status || 409).json({
+          ok: false,
+          error: roomCheck.error || "Selected room is unavailable for these dates.",
+        });
+      }
+
+      const recentRoomBooking = await Booking.findOne({
+        user: req.user.id,
+        item: item._id,
+        room: roomCheck.room._id,
+        eventDate: roomCheck.checkIn,
+        endDate: roomCheck.checkOut,
+        status: "pending",
+        createdAt: { $gte: new Date(Date.now() - 10000) },
+      });
+      if (recentRoomBooking) {
+        return res.json({ ok: true, data: { booking: recentRoomBooking } });
+      }
+
+      const booking = await Booking.create({
+        user: req.user.id,
+        item: item._id,
+        room: roomCheck.room._id,
+        vendor: item.vendor,
+        name: req.body.name || req.user.name,
+        email: req.body.email || req.user.email,
+        phone: req.body.phone || req.user.phone,
+        eventDate: roomCheck.checkIn,
+        endDate: roomCheck.checkOut,
+        address: req.body.address,
+        notes: req.body.notes,
+        categorySlug: item.category?.slug || "hotels",
+        packageName: roomCheck.room.name || req.body.packageName || "",
+        packageKey: `room:${String(roomCheck.room._id)}`,
+        quantity: roomCheck.nights,
+        unitPrice: roomCheck.perNightPrice,
+        amount: roomCheck.totalPrice,
+        status: "pending",
+        paymentStatus: roomCheck.totalPrice === 0 ? "paid" : "unpaid",
+        statusHistory: [
+          {
+            status: "pending",
+            label: STATUS_LABELS.pending,
+            note: `Hotel room booking (${roomCheck.nights} night${roomCheck.nights === 1 ? "" : "s"}: ${roomCheck.checkIn} to ${roomCheck.checkOut})`,
+            updatedBy: req.user.id,
+            updatedByRole: req.user.role || "customer",
+            timestamp: new Date(),
+          },
+        ],
+      });
+
+      await invalidateCustomerDashboardCache(req.user.id);
+      return res.json({ ok: true, data: { booking } });
+    });
+  }
+
   const isMusicListing = isMusicSingerItem(item);
 
   return withItemDateLock(
@@ -217,12 +293,27 @@ export async function updateBooking(req, res) {
     }
     if (booking.status !== nextStatus) {
       if (ACTIVE_MUSIC_BOOKING_STATUSES.includes(nextStatus)) {
-        const availCheck = await assertItemDateAvailable(booking.item, booking.eventDate, {
-          excludeBookingId: booking._id,
-          requireDate: false,
-        });
-        if (!availCheck.ok) {
-          return res.status(availCheck.status || 409).json({ ok: false, error: availCheck.error });
+        if (booking.room) {
+          const roomAvail = await checkRoomRangeAvailability({
+            roomId: booking.room,
+            hotelId: booking.item,
+            checkIn: booking.eventDate,
+            checkOut: booking.endDate,
+            excludeBookingId: booking._id,
+            requireCheckOut: false,
+            allowSingleNightFallback: true,
+          });
+          if (!roomAvail.ok || !roomAvail.available) {
+            return res.status(roomAvail.status || 409).json({ ok: false, error: roomAvail.error });
+          }
+        } else {
+          const availCheck = await assertItemDateAvailable(booking.item, booking.eventDate, {
+            excludeBookingId: booking._id,
+            requireDate: false,
+          });
+          if (!availCheck.ok) {
+            return res.status(availCheck.status || 409).json({ ok: false, error: availCheck.error });
+          }
         }
       }
       booking.status = nextStatus;

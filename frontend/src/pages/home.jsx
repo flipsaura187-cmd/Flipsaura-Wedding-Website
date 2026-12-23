@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
+import { MapPin } from "lucide-react";
 import Link from "@/compat/Link";
 import { useRouter } from "@/compat/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -269,8 +270,8 @@ export default function HomePage() {
       </section>
 
       {/* Self-Service Digital Wedding Invitations Spotlight */}
-      <section className="py-10 bg-ivory border-y border-amber-900/10">
-        <div className="max-w-container mx-auto px-4 sm:px-6">
+      <section className="py-10 bg-ivory border-y border-amber-900/10 w-full">
+        <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 rounded-2xl border border-amber-900/15 bg-gradient-to-r from-champagne/80 via-ivory to-white p-6 sm:p-8 shadow-sm">
             <div className="max-w-2xl">
               <span className="inline-block rounded-full bg-wine/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-wine">
@@ -302,8 +303,8 @@ export default function HomePage() {
       </section>
 
       {/* Wedding Inspiration Section */}
-      <section className="py-16 bg-brand-50">
-        <div className="max-w-container mx-auto px-4 sm:px-6">
+      <section className="py-16 bg-brand-50 w-full">
+        <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="mb-10 text-center sm:text-left">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
               {t("inspiration.eyebrow")}
@@ -313,7 +314,7 @@ export default function HomePage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4 md:gap-5">
             {indianWeddingImages.map((image, index) => (
               <div
                 key={index}
@@ -338,15 +339,25 @@ export default function HomePage() {
       </section>
 
       {/* Featured Listings Section */}
-      <section className="py-16 bg-white">
-        <div className="max-w-container mx-auto px-4 sm:px-6">
-          <div className="mb-10 text-center sm:text-left">
-            <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
-              {t("featured.eyebrow")}
-            </span>
-            <h2 className="font-serif text-3xl md:text-4xl font-bold text-ink">
-              {t("featured.title")}
-            </h2>
+      <section className="py-16 bg-white w-full">
+        <div className="w-full px-4 sm:px-6 lg:px-10">
+          <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-center sm:text-left">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
+                {t("featured.eyebrow")}
+              </span>
+              <h2 className="font-serif text-3xl md:text-4xl font-bold text-ink">
+                {t("featured.title")}
+              </h2>
+            </div>
+
+            <Link
+              href="/categories/hotels?nearMe=1"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs sm:text-sm font-bold shadow-xs transition self-center sm:self-auto"
+            >
+              <MapPin className="w-4 h-4 text-brand-600" />
+              <span>{t("featured.hotelsNearMeCta")}</span>
+            </Link>
           </div>
 
           {featured.length > 0 ? (
@@ -367,8 +378,8 @@ export default function HomePage() {
       </section>
 
       {/* Reviews Section */}
-      <section className="py-16 bg-brand-50">
-        <div className="max-w-container mx-auto px-4 sm:px-6">
+      <section className="py-16 bg-brand-50 w-full">
+        <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="mb-10 text-center sm:text-left">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">
               {t("reviews.eyebrow")}

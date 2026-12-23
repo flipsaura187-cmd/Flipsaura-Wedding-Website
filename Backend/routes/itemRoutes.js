@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 import {
   getItems,
   getFilterOptions,
+  reverseGeocodeLocation,
   createItem,
   getItem,
   updateItem,
@@ -20,6 +21,7 @@ const router = express.Router();
 
 router.get("/", getItems);
 router.get("/filter-options", getFilterOptions);
+router.get("/reverse-geocode", reverseGeocodeLocation);
 router.post("/", requireAuth, requireRole("admin", "vendor"), createItem);
 router.get("/:id/availability", getMusicItemAvailability);
 router.put("/:id/availability", requireAuth, updateMusicItemAvailability);

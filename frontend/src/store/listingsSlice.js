@@ -49,6 +49,7 @@ export const fetchCategoryItems = createAsyncThunk(
         totalPages: res.data.totalPages || 1,
         page: Number(params.page) || 1,
         warning: res.data.warning || "",
+        nearMeMeta: res.data.nearMeMeta || null,
         timestamp: Date.now(),
       };
 

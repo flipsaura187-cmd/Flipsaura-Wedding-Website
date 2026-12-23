@@ -8,6 +8,8 @@ import {
   hashQuery,
   invalidateRoomCache,
 } from "../lib/redis.js";
+import { checkRoomRangeAvailability } from "../lib/roomAvailability.js";
+import mongoose from "mongoose";
 
 /**
  * List rooms:
@@ -108,6 +110,68 @@ export async function getRooms(req, res) {
   } catch (error) {
     console.error("getRooms error:", error);
     return res.status(500).json({ ok: false, error: error.message || "Failed to fetch rooms" });
+  }
+}
+
+/**
+ * Check live date-range availability & dynamic night-based pricing for a hotel room.
+ * GET /api/rooms/:id/availability?checkIn=YYYY-MM-DD&checkOut=YYYY-MM-DD
+ */
+export async function getRoomAvailability(req, res) {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(String(id || ""))) {
+      return res.status(400).json({ ok: false, error: "Invalid room ID" });
+    }
+
+    await dbConnect();
+    const checkIn = String(req.query.checkIn || req.query.date || "").trim();
+    const checkOut = String(req.query.checkOut || req.query.endDate || "").trim();
+    const excludeBookingId = req.query.excludeBookingId || null;
+
+    const result = await checkRoomRangeAvailability({
+      roomId: id,
+      checkIn,
+      checkOut,
+      excludeBookingId,
+      userId: req.user?.id || null,
+      requireCheckOut: false,
+      allowSingleNightFallback: Boolean(checkIn && !checkOut),
+    });
+
+    if (result.status === 404) {
+      return res.status(404).json({ ok: false, error: result.error });
+    }
+    if (result.status === 400 && !result.room) {
+      return res.status(400).json({ ok: false, error: result.error });
+    }
+
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      ok: true,
+      data: {
+        roomId: String(result.room?._id || id),
+        hotelId: result.hotel?._id ? String(result.hotel._id) : null,
+        roomName: result.room?.name || "",
+        checkIn: result.checkIn || checkIn,
+        checkOut: result.checkOut || checkOut,
+        nights: result.nights || 0,
+        perNightPrice: result.perNightPrice ?? Number(result.room?.pricePerNight || 0),
+        totalPrice: result.totalPrice || 0,
+        available: Boolean(result.available),
+        remainingRooms: result.remainingRooms ?? 0,
+        totalRooms: result.totalRooms ?? 0,
+        busyDates: result.busyDates || [],
+        bookedDates: result.bookedOutDates || [],
+        unavailableDates: result.unavailableDates || [],
+        unavailableNights: result.unavailableNights || [],
+        today: result.today || "",
+        error: result.available ? "" : result.error || "",
+      },
+    });
+  } catch (error) {
+    console.error("getRoomAvailability error:", error);
+    return res.status(500).json({ ok: false, error: error.message || "Failed to check room availability" });
   }
 }
 

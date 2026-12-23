@@ -221,6 +221,14 @@ export default function ItemCard({ item }) {
             </span>
           </div>
 
+          {item.nearMeMatch?.matchedLocality && (
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] px-2 py-0.5 rounded-full font-semibold">
+                <span>📍</span> {t("itemCard.sameLocality")}
+              </span>
+            </div>
+          )}
+
           {isVenue && (guestCap > 0 || venueSeating > 0 || venueFloating > 0 || item.roomCount > 0) && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink/70 font-medium pt-0.5">
               {guestCap > 0 && (

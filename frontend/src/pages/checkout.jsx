@@ -8,6 +8,7 @@ import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import CartCheckoutView from "@/components/checkout/CartCheckoutView";
 import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
+import { addDaysIso, computeStayNights, getLocalTodayIso } from "@/lib/hotelDateUtils";
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -251,6 +252,7 @@ export default function CheckoutPageCom() {
   const packageKey = sp.get("package") || "";
   const packageName = sp.get("packageName") || "";
   const queryDate = sp.get("date") || "";
+  const queryEndDate = sp.get("endDate") || "";
   const queryPrice = sp.get("price") ? Number(sp.get("price")) : null;
 
   const [item, setItem] = useState(null);
@@ -264,7 +266,7 @@ export default function CheckoutPageCom() {
     email: "",
     phone: "",
     date: queryDate,
-    secondaryDate: "",
+    secondaryDate: queryEndDate || (roomId && queryDate ? addDaysIso(queryDate, 1) : ""),
     time: "",
     address: "",
     secondaryAddress: "",
@@ -272,10 +274,17 @@ export default function CheckoutPageCom() {
     secondaryOption: "",
     notes: "",
   });
+  const [roomAvail, setRoomAvail] = useState({
+    loading: false,
+    available: true,
+    remainingRooms: 0,
+    nights: 0,
+    perNightPrice: queryPrice || 0,
+    totalPrice: queryPrice || 0,
+    error: "",
+  });
 
-  const todayStr = useMemo(() => {
-    return new Date().toISOString().split("T")[0];
-  }, []);
+  const todayStr = useMemo(() => getLocalTodayIso(), []);
 
   // Fetch item details
   useEffect(() => {
@@ -362,10 +371,77 @@ export default function CheckoutPageCom() {
   }, [item, roomId, roomName]);
 
   const catKey = CATEGORY_CONFIGS[categoryType] ? categoryType : "general";
+  const isHotelRoomCheckout = Boolean(catKey === "hotel" && roomId);
   const config = CATEGORY_CONFIGS[catKey];
   const catT = (field, fallback = "") => t(`checkout.categories.${catKey}.${field}`, { defaultValue: fallback });
   const optT = (opt) => t(`checkout.categories.${catKey}.options.${opt}`, { defaultValue: opt });
   const secOptT = (opt) => t(`checkout.categories.${catKey}.secondaryOptions.${opt}`, { defaultValue: opt });
+
+  // Dynamic room availability & night-based pricing check (Hotels with roomId only)
+  useEffect(() => {
+    if (!isHotelRoomCheckout || !roomId) return;
+    if (!form.date || !form.secondaryDate) {
+      setRoomAvail({
+        loading: false,
+        available: false,
+        remainingRooms: 0,
+        nights: 0,
+        perNightPrice: queryPrice || 0,
+        totalPrice: 0,
+        error: form.date ? t("checkout.hotelSelectCheckOutError") : "",
+      });
+      return;
+    }
+
+    const nights = computeStayNights(form.date, form.secondaryDate);
+    if (nights <= 0) {
+      setRoomAvail({
+        loading: false,
+        available: false,
+        remainingRooms: 0,
+        nights: 0,
+        perNightPrice: queryPrice || 0,
+        totalPrice: 0,
+        error: t("checkout.hotelCheckOutAfterCheckInError"),
+      });
+      return;
+    }
+
+    let active = true;
+    setRoomAvail((prev) => ({ ...prev, loading: true, error: "" }));
+    api
+      .get(`/api/rooms/${roomId}/availability`, {
+        params: { checkIn: form.date, checkOut: form.secondaryDate },
+      })
+      .then((res) => {
+        if (!active) return;
+        const d = res.data?.data;
+        if (d) {
+          setRoomAvail({
+            loading: false,
+            available: Boolean(d.available),
+            remainingRooms: Number(d.remainingRooms ?? 0),
+            nights: Number(d.nights ?? nights),
+            perNightPrice: Number(d.perNightPrice ?? queryPrice ?? 0),
+            totalPrice: Number(d.totalPrice ?? 0),
+            error: d.available ? "" : d.error || t("checkout.hotelRoomUnavailableError"),
+          });
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setRoomAvail((prev) => ({
+          ...prev,
+          loading: false,
+          available: false,
+          error: err?.response?.data?.error || t("checkout.hotelRoomUnavailableError"),
+        }));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isHotelRoomCheckout, roomId, form.date, form.secondaryDate, queryPrice, t]);
 
   // Initialize category option defaults when categoryType resolves
   useEffect(() => {
@@ -398,6 +474,18 @@ export default function CheckoutPageCom() {
     if (!form.date) {
       setError(t("checkout.errors.selectValidDate", { label: catT("dateLabel", config.dateLabel).replace(" *", "") }));
       return;
+    }
+
+    if (isHotelRoomCheckout) {
+      const stayNights = computeStayNights(form.date, form.secondaryDate);
+      if (!form.secondaryDate || stayNights <= 0) {
+        setError(t("checkout.hotelCheckOutAfterCheckInError"));
+        return;
+      }
+      if (!roomAvail.available) {
+        setError(roomAvail.error || t("checkout.hotelRoomUnavailableError"));
+        return;
+      }
     }
 
     if (config.addressRequired && !form.address.trim()) {
@@ -469,11 +557,17 @@ export default function CheckoutPageCom() {
         throw new Error(t("checkout.errors.razorpayLoadFailed"));
       }
 
-      const payableAmount = bookingPayloadPrice;
+      const stayNights = isHotelRoomCheckout ? computeStayNights(form.date, form.secondaryDate) : 1;
+      const resolvedPerNight =
+        roomAvail.perNightPrice > 0 ? roomAvail.perNightPrice : bookingPayloadPrice;
+      const payableAmount = isHotelRoomCheckout
+        ? Math.round(resolvedPerNight * Math.max(1, stayNights))
+        : bookingPayloadPrice;
 
       // 2. Create booking
       const { data: j1 } = await api.post("/api/bookings", {
         itemId,
+        ...(isHotelRoomCheckout ? { roomId, endDate: form.secondaryDate, quantity: stayNights } : {}),
         amount: payableAmount,
         name: form.name.trim(),
         email: form.email.trim(),
@@ -541,7 +635,7 @@ export default function CheckoutPageCom() {
     );
   }
 
-  const payableAmount =
+  const baseUnitTariff =
     queryPrice !== null && !Number.isNaN(queryPrice) && queryPrice >= 0
       ? queryPrice
       : Number(item?.price) > 0
@@ -554,11 +648,22 @@ export default function CheckoutPageCom() {
               ? Number(item.pricePerPlateNonVeg)
               : 0;
 
+  const stayNights = isHotelRoomCheckout ? computeStayNights(form.date, form.secondaryDate) : 1;
+  const effectivePerNightPrice =
+    isHotelRoomCheckout && roomAvail.perNightPrice > 0
+      ? roomAvail.perNightPrice
+      : baseUnitTariff;
+  const payableAmount = isHotelRoomCheckout
+    ? stayNights > 0
+      ? Math.round(effectivePerNightPrice * stayNights)
+      : 0
+    : baseUnitTariff;
+
   return (
     <>
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
-      <section className="py-8 md:py-14 bg-white min-h-[85vh]">
-        <div className="max-w-container mx-auto px-4 sm:px-6">
+      <section className="py-8 md:py-14 bg-white min-h-[85vh] w-full">
+        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Form Column */}
             <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-brand-100 shadow-xl shadow-brand-500/5 space-y-6">
@@ -673,7 +778,80 @@ export default function CheckoutPageCom() {
                   </div>
 
                   {/* Primary Date (& optional Secondary Date / Time) */}
-                  {item?._id ? (
+                  {isHotelRoomCheckout ? (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">
+                            {catT("dateLabel", config.dateLabel)}
+                          </label>
+                          <input
+                            type="date"
+                            required
+                            min={todayStr}
+                            value={form.date}
+                            onChange={(e) => {
+                              const nextIn = e.target.value;
+                              setForm((prev) => ({
+                                ...prev,
+                                date: nextIn,
+                                secondaryDate:
+                                  nextIn && (!prev.secondaryDate || prev.secondaryDate <= nextIn)
+                                    ? addDaysIso(nextIn, 1)
+                                    : prev.secondaryDate,
+                              }));
+                            }}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                          />
+                          {config.dateHelp && (
+                            <p className="text-[11px] text-muted mt-1">{catT("dateHelp", config.dateHelp)}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-ink mb-1">
+                            {t("checkout.hotelCheckOutRequiredLabel")}
+                          </label>
+                          <input
+                            type="date"
+                            required
+                            min={addDaysIso(form.date || todayStr, 1)}
+                            value={form.secondaryDate}
+                            onChange={(e) => setForm({ ...form, secondaryDate: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                          />
+                          <p className="text-[11px] text-muted mt-1">
+                            {t("checkout.hotelCheckOutHelper")}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
+                          roomAvail.loading
+                            ? "bg-slate-50 border-slate-200 text-slate-600"
+                            : roomAvail.available && stayNights > 0
+                              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                              : "bg-rose-50 border-rose-200 text-rose-700"
+                        }`}
+                      >
+                        {roomAvail.loading ? (
+                          <span>{t("checkout.checkingHotelRoomAvail")}</span>
+                        ) : roomAvail.available && stayNights > 0 ? (
+                          <span>
+                            ✓ {t("checkout.hotelRoomAvailableBanner", {
+                              nights: stayNights,
+                              remaining: roomAvail.remainingRooms,
+                            })}
+                          </span>
+                        ) : (
+                          <span>
+                            ⚠️ {roomAvail.error || t("checkout.hotelSelectCheckOutError")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ) : item?._id ? (
                     <div className="space-y-3">
                       <div className="space-y-2">
                         <label className="block text-xs font-semibold text-ink">
@@ -707,7 +885,9 @@ export default function CheckoutPageCom() {
                                 onChange={(e) => setForm({ ...form, secondaryDate: e.target.value })}
                                 className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                               />
-                              <p className="text-[11px] text-muted mt-1">{t("checkout.optionalDepartureDate")}</p>
+                              <p className="text-[11px] text-muted mt-1">
+                                {t("checkout.optionalDepartureDate")}
+                              </p>
                             </div>
                           )}
 
@@ -896,8 +1076,8 @@ export default function CheckoutPageCom() {
                 {/* Submit button */}
                 <button
                   type="submit"
-                  disabled={busy}
-                  className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm sm:text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 disabled:opacity-50 transition-all cursor-pointer mt-4"
+                  disabled={busy || (isHotelRoomCheckout && (roomAvail.loading || !roomAvail.available || stayNights <= 0))}
+                  className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm sm:text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer mt-4"
                 >
                   {busy
                     ? t("checkout.submittingRequest")
@@ -911,45 +1091,45 @@ export default function CheckoutPageCom() {
             </div>
 
             {/* Order summary Column */}
-            <aside className="lg:col-span-5 bg-brand-50/70 p-6 sm:p-7 rounded-2xl border border-brand-100 space-y-5 lg:sticky lg:top-24 shadow-xs">
-              <div className="flex items-center justify-between pb-3 border-b border-brand-100">
-                <h3 className="font-serif text-xl font-bold text-ink">{t("checkout.bookingSummary")}</h3>
-                <span className="text-xs font-semibold text-brand-700 bg-brand-100/60 px-2 py-0.5 rounded-md">
+            <aside className="lg:col-span-5 bg-brand-50/70 p-6 sm:p-8 rounded-2xl border border-brand-100 space-y-6 lg:sticky lg:top-24 shadow-xs">
+              <div className="flex items-center justify-between pb-3.5 border-b border-brand-100">
+                <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ink">{t("checkout.bookingSummary")}</h3>
+                <span className="text-xs sm:text-sm font-semibold text-brand-700 bg-brand-100/60 px-2.5 py-1 rounded-lg">
                   {catT("title", config.title)}
                 </span>
               </div>
 
               {/* Item card */}
-              <div className="flex gap-3.5 items-center pb-4 border-b border-brand-100">
+              <div className="flex gap-4 items-center pb-5 border-b border-brand-100">
                 {item.images?.[0] ? (
                   <img
                     src={cldUrl(item.images[0], "f_auto,q_auto,w_200")}
                     alt=""
-                    width={80}
-                    height={80}
+                    width={96}
+                    height={96}
                     loading="lazy"
                     decoding="async"
-                    className="w-20 h-20 rounded-xl object-cover border border-brand-200 shrink-0"
+                    className="w-24 h-24 rounded-xl object-cover border border-brand-200 shrink-0"
                   />
                 ) : (
-                  <div className="w-20 h-20 rounded-xl bg-brand-100/50 flex items-center justify-center text-2xl border border-brand-200 shrink-0">
+                  <div className="w-24 h-24 rounded-xl bg-brand-100/50 flex items-center justify-center text-3xl border border-brand-200 shrink-0">
                     ✨
                   </div>
                 )}
                 <div className="min-w-0">
-                  <h4 className="font-bold text-ink text-sm line-clamp-2 leading-snug">{item.title}</h4>
-                  <div className="text-xs text-muted mt-1 flex items-center gap-1.5 flex-wrap">
+                  <h4 className="font-bold text-ink text-base sm:text-lg line-clamp-2 leading-snug">{item.title}</h4>
+                  <div className="text-sm text-muted mt-1 flex items-center gap-1.5 flex-wrap">
                     <span>📍 {item.city || t("checkout.panIndia")}</span>
                     <span>•</span>
                     <span className="text-brand-700 font-medium">{item.category?.name || catT("title", config.title)}</span>
                   </div>
                   {roomName && (
-                    <div className="inline-flex items-center gap-1 text-xs text-brand-700 font-bold bg-white px-2 py-0.5 rounded-md border border-brand-200 mt-1.5">
+                    <div className="inline-flex items-center gap-1.5 text-sm text-brand-700 font-bold bg-white px-2.5 py-1 rounded-lg border border-brand-200 mt-2">
                       <span>🛏️</span> {roomName}
                     </div>
                   )}
                   {packageName && (
-                    <div className="inline-flex items-center gap-1 text-xs text-brand-700 font-bold bg-white px-2 py-0.5 rounded-md border border-brand-200 mt-1.5">
+                    <div className="inline-flex items-center gap-1.5 text-sm text-brand-700 font-bold bg-white px-2.5 py-1 rounded-lg border border-brand-200 mt-2">
                       <span>{t("checkout.planBadge")}</span> {packageName}
                     </div>
                   )}
@@ -957,19 +1137,37 @@ export default function CheckoutPageCom() {
               </div>
 
               {/* Dynamic Category summary pills */}
-              <div className="space-y-1.5 text-xs text-muted bg-white/80 p-3.5 rounded-xl border border-brand-100">
+              <div className="space-y-2.5 text-sm sm:text-base text-muted bg-white/80 p-4 sm:p-5 rounded-xl border border-brand-100">
                 {packageName && (
-                  <div className="flex justify-between items-center pb-1.5 mb-1.5 border-b border-brand-100/70">
+                  <div className="flex justify-between items-center pb-2 mb-1 border-b border-brand-100/70">
                     <span className="font-medium text-ink">{t("checkout.selectedPackage")}</span>
                     <span className="font-bold text-brand-700">{packageName}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
-                  <span className="font-medium text-ink">{t("checkout.requestedDate")}</span>
+                  <span className="font-medium text-ink">
+                    {isHotelRoomCheckout ? t("checkout.checkInSummaryLabel") : t("checkout.requestedDate")}
+                  </span>
                   <span className="font-semibold text-brand-700">
                     {form.date ? form.date : t("checkout.notSelectedYet")}
                   </span>
                 </div>
+                {isHotelRoomCheckout && (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium text-ink">{t("checkout.checkOutSummaryLabel")}</span>
+                      <span className="font-semibold text-brand-700">
+                        {form.secondaryDate ? form.secondaryDate : t("checkout.notSelectedYet")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium text-ink">{t("checkout.numberOfNightsLabel")}</span>
+                      <span className="font-bold text-ink">
+                        {stayNights > 0 ? t("checkout.nightsValue", { count: stayNights }) : "—"}
+                      </span>
+                    </div>
+                  </>
+                )}
                 {form.categoryOption && form.categoryOption !== packageName && (
                   <div className="flex justify-between items-center">
                     <span className="font-medium text-ink">{catT("optionLabel", config.optionLabel)}:</span>
@@ -991,32 +1189,51 @@ export default function CheckoutPageCom() {
               </div>
 
               {/* Price details */}
-              <div className="space-y-2 text-sm pt-1">
-                <div className="flex justify-between text-muted">
-                  <span>
-                    {packageName
-                      ? t("checkout.packageTariff", { name: packageName })
-                      : roomName
-                        ? t("checkout.roomTariff", { name: roomName })
-                        : t("checkout.servicePrice")}
-                  </span>
-                  <span className="font-semibold text-ink">
-                    {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : t("checkout.priceOnRequest")}
-                  </span>
-                </div>
-                <div className="flex justify-between text-muted text-xs">
+              <div className="space-y-2.5 text-base pt-1">
+                {isHotelRoomCheckout ? (
+                  <>
+                    <div className="flex justify-between text-muted">
+                      <span>{t("checkout.perNightPriceLabel")}</span>
+                      <span className="font-semibold text-ink">
+                        ₹{effectivePerNightPrice.toLocaleString("en-IN")} / {t("checkout.nightUnit")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-muted">
+                      <span>{t("checkout.nightsMultiplierLabel")}</span>
+                      <span className="font-semibold text-ink">
+                        {stayNights > 0
+                          ? `₹${effectivePerNightPrice.toLocaleString("en-IN")} × ${stayNights} ${stayNights === 1 ? t("checkout.nightUnit") : t("checkout.nightsUnit")}`
+                          : "—"}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-between text-muted">
+                    <span>
+                      {packageName
+                        ? t("checkout.packageTariff", { name: packageName })
+                        : roomName
+                          ? t("checkout.roomTariff", { name: roomName })
+                          : t("checkout.servicePrice")}
+                    </span>
+                    <span className="font-semibold text-ink">
+                      {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : t("checkout.priceOnRequest")}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between text-muted text-sm">
                   <span>{t("checkout.gstCharges")}</span>
                   <span className="font-semibold text-emerald-600">{t("checkout.included")}</span>
                 </div>
-                <div className="flex justify-between text-base font-bold text-ink pt-3 border-t border-brand-200">
+                <div className="flex justify-between items-baseline text-lg sm:text-xl font-bold text-ink pt-3.5 border-t border-brand-200">
                   <span>{t("checkout.totalPayable")}</span>
-                  <span className="text-brand-700 text-lg">
+                  <span className="text-brand-700 text-2xl sm:text-3xl font-extrabold">
                     {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : t("checkout.customQuote")}
                   </span>
                 </div>
               </div>
 
-              <div className="text-xs text-muted pt-2 border-t border-brand-100 text-center flex items-center justify-center gap-1.5">
+              <div className="text-sm text-muted pt-2.5 border-t border-brand-100 text-center flex items-center justify-center gap-1.5">
                 <span>🔒</span>
                 <span>{t("checkout.sslSecurity")}</span>
               </div>

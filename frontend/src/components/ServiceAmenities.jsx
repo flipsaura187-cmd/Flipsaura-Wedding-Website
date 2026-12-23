@@ -85,7 +85,7 @@ export default function ServiceAmenities({ facilities = [], categoryName = "Serv
           <p className="text-xs font-bold text-wine uppercase tracking-wider mb-3 flex items-center gap-1.5">
             <span>⭐</span> {t("serviceAmenities.popularAmenities")}
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
             {highlights.map((h, i) => (
               <div
                 key={i}
@@ -104,7 +104,7 @@ export default function ServiceAmenities({ facilities = [], categoryName = "Serv
       )}
 
       {/* Categorized Groups Breakdown */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className={`grid gap-4 ${grouped.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2"}`}>
         {grouped.map(([groupName, items]) => (
           <div
             key={groupName}
@@ -120,7 +120,13 @@ export default function ServiceAmenities({ facilities = [], categoryName = "Serv
               </span>
             </div>
 
-            <ul className="space-y-2.5">
+            <ul
+              className={`grid gap-2.5 ${
+                grouped.length === 1 || groupName === "Popular Amenities"
+                  ? "grid-cols-2 md:grid-cols-3"
+                  : "grid-cols-1 sm:grid-cols-2"
+              }`}
+            >
               {items.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-ink/90">
                   <span className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-[10px] font-bold shrink-0 border border-emerald-200 mt-0.5">

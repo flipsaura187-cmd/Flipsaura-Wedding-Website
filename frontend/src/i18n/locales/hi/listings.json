@@ -271,6 +271,11 @@
     },
     "sidebar": {
       "rentalTariff": "Rental Price",
+      "proceedToCheckout": "Checkout पर आगे बढ़ें",
+      "bookCheckoutWithPrice": "₹{{price}} Book & Pay करें",
+      "quickCheckoutPrompt": "Checkout पर जाने के लिए अपने Event की Details भरें:",
+      "contactPhone": "Mobile नंबर",
+      "checkoutAndPay": "Checkout और Payment पर जाएं →",
       "inquireWhatsApp": "WhatsApp पर Enquiry करें",
       "whatsappOpened": "Beplanr Concierge के साथ WhatsApp Chat खुल गई है!",
       "foodPackages": "Food और Catering Packages",
@@ -525,7 +530,8 @@
       "Banquet Halls": "Banquet Halls",
       "Marriage Garden / Lawns": "Marriage Garden / Lawns",
       "Wedding Resorts": "Wedding Resorts",
-      "Small Function / Party Halls": "Party Halls"
+      "Small Function / Party Halls": "Party Halls",
+      "Meeting Halls": "Meeting Halls"
     },
     "spaces": {
       "Indoor": "Indoor (Banquet Hall)",
@@ -676,7 +682,17 @@
     "nonVegFoodNote": "Customizable Non-Veg Menu Package",
     "areasAvailable": "Available Areas ({{count}})",
     "facilitiesTitle": "Amenities, Catering और Wedding Policies",
-    "capacityFlexible": "Capacity Flexible / Request पर"
+    "capacityFlexible": "Capacity Flexible / Request पर",
+    "showAllSpaces": "सभी {{count}} Spaces देखें",
+    "showAllFacilities": "सभी {{count}} Amenities और Policies देखें",
+    "showFewer": "कम दिखाएं",
+    "readMore": "और पढ़ें",
+    "showLess": "कम दिखाएं",
+    "expandAll": "सभी खोलें",
+    "collapseAll": "सभी बंद करें",
+    "showAllDishes": "सभी {{count}} Dishes देखें",
+    "clickToViewServices": "शामिल Services देखने के लिए Category पर Click करें",
+    "customServicesDesc": "Venue Management द्वारा उपलब्ध कराई गई अतिरिक्त Services और Setup।"
   },
   "photographyOverview": {
     "makeup": {
@@ -989,7 +1005,8 @@
       "Banquet Halls": "Banquet Halls",
       "Marriage Garden / Lawns": "Marriage Garden / Lawns",
       "Wedding Resorts": "Wedding Resorts",
-      "Small Function / Party Halls": "Party Halls"
+      "Small Function / Party Halls": "Party Halls",
+      "Meeting Halls": "Meeting Halls"
     },
     "activeFilters": "Active Filters ({{count}}):",
     "chipKeyword": "Search: \"{{val}}\"",

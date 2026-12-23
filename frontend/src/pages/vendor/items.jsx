@@ -57,8 +57,8 @@ const SERVICE_CATEGORY_CARDS = [
     icon: "🏛️",
     badge: "Venues Catalogue",
     badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
-    description: "Banquet Halls, Marriage Garden / Lawns, Luxury Resorts & Small Function / Party Halls.",
-    highlights: ["Banquet Halls", "Marriage Garden / Lawns", "Wedding Resorts", "Small Function / Party Halls"],
+    description: "Banquet Halls, Marriage Garden / Lawns, Luxury Resorts, Party Halls & Meeting Halls.",
+    highlights: ["Banquet Halls", "Marriage Garden / Lawns", "Wedding Resorts", "Small Function / Party Halls", "Meeting Halls"],
     bgGradient: "from-amber-500/10 via-rose-500/5 to-transparent",
     borderColor: "hover:border-amber-400 hover:shadow-amber-500/10",
   },
@@ -449,7 +449,9 @@ export default function VendorItems() {
               ? "🏰"
               : item.venueType === "Small Function / Party Halls"
                 ? "🎉"
-                : "🏛️";
+                : item.venueType === "Meeting Halls"
+                  ? "🤝"
+                  : "🏛️";
         return {
           label: item.venueType || t("vendor.items.badgeVenue"),
           icon: vIcon,

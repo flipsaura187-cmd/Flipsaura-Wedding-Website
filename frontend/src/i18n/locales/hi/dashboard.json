@@ -913,6 +913,7 @@
         "lawns": "Marriage Lawns",
         "resorts": "Wedding Resorts",
         "partyHalls": "Party Halls",
+        "meetingHalls": "Meeting Halls",
         "cities": "Cities / Districts"
       },
       "tabs": {
@@ -920,7 +921,8 @@
         "banquet": "Banquet Halls ({{count}})",
         "lawn": "Marriage Garden / Lawn ({{count}})",
         "resort": "Wedding Resorts ({{count}})",
-        "party": "Small Events / Party Halls ({{count}})"
+        "party": "Small Events / Party Halls ({{count}})",
+        "meeting": "Meeting Halls ({{count}})"
       },
       "searchPlaceholder": "Name, Area, City, Vendor Name या Phone से Venue Search करें...",
       "loading": "Wedding Venues Load हो रहे हैं...",
@@ -2774,13 +2776,15 @@
         "banquet": "Banquet Hall",
         "garden": "Marriage Garden / Lawn",
         "resort": "Wedding Resorts",
-        "partyHall": "Small Function / Party Hall"
+        "partyHall": "Small Function / Party Hall",
+        "meetingHall": "Meeting Halls"
       },
       "catDescs": {
         "banquet": "भव्य Wedding, संगीत और Reception के लिए बड़ा Indoor AC Hall.",
         "garden": "बड़े Outdoor समारोहों के लिए हरे-भरे Lawn और खुले मैदान।",
         "resort": "Stay Rooms, Lawn और Banquet Hall के साथ Luxury Destination Resorts.",
-        "partyHall": "हल्दी, Mehndi, रोका, जन्मदिन और Pre-Wedding Events के लिए आरामदायक Indoor Hall."
+        "partyHall": "हल्दी, Mehndi, रोका, जन्मदिन और Pre-Wedding Events के लिए आरामदायक Indoor Hall.",
+        "meetingHall": "Seating, Projector, Sound और Catering सुविधाओं से युक्त Conference और Meeting Halls."
       },
       "spaces": {
         "indoor": "Indoor (Banquet Hall)",
@@ -2848,13 +2852,15 @@
         "banquet": "Banquet Hall Rent (₹ / दिन)",
         "garden": "Lawn और Ground Rent (₹ / दिन)",
         "resort": "पूरा Resort Booking Rent (₹ / दिन)",
-        "partyHall": "Party Hall Rent (₹ / Event या दिन)"
+        "partyHall": "Party Hall Rent (₹ / Event या दिन)",
+        "meetingHall": "Meeting Hall Rent (₹ / दिन या Slot)"
       },
       "rentalHints": {
         "banquet": "AC Hall Rent Booking शुल्क",
         "garden": "पूरे Lawn और Outdoor Ground की Booking लागत",
         "resort": "पूरे Resort या Lawn की Booking लागत",
-        "partyHall": "Party Hall Rent Booking शुल्क"
+        "partyHall": "Party Hall Rent Booking शुल्क",
+        "meetingHall": "Conference या Meeting Hall Booking शुल्क"
       },
       "vegPricePlateLabel": "Veg Per-Plate Price (₹ / Plate)",
       "vegBudgetHint": "Veg Food Budget",
@@ -2881,14 +2887,16 @@
         "banquet": "जैसे: शाही झूमर, Stage Decor Space, Bridal Suite और Deluxe Buffet Dining के साथ भव्य AC Banquet Hall...",
         "garden": "जैसे: हरी घास, शाही मंडप Area और 1000+ Guests के लिए पर्याप्त जगह के साथ बड़ा Open-Air Marriage Lawn...",
         "resort": "जैसे: Guest Stay Rooms, बड़े Lawn, Poolside Cocktail Deck और Banquet Hall के साथ Luxury Resort...",
-        "partyHall": "जैसे: हल्दी, Mehndi, रोका, जन्मदिन और 50-250 Guests के पारिवारिक समारोहों के लिए आरामदायक AC Hall..."
+        "partyHall": "जैसे: हल्दी, Mehndi, रोका, जन्मदिन और 50-250 Guests के पारिवारिक समारोहों के लिए आरामदायक AC Hall...",
+        "meetingHall": "जैसे: Projector, Sound System, High-Speed Wi-Fi और Tea/Lunch Seating के साथ आधुनिक AC Meeting और Conference Hall..."
       },
       "detailedPoliciesLabel": "Detailed Description और Wedding Policies",
       "descPlaceholders": {
         "banquet": "Hall Capacity, Central AC, Bridal Dressing Room, Catering Policy, DJ Time और Booking शर्तें बताएं...",
         "garden": "Lawn Ground, Waterproof Tent, Generator Backup, हवन Space, Catering Area और Parking की जानकारी दें...",
         "resort": "Guest Room Packages, Poolside Space, बारात स्वागत, Check-In Policy और Destination Wedding व्यवस्था बताएं...",
-        "partyHall": "Hall Layout, Sound/DJ Space, Theme Decor Options, Catering Setup और Event Time की जानकारी दें..."
+        "partyHall": "Hall Layout, Sound/DJ Space, Theme Decor Options, Catering Setup और Event Time की जानकारी दें...",
+        "meetingHall": "Seating Arrangement (Theatre/Boardroom), AV Setup, Wi-Fi, Refreshment/Catering और Event Time की जानकारी दें..."
       },
       "videosVirtualTour": "{{category}} के लिए Videos और Virtual Tour",
       "videoHint": "YouTube, Vimeo, Reel या सीधा MP4 Link",

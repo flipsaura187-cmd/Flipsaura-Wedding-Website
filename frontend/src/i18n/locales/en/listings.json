@@ -271,6 +271,11 @@
     },
     "sidebar": {
       "rentalTariff": "Rental Tariff",
+      "proceedToCheckout": "Proceed to Checkout",
+      "bookCheckoutWithPrice": "Book & Pay ₹{{price}}",
+      "quickCheckoutPrompt": "Enter your event details to continue to checkout:",
+      "contactPhone": "Mobile Number",
+      "checkoutAndPay": "Proceed to Checkout & Pay →",
       "inquireWhatsApp": "Inquire on WhatsApp",
       "whatsappOpened": "WhatsApp chat opened with Beplanr Concierge!",
       "foodPackages": "Food & Catering Packages",
@@ -525,7 +530,8 @@
       "Banquet Halls": "Banquet Halls",
       "Marriage Garden / Lawns": "Marriage Garden / Lawns",
       "Wedding Resorts": "Wedding Resorts",
-      "Small Function / Party Halls": "Party Halls"
+      "Small Function / Party Halls": "Party Halls",
+      "Meeting Halls": "Meeting Halls"
     },
     "spaces": {
       "Indoor": "Indoor (Banquet Hall)",
@@ -676,7 +682,17 @@
     "nonVegFoodNote": "Customizable non-veg menu package",
     "areasAvailable": "Areas Available ({{count}})",
     "facilitiesTitle": "Facilities, Catering & Wedding Policies",
-    "capacityFlexible": "Capacity flexible / on request"
+    "capacityFlexible": "Capacity flexible / on request",
+    "showAllSpaces": "View all {{count}} spaces",
+    "showAllFacilities": "Show all {{count}} policies & facilities",
+    "showFewer": "Show fewer",
+    "readMore": "Read more",
+    "showLess": "Show less",
+    "expandAll": "Expand All",
+    "collapseAll": "Collapse All",
+    "showAllDishes": "Show all {{count}} dishes",
+    "clickToViewServices": "Click a category to expand and view included services",
+    "customServicesDesc": "Additional services and equipment configured by this venue."
   },
   "photographyOverview": {
     "makeup": {
@@ -989,7 +1005,8 @@
       "Banquet Halls": "Banquet Halls",
       "Marriage Garden / Lawns": "Marriage Garden / Lawns",
       "Wedding Resorts": "Wedding Resorts",
-      "Small Function / Party Halls": "Party Halls"
+      "Small Function / Party Halls": "Party Halls",
+      "Meeting Halls": "Meeting Halls"
     },
     "activeFilters": "Active Filters ({{count}}):",
     "chipKeyword": "Keyword: \"{{val}}\"",

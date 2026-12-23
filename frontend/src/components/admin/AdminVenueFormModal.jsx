@@ -36,6 +36,12 @@ export const VENUE_PRIMARY_CATEGORIES = [
     icon: "🎉",
     desc: "Cosy indoor spaces for Haldi, Mehndi, Roka, birthdays & pre-wedding events.",
   },
+  {
+    id: "Meeting Halls",
+    label: "Meeting Halls",
+    icon: "🤝",
+    desc: "Equipped conference, seminar & corporate meeting halls with seating, AV & catering.",
+  },
 ];
 
 export const SPACE_OPTIONS = [
@@ -205,6 +211,40 @@ export const getDefaultsForCategory = (catId) => {
         videos: [],
       };
 
+    case "Meeting Halls":
+      return {
+        title: "",
+        guestCapacity: "",
+        seatingCapacity: "",
+        floatingCapacity: "",
+        roomCount: "",
+        rentalPrice: "",
+        pricePerPlateVeg: "",
+        pricePerPlateNonVeg: "",
+        vegMenu: [],
+        nonVegMenu: [],
+        vegMenuDescription: "",
+        nonVegMenuDescription: "",
+        spaceTypes: ["Indoor"],
+        spaceAreas: {
+          Indoor: { name: "Conference / Meeting Hall", seating: "", floating: "" },
+        },
+        venueFeatures: [
+          "Central Air Conditioning (AC)",
+          "24/7 Power Backup Generator",
+          "In-House Catering Available",
+          "Outside Catering Allowed",
+          "Valet Parking Available",
+        ],
+        mainCategories: [],
+        subcategories: [],
+        customSubcategoriesMap: {},
+        about: "",
+        description: "",
+        images: [],
+        videos: [],
+      };
+
     case "Small Function / Party Halls":
       return {
         title: "",
@@ -295,6 +335,7 @@ export default function AdminVenueFormModal({
       "Marriage Garden / Lawns": t("adminComponents.venueForm.cats.garden"),
       "Wedding Resorts": t("adminComponents.venueForm.cats.resort"),
       "Small Function / Party Halls": t("adminComponents.venueForm.cats.partyHall"),
+      "Meeting Halls": t("adminComponents.venueForm.cats.meetingHall"),
     };
     return map[id] || id;
   };
@@ -304,6 +345,7 @@ export default function AdminVenueFormModal({
       "Marriage Garden / Lawns": t("adminComponents.venueForm.catDescs.garden"),
       "Wedding Resorts": t("adminComponents.venueForm.catDescs.resort"),
       "Small Function / Party Halls": t("adminComponents.venueForm.catDescs.partyHall"),
+      "Meeting Halls": t("adminComponents.venueForm.catDescs.meetingHall"),
     };
     return map[id] || fallback;
   };
@@ -1088,7 +1130,7 @@ export default function AdminVenueFormModal({
               {t("adminComponents.venueForm.step1Guide")}
             </p>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
               {VENUE_PRIMARY_CATEGORIES.map((cat) => {
                 const isCurrentActive = activeCategoryTab === cat.id;
                 const isSaved = Boolean(savedCategoryMap[cat.id]);
@@ -1565,6 +1607,8 @@ export default function AdminVenueFormModal({
                       ? t("adminComponents.venueForm.rentalLabels.resort")
                       : activeCategoryTab === "Small Function / Party Halls"
                       ? t("adminComponents.venueForm.rentalLabels.partyHall")
+                      : activeCategoryTab === "Meeting Halls"
+                      ? t("adminComponents.venueForm.rentalLabels.meetingHall")
                       : t("adminComponents.venueForm.rentalLabels.banquet")}
                   </label>
                   <div className="relative">
@@ -1587,6 +1631,8 @@ export default function AdminVenueFormModal({
                       ? t("adminComponents.venueForm.rentalHints.resort")
                       : activeCategoryTab === "Small Function / Party Halls"
                       ? t("adminComponents.venueForm.rentalHints.partyHall")
+                      : activeCategoryTab === "Meeting Halls"
+                      ? t("adminComponents.venueForm.rentalHints.meetingHall")
                       : t("adminComponents.venueForm.rentalHints.banquet")}
                   </span>
                 </div>
@@ -2092,6 +2138,8 @@ export default function AdminVenueFormModal({
                       ? t("adminComponents.venueForm.aboutPlaceholders.resort")
                       : activeCategoryTab === "Small Function / Party Halls"
                       ? t("adminComponents.venueForm.aboutPlaceholders.partyHall")
+                      : activeCategoryTab === "Meeting Halls"
+                      ? t("adminComponents.venueForm.aboutPlaceholders.meetingHall")
                       : t("adminComponents.venueForm.aboutPlaceholders.banquet")
                   }
                   className="w-full px-3.5 py-2 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"
@@ -2114,6 +2162,8 @@ export default function AdminVenueFormModal({
                       ? t("adminComponents.venueForm.descPlaceholders.resort")
                       : activeCategoryTab === "Small Function / Party Halls"
                       ? t("adminComponents.venueForm.descPlaceholders.partyHall")
+                      : activeCategoryTab === "Meeting Halls"
+                      ? t("adminComponents.venueForm.descPlaceholders.meetingHall")
                       : t("adminComponents.venueForm.descPlaceholders.banquet")
                   }
                   className="w-full px-3.5 py-2 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm"

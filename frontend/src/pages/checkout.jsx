@@ -7,7 +7,6 @@ import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import CartCheckoutView from "@/components/checkout/CartCheckoutView";
-import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import { addDaysIso, computeStayNights, getLocalTodayIso } from "@/lib/hotelDateUtils";
 
 const loadRazorpayScript = () => {
@@ -253,6 +252,9 @@ export default function CheckoutPageCom() {
   const packageName = sp.get("packageName") || "";
   const queryDate = sp.get("date") || "";
   const queryEndDate = sp.get("endDate") || "";
+  const queryName = sp.get("name") || "";
+  const queryPhone = sp.get("phone") || "";
+  const queryGuests = sp.get("guests") || "";
   const queryPrice = sp.get("price") ? Number(sp.get("price")) : null;
 
   const [item, setItem] = useState(null);
@@ -262,9 +264,9 @@ export default function CheckoutPageCom() {
 
   // Unified, category-aware checkout form state
   const [form, setForm] = useState({
-    name: "",
+    name: queryName,
     email: "",
-    phone: "",
+    phone: queryPhone,
     date: queryDate,
     secondaryDate: queryEndDate || (roomId && queryDate ? addDaysIso(queryDate, 1) : ""),
     time: "",
@@ -272,7 +274,7 @@ export default function CheckoutPageCom() {
     secondaryAddress: "",
     categoryOption: "",
     secondaryOption: "",
-    notes: "",
+    notes: queryGuests ? `Expected Guests: ${queryGuests}` : "",
   });
   const [roomAvail, setRoomAvail] = useState({
     loading: false,
@@ -318,18 +320,26 @@ export default function CheckoutPageCom() {
     const name = (item.category?.name || "").toLowerCase().trim();
     const title = (item.title || "").toLowerCase();
 
+    if (roomId || roomName) {
+      return "hotel";
+    }
     if (slug.includes("mehndi") || name.includes("mehndi") || title.includes("mehndi")) {
       return "mehndi";
+    }
+    if (
+      slug === "venues" ||
+      slug.includes("venue") ||
+      name.includes("venue") ||
+      Boolean(item.venueType) ||
+      packageKey === "rental" ||
+      packageKey === "veg_plate"
+    ) {
+      return "venue";
     }
     if (
       slug === "hotels" ||
       slug.includes("hotel") ||
       name.includes("hotel") ||
-      title.includes("hotel") ||
-      title.includes("resort") ||
-      title.includes("inn") ||
-      roomId ||
-      roomName ||
       (Array.isArray(item.rooms) && item.rooms.length > 0)
     ) {
       return "hotel";
@@ -342,9 +352,6 @@ export default function CheckoutPageCom() {
     }
     if (slug.includes("catering") || slug.includes("food") || name.includes("catering")) {
       return "catering";
-    }
-    if (slug.includes("venue") || name.includes("venue")) {
-      return "venue";
     }
     if (slug.includes("transport") || slug.includes("car") || name.includes("transport")) {
       return "transport";
@@ -367,8 +374,11 @@ export default function CheckoutPageCom() {
     if (slug.includes("planning") || slug.includes("decor") || name.includes("planning") || name.includes("decor")) {
       return "planning";
     }
+    if (title.includes("hotel") || title.includes("resort") || title.includes("inn")) {
+      return "hotel";
+    }
     return "general";
-  }, [item, roomId, roomName]);
+  }, [item, roomId, roomName, packageKey]);
 
   const catKey = CATEGORY_CONFIGS[categoryType] ? categoryType : "general";
   const isHotelRoomCheckout = Boolean(catKey === "hotel" && roomId);
@@ -445,7 +455,7 @@ export default function CheckoutPageCom() {
 
   // Initialize category option defaults when categoryType resolves
   useEffect(() => {
-    if (packageName) {
+    if (packageName && catKey !== "venue") {
       setForm((prev) => ({
         ...prev,
         categoryOption: prev.categoryOption || packageName,
@@ -458,7 +468,7 @@ export default function CheckoutPageCom() {
         secondaryOption: prev.secondaryOption || config.defaultSecondaryOption || "",
       }));
     }
-  }, [config, packageName]);
+  }, [config, packageName, catKey]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -850,63 +860,6 @@ export default function CheckoutPageCom() {
                           </span>
                         )}
                       </div>
-                    </div>
-                  ) : item?._id ? (
-                    <div className="space-y-3">
-                      <div className="space-y-2">
-                        <label className="block text-xs font-semibold text-ink">
-                          {catT("dateLabel", config.dateLabel)}
-                        </label>
-                        <MusicAvailabilityCalendar
-                          itemId={item._id}
-                          endpoint={`/api/items/${item._id}/schedule`}
-                          mode="customer"
-                          compact={true}
-                          selectedDate={form.date}
-                          onSelectDate={(d) => setForm((prev) => ({ ...prev, date: d }))}
-                          initialAvailability={item.scheduleAvailability || item.musicAvailability || null}
-                        />
-                        {config.dateHelp && (
-                          <p className="text-[11px] text-muted mt-1">{catT("dateHelp", config.dateHelp)}</p>
-                        )}
-                      </div>
-
-                      {(config.showCheckOut || config.showTime) && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {config.showCheckOut && (
-                            <div>
-                              <label className="block text-xs font-semibold text-ink mb-1">
-                                {catT("checkOutLabel", config.checkOutLabel)}
-                              </label>
-                              <input
-                                type="date"
-                                min={form.date || todayStr}
-                                value={form.secondaryDate}
-                                onChange={(e) => setForm({ ...form, secondaryDate: e.target.value })}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
-                              />
-                              <p className="text-[11px] text-muted mt-1">
-                                {t("checkout.optionalDepartureDate")}
-                              </p>
-                            </div>
-                          )}
-
-                          {config.showTime && (
-                            <div>
-                              <label className="block text-xs font-semibold text-ink mb-1">
-                                {catT("timeLabel", config.timeLabel)}
-                              </label>
-                              <input
-                                type="text"
-                                value={form.time}
-                                onChange={(e) => setForm({ ...form, time: e.target.value })}
-                                placeholder={catT("timePlaceholder", config.timePlaceholder)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      )}
                     </div>
                   ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

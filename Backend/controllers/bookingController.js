@@ -67,7 +67,12 @@ export async function createBooking(req, res) {
   const item = await Item.findById(itemId).populate("category", "name slug");
   if (!item) return res.status(404).json({ ok: false, error: "Item not found" });
 
-  let bookingAmount = item.price;
+  let bookingAmount =
+    Number(item.price) > 0
+      ? Number(item.price)
+      : Number(item.rentalPrice) > 0
+        ? Number(item.rentalPrice)
+        : 0;
   if (req.body.amount !== undefined && Number(req.body.amount) >= 0) {
     bookingAmount = Number(req.body.amount);
   }

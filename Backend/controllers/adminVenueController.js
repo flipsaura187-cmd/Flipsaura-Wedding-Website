@@ -23,6 +23,7 @@ export const VENUE_PRIMARY_CATEGORIES = [
   "Marriage Garden / Lawns",
   "Wedding Resorts",
   "Small Function / Party Halls",
+  "Meeting Halls",
 ];
 
 function sanitizeSpaceAreas(raw) {

@@ -913,6 +913,7 @@
         "lawns": "Marriage Lawns",
         "resorts": "Wedding Resorts",
         "partyHalls": "Party Halls",
+        "meetingHalls": "Meeting Halls",
         "cities": "Cities / Districts"
       },
       "tabs": {
@@ -920,7 +921,8 @@
         "banquet": "Banquet Halls ({{count}})",
         "lawn": "Marriage Garden / Lawns ({{count}})",
         "resort": "Wedding Resorts ({{count}})",
-        "party": "Small Function / Party Halls ({{count}})"
+        "party": "Small Function / Party Halls ({{count}})",
+        "meeting": "Meeting Halls ({{count}})"
       },
       "searchPlaceholder": "Search venues by name, locality, city, vendor name, or phone...",
       "loading": "Loading wedding venues...",
@@ -2774,13 +2776,15 @@
         "banquet": "Banquet Halls",
         "garden": "Marriage Garden / Lawns",
         "resort": "Wedding Resorts",
-        "partyHall": "Small Function / Party Halls"
+        "partyHall": "Small Function / Party Halls",
+        "meetingHall": "Meeting Halls"
       },
       "catDescs": {
         "banquet": "Grand indoor AC halls for lavish wedding ceremonies, sangeet & receptions.",
         "garden": "Expansive green lawns & open-air grounds for grand outdoor celebrations.",
         "resort": "Luxury destination resorts with stay rooms, lawns, and banquet halls.",
-        "partyHall": "Cosy indoor spaces for Haldi, Mehndi, Roka, birthdays & pre-wedding events."
+        "partyHall": "Cosy indoor spaces for Haldi, Mehndi, Roka, birthdays & pre-wedding events.",
+        "meetingHall": "Equipped conference, seminar & corporate meeting halls with seating, AV & catering."
       },
       "spaces": {
         "indoor": "Indoor (Banquet Hall)",
@@ -2848,13 +2852,15 @@
         "banquet": "Banquet Hall Rental (₹ / day)",
         "garden": "Lawn & Ground Rental (₹ / day)",
         "resort": "Full Resort Booking Tariff (₹ / day)",
-        "partyHall": "Party Hall Rental (₹ / event or day)"
+        "partyHall": "Party Hall Rental (₹ / event or day)",
+        "meetingHall": "Meeting Hall Rental (₹ / day or slot)"
       },
       "rentalHints": {
         "banquet": "AC hall rental booking charge",
         "garden": "Full lawn & outdoor ground booking cost",
         "resort": "Complete resort or lawn booking tariff",
-        "partyHall": "Party hall rental booking charge"
+        "partyHall": "Party hall rental booking charge",
+        "meetingHall": "Conference or meeting hall rental tariff"
       },
       "vegPricePlateLabel": "Veg Price per Plate (₹ / plate)",
       "vegBudgetHint": "Veg catering food budget",
@@ -2881,14 +2887,16 @@
         "banquet": "e.g. Grand air-conditioned banquet hall with royal crystal chandeliers, stage decor space, bridal suite, and deluxe buffet dining...",
         "garden": "e.g. Expansive open-air marriage lawn with lush green grass, royal mandap setup area, and ample space for 1000+ wedding guests...",
         "resort": "e.g. Premier luxury destination resort featuring guest stay rooms, sprawling lawn, poolside cocktail deck, and banquet hall...",
-        "partyHall": "e.g. Cosy air-conditioned celebration hall ideal for Haldi, Mehndi, Roka, birthdays, and intimate family gatherings of 50-250 guests..."
+        "partyHall": "e.g. Cosy air-conditioned celebration hall ideal for Haldi, Mehndi, Roka, birthdays, and intimate family gatherings of 50-250 guests...",
+        "meetingHall": "e.g. Well-equipped air-conditioned conference and meeting hall with projector, PA sound system, Wi-Fi, and tea/lunch seating..."
       },
       "detailedPoliciesLabel": "Detailed Description & Wedding Policies",
       "descPlaceholders": {
         "banquet": "Describe hall capacity, central AC, bridal dressing room, in-house/outside catering policy, DJ timings, and booking terms...",
         "garden": "Describe lawn grounds, waterproof tent/shamiana, power generator backup, hawan ritual space, catering area, and parking...",
         "resort": "Describe guest room packages, poolside event space, baraat welcome, check-in policies, catering, and destination wedding arrangements...",
-        "partyHall": "Describe hall layout, sound/DJ space, balloon/theme decor options, catering setup, and half-day / full-day event timing..."
+        "partyHall": "Describe hall layout, sound/DJ space, balloon/theme decor options, catering setup, and half-day / full-day event timing...",
+        "meetingHall": "Describe seating arrangement (theatre/boardroom), AV equipment, Wi-Fi, refreshment/catering options, and hourly or full-day booking terms..."
       },
       "videosVirtualTour": "Videos & Virtual Tour for {{category}}",
       "videoHint": "YouTube, Vimeo, Reel, or Direct MP4 link",

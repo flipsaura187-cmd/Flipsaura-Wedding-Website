@@ -12,6 +12,7 @@ export const VENUE_PRIMARY_CATEGORIES = [
   { id: "Marriage Garden / Lawns", label: "Marriage Garden / Lawns", icon: "🌿" },
   { id: "Wedding Resorts", label: "Wedding Resorts", icon: "🏰" },
   { id: "Small Function / Party Halls", label: "Party Halls", icon: "🎉" },
+  { id: "Meeting Halls", label: "Meeting Halls", icon: "🤝" },
 ];
 
 export const VENUE_SPACE_OPTIONS = [

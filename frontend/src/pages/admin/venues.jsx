@@ -64,12 +64,14 @@ export default function AdminVenuesPage() {
     let lawns = 0;
     let resorts = 0;
     let partyHalls = 0;
+    let meetingHalls = 0;
 
     venues.forEach((v) => {
       const vt = (v.venueType || "").toLowerCase();
       if (vt.includes("banquet")) banquets++;
       else if (vt.includes("lawn") || vt.includes("garden")) lawns++;
       else if (vt.includes("resort")) resorts++;
+      else if (vt.includes("meeting")) meetingHalls++;
       else if (vt.includes("party") || vt.includes("small") || vt.includes("function")) partyHalls++;
       else banquets++;
     });
@@ -80,6 +82,7 @@ export default function AdminVenuesPage() {
       lawns,
       resorts,
       partyHalls,
+      meetingHalls,
     };
   }, [venues]);
 
@@ -92,6 +95,7 @@ export default function AdminVenuesPage() {
         if (selectedTypeTab === "banquet" && !vt.includes("banquet")) return false;
         if (selectedTypeTab === "lawn" && (!vt.includes("lawn") && !vt.includes("garden"))) return false;
         if (selectedTypeTab === "resort" && !vt.includes("resort")) return false;
+        if (selectedTypeTab === "meeting" && !vt.includes("meeting")) return false;
         if (selectedTypeTab === "party" && (!vt.includes("party") && !vt.includes("small") && !vt.includes("function"))) return false;
       }
 
@@ -208,7 +212,7 @@ export default function AdminVenuesPage() {
       )}
 
       {/* Aggregate Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xl">🏛️</span>
@@ -247,6 +251,14 @@ export default function AdminVenuesPage() {
             <span className="text-xs text-muted font-medium">{t("admin.venues.stats.partyHalls")}</span>
           </div>
           <p className="text-2xl font-bold text-amber-700">{stats.partyHalls}</p>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xl">🤝</span>
+            <span className="text-xs text-muted font-medium">{t("admin.venues.stats.meetingHalls")}</span>
+          </div>
+          <p className="text-2xl font-bold text-sky-700">{stats.meetingHalls}</p>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
@@ -318,6 +330,18 @@ export default function AdminVenuesPage() {
           }`}
         >
           🎉 {t("admin.venues.tabs.party", { count: stats.partyHalls })}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelectedTypeTab("meeting")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            selectedTypeTab === "meeting"
+              ? "bg-brand-600 text-white shadow-xs"
+              : "text-ink/70 hover:bg-brand-50"
+          }`}
+        >
+          🤝 {t("admin.venues.tabs.meeting", { count: stats.meetingHalls })}
         </button>
       </div>
 

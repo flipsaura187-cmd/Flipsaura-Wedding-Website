@@ -18,6 +18,7 @@ import OpeningGateOverlay from "./OpeningGateOverlay";
 import BurgundyBlossomInterlude3D from "./cinema/BurgundyBlossomInterlude3D";
 import BurgundyBlossomClosing3D from "./cinema/BurgundyBlossomClosing3D";
 import BurgundyBlossomEditorialSuite from "./cinema/BurgundyBlossomEditorialSuite";
+import { formatCleanTimeRange } from "./eventTimeUtils";
 import EditorialPhotoFrame3D from "./cinema/EditorialPhotoFrame3D";
 import WatermarkOverlay from "./WatermarkOverlay";
 import LuxuryGuestInteractions from "./LuxuryGuestInteractions";
@@ -923,7 +924,13 @@ export default function InvitationRenderer({
         sample?.headerBlessing ||
         "Together with our families",
       weddingDate: source?.weddingDate || sample?.weddingDate || "2026-12-14",
-      weddingTime: source?.weddingTime || sample?.weddingTime || "7:30 PM",
+      weddingTime: isPlumVelvet
+        ? content && Object.prototype.hasOwnProperty.call(content, "weddingTime")
+          ? formatCleanTimeRange(content.weddingTime, weddingEndTime)
+          : demoShowcase
+          ? formatCleanTimeRange(sample?.weddingTime || "", weddingEndTime)
+          : formatCleanTimeRange("", weddingEndTime)
+        : source?.weddingTime || sample?.weddingTime || "7:30 PM",
       coverImageUrl: sanitizeAssetUrl(
         source?.coverImageUrl || sample?.coverImageUrl || ""
       ),
@@ -1006,7 +1013,7 @@ export default function InvitationRenderer({
         "",
       musicTrackKey: source?.music?.trackKey || "shehnai-soft",
     };
-  }, [template, content, demoShowcase, resolvedTierCode]);
+  }, [template, content, demoShowcase, resolvedTierCode, weddingEndTime, isPlumVelvet]);
 
   const palette = {
     ivoryBg: template?.designConfig?.palette?.ivoryBg || profile.surfaceBg || "#FBF8F2",
@@ -1515,7 +1522,7 @@ export default function InvitationRenderer({
                   <span style={{ color: accentGold }}>&bull;</span>
                   <span>
                     {merged.weddingTime}
-                    {weddingEndTime ? ` – ${weddingEndTime}` : ""}
+                    {!isPlumVelvet && weddingEndTime ? ` – ${weddingEndTime}` : ""}
                     {timeZone ? ` ${timeZone.split(" ")[0]}` : ""}
                   </span>
                 </>
@@ -2181,9 +2188,19 @@ export default function InvitationRenderer({
                             >
                               {String(idx + 1).padStart(2, "0")} &mdash; {eventDisplay.categoryLabel}
                             </span>
-                            <span className="text-xs font-medium opacity-75">
-                              {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
-                            </span>
+                            {(() => {
+                              const cleanedTime = isPlumVelvet
+                                ? formatCleanTimeRange(eventItem.time)
+                                : eventItem.time;
+                              const dateTimeText = [eventItem.date, cleanedTime]
+                                .filter(Boolean)
+                                .join(" • ");
+                              return dateTimeText ? (
+                                <span className="text-xs font-medium opacity-75">
+                                  {dateTimeText}
+                                </span>
+                              ) : null;
+                            })()}
                           </div>
                           <h3
                             className="mt-1.5 font-editorial text-2xl font-semibold"
@@ -2234,9 +2251,17 @@ export default function InvitationRenderer({
                             >
                               {toRomanNumeral(idx)}. {eventDisplay.categoryLabel}
                             </p>
-                            <p className="mt-1 text-xs opacity-75">
-                              {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
-                            </p>
+                            {(() => {
+                              const cleanedTime = isPlumVelvet
+                                ? formatCleanTimeRange(eventItem.time)
+                                : eventItem.time;
+                              const dateTimeText = [eventItem.date, cleanedTime]
+                                .filter(Boolean)
+                                .join(" • ");
+                              return dateTimeText ? (
+                                <p className="mt-1 text-xs opacity-75">{dateTimeText}</p>
+                              ) : null;
+                            })()}
                           </div>
 
                           <div className="sm:col-span-8">

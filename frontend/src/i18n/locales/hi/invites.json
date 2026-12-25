@@ -556,6 +556,7 @@
       "subtitle": "अपने जश्न की तारीख, समारोह का समय और Local Time Zone सेट करें ताकि मेहमान शुभ मुहूर्त न चूकें।",
       "dateLabel": "मुख्य शादी की तारीख *",
       "startTimeLabel": "शुरू होने का समय",
+      "optionalLabel": "वैकल्पिक",
       "startTimePlaceholder": "जैसे: शाम 7:30 बजे",
       "endTimeLabel": "समाप्ति समय (Optional)",
       "endTimePlaceholder": "जैसे: रात 10:30 बजे",

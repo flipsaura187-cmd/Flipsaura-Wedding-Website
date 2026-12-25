@@ -556,6 +556,7 @@
       "subtitle": "Set your celebration date, ceremony timing window, and local time zone so guests never miss the auspicious moment.",
       "dateLabel": "Main Wedding Date *",
       "startTimeLabel": "Start Time",
+      "optionalLabel": "Optional",
       "startTimePlaceholder": "e.g. 7:30 PM",
       "endTimeLabel": "End Time (Optional)",
       "endTimePlaceholder": "e.g. 10:30 PM",

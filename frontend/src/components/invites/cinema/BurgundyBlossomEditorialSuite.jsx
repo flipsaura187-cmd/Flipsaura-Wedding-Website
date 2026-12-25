@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { resolveEventDisplay } from "../eventDisplay";
+import { formatCleanTimeRange } from "../eventTimeUtils";
 import { resolveBlossomColorTheme } from "../invitationThemes";
 import LuxuryGuestInteractions from "../LuxuryGuestInteractions";
 import BurgundyBlossomInterlude3D from "./BurgundyBlossomInterlude3D";
@@ -344,22 +345,27 @@ export default function BurgundyBlossomEditorialSuite({
           </div>
 
           {/* Subtle Date & Venue Ribbon */}
-          <div
-            className="mt-6 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border px-5 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase"
-            style={{
-              borderColor: hairline,
-              backgroundColor: isDark ? "rgba(32, 7, 18, 0.55)" : "rgba(255, 252, 248, 0.72)",
-              color: textMain,
-            }}
-          >
-            <span>{readableDate}</span>
-            {merged.weddingTime && (
-              <>
-                <span style={{ color: goldAccent }}>•</span>
-                <span>{merged.weddingTime}</span>
-              </>
-            )}
-          </div>
+          {(() => {
+            const cleanHeroTime = formatCleanTimeRange(merged.weddingTime);
+            return (
+              <div
+                className="mt-6 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border px-5 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase"
+                style={{
+                  borderColor: hairline,
+                  backgroundColor: isDark ? "rgba(32, 7, 18, 0.55)" : "rgba(255, 252, 248, 0.72)",
+                  color: textMain,
+                }}
+              >
+                <span>{readableDate}</span>
+                {cleanHeroTime && (
+                  <>
+                    <span style={{ color: goldAccent }}>•</span>
+                    <span>{cleanHeroTime}</span>
+                  </>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Bottom Botanical Spacing handled organically by hero-botanical-garden.jpg */}
@@ -840,20 +846,26 @@ export default function BurgundyBlossomEditorialSuite({
                           {display.heading}
                         </h3>
 
-                        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#FAF3EA]/90">
-                          {ev.date && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <Calendar className="h-3.5 w-3.5 text-[#DFBC7C]" aria-hidden="true" />
-                              <span>{formatReadableDate(ev.date, ev.date)}</span>
-                            </span>
-                          )}
-                          {ev.time && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <Clock className="h-3.5 w-3.5 text-[#DFBC7C]" aria-hidden="true" />
-                              <span>{ev.time}</span>
-                            </span>
-                          )}
-                        </div>
+                        {(() => {
+                          const cleanEvTime = formatCleanTimeRange(ev.time);
+                          if (!ev.date && !cleanEvTime) return null;
+                          return (
+                            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#FAF3EA]/90">
+                              {ev.date && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Calendar className="h-3.5 w-3.5 text-[#DFBC7C]" aria-hidden="true" />
+                                  <span>{formatReadableDate(ev.date, ev.date)}</span>
+                                </span>
+                              )}
+                              {cleanEvTime && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Clock className="h-3.5 w-3.5 text-[#DFBC7C]" aria-hidden="true" />
+                                  <span>{cleanEvTime}</span>
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {ev.venueName && (
                           <p className="mt-2.5 inline-flex items-center justify-center gap-1.5 text-xs text-[#FAF3EA]/80">

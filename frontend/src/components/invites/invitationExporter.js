@@ -1,6 +1,13 @@
 import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
 import { resolveTemplateProfile } from "./invitationThemes";
 import { resolveEventDisplay } from "./eventDisplay";
+import { formatCleanTimeRange } from "./eventTimeUtils";
+import {
+  isNativePlatform,
+  normalizeShareUrlForNative,
+  saveAndShareBlobNative,
+  shareNativeTextOrUrl,
+} from "../../utils/nativeBridge";
 
 /**
  * High-Resolution PNG & Multi-Page Printable PDF Exporter + Native/WhatsApp Share Utilities.
@@ -471,7 +478,6 @@ export async function renderInvitationToCanvas({
   const coverHeadline =
     content?.coverHeadline || "We Invite You To Celebrate Our Wedding";
   const dateText = formatReadableDate(content?.weddingDate);
-  const timeText = content?.weddingTime || "";
   const events = Array.isArray(content?.events) ? content.events : [];
   const gallery = Array.isArray(content?.gallery)
     ? content.gallery.filter((g) => Boolean(sanitizeAssetUrl(g?.url)))
@@ -479,6 +485,9 @@ export async function renderInvitationToCanvas({
 
   const isPlumVelvet =
     layoutKey === "plum-velvet-envelope" || layoutKey === "burgundy-blossom-3d";
+  const timeText = isPlumVelvet
+    ? formatCleanTimeRange(content?.weddingTime)
+    : content?.weddingTime || "";
   const plumFamilyOrder =
     isPlumVelvet && designOverrides?.familyDisplayOrder === "bride-first"
       ? "bride-first"
@@ -887,7 +896,9 @@ export async function renderInvitationToCanvas({
       const metaLine = [
         eventDisplay.categoryLabel.toUpperCase(),
         String(ev.date || "").trim(),
-        String(ev.time || "").trim(),
+        isPlumVelvet
+          ? formatCleanTimeRange(ev.time)
+          : String(ev.time || "").trim(),
       ]
         .filter(Boolean)
         .join("  •  ");
@@ -1068,7 +1079,14 @@ export async function exportInvitationPng(options = {}) {
       : null;
 
   if (autoDownload) {
-    triggerBlobDownload(blob, filename);
+    if (isNativePlatform()) {
+      await saveAndShareBlobNative(blob, filename, {
+        title: coupleTitle ? `${coupleTitle} — Wedding Invitation` : "BEPLANR Wedding Invitation",
+        shareAfterSave: true,
+      });
+    } else {
+      triggerBlobDownload(blob, filename);
+    }
   }
 
   return {
@@ -1129,7 +1147,14 @@ export async function exportInvitationPdf(options = {}) {
   const filename = buildSafeFilename(slug, coupleTitle, "pdf", Boolean(options.watermark));
 
   if (autoDownload) {
-    triggerBlobDownload(blob, filename);
+    if (isNativePlatform()) {
+      await saveAndShareBlobNative(blob, filename, {
+        title: coupleTitle ? `${coupleTitle} — Printable PDF` : "BEPLANR Wedding Invitation PDF",
+        shareAfterSave: true,
+      });
+    } else {
+      triggerBlobDownload(blob, filename);
+    }
   }
 
   return {
@@ -1153,11 +1178,31 @@ export async function shareInvitationNative({
   pngFile = null,
   allowPreviewUrl = false,
 } = {}) {
+  const normalizedUrl = isNativePlatform()
+    ? normalizeShareUrlForNative(publicUrl)
+    : publicUrl;
   const isValidUrl =
-    isSafePublicInvitationUrl(publicUrl) ||
-    (allowPreviewUrl && isSafePreviewInvitationUrl(publicUrl));
+    isSafePublicInvitationUrl(normalizedUrl) ||
+    (allowPreviewUrl && isSafePreviewInvitationUrl(normalizedUrl));
   if (!isValidUrl) {
     throw new Error("Only valid public or preview invitation links can be shared.");
+  }
+
+  if (isNativePlatform()) {
+    if (pngFile) {
+      const res = await saveAndShareBlobNative(pngFile, pngFile.name || "beplanr-invitation.png", {
+        title,
+        text: text ? `${text}\n${normalizedUrl}` : normalizedUrl,
+        shareAfterSave: true,
+      });
+      if (res?.handled) {
+        return { shared: Boolean(res.shared), cancelled: Boolean(res.cancelled), mode: "native-file" };
+      }
+    }
+    const res = await shareNativeTextOrUrl({ title, text, url: normalizedUrl });
+    if (res?.handled) {
+      return { shared: Boolean(res.shared), cancelled: Boolean(res.cancelled), mode: "native-link" };
+    }
   }
 
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {

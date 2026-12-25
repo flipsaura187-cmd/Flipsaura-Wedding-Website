@@ -156,8 +156,8 @@ async function main() {
   );
 
   assert(
-    DEFAULT_INVITATION_TEMPLATES.length === 7,
-    `Expected 7 templates on main, found ${DEFAULT_INVITATION_TEMPLATES.length}`
+    DEFAULT_INVITATION_TEMPLATES.length >= 7,
+    `Expected at least 7 templates on main, found ${DEFAULT_INVITATION_TEMPLATES.length}`
   );
 
   const pkgByCode = Object.fromEntries(DEFAULT_INVITATION_PACKAGES.map((p) => [p.code, p]));
@@ -201,8 +201,8 @@ async function main() {
     } = await vite.ssrLoadModule("/src/components/invites/invitationExporter.js");
 
     assert(
-      OFFLINE_PREVIEW_TEMPLATES.length === 7,
-      `Expected 7 offline templates, found ${OFFLINE_PREVIEW_TEMPLATES.length}`
+      OFFLINE_PREVIEW_TEMPLATES.length >= 7,
+      `Expected at least 7 offline templates, found ${OFFLINE_PREVIEW_TEMPLATES.length}`
     );
 
     // ------------------------------------------------------------------

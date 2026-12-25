@@ -28,7 +28,7 @@ export default function StepCoupleDetails({
     layoutKey === "burgundy-blossom-3d";
   const isBurgundyBlossom = layoutKey === "burgundy-blossom-3d";
   const activeColorTheme =
-    content?.designPreferences?.colorTheme || "burgundy-gold";
+    content?.designPreferences?.colorTheme || "cream-blush-botanical";
   const allowPortraits = Boolean(pkgLimits?.allowPortraitPhotos);
   const allowCrop = Boolean(pkgLimits?.allowPhotoCrop);
   const handleNameChange = (field, value) => {
@@ -197,7 +197,11 @@ export default function StepCoupleDetails({
         >
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
-              {t("builder.stepCouple.coverLabelsTitle")}
+              {t(
+                isBurgundyBlossom
+                  ? "builder.stepCouple.coverLabelsTitleBlossom"
+                  : "builder.stepCouple.coverLabelsTitle"
+              )}
             </p>
             <p className="mt-0.5 text-[11px] text-muted">
               {t("builder.stepCouple.coverLabelsHint")}
@@ -222,7 +226,11 @@ export default function StepCoupleDetails({
               maxLength={60}
               value={content.coverTagline || ""}
               onChange={(e) => onUpdateContent({ coverTagline: e.target.value })}
-              placeholder={t("builder.stepCouple.coverTaglinePlaceholder")}
+              placeholder={t(
+                isBurgundyBlossom
+                  ? "builder.stepCouple.coverTaglinePlaceholderBlossom"
+                  : "builder.stepCouple.coverTaglinePlaceholder"
+              )}
               className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
             />
           </div>
@@ -268,7 +276,11 @@ export default function StepCoupleDetails({
               maxLength={36}
               value={content.sealCtaLabel || ""}
               onChange={(e) => onUpdateContent({ sealCtaLabel: e.target.value })}
-              placeholder={t("builder.stepCouple.sealCtaLabelPlaceholder")}
+              placeholder={t(
+                isBurgundyBlossom
+                  ? "builder.stepCouple.sealCtaLabelPlaceholderBlossom"
+                  : "builder.stepCouple.sealCtaLabelPlaceholder"
+              )}
               className="w-full rounded-xl border border-amber-900/20 bg-white px-3.5 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-wine/30"
             />
           </div>

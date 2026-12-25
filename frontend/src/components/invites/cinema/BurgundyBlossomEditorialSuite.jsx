@@ -18,54 +18,6 @@ import BurgundyBlossomInterlude3D from "./BurgundyBlossomInterlude3D";
 import BurgundyBlossomClosing3D from "./BurgundyBlossomClosing3D";
 import EditorialPhotoFrame3D from "./EditorialPhotoFrame3D";
 
-function RevealBand({ children, className = "", style = {}, ...rest }) {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(true);
-
-  useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof IntersectionObserver === "undefined" ||
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
-    ) {
-      setVisible(true);
-      return undefined;
-    }
-    const el = ref.current;
-    if (!el) return undefined;
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.95) {
-      setVisible(true);
-      return undefined;
-    }
-    setVisible(false);
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.08 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  return (
-    <section
-      ref={ref}
-      className={`transition-all duration-700 ease-out ${
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-      } ${className}`}
-      style={style}
-      {...rest}
-    >
-      {children}
-    </section>
-  );
-}
-
 function WatercolorLotusBalustrade({ isDark }) {
   return (
     <svg
@@ -675,7 +627,7 @@ export default function BurgundyBlossomEditorialSuite({
               5. MOMENTS OF LOVE (TRUE 3D PERSPECTIVE COVERFLOW + TOUCH SWIPE)
               ================================================================ */}
           {safeGalleryLen > 0 && (
-            <RevealBand
+            <section
               className="px-4 py-12 sm:px-10 sm:py-14 text-center border-b"
               style={{ backgroundColor: bandSage, borderColor: hairline }}
               data-testid="blossom-moments-gallery"
@@ -737,6 +689,7 @@ export default function BurgundyBlossomEditorialSuite({
                     alt={validGalleryPhotos[activeIdx].caption || `${merged.brideName} & ${merged.groomName}`}
                     aspectClass="aspect-[3/4]"
                     colorTheme={blossomColorTheme}
+                    loading="eager"
                     onClick={() => setLightboxPhoto(validGalleryPhotos[activeIdx])}
                   />
                 </div>
@@ -806,7 +759,7 @@ export default function BurgundyBlossomEditorialSuite({
                   </button>
                 </div>
               )}
-            </RevealBand>
+            </section>
           )}
 
           {/* ================================================================

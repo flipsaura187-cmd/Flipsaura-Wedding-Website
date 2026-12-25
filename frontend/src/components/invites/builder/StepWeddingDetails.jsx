@@ -9,6 +9,7 @@ import { TIMEZONE_OPTIONS } from "./builderSchema";
 export default function StepWeddingDetails({
   draft,
   pkgLimits,
+  isTimeOptionalTemplate = false,
   onUpdateContent,
   onUpdateDraftMeta,
   onRequestUpgrade,
@@ -51,6 +52,11 @@ export default function StepWeddingDetails({
             className="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5"
           >
             {t("builder.stepWedding.startTimeLabel")}
+            {isTimeOptionalTemplate && (
+              <span className="ml-1.5 font-normal normal-case tracking-normal text-muted">
+                ({t("builder.stepWedding.optionalLabel", { defaultValue: "Optional" })})
+              </span>
+            )}
           </label>
           <input
             id="builder-start-time"

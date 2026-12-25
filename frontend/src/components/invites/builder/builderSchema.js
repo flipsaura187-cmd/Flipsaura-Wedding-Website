@@ -1,4 +1,5 @@
 import { buildCoupleMonogram } from "@/api/invitations";
+import { formatCleanTimeRange, isTemplate7Or8 } from "../eventTimeUtils";
 
 export const BUILDER_STORAGE_VERSION = "v1";
 export const BUILDER_STORAGE_PREFIX = `beplanr_invite_builder_draft_${BUILDER_STORAGE_VERSION}`;
@@ -121,6 +122,7 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
   const defaultAddress =
     sample?.primaryVenue?.manualAddress ||
     "Exhibition Road, Near Gandhi Maidan, Patna, Bihar 800001";
+  const isTimeOptional = isTemplate7Or8(template);
 
   return {
     version: BUILDER_STORAGE_VERSION,
@@ -129,7 +131,7 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
     templateSlug: template?.slug || "ivory-blossom-classic",
     selectedPackageCode: chosenPkg,
     desiredSlug: "",
-    weddingEndTime: "10:30 PM",
+    weddingEndTime: isTimeOptional ? "" : "10:30 PM",
     timeZone: "Asia/Kolkata (IST)",
     venueInstructions: "",
     designPreferences: {
@@ -155,7 +157,7 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
       monogramInitials: sample.monogramInitials || buildCoupleMonogram(groom, bride),
       headerBlessing: sample.headerBlessing || "Together with our families",
       weddingDate: sample.weddingDate || "2026-12-14",
-      weddingTime: sample.weddingTime || "7:30 PM",
+      weddingTime: isTimeOptional ? "" : sample.weddingTime || "7:30 PM",
       coverImageUrl: sample.coverImageUrl || "",
       coverPhotoCrop: { focalX: 50, focalY: 50, zoom: 1 },
       bridePhoto: { url: "", focalX: 50, focalY: 50, zoom: 1 },
@@ -187,7 +189,7 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
                 type: "Wedding",
                 title: "Wedding Ceremony & Varmala",
                 date: sample.weddingDate || "2026-12-14",
-                time: sample.weddingTime || "7:30 PM",
+                time: isTimeOptional ? "" : sample.weddingTime || "7:30 PM",
                 venueName: defaultVenueName,
                 manualAddress: defaultAddress,
                 dressCode: "Traditional Festive",
@@ -197,7 +199,7 @@ export function createInitialBuilderDraft(template, preferredPackageCode) {
                 type: "Reception",
                 title: "Dinner Reception",
                 date: sample.weddingDate || "2026-12-14",
-                time: "9:30 PM",
+                time: isTimeOptional ? "" : "9:30 PM",
                 venueName: defaultVenueName,
                 manualAddress: defaultAddress,
                 dressCode: "Classic Evening Wear",
@@ -234,11 +236,14 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
   const maxEvents = Number(pkgLimits.maxEvents ?? 2);
   const maxGallery = Number(pkgLimits.maxGalleryPhotos ?? 4);
   const content = draft?.content || {};
+  const isTimeOptional = isTemplate7Or8(draft?.templateSlug);
 
-  const timeRange = [content.weddingTime, draft?.weddingEndTime]
-    .filter(Boolean)
-    .join(" - ")
-    .slice(0, 40);
+  const timeRange = isTimeOptional
+    ? formatCleanTimeRange(content.weddingTime, draft?.weddingEndTime).slice(0, 40)
+    : [content.weddingTime, draft?.weddingEndTime]
+        .filter(Boolean)
+        .join(" - ")
+        .slice(0, 40);
 
   const safeEvents = (content.events || []).slice(0, maxEvents).map((ev, idx) => {
     const rawType = String(ev.type || "").trim();
@@ -253,7 +258,7 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
       type: resolvedType,
       title: (rawTitle || fallbackCustomTitle).slice(0, 120),
       date: String(ev.date || "").slice(0, 40),
-      time: String(ev.time || "").slice(0, 40),
+      time: (isTimeOptional ? formatCleanTimeRange(ev.time, ev.endTime) : String(ev.time || "")).slice(0, 40),
       venueName: String(ev.venueName || "").slice(0, 180),
       manualAddress: String(ev.manualAddress || "").slice(0, 400),
       dressCode: String(ev.dressCode || "").slice(0, 120),

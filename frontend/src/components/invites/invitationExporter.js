@@ -1,6 +1,7 @@
 import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
 import { resolveTemplateProfile } from "./invitationThemes";
 import { resolveEventDisplay } from "./eventDisplay";
+import { formatCleanTimeRange } from "./eventTimeUtils";
 
 /**
  * High-Resolution PNG & Multi-Page Printable PDF Exporter + Native/WhatsApp Share Utilities.
@@ -471,7 +472,6 @@ export async function renderInvitationToCanvas({
   const coverHeadline =
     content?.coverHeadline || "We Invite You To Celebrate Our Wedding";
   const dateText = formatReadableDate(content?.weddingDate);
-  const timeText = content?.weddingTime || "";
   const events = Array.isArray(content?.events) ? content.events : [];
   const gallery = Array.isArray(content?.gallery)
     ? content.gallery.filter((g) => Boolean(sanitizeAssetUrl(g?.url)))
@@ -479,6 +479,9 @@ export async function renderInvitationToCanvas({
 
   const isPlumVelvet =
     layoutKey === "plum-velvet-envelope" || layoutKey === "burgundy-blossom-3d";
+  const timeText = isPlumVelvet
+    ? formatCleanTimeRange(content?.weddingTime)
+    : content?.weddingTime || "";
   const plumFamilyOrder =
     isPlumVelvet && designOverrides?.familyDisplayOrder === "bride-first"
       ? "bride-first"
@@ -887,7 +890,7 @@ export async function renderInvitationToCanvas({
       const metaLine = [
         eventDisplay.categoryLabel.toUpperCase(),
         String(ev.date || "").trim(),
-        String(ev.time || "").trim(),
+        isPlumVelvet ? formatCleanTimeRange(ev.time) : String(ev.time || "").trim(),
       ]
         .filter(Boolean)
         .join("  •  ");

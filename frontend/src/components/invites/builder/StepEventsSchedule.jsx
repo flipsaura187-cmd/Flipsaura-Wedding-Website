@@ -11,6 +11,7 @@ export default function StepEventsSchedule({
   pkgLimits,
   packageName = "Basic",
   isBurgundyBlossom = false,
+  isTimeOptionalTemplate = false,
   onUpdateContent,
   onRequestUpgrade,
 }) {
@@ -42,7 +43,7 @@ export default function StepEventsSchedule({
         type: defaultType,
         title: `${defaultType} Celebration`,
         date: content.weddingDate || "",
-        time: "6:00 PM",
+        time: isTimeOptionalTemplate ? "" : "6:00 PM",
         venueName: content.primaryVenue?.venueName || "",
         manualAddress: content.primaryVenue?.manualAddress || "",
         dressCode: "",
@@ -199,6 +200,11 @@ export default function StepEventsSchedule({
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
                   {t("builder.stepEvents.eventTime")}
+                  {isTimeOptionalTemplate && (
+                    <span className="ml-1.5 font-normal normal-case tracking-normal text-muted/80">
+                      ({t("builder.stepWedding.optionalLabel", { defaultValue: "Optional" })})
+                    </span>
+                  )}
                 </label>
                 <input
                   type="text"

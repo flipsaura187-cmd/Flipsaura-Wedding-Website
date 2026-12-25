@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { getInvitationTemplateDetails } from "@/api/invitations";
+import { OFFLINE_PREVIEW_TEMPLATES } from "@/api/invitationFallbackCatalog";
 import InvitationRenderer from "./InvitationRenderer";
 import {
   resolveTemplateProfile,
@@ -40,6 +41,7 @@ export default function TemplatePreviewModal({
     template?.minPackageCode || "basic"
   );
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [loadedSlug, setLoadedSlug] = useState("");
   const [fetchNotice, setFetchNotice] = useState("");
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function TemplatePreviewModal({
     setPreviewTier(template.minPackageCode || "basic");
     setFetchNotice("");
     setReplayKey((k) => k + 1);
+    setLoadedSlug("");
     setLoadingDetails(true);
 
     getInvitationTemplateDetails(template.slug)
@@ -66,7 +69,10 @@ export default function TemplatePreviewModal({
         }
       })
       .finally(() => {
-        if (!cancelled) setLoadingDetails(false);
+        if (!cancelled) {
+          setLoadedSlug(template.slug);
+          setLoadingDetails(false);
+        }
       });
 
     return () => {
@@ -98,11 +104,38 @@ export default function TemplatePreviewModal({
     ? previewTier
     : activeTemplate.minPackageCode || supportedPackages[0] || "basic";
 
+  const isBurgundyBlossom =
+    activeTemplate?.layoutKey === "burgundy-blossom-3d" ||
+    activeTemplate?.slug === "burgundy-blossom-atelier";
+
+  const hasLiveSampleContent = Boolean(
+    activeTemplate?.sampleContent &&
+      Object.keys(activeTemplate.sampleContent).length > 0
+  );
+
+  // Template 8 only: hold InvitationRenderer mount until full details (sampleContent) finish loading
+  // so default fallback initials ("A & R") never flash before "V & M" hydrates.
+  const isAwaitingBlossomDetails =
+    isBurgundyBlossom &&
+    !hasLiveSampleContent &&
+    (loadingDetails || loadedSlug !== template.slug);
+
+  const blossomOfflineSample =
+    isBurgundyBlossom && !hasLiveSampleContent && !isAwaitingBlossomDetails
+      ? OFFLINE_PREVIEW_TEMPLATES.find(
+          (item) => item.slug === "burgundy-blossom-atelier"
+        )?.sampleContent || null
+      : null;
+
+  const resolvedPreviewTemplate =
+    isBurgundyBlossom && blossomOfflineSample
+      ? { ...activeTemplate, sampleContent: blossomOfflineSample }
+      : activeTemplate;
+
   const isPlumVelvet =
     activeTemplate?.layoutKey === "plum-velvet-envelope" ||
     activeTemplate?.slug === "royal-plum-velvet-envelope" ||
-    activeTemplate?.layoutKey === "burgundy-blossom-3d" ||
-    activeTemplate?.slug === "burgundy-blossom-atelier";
+    isBurgundyBlossom;
 
   if (isPlumVelvet) {
     return (
@@ -206,7 +239,7 @@ export default function TemplatePreviewModal({
             </div>
           )}
 
-          {loadingDetails && (
+          {loadingDetails && !isAwaitingBlossomDetails && (
             <div className="mb-3 text-center text-xs text-[#DEC089]/80">
               {t("previewModal.loadingDetails")}
             </div>
@@ -221,21 +254,64 @@ export default function TemplatePreviewModal({
               }`}
               data-viewport-mode={viewportMode}
             >
-              <InvitationRenderer
-                template={activeTemplate}
-                packageTier={effectiveTier}
-                watermark={true}
-                interactiveOpening={true}
-                replayKey={replayKey}
-                allowMusic={true}
-                showCountdown={true}
-                showLoveStory={true}
-                allowRsvp={true}
-                allowGuestWishes={true}
-                content={{ rsvpEnabled: true, guestWishesEnabled: true }}
-                demoShowcase={true}
-                compact={viewportMode === "mobile"}
-              />
+              {isAwaitingBlossomDetails ? (
+                <div
+                  data-testid="blossom-preview-loading"
+                  className="relative flex min-h-[480px] sm:min-h-[540px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border px-6 py-14 text-center shadow-2xl"
+                  style={{
+                    background:
+                      "radial-gradient(ellipse at 50% 24%, #FCFBF8 0%, #F8F4EC 58%, #EFE7DC 100%)",
+                    borderColor: "rgba(198, 164, 106, 0.48)",
+                    color: "#35251F",
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-4 sm:inset-6 rounded-t-[160px] rounded-b-xl border"
+                    style={{ borderColor: "rgba(198, 164, 106, 0.36)" }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-5 sm:inset-7 rounded-t-[152px] rounded-b-lg border border-dashed opacity-60"
+                    style={{ borderColor: "rgba(198, 164, 106, 0.36)" }}
+                  />
+                  <div className="relative z-10 flex flex-col items-center">
+                    <div
+                      className="h-11 w-11 rounded-full border-2 border-t-transparent animate-spin"
+                      style={{ borderColor: "#C6A46A", borderTopColor: "transparent" }}
+                      aria-hidden="true"
+                    />
+                    <p
+                      className="mt-5 text-[10px] font-semibold uppercase tracking-[0.28em]"
+                      style={{ color: "#C6A46A" }}
+                    >
+                      {activeTemplate.name}
+                    </p>
+                    <p
+                      className="mt-2 font-editorial text-lg sm:text-xl"
+                      style={{ color: "#542638" }}
+                    >
+                      {t("previewModal.loadingDetails")}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <InvitationRenderer
+                  template={resolvedPreviewTemplate}
+                  packageTier={effectiveTier}
+                  watermark={true}
+                  interactiveOpening={true}
+                  replayKey={replayKey}
+                  allowMusic={true}
+                  showCountdown={true}
+                  showLoveStory={true}
+                  allowRsvp={true}
+                  allowGuestWishes={true}
+                  content={{ rsvpEnabled: true, guestWishesEnabled: true }}
+                  demoShowcase={true}
+                  compact={viewportMode === "mobile"}
+                />
+              )}
             </div>
           </div>
         </div>

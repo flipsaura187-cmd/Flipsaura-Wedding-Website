@@ -794,6 +794,7 @@
       "loveStoryPlaceholder": "बताएं कि आप कैसे मिले और आपका सबसे यादगार पल...",
       "galleryTitle": "Couple Photo Gallery ({{count}} / {{max}})",
       "galleryFormatHint": "Verified Cloudinary Upload के ज़रिए सिर्फ़ JPEG, PNG या WEBP फ़ाइलें (अधिकतम 10 MB)।",
+      "galleryFormatHintBlossom": "आपका Hero Portrait, Love Story और Moments of Love 3D Gallery यहीं से सजते हैं। JPEG, PNG या WEBP (अधिकतम 10 MB)।",
       "uploadingProgress": "Upload हो रहा है ({{progress}}%)...",
       "addPhotoBtn": "Gallery Photo जोड़ें",
       "limitReachedBtn": "सीमा पूरी हुई ({{max}})",

@@ -185,7 +185,7 @@ export default function CartPage() {
                 {t("cartPage.signIn.signInBtn")}
               </Link>
               <Link
-                href="/listings"
+                href="/categories/venues"
                 className="px-6 py-3 rounded-xl border border-brand-200 text-ink font-semibold text-sm hover:bg-brand-50 transition"
               >
                 {t("cartPage.signIn.exploreBtn")}
@@ -227,7 +227,7 @@ export default function CartPage() {
 
           <div className="flex items-center gap-2.5">
             <Link
-              href="/listings"
+              href="/categories/venues"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs sm:text-sm font-semibold hover:bg-brand-50 transition"
             >
               <Compass className="w-4 h-4 text-brand-600" /> {t("cartPage.continueExploring")}
@@ -271,10 +271,10 @@ export default function CartPage() {
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-lg mx-auto mt-6">
               {[
-                { label: t("cartPage.empty.catVenues"), href: "/category/venues", icon: "🏛️" },
-                { label: t("cartPage.empty.catPhotography"), href: "/category/photography", icon: "📷" },
-                { label: t("cartPage.empty.catMakeup"), href: "/category/makeup-grooming", icon: "💄" },
-                { label: t("cartPage.empty.catHotels"), href: "/category/hotels", icon: "🏨" },
+                { label: t("cartPage.empty.catVenues"), href: "/categories/venues", icon: "🏛️" },
+                { label: t("cartPage.empty.catPhotography"), href: "/categories/photographer-videographer", icon: "📷" },
+                { label: t("cartPage.empty.catMakeup"), href: "/categories/makeup-grooming", icon: "💄" },
+                { label: t("cartPage.empty.catHotels"), href: "/categories/hotels", icon: "🏨" },
               ].map((cat) => (
                 <Link
                   key={cat.href}
@@ -288,7 +288,7 @@ export default function CartPage() {
             </div>
             <div className="mt-7">
               <Link
-                href="/listings"
+                href="/categories/venues"
                 className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/20 transition"
               >
                 {t("cartPage.empty.exploreAllBtn")} <ArrowRight className="w-4 h-4" />
@@ -618,7 +618,7 @@ export default function CartPage() {
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <Link
-                    href="/listings"
+                    href="/categories/venues"
                     className="w-full py-2.5 px-4 rounded-2xl border border-brand-200 text-ink font-semibold text-xs sm:text-sm hover:bg-brand-50 transition flex items-center justify-center gap-2"
                   >
                     {t("cartPage.summary.continueExploringBtn")}

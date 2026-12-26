@@ -56,7 +56,7 @@ export default function SavedServicesSection() {
           {t("customerPortal.saved.empty.description")}
         </p>
         <Link
-          href="/listings"
+          href="/categories/venues"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-xs sm:text-sm font-bold"
         >
           <Compass className="w-4 h-4" /> {t("customerPortal.saved.empty.exploreCta")}

@@ -62,6 +62,18 @@ try {
   const { default: BurgundyBlossomEnvelope3D } = await vite.ssrLoadModule(
     "/src/components/invites/cinema/BurgundyBlossomEnvelope3D.jsx"
   );
+  const { default: StepCoupleDetails } = await vite.ssrLoadModule(
+    "/src/components/invites/builder/StepCoupleDetails.jsx"
+  );
+  const { default: StepVenueDetails } = await vite.ssrLoadModule(
+    "/src/components/invites/builder/StepVenueDetails.jsx"
+  );
+  const { default: StepDesignPersonalization } = await vite.ssrLoadModule(
+    "/src/components/invites/builder/StepDesignPersonalization.jsx"
+  );
+  const { default: StepFamilyAndGallery } = await vite.ssrLoadModule(
+    "/src/components/invites/builder/StepFamilyAndGallery.jsx"
+  );
   const { renderInvitationToCanvas } = await vite.ssrLoadModule(
     "/src/components/invites/invitationExporter.js"
   );
@@ -224,6 +236,63 @@ try {
   assert.equal(texts.some((t) => t.includes("Valet parking")), false);
   assert.equal(texts.some((t) => t.includes("Blossom Sangeet Night")), true);
   pass("exporter_static_rendering");
+
+  // 8. Template 8 exposes exactly 3 photo upload options (Bride, Groom, Gallery) & hides Venue/Cover; Templates 1-7 keep all 5
+  const mockLimits = { allowPortraitPhotos: true, allowVenuePhoto: true, allowPhotoCrop: true, allowLoveStory: true, maxGalleryPhotos: 20 };
+  const t8CoupleHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(StepCoupleDetails, { content: draft.content, layoutKey: "burgundy-blossom-3d", pkgLimits: mockLimits, onUpdateContent: () => {} })
+  );
+  const t8VenueHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(StepVenueDetails, { draft, pkgLimits: mockLimits, isBurgundyBlossom: true, onUpdateContent: () => {}, onUpdateDraftMeta: () => {} })
+  );
+  const t8DesignHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(StepDesignPersonalization, { draft, templates: OFFLINE_PREVIEW_TEMPLATES, pkgLimits: mockLimits, isBurgundyBlossom: true, isPlumVelvet: true, onUpdateDesign: () => {}, onUpdateContent: () => {} })
+  );
+  const t8FamilyHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(StepFamilyAndGallery, { content: draft.content, pkgLimits: mockLimits, isBurgundyBlossom: true, isPlumVelvet: true, designPreferences: draft.designPreferences, onUpdateContent: () => {}, onUpdateDesign: () => {} })
+  );
+  assert.ok(t8CoupleHtml.includes('data-testid="bride-photo-uploader"'), "T8 Bride portrait uploader missing");
+  assert.ok(t8CoupleHtml.includes('data-testid="groom-photo-uploader"'), "T8 Groom portrait uploader missing");
+  assert.equal(t8VenueHtml.includes('data-testid="venue-photo-uploader"'), false, "T8 must hide venue photo uploader");
+  assert.equal(t8DesignHtml.includes('data-testid="cover-photo-uploader"'), false, "T8 must hide cover photo uploader");
+  assert.ok(t8FamilyHtml.includes('type="file"'), "T8 Couple photo gallery uploader missing");
+
+  // Confirm Template 7 still renders venue & cover uploaders untouched
+  const t7VenueHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(StepVenueDetails, { draft, pkgLimits: mockLimits, isBurgundyBlossom: false, onUpdateContent: () => {}, onUpdateDraftMeta: () => {} })
+  );
+  const t7DesignHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(StepDesignPersonalization, { draft, templates: OFFLINE_PREVIEW_TEMPLATES, pkgLimits: mockLimits, isBurgundyBlossom: false, isPlumVelvet: true, onUpdateDesign: () => {}, onUpdateContent: () => {} })
+  );
+  assert.ok(t7VenueHtml.includes('data-testid="venue-photo-uploader"'), "T7 venue photo uploader must remain intact");
+  assert.ok(t7DesignHtml.includes('data-testid="cover-photo-uploader"'), "T7 cover photo uploader must remain intact");
+
+  // Backward compatibility: legacy saved coverImageUrl & venuePhoto do not crash Template 8,
+  // and separate Venue Photo / Cover Photo containers are completely omitted from Template 8 rendering
+  const legacySavedHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(InvitationRenderer, {
+      template: fbT8,
+      packageTier: "luxury",
+      content: {
+        ...dynamicContent,
+        coverImageUrl: "https://res.cloudinary.com/demo/image/upload/legacy-cover.jpg",
+        venuePhoto: { url: "https://res.cloudinary.com/demo/image/upload/legacy-venue.jpg", focalX: 50, focalY: 50, zoom: 1 },
+        bridePhoto: { url: "https://res.cloudinary.com/demo/image/upload/test-bride.jpg", focalX: 50, focalY: 50, zoom: 1 },
+        groomPhoto: { url: "https://res.cloudinary.com/demo/image/upload/test-groom.jpg", focalX: 50, focalY: 50, zoom: 1 },
+        gallery: [{ url: "https://res.cloudinary.com/demo/image/upload/test-gallery-1.jpg", caption: "First Moment", category: "couple" }],
+      },
+      watermark: false,
+      interactiveOpening: false,
+    })
+  );
+  assert.equal(legacySavedHtml.includes("legacy-venue.jpg"), false, "Template 8 must not render Venue Photo");
+  assert.equal(legacySavedHtml.includes("legacy-cover.jpg"), false, "Template 8 must not render separate Cover Photo");
+  assert.equal(legacySavedHtml.includes('data-testid="blossom-together-feature"'), false, "Duplicate Together/Cover block must be removed");
+  assert.ok(legacySavedHtml.includes("test-bride.jpg"), "Template 8 Bride Portrait must render");
+  assert.ok(legacySavedHtml.includes("test-groom.jpg"), "Template 8 Groom Portrait must render");
+  assert.ok(legacySavedHtml.includes("test-gallery-1.jpg"), "Template 8 Couple Photo Gallery must render");
+  assert.ok(legacySavedHtml.includes("Lotus Heritage Estate"), "Template 8 Venue text details must remain intact");
+  pass("template8_3_photo_uploads_and_t7_isolation");
 
   console.log(JSON.stringify({
     suite: "Template #8 (Burgundy Blossom Atelier) Verification",

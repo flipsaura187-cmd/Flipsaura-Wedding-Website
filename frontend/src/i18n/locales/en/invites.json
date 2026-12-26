@@ -794,6 +794,7 @@
       "loveStoryPlaceholder": "Share how you met and your favorite milestone together...",
       "galleryTitle": "Couple Photo Gallery ({{count}} / {{max}})",
       "galleryFormatHint": "Only JPEG, PNG, or WEBP files up to 10 MB via signed Cloudinary upload.",
+      "galleryFormatHintBlossom": "Powers your Hero portrait, Love Story, and Moments of Love 3D gallery. JPEG, PNG, or WEBP up to 10 MB.",
       "uploadingProgress": "Uploading ({{progress}}%)...",
       "addPhotoBtn": "Add Gallery Photo",
       "limitReachedBtn": "Limit Reached ({{max}})",

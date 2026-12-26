@@ -1138,6 +1138,10 @@ export default function InviteBuilderPage() {
                 pkgLimits={pkgLimits}
                 isAuthenticated={Boolean(user)}
                 apiOffline={apiOffline}
+                isBurgundyBlossom={
+                  activeTemplate?.layoutKey === "burgundy-blossom-3d" ||
+                  draft.templateSlug === "burgundy-blossom-atelier"
+                }
                 onUpdateContent={updateContent}
                 onUpdateDraftMeta={updateDraftMeta}
                 onRequestUpgrade={(targetCode) => {
@@ -1154,6 +1158,10 @@ export default function InviteBuilderPage() {
                 pkgLimits={pkgLimits}
                 isAuthenticated={Boolean(user)}
                 apiOffline={apiOffline}
+                isBurgundyBlossom={
+                  activeTemplate?.layoutKey === "burgundy-blossom-3d" ||
+                  draft.templateSlug === "burgundy-blossom-atelier"
+                }
                 isPlumVelvet={
                   activeTemplate?.layoutKey === "plum-velvet-envelope" ||
                   draft.templateSlug === "royal-plum-velvet-envelope" ||
@@ -1181,6 +1189,10 @@ export default function InviteBuilderPage() {
                 packageName={activePackage.name}
                 isAuthenticated={Boolean(user)}
                 apiOffline={apiOffline}
+                isBurgundyBlossom={
+                  activeTemplate?.layoutKey === "burgundy-blossom-3d" ||
+                  draft.templateSlug === "burgundy-blossom-atelier"
+                }
                 isPlumVelvet={
                   activeTemplate?.layoutKey === "plum-velvet-envelope" ||
                   draft.templateSlug === "royal-plum-velvet-envelope" ||
@@ -1239,7 +1251,7 @@ export default function InviteBuilderPage() {
             }`}
             aria-label={t("builder.livePreviewAria")}
           >
-            <div className="rounded-3xl border border-amber-900/15 bg-white p-3.5 sm:p-5 shadow-md">
+            <div className="relative isolate z-0 overflow-hidden rounded-3xl border border-amber-900/15 bg-white p-3.5 sm:p-5 shadow-md">
               {/* Preview Toolbar */}
               <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso">

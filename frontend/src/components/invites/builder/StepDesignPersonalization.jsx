@@ -30,6 +30,7 @@ export default function StepDesignPersonalization({
   onReplayPreview,
   onRequestUpgrade,
   onRequireLogin,
+  isBurgundyBlossom = false,
   isPlumVelvet = false,
 }) {
   const { t } = useTranslation("invites");
@@ -181,21 +182,23 @@ export default function StepDesignPersonalization({
         </div>
       </div>
 
-      {/* Secure Cover Image Upload & Interactive Crop */}
-      <PhotoSlotUploader
-        label={t("builder.stepDesign.coverPhotoLabel")}
-        description={t("builder.stepDesign.coverPhotoDesc")}
-        value={coverSlotValue}
-        onChange={handleCoverSlotChange}
-        aspectClass="aspect-[4/3]"
-        locked={false}
-        allowCrop={allowPhotoCrop}
-        isAuthenticated={isAuthenticated}
-        apiOffline={apiOffline}
-        onRequestUpgrade={onRequestUpgrade}
-        onRequireLogin={onRequireLogin}
-        testId="cover-photo-uploader"
-      />
+      {/* Secure Cover Image Upload & Interactive Crop (Templates 1–7; Template 8 uses curated 3-photo upload architecture) */}
+      {!isBurgundyBlossom && (
+        <PhotoSlotUploader
+          label={t("builder.stepDesign.coverPhotoLabel")}
+          description={t("builder.stepDesign.coverPhotoDesc")}
+          value={coverSlotValue}
+          onChange={handleCoverSlotChange}
+          aspectClass="aspect-[4/3]"
+          locked={false}
+          allowCrop={allowPhotoCrop}
+          isAuthenticated={isAuthenticated}
+          apiOffline={apiOffline}
+          onRequestUpgrade={onRequestUpgrade}
+          onRequireLogin={onRequireLogin}
+          testId="cover-photo-uploader"
+        />
+      )}
 
       {/* Personal Invitation Message */}
       <div>

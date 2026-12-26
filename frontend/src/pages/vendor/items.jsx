@@ -254,6 +254,11 @@ export default function VendorItems() {
   const cate = (force = false) =>
     dispatch(fetchVendorData({ keys: ["categories"], force, userId }));
 
+  const isApproved = Boolean(
+    vendorStatus?.isApproved ||
+    items.some((it) => it?.source && it.source !== "vendor")
+  );
+
   useEffect(() => {
     // Non-blocking background sync for bookings & categories
     loadBookings(false);
@@ -261,42 +266,28 @@ export default function VendorItems() {
 
     if (hasFreshVendorKeys(vendorState, SERVICE_KEYS)) {
       setLoading(false);
-      try {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get("add") === "true") {
-          setIsCategoryPickerOpen(true);
-        }
-      } catch { }
       return;
     }
 
     loadServices(false).finally(() => {
       setLoading(false);
-      try {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get("add") === "true") {
-          setIsCategoryPickerOpen(true);
-        }
-      } catch { }
     });
   }, [userId]);
 
   useEffect(() => {
+    if (loading || !isApproved) {
+      if (!isApproved && isCategoryPickerOpen) {
+        setIsCategoryPickerOpen(false);
+      }
+      return;
+    }
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get("add") === "true") {
         setIsCategoryPickerOpen(true);
       }
     } catch { }
-  }, [window.location.search]);
-
-  const isApproved = Boolean(
-    vendorStatus?.isApproved ||
-    items.length > 0 ||
-    homeSetupServices.length > 0 ||
-    vehicles.length > 0 ||
-    rooms.length > 0
-  );
+  }, [window.location.search, loading, isApproved, isCategoryPickerOpen]);
 
   const hasActivePackagePrices = (pkgObj) => {
     if (!pkgObj || typeof pkgObj !== "object") return false;

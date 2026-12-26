@@ -167,8 +167,8 @@ export async function updateVendorProfile(req, res) {
         additionalServices: Array.isArray(s.additionalServices)
           ? s.additionalServices.map((x) => String(x).trim()).filter(Boolean)
           : typeof s.additionalServices === "string"
-          ? s.additionalServices.split(",").map((x) => x.trim()).filter(Boolean)
-          : [],
+            ? s.additionalServices.split(",").map((x) => x.trim()).filter(Boolean)
+            : [],
       }));
 
     // For backwards compatibility, sync primary category values to root
@@ -658,39 +658,39 @@ export async function getVendorStatus(req, res) {
   const completion = calculateVendorCompletion(user);
   const alreadyApproved = Boolean(
     completion.isApproved ||
-      (user.vendorProfile?.approved && user.vendorProfile?.verificationStatus === "approved")
+    (user.vendorProfile?.approved && user.vendorProfile?.verificationStatus === "approved")
   );
 
   const hotelCatIds = new Set(hotelCategories.map((c) => String(c._id)));
   const profileHasHotel = Boolean(
     user.vendorProfile?.categories?.some((c) => hotelCatIds.has(String(c?._id || c))) ||
-      user.vendorProfile?.servicesList?.some(
-        (s) =>
-          hotelCatIds.has(String(s.category?._id || s.category)) ||
-          (s.categoryName || "").toLowerCase().includes("hotel")
-      )
+    user.vendorProfile?.servicesList?.some(
+      (s) =>
+        hotelCatIds.has(String(s.category?._id || s.category)) ||
+        (s.categoryName || "").toLowerCase().includes("hotel")
+    )
   );
 
   const [hasPhoneItems, hasHotelItem] = await Promise.all([
     alreadyApproved || cleanPhone.length < 10
       ? Promise.resolve(false)
-      : Item.exists({ contactPhone: new RegExp(cleanPhone + "$") }),
+      : Item.exists({ contactPhone: new RegExp(cleanPhone + "$"), source: { $ne: "vendor" } }),
     profileHasHotel
       ? Promise.resolve(true)
       : Item.exists({
-          $or: [
-            { vendor: user._id },
-            ...(cleanPhone.length >= 10 ? [{ contactPhone: new RegExp(cleanPhone + "$") }] : []),
-          ],
-          $and: [
-            {
-              $or: [
-                { category: { $in: Array.from(hotelCatIds) } },
-                { title: /hotel|resort|lodge|inn\b/i },
-              ],
-            },
-          ],
-        }),
+        $or: [
+          { vendor: user._id },
+          ...(cleanPhone.length >= 10 ? [{ contactPhone: new RegExp(cleanPhone + "$") }] : []),
+        ],
+        $and: [
+          {
+            $or: [
+              { category: { $in: Array.from(hotelCatIds) } },
+              { title: /hotel|resort|lodge|inn\b/i },
+            ],
+          },
+        ],
+      }),
   ]);
 
   const isApproved = Boolean(alreadyApproved || hasPhoneItems);

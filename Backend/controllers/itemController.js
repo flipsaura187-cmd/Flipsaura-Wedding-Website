@@ -906,10 +906,12 @@ export async function getFilterOptions(req, res) {
         }
       }
       if (!matchedDistrict) {
-        const cleanCity = c.split(",")[0].trim();
-        if (cleanCity) {
-          districtCountsByState[s][cleanCity] = (districtCountsByState[s][cleanCity] || 0) + rowCount;
-        }
+        c.split(",")
+          .map((part) => part.trim())
+          .filter(Boolean)
+          .forEach((cleanCity) => {
+            districtCountsByState[s][cleanCity] = (districtCountsByState[s][cleanCity] || 0) + rowCount;
+          });
       }
     }
   }
@@ -1051,7 +1053,9 @@ export async function createItem(req, res) {
   if (req.user.role === "vendor") {
     const dbUser = await User.findById(req.user.id).lean();
     const cleanPhone = (dbUser?.phone || "").replace(/\D/g, "").slice(-10);
-    const hasLinkedItems = cleanPhone.length >= 10 ? await Item.exists({ contactPhone: new RegExp(cleanPhone + "$") }) : false;
+    const hasLinkedItems = cleanPhone.length >= 10
+      ? await Item.exists({ contactPhone: new RegExp(cleanPhone + "$"), source: { $ne: "vendor" } })
+      : false;
     const isApproved = Boolean(
       (dbUser?.vendorProfile?.approved &&
       dbUser?.vendorProfile?.verificationStatus === "approved") ||
@@ -1289,7 +1293,9 @@ export async function updateItem(req, res) {
   if (req.user.role === "vendor") {
     const dbUser = await User.findById(req.user.id).lean();
     const cleanPhone = (dbUser?.phone || "").replace(/\D/g, "").slice(-10);
-    const hasLinkedItems = cleanPhone.length >= 10 ? await Item.exists({ contactPhone: new RegExp(cleanPhone + "$") }) : false;
+    const hasLinkedItems = cleanPhone.length >= 10
+      ? await Item.exists({ contactPhone: new RegExp(cleanPhone + "$"), source: { $ne: "vendor" } })
+      : false;
     const isApproved = Boolean(
       (dbUser?.vendorProfile?.approved &&
       dbUser?.vendorProfile?.verificationStatus === "approved") ||
@@ -1371,7 +1377,9 @@ export async function deleteItem(req, res) {
   if (req.user.role === "vendor") {
     const dbUser = await User.findById(req.user.id).lean();
     const cleanPhone = (dbUser?.phone || "").replace(/\D/g, "").slice(-10);
-    const hasLinkedItems = cleanPhone.length >= 10 ? await Item.exists({ contactPhone: new RegExp(cleanPhone + "$") }) : false;
+    const hasLinkedItems = cleanPhone.length >= 10
+      ? await Item.exists({ contactPhone: new RegExp(cleanPhone + "$"), source: { $ne: "vendor" } })
+      : false;
     const isApproved = Boolean(
       (dbUser?.vendorProfile?.approved &&
       dbUser?.vendorProfile?.verificationStatus === "approved") ||

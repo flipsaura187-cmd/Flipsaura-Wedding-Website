@@ -10,6 +10,7 @@ import Vehicle from "../models/Vehicle.js";
 import { calculateVendorCompletion } from "../lib/vendorVerification.js";
 import { syncVendorServicesToItems } from "../lib/vendorSync.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
+import { buildVendorVisibleBookingFilter } from "./bookingController.js";
 import { sendVendorLoginMail } from "../lib/mailer.js";
 import { getPublicSiteBaseUrl } from "../lib/invitationUtils.js";
 import { invalidateItemCache, invalidateHomeSetupCache } from "../lib/redis.js";
@@ -247,16 +248,24 @@ export async function getVendorStats(req, res) {
 
   const completion = user ? calculateVendorCompletion(user) : null;
 
-  const [items, bookings, revenueAgg] = await Promise.all([
+  const [items, hasAdminLinkedItems, visibleBookings] = await Promise.all([
     Item.countDocuments(itemFilter),
-    Booking.countDocuments({ vendor: req.user.id }),
-    Booking.aggregate([
-      { $match: { vendor: req.user.id } },
-      { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]),
+    cleanPhone.length >= 10
+      ? Item.exists({ contactPhone: new RegExp(cleanPhone + "$"), source: { $ne: "vendor" } })
+      : Promise.resolve(false),
+    Booking.find(buildVendorVisibleBookingFilter(req.user.id))
+      .select("amount status")
+      .lean(),
   ]);
 
-  const hasPhoneServices = cleanPhone.length >= 10 && items > 0;
+  const bookings = visibleBookings.length;
+  const vendorRevenue = visibleBookings.reduce((sum, b) => {
+    const st = String(b.status || "").toLowerCase();
+    if (["cancelled", "rejected", "failed"].includes(st)) return sum;
+    return sum + Number(b.amount || 0);
+  }, 0);
+
+  const hasPhoneServices = Boolean(hasAdminLinkedItems);
   const isApproved = Boolean(
     (user?.vendorProfile?.approved && user?.vendorProfile?.verificationStatus === "approved") ||
     hasPhoneServices
@@ -268,7 +277,7 @@ export async function getVendorStats(req, res) {
       stats: {
         items,
         bookings,
-        revenue: revenueAgg[0]?.total || 0,
+        revenue: vendorRevenue,
         isApproved,
         verificationStatus: isApproved ? "approved" : (user?.vendorProfile?.verificationStatus || "profile_incomplete"),
         completionPercentage: isApproved ? 100 : (completion?.percentage || 0),

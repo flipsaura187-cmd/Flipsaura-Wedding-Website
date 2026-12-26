@@ -595,6 +595,7 @@ export default function CheckoutPageCom() {
       if (!j2.ok) throw new Error(j2.error || t("checkout.errors.paymentInitFailed"));
 
       // 4. Open Razorpay checkout
+      let paymentCompleted = false;
       const options = {
         key: j2.data.keyId,
         amount: j2.data.amount,
@@ -605,6 +606,7 @@ export default function CheckoutPageCom() {
         prefill: { name: form.name, email: form.email, contact: form.phone },
         theme: { color: "#e63f87" },
         handler: async (resp) => {
+          paymentCompleted = true;
           try {
             const { data: j3 } = await api.post("/api/payment/verify", {
               bookingId: booking._id,
@@ -618,13 +620,32 @@ export default function CheckoutPageCom() {
             setBusy(false);
           }
         },
-        modal: { ondismiss: () => setBusy(false) },
+        modal: {
+          ondismiss: () => {
+            setBusy(false);
+            if (!paymentCompleted) {
+              api.post("/api/payment/fail", {
+                bookingId: booking._id,
+                razorpay_order_id: j2.data.orderId,
+                reason: "Checkout closed before payment completion",
+              }).catch(() => {});
+            }
+          },
+        },
       };
 
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", function (response) {
         setBusy(false);
-        setError(response.error.description || t("checkout.errors.paymentFailed"));
+        const failReason = response?.error?.description || t("checkout.errors.paymentFailed");
+        setError(failReason);
+        if (!paymentCompleted) {
+          api.post("/api/payment/fail", {
+            bookingId: booking._id,
+            razorpay_order_id: j2.data.orderId,
+            reason: failReason,
+          }).catch(() => {});
+        }
       });
       rzp.open();
     } catch (e) {

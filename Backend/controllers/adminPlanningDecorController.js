@@ -138,10 +138,13 @@ export async function createAdminPlanningDecor(req, res) {
     }
 
     if (vendorUser) {
-      vendorUser.role = "vendor";
+      if (req.user?.role === "admin") {
+        vendorUser.role = "vendor";
+        if (!vendorUser.vendorProfile) vendorUser.vendorProfile = {};
+        vendorUser.vendorProfile.approved = true;
+        vendorUser.vendorProfile.verificationStatus = "approved";
+      }
       if (!vendorUser.vendorProfile) vendorUser.vendorProfile = {};
-      vendorUser.vendorProfile.approved = true;
-      vendorUser.vendorProfile.verificationStatus = "approved";
       if (!vendorUser.vendorProfile.businessName) {
         vendorUser.vendorProfile.businessName = finalTitle;
       }

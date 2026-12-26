@@ -1,5 +1,5 @@
 import express from "express";
-import { getCurrentUser, requireAuth, requireRole } from "../middleware/auth.js";
+import { getCurrentUser, requireAuth, requireRole, requireApprovedVendor } from "../middleware/auth.js";
 import {
   getRooms,
   getRoom,
@@ -25,8 +25,8 @@ router.get("/:id/availability", optionalAuth, getRoomAvailability);
 router.get("/:id", optionalAuth, getRoom);
 
 // Vendor & Admin CRUD mutations
-router.post("/", requireAuth, requireRole("admin", "vendor"), createRoom);
-router.put("/:id", requireAuth, requireRole("admin", "vendor"), updateRoom);
-router.delete("/:id", requireAuth, requireRole("admin", "vendor"), deleteRoom);
+router.post("/", requireAuth, requireRole("admin", "vendor"), requireApprovedVendor, createRoom);
+router.put("/:id", requireAuth, requireRole("admin", "vendor"), requireApprovedVendor, updateRoom);
+router.delete("/:id", requireAuth, requireRole("admin", "vendor"), requireApprovedVendor, deleteRoom);
 
 export default router;

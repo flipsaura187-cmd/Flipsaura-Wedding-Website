@@ -276,3 +276,53 @@ export async function verifyPayment(req, res) {
 
   res.json({ ok: true, data: { booking } });
 }
+
+export async function failPayment(req, res) {
+  const { bookingId, razorpay_order_id, reason } = req.body || {};
+  if (!bookingId && !razorpay_order_id) {
+    return res.status(400).json({ ok: false, error: "bookingId or razorpay_order_id required" });
+  }
+
+  await dbConnect();
+  const query = bookingId
+    ? { _id: bookingId, user: req.user.id }
+    : { "payment.orderId": razorpay_order_id, user: req.user.id };
+
+  const booking = await Booking.findOne(query);
+  if (!booking) {
+    return res.status(404).json({ ok: false, error: "Booking not found" });
+  }
+
+  if (booking.status === "paid" || booking.paymentStatus === "paid") {
+    return res.json({ ok: true, data: { booking } });
+  }
+
+  const failureReason = String(reason || "Payment failed or cancelled by customer")
+    .trim()
+    .slice(0, 400);
+
+  booking.status = "failed";
+  booking.paymentStatus = "failed";
+  booking.payment = {
+    ...(booking.payment || {}),
+    orderId: razorpay_order_id || booking.payment?.orderId || "",
+    failureReason,
+  };
+  booking.statusHistory = booking.statusHistory || [];
+  booking.statusHistory.push({
+    status: "failed",
+    label: "Payment Failed",
+    note: failureReason,
+    updatedBy: req.user.id,
+    updatedByRole: req.user.role || "customer",
+    timestamp: new Date(),
+  });
+  await booking.save();
+
+  if (booking.item) {
+    await syncItemBookedDates(booking.item);
+  }
+  await invalidateCustomerDashboardCache(booking.user);
+
+  return res.json({ ok: true, data: { booking } });
+}

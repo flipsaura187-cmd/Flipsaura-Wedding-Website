@@ -33,13 +33,56 @@ const VALID_BOOKING_STATUSES = new Set(Object.keys(STATUS_LABELS));
 const SAFE_VENDOR_SELECT =
   "name phone email vendorProfile.businessName vendorProfile.city vendorProfile.state vendorProfile.verified vendorProfile.whatsapp vendorProfile.ownerPhone vendorProfile.approved";
 
+/**
+ * Returns true only when a booking has completed online payment, was free (₹0),
+ * or is a legacy confirmed/completed booking created before paymentStatus tracking.
+ */
+export function isBookingPaidOrFree(booking) {
+  if (!booking) return false;
+  const status = String(booking.status || "").toLowerCase();
+  const paymentStatus = String(booking.paymentStatus || "").toLowerCase();
+
+  if (paymentStatus === "paid" || paymentStatus === "refunded") return true;
+  if (status === "paid") return true;
+  if (Boolean(booking.payment?.paymentId) || Boolean(booking.payment?.paidAt)) return true;
+  if (Number(booking.amount || 0) <= 0 && status !== "failed") return true;
+
+  if (
+    !booking.paymentStatus &&
+    ["paid", "confirmed", "scheduled", "in_progress", "completed"].includes(status)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Mongo filter ensuring vendors never see unpaid, abandoned, or failed checkout attempts.
+ */
+export function buildVendorVisibleBookingFilter(vendorId) {
+  return {
+    vendor: vendorId,
+    $or: [
+      { paymentStatus: { $in: ["paid", "refunded"] } },
+      { status: "paid" },
+      { "payment.paymentId": { $exists: true, $nin: ["", null] } },
+      { "payment.paidAt": { $exists: true, $ne: null } },
+      { amount: { $lte: 0 }, status: { $ne: "failed" } },
+      {
+        paymentStatus: { $exists: false },
+        status: { $in: ["paid", "confirmed", "scheduled", "in_progress", "completed"] },
+      },
+    ],
+  };
+}
+
 export async function getBookings(req, res) {
   await dbConnect();
   const filter =
     req.user.role === "admin"
       ? {}
       : req.user.role === "vendor"
-        ? { vendor: req.user.id }
+        ? buildVendorVisibleBookingFilter(req.user.id)
         : { user: req.user.id };
 
   const bookings = await Booking.find(filter)
@@ -169,6 +212,8 @@ export async function createBooking(req, res) {
         item: item._id,
         eventDate: req.body.eventDate,
         amount: bookingAmount,
+        status: "pending",
+        paymentStatus: "unpaid",
         createdAt: { $gte: new Date(Date.now() - 10000) },
       });
       if (recentBooking) {
@@ -264,6 +309,10 @@ export async function getBooking(req, res) {
     return res.status(403).json({ ok: false, error: "Forbidden" });
   }
 
+  if (req.user.role === "vendor" && !isBookingPaidOrFree(booking)) {
+    return res.status(403).json({ ok: false, error: "Booking payment has not been completed yet." });
+  }
+
   res.json({ ok: true, data: { booking } });
 }
 
@@ -289,6 +338,13 @@ export async function updateBooking(req, res) {
 
   if (req.user.role !== "admin" && String(booking.vendor) !== req.user.id) {
     return res.status(403).json({ ok: false, error: "Forbidden" });
+  }
+
+  if (req.user.role === "vendor" && !isBookingPaidOrFree(booking)) {
+    return res.status(400).json({
+      ok: false,
+      error: "Cannot confirm or update an unpaid booking. Payment must be verified first.",
+    });
   }
 
   const nextStatus = String(req.body.status || "").trim().toLowerCase();

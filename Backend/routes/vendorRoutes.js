@@ -1,5 +1,5 @@
 import express from "express";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireApprovedVendor } from "../middleware/auth.js";
 import { getVendorStats } from "../controllers/adminController.js";
 import {
   getVendorProfile,
@@ -50,6 +50,7 @@ import {
 
 const router = express.Router();
 const vendorAuth = [requireAuth, requireRole("user", "vendor", "admin")];
+const approvedVendorAuth = [requireAuth, requireRole("vendor", "admin"), requireApprovedVendor];
 
 // Profile & Completion
 router.get("/profile", ...vendorAuth, getVendorProfile);
@@ -73,40 +74,40 @@ router.post("/submit-verification", ...vendorAuth, submitForVerification);
 // Vendor Stats
 router.get("/stats", ...vendorAuth, getVendorStats);
 
-// Specialized Vendor Service CRUD
+// Specialized Vendor Service CRUD (Locked until Admin approval)
 // Venues
-router.post("/venues", ...vendorAuth, createAdminVenue);
-router.put("/venues/:id", ...vendorAuth, updateAdminVenue);
-router.delete("/venues/:id", ...vendorAuth, deleteAdminVenue);
+router.post("/venues", ...approvedVendorAuth, createAdminVenue);
+router.put("/venues/:id", ...approvedVendorAuth, updateAdminVenue);
+router.delete("/venues/:id", ...approvedVendorAuth, deleteAdminVenue);
 
 // Hotels
-router.post("/hotels", ...vendorAuth, createAdminHotel);
-router.put("/hotels/:id", ...vendorAuth, updateAdminHotel);
-router.delete("/hotels/:id", ...vendorAuth, deleteAdminHotel);
+router.post("/hotels", ...approvedVendorAuth, createAdminHotel);
+router.put("/hotels/:id", ...approvedVendorAuth, updateAdminHotel);
+router.delete("/hotels/:id", ...approvedVendorAuth, deleteAdminHotel);
 
 // Photography
-router.post("/photography", ...vendorAuth, createAdminPhotography);
-router.put("/photography/:id", ...vendorAuth, updateAdminPhotography);
-router.delete("/photography/:id", ...vendorAuth, deleteAdminPhotography);
+router.post("/photography", ...approvedVendorAuth, createAdminPhotography);
+router.put("/photography/:id", ...approvedVendorAuth, updateAdminPhotography);
+router.delete("/photography/:id", ...approvedVendorAuth, deleteAdminPhotography);
 
 // Mehandi
-router.post("/mehandi", ...vendorAuth, createAdminMehandi);
-router.put("/mehandi/:id", ...vendorAuth, updateAdminMehandi);
-router.delete("/mehandi/:id", ...vendorAuth, deleteAdminMehandi);
+router.post("/mehandi", ...approvedVendorAuth, createAdminMehandi);
+router.put("/mehandi/:id", ...approvedVendorAuth, updateAdminMehandi);
+router.delete("/mehandi/:id", ...approvedVendorAuth, deleteAdminMehandi);
 
 // Home Setup & Event Services
-router.post("/home-setup", ...vendorAuth, createAdminHomeSetup);
-router.put("/home-setup/:id", ...vendorAuth, updateAdminHomeSetup);
-router.delete("/home-setup/:id", ...vendorAuth, deleteAdminHomeSetup);
+router.post("/home-setup", ...approvedVendorAuth, createAdminHomeSetup);
+router.put("/home-setup/:id", ...approvedVendorAuth, updateAdminHomeSetup);
+router.delete("/home-setup/:id", ...approvedVendorAuth, deleteAdminHomeSetup);
 
 // Planning & Decor
-router.post("/planning-decor", ...vendorAuth, createAdminPlanningDecor);
-router.put("/planning-decor/:id", ...vendorAuth, updateAdminPlanningDecor);
-router.delete("/planning-decor/:id", ...vendorAuth, deleteAdminPlanningDecor);
+router.post("/planning-decor", ...approvedVendorAuth, createAdminPlanningDecor);
+router.put("/planning-decor/:id", ...approvedVendorAuth, updateAdminPlanningDecor);
+router.delete("/planning-decor/:id", ...approvedVendorAuth, deleteAdminPlanningDecor);
 
 // Food / Catering
-router.post("/catering", ...vendorAuth, createAdminCatering);
-router.put("/catering/:id", ...vendorAuth, updateAdminCatering);
-router.delete("/catering/:id", ...vendorAuth, deleteAdminCatering);
+router.post("/catering", ...approvedVendorAuth, createAdminCatering);
+router.put("/catering/:id", ...approvedVendorAuth, updateAdminCatering);
+router.delete("/catering/:id", ...approvedVendorAuth, deleteAdminCatering);
 
 export default router;

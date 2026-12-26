@@ -53,8 +53,7 @@ export default function VendorDashboard() {
 
   const isApproved = Boolean(
     stats?.isApproved ||
-    (profile?.approved && profile?.verificationStatus === "approved") ||
-    vendorItems.length > 0
+    (profile?.approved && profile?.verificationStatus === "approved")
   );
 
   const status = isApproved
@@ -218,18 +217,30 @@ export default function VendorDashboard() {
             <span className="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
               {t("vendor.dashboard.servicesListedCount", { count: vendorItems.length })}
             </span>
-            <Link
-              href="/vendor/items"
-              className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white border border-line hover:border-brand-600 text-ink text-xs font-semibold transition-colors shadow-2xs"
-            >
-              <span>📦</span> {t("common.manage")}
-            </Link>
-            <Link
-              href="/vendor/items?add=true"
-              className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors shadow-2xs"
-            >
-              <span className="text-sm font-bold leading-none">+</span> {t("vendor.layout.addService")}
-            </Link>
+            {isApproved ? (
+              <>
+                <Link
+                  href="/vendor/items"
+                  className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white border border-line hover:border-brand-600 text-ink text-xs font-semibold transition-colors shadow-2xs"
+                >
+                  <span>📦</span> {t("common.manage")}
+                </Link>
+                <Link
+                  href="/vendor/items?add=true"
+                  className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors shadow-2xs"
+                >
+                  <span className="text-sm font-bold leading-none">+</span> {t("vendor.layout.addService")}
+                </Link>
+              </>
+            ) : (
+              <Link
+                href="/vendor/onboarding"
+                title={t("vendor.layout.lockedUntilApproval")}
+                className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gray-100 text-gray-500 border border-gray-200 text-xs font-semibold hover:bg-amber-50 hover:text-amber-900 hover:border-amber-200 transition-colors"
+              >
+                <span>🔒</span> {t("vendor.items.newItemLocked")}
+              </Link>
+            )}
           </div>
         </div>
 
@@ -246,12 +257,21 @@ export default function VendorDashboard() {
                 ? t("vendor.dashboard.emptyServicesDescPhone", { phone: cleanPhone })
                 : t("vendor.dashboard.emptyServicesDescDefault")}
             </p>
-            <Link
-              href="/vendor/items"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
-            >
-              {t("vendor.dashboard.createServiceItemBtn")}
-            </Link>
+            {isApproved ? (
+              <Link
+                href="/vendor/items?add=true"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
+              >
+                {t("vendor.dashboard.createServiceItemBtn")}
+              </Link>
+            ) : (
+              <Link
+                href="/vendor/onboarding"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs transition-colors shadow-2xs"
+              >
+                🔒 {t("vendor.layout.completeVerificationBtn")}
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
@@ -398,12 +418,21 @@ export default function VendorDashboard() {
                 {t("vendor.dashboard.quickManageServicesDesc")}
               </p>
             </div>
-            <Link
-              href="/vendor/items"
-              className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
-            >
-              {t("vendor.dashboard.openMyItemsBtn")}
-            </Link>
+            {isApproved ? (
+              <Link
+                href="/vendor/items"
+                className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
+              >
+                {t("vendor.dashboard.openMyItemsBtn")}
+              </Link>
+            ) : (
+              <Link
+                href="/vendor/onboarding"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-100 text-gray-500 border border-gray-200 font-medium text-xs hover:bg-amber-50 hover:text-amber-900 hover:border-amber-200 transition-colors"
+              >
+                <span>🔒</span> {t("vendor.layout.completeVerificationBtn")}
+              </Link>
+            )}
           </div>
 
           {hasHotelService && (
@@ -417,12 +446,21 @@ export default function VendorDashboard() {
                   {t("vendor.dashboard.quickManageRoomsDesc")}
                 </p>
               </div>
-              <Link
-                href="/vendor/rooms"
-                className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
-              >
-                {t("vendor.dashboard.manageRoomsBtn")}
-              </Link>
+              {isApproved ? (
+                <Link
+                  href="/vendor/rooms"
+                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
+                >
+                  {t("vendor.dashboard.manageRoomsBtn")}
+                </Link>
+              ) : (
+                <Link
+                  href="/vendor/onboarding"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-100 text-gray-500 border border-gray-200 font-medium text-xs hover:bg-amber-50 hover:text-amber-900 hover:border-amber-200 transition-colors"
+                >
+                  <span>🔒</span> {t("vendor.layout.completeVerificationBtn")}
+                </Link>
+              )}
             </div>
           )}
 
@@ -436,12 +474,21 @@ export default function VendorDashboard() {
                 {t("vendor.dashboard.quickBookingsDesc")}
               </p>
             </div>
-            <Link
-              href="/vendor/bookings"
-              className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
-            >
-              {t("vendor.dashboard.viewBookingsBtn")}
-            </Link>
+            {isApproved ? (
+              <Link
+                href="/vendor/bookings"
+                className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
+              >
+                {t("vendor.dashboard.viewBookingsBtn")}
+              </Link>
+            ) : (
+              <Link
+                href="/vendor/onboarding"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-100 text-gray-500 border border-gray-200 font-medium text-xs hover:bg-amber-50 hover:text-amber-900 hover:border-amber-200 transition-colors"
+              >
+                <span>🔒</span> {t("vendor.layout.completeVerificationBtn")}
+              </Link>
+            )}
           </div>
 
           <div className="bg-white p-6 rounded-2xl border border-line shadow-2xs flex flex-col justify-between">
@@ -454,12 +501,21 @@ export default function VendorDashboard() {
                 {t("vendor.dashboard.quickVehiclesDesc")}
               </p>
             </div>
-            <Link
-              href="/vendor/vehicles"
-              className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
-            >
-              {t("vendor.dashboard.manageFleetBtn")}
-            </Link>
+            {isApproved ? (
+              <Link
+                href="/vendor/vehicles"
+                className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shadow-2xs"
+              >
+                {t("vendor.dashboard.manageFleetBtn")}
+              </Link>
+            ) : (
+              <Link
+                href="/vendor/onboarding"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-100 text-gray-500 border border-gray-200 font-medium text-xs hover:bg-amber-50 hover:text-amber-900 hover:border-amber-200 transition-colors"
+              >
+                <span>🔒</span> {t("vendor.layout.completeVerificationBtn")}
+              </Link>
+            )}
           </div>
 
           <div className="bg-white p-6 rounded-2xl border border-line shadow-2xs flex flex-col justify-between">

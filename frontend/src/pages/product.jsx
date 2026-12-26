@@ -938,8 +938,8 @@ export default function ProductPage() {
                         isCatering
                           ? t("detail.musicAndCatering.cateringVideosTitle")
                           : isVenue
-                          ? t("detail.musicAndCatering.venueVideosTitle")
-                          : t("detail.musicAndCatering.defaultVideosTitle")
+                            ? t("detail.musicAndCatering.venueVideosTitle")
+                            : t("detail.musicAndCatering.defaultVideosTitle")
                       }
                     />
                   )}
@@ -1092,29 +1092,28 @@ export default function ProductPage() {
                   {/* Booking buttons or Price-on-Request Quote Form */}
                   <div className="space-y-3 pt-2">
                     <div
-                      className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
-                        selectedMusicDate
+                      className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${selectedMusicDate
                           ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
                           : musicDateWarning
-                          ? "bg-rose-50 border-rose-200 text-rose-800"
-                          : "bg-purple-50/70 border-purple-200 text-purple-900"
-                      }`}
+                            ? "bg-rose-50 border-rose-200 text-rose-800"
+                            : "bg-purple-50/70 border-purple-200 text-purple-900"
+                        }`}
                     >
                       <div className="min-w-0">
                         <span className="font-bold block">
                           {selectedMusicDate
                             ? `📅 ${t("detail.musicAndCatering.dateSelected", { date: selectedMusicDate })}`
                             : isMusicSinger
-                            ? `📅 ${t("detail.musicAndCatering.performanceDateRequired")}`
-                            : `📅 ${t("musicCalendar.customerTitle")}`}
+                              ? `📅 ${t("detail.musicAndCatering.performanceDateRequired")}`
+                              : `📅 ${t("musicCalendar.customerTitle")}`}
                         </span>
                         <span className="text-[11px] opacity-90 block">
                           {musicDateWarning ||
                             (selectedMusicDate
                               ? t("detail.musicAndCatering.availableForBooking")
                               : isMusicSinger
-                              ? t("detail.musicAndCatering.chooseGreenDate")
-                              : t("musicCalendar.pickPrompt"))}
+                                ? t("detail.musicAndCatering.chooseGreenDate")
+                                : t("musicCalendar.pickPrompt"))}
                         </span>
                       </div>
                       <button
@@ -1138,10 +1137,10 @@ export default function ProductPage() {
                           {user
                             ? selectedPackage
                               ? t("detail.confirmBookingPkg", {
-                                  plan: selectedPackage.label || t("detail.planFallback"),
-                                  price: effectivePrice.toLocaleString("en-IN"),
-                                  unit: selectedPackage.unitLabel || "",
-                                })
+                                plan: selectedPackage.label || t("detail.planFallback"),
+                                price: effectivePrice.toLocaleString("en-IN"),
+                                unit: selectedPackage.unitLabel || "",
+                              })
                               : t("detail.confirmBooking")
                             : t("detail.loginToBook")}
                         </button>
@@ -1218,21 +1217,6 @@ export default function ProductPage() {
                           {quoteBusy ? t("detail.sendingRequest") : t("detail.requestFreeQuote")}
                         </button>
                       </form>
-                    )}
-
-                    {!isMusicSinger && (
-                      <a
-                        href={`https://wa.me/${WHATSAPP_ADMIN_PHONE.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
-                          selectedPackage
-                            ? `Hello Beplanr! I would like to book the ${selectedPackage.title || `${selectedPackage.label} Package`} for ${item.title} (₹${effectivePrice.toLocaleString("en-IN")}).`
-                            : `Hello Beplanr! I would like to inquire about availability and custom pricing for ${item.title}.`
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="w-full py-3 px-4 rounded-xl text-emerald-800 font-bold text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-center flex items-center justify-center gap-2 transition-all cursor-pointer"
-                      >
-                        <span>💬</span> {t("detail.chatOnWhatsapp")}
-                      </a>
                     )}
                   </div>
 
@@ -1378,8 +1362,8 @@ export default function ProductPage() {
             <span className="text-[10px] text-muted font-medium block truncate">
               {selectedPackage
                 ? t("detail.mobilePlanLabel", {
-                    plan: selectedPackage.title || t("detail.packageTitleFallback", { label: selectedPackage.label }),
-                  })
+                  plan: selectedPackage.title || t("detail.packageTitleFallback", { label: selectedPackage.label }),
+                })
                 : t("detail.startingTariff")}
             </span>
             <div className="flex items-baseline gap-1.5 flex-wrap">
@@ -1409,24 +1393,6 @@ export default function ProductPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {!isMusicSinger && (
-              <a
-                href={`https://wa.me/${WHATSAPP_ADMIN_PHONE.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
-                  selectedPackage
-                    ? `Hello Beplanr! I would like to book the ${selectedPackage.title || `${selectedPackage.label} Package`} for ${item.title} (₹${effectivePrice.toLocaleString("en-IN")}).`
-                    : `Hello Beplanr! I would like to inquire about wedding availability and booking for ${item.title}.`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                tabIndex={isFooterVisible ? -1 : undefined}
-                className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-lg active:scale-95 transition-transform"
-                title={t("detail.chatOnWhatsapp")}
-                aria-label={t("detail.chatOnWhatsapp")}
-              >
-                💬
-              </a>
-            )}
-
             <button
               type="button"
               tabIndex={isFooterVisible ? -1 : undefined}

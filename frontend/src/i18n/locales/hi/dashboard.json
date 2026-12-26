@@ -1590,7 +1590,9 @@
       "panCity": "पूरा शहर",
       "areasLabel": "Areas",
       "radiusShort": "Radius",
-      "removeLocation": "Location हटाएं"
+      "removeLocation": "Location हटाएं",
+      "addedLocationsCount": "जोड़ी गई Locations ({{count}})",
+      "multiCityHint": "आप एक-एक करके कई शहर जोड़ सकते हैं या नीचे से जल्दी चुन सकते हैं:"
     },
     "homeSetupServiceForm": {
       "errors": {

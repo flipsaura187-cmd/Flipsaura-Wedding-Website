@@ -1,5 +1,5 @@
 import express from "express";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireApprovedVendor } from "../middleware/auth.js";
 import {
   getVehicles,
   getVehicleById,
@@ -34,7 +34,7 @@ router.get("/", getVehicles);
 // Owner / Provider Endpoints (must precede /:id)
 // ============================================
 router.get("/my-vehicles", requireAuth, getOwnerVehicles);
-router.post("/", requireAuth, createVehicle);
+router.post("/", requireAuth, requireApprovedVendor, createVehicle);
 router.get("/my-bookings", requireAuth, getOwnerBookings);
 router.patch("/bookings/:id/respond", requireAuth, respondToVehicleBooking);
 
@@ -58,11 +58,11 @@ router.patch("/admin/bookings/:id/status", requireAuth, requireRole("admin"), up
 // ============================================
 router.get("/:id", getVehicleById);
 router.get("/:id/schedule", getVehicleSchedule);
-router.put("/:id/schedule", requireAuth, updateVehicleSchedule);
+router.put("/:id/schedule", requireAuth, requireApprovedVendor, updateVehicleSchedule);
 router.get("/:id/check-availability", checkAvailability);
 router.post("/:id/book", requireAuth, createVehicleBooking);
-router.put("/:id", requireAuth, updateVehicle);
-router.patch("/:id/status", requireAuth, toggleVehicleStatus);
-router.delete("/:id", requireAuth, deleteVehicle);
+router.put("/:id", requireAuth, requireApprovedVendor, updateVehicle);
+router.patch("/:id/status", requireAuth, requireApprovedVendor, toggleVehicleStatus);
+router.delete("/:id", requireAuth, requireApprovedVendor, deleteVehicle);
 
 export default router;

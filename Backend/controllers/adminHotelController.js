@@ -226,13 +226,12 @@ export async function createAdminHotel(req, res) {
     }
 
     if (vendor && req.user && (req.user.role === "vendor" || req.user.role === "user")) {
-      vendor.role = "vendor";
       if (!vendor.vendorProfile) vendor.vendorProfile = {};
-      vendor.vendorProfile.approved = true;
-      vendor.vendorProfile.verificationStatus = "approved";
-      if (!vendor.vendorProfile.businessName) vendor.vendorProfile.businessName = title.trim();
-      vendor.markModified("vendorProfile");
-      await vendor.save();
+      if (!vendor.vendorProfile.businessName) {
+        vendor.vendorProfile.businessName = title.trim();
+        vendor.markModified("vendorProfile");
+        await vendor.save();
+      }
     } else if (!vendor) {
       // Auto-create or find vendor by email or phone
       const safeEmail =

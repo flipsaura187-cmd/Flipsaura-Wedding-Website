@@ -1590,7 +1590,9 @@
       "panCity": "Pan City",
       "areasLabel": "Areas",
       "radiusShort": "Radius",
-      "removeLocation": "Remove location"
+      "removeLocation": "Remove location",
+      "addedLocationsCount": "Added Locations ({{count}})",
+      "multiCityHint": "You can add multiple cities one by one or quick-select below:"
     },
     "homeSetupServiceForm": {
       "errors": {

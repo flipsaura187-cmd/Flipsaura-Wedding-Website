@@ -147,6 +147,58 @@ export function requireRole(...roles) {
   };
 }
 
+/**
+ * Ensures only Admin or Admin-approved Vendor accounts can create/modify/delete listings.
+ */
+export async function requireApprovedVendor(req, res, next) {
+  if (!req.user) return res.status(401).json({ ok: false, error: "Unauthorized" });
+  const userRole = String(req.user.role || "").toLowerCase();
+  if (userRole === "admin") return next();
+  if (userRole !== "vendor") {
+    return res.status(403).json({
+      ok: false,
+      error: "Vendor account is not approved yet. Complete KYC verification and wait for admin approval.",
+    });
+  }
+
+  try {
+    await dbConnect();
+    const dbUser = await User.findById(req.user.id)
+      .select("phone vendorProfile.approved vendorProfile.verificationStatus")
+      .lean();
+    if (!dbUser) {
+      return res.status(404).json({ ok: false, error: "User not found" });
+    }
+
+    const isExplicitlyApproved = Boolean(
+      dbUser.vendorProfile?.approved &&
+        dbUser.vendorProfile?.verificationStatus === "approved"
+    );
+    if (isExplicitlyApproved) return next();
+
+    // Preserve legacy compatibility only for admin-imported listings matched by phone
+    const { default: Item } = await import("../models/Item.js");
+    const cleanPhone = String(dbUser.phone || "").replace(/\D/g, "").slice(-10);
+    const hasAdminLinkedItems =
+      cleanPhone.length >= 10
+        ? await Item.exists({
+            contactPhone: new RegExp(cleanPhone + "$"),
+            source: { $ne: "vendor" },
+          })
+        : false;
+
+    if (hasAdminLinkedItems) return next();
+
+    return res.status(403).json({
+      ok: false,
+      error:
+        "Vendor account is not approved yet. Listing services remains locked until KYC submission and admin verification.",
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export function setAuthCookie(res, token) {
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,

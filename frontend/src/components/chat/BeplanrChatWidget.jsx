@@ -45,7 +45,12 @@ export default function BeplanrChatWidget() {
     () => HIDDEN_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix)),
     [pathname]
   );
-  const hasMobileStickyBar = pathname.startsWith("/product/");
+  const hasMobileStickyBar =
+    pathname.startsWith("/product/") ||
+    pathname.startsWith("/venue_details/") ||
+    pathname.startsWith("/venue-details/") ||
+    /^\/venues\/[^/]+/.test(pathname) ||
+    /^\/vehicles\/[^/]+/.test(pathname);
 
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -282,7 +287,7 @@ export default function BeplanrChatWidget() {
           onClick={handleOpenChat}
           aria-label={t("aiChat.launcherTitle")}
           data-testid="ai-chat-launcher"
-          className={`fixed bottom-4 right-4 z-50 ${
+          className={`fixed bottom-4 right-4 z-40 ${
             hasMobileStickyBar ? "hidden lg:inline-flex" : "inline-flex"
           } items-center gap-2 rounded-full bg-gradient-to-r from-wine to-brand-700 px-4 py-3 text-white shadow-xl shadow-wine/30 hover:shadow-2xl hover:scale-[1.03] active:scale-[0.98] transition-all`}
         >

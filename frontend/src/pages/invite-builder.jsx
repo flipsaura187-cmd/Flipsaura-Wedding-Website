@@ -157,6 +157,7 @@ export default function InviteBuilderPage() {
   const isAdminUser = String(user?.role || "").toLowerCase() === "admin";
 
   const preferredPackageParam = searchParams?.get("package") || "";
+  const templateQueryParam = searchParams?.get("template") || "";
   const resumeDraftId = searchParams?.get("draftId") || "";
   const adminEditId = searchParams?.get("adminId") || "";
 
@@ -217,7 +218,9 @@ export default function InviteBuilderPage() {
     setTemplates(loadedTemplates);
     setPackages(loadedPackages);
 
-    const requestedSlug = String(templateSlug || loadedTemplates[0]?.slug || "ivory-blossom-classic")
+    const requestedSlug = String(
+      templateSlug || templateQueryParam || loadedTemplates[0]?.slug || "ivory-blossom-classic"
+    )
       .trim()
       .toLowerCase();
 
@@ -384,7 +387,7 @@ export default function InviteBuilderPage() {
     }
 
     setCatalogLoading(false);
-  }, [templateSlug, preferredPackageParam, resumeDraftId, adminEditId, isAdminUser, currentUserId, t]);
+  }, [templateSlug, templateQueryParam, preferredPackageParam, resumeDraftId, adminEditId, isAdminUser, currentUserId, t]);
 
   useEffect(() => {
     if (authLoading) return;

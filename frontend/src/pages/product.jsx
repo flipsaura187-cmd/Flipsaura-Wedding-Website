@@ -18,6 +18,7 @@ import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import api from "@/api/axios";
+import { useAuth } from "@/context/AuthContext";
 import { fetchItemDetail, selectItemDetail, selectItemDetailLoading } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
 import { getDiscountSummary } from "@/lib/pricingUtils";
@@ -54,7 +55,19 @@ export default function ProductPage() {
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [user, setUser] = useState(null);
+  const { user: authUser } = useAuth();
+  const [fetchedUser, setFetchedUser] = useState(null);
+  const user = authUser || fetchedUser;
+
+  useEffect(() => {
+    if (authUser) {
+      setQuoteForm((prev) => ({
+        ...prev,
+        name: prev.name || authUser.name || "",
+        phone: prev.phone || authUser.phone || "",
+      }));
+    }
+  }, [authUser]);
 
   // ── Reset transient state on ID navigation & sync redux cachedItem ──────
   useEffect(() => {
@@ -122,7 +135,7 @@ export default function ProductPage() {
           }
           if (userRes.data?.ok) {
             const u = userRes.data.data?.user || userRes.data.user || null;
-            setUser(u);
+            setFetchedUser(u);
             if (u) {
               setQuoteForm((prev) => ({
                 ...prev,

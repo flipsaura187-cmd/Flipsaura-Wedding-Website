@@ -195,6 +195,12 @@ function AppShell() {
             </Route>
             <Route path="/portal" element={<Navigate to="/vendor/dashboard" replace />} />
             <Route path="/vendor-portal" element={<Navigate to="/vendor/dashboard" replace />} />
+            {/* Friendly customer route redirects */}
+            <Route path="/wishlist" element={<Navigate to="/account?tab=wishlist" replace />} />
+            <Route path="/blog" element={<Navigate to="/blogs" replace />} />
+            <Route path="/hotels" element={<Navigate to="/categories/hotels" replace />} />
+            <Route path="/photography" element={<Navigate to="/categories/photographer-videographer" replace />} />
+            <Route path="/mehandi" element={<Navigate to="/categories/mehndi-services" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

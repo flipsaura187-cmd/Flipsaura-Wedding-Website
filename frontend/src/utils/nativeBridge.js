@@ -19,6 +19,18 @@ export function isNativeAndroid() {
 }
 
 /**
+ * Customer-only app guard:
+ * - Returns true when built with VITE_APP_MODE=customer OR running inside the native Android/iOS app.
+ * - Always false on the standard website build so web customer/vendor/admin flows remain unchanged.
+ */
+export function isCustomerOnlyApp() {
+  const mode = String(import.meta.env.VITE_APP_MODE || "").trim().toLowerCase();
+  if (mode === "customer") return true;
+  if (mode === "full") return false;
+  return isNativePlatform();
+}
+
+/**
  * Ensures public invitation URLs never leak Capacitor's local origin (`https://localhost`).
  */
 export function normalizeShareUrlForNative(rawUrl = "") {

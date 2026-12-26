@@ -6,6 +6,7 @@ import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { uploadFile } from "@/lib/uploadHelper";
+import { isCustomerOnlyApp } from "@/utils/nativeBridge";
 
 export default function RegisterPage() {
   const { t } = useTranslation("auth");
@@ -36,14 +37,20 @@ export default function RegisterPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
+  const customerOnly = isCustomerOnlyApp();
+
   const navigateAfterGoogleSignup = (u) => {
+    if (customerOnly) {
+      router.push("/");
+      return;
+    }
     const role = String(u?.role || "").toLowerCase();
     router.push(
       role === "admin"
         ? "/admin/dashboard"
         : role === "vendor"
-        ? "/vendor/dashboard"
-        : "/"
+          ? "/vendor/dashboard"
+          : "/"
     );
   };
 
@@ -137,8 +144,8 @@ export default function RegisterPage() {
       const nextParam = cleanPhone
         ? `&phone=${encodeURIComponent(cleanPhone)}`
         : trimmedEmail
-        ? `&email=${encodeURIComponent(trimmedEmail)}`
-        : "";
+          ? `&email=${encodeURIComponent(trimmedEmail)}`
+          : "";
       router.push(`/login?registered=true${nextParam}`);
     } catch (err) {
       setError(err.message || t("register.errors.registrationFailed"));
@@ -176,6 +183,7 @@ export default function RegisterPage() {
         )}
 
         <form onSubmit={submit} className="space-y-5">
+          {!customerOnly && (
           <div>
             <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-2">
               {t("register.roleLabel")}
@@ -183,28 +191,27 @@ export default function RegisterPage() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                  form.role === "user"
-                    ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/20"
-                    : "bg-brand-50 hover:bg-brand-100 text-ink border border-brand-200/60"
-                }`}
+                className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${form.role === "user"
+                  ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/20"
+                  : "bg-brand-50 hover:bg-brand-100 text-ink border border-brand-200/60"
+                  }`}
                 onClick={() => setForm({ ...form, role: "user" })}
               >
                 {t("register.roleCustomer")}
               </button>
               <button
                 type="button"
-                className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                  form.role === "vendor"
-                    ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/20"
-                    : "bg-brand-50 hover:bg-brand-100 text-ink border border-brand-200/60"
-                }`}
+                className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all ${form.role === "vendor"
+                  ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/20"
+                  : "bg-brand-50 hover:bg-brand-100 text-ink border border-brand-200/60"
+                  }`}
                 onClick={() => setForm({ ...form, role: "vendor", vendorType: "Individual" })}
               >
                 {t("register.roleVendor")}
               </button>
             </div>
           </div>
+          )}
 
           <div className="space-y-4">
             <GoogleSignInButton

@@ -10,6 +10,7 @@ import HeroSlideshow from "@/components/Hero";
 import EventNotificationBanner from "@/components/EventNotificationBanner";
 import { fetchHomePage, selectHomeData } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
+import { isCustomerOnlyApp } from "@/utils/nativeBridge";
 
 const indianWeddingImages = [
   {
@@ -143,7 +144,7 @@ export default function HomePage() {
   const dispatch = useDispatch();
   const { categories: reduxCategories, featured, isLoading: homeLoading } = useSelector(selectHomeData);
 
-  const isVendor = !authLoading && user && String(user.role || "").toLowerCase() === "vendor";
+  const isVendor = !isCustomerOnlyApp() && !authLoading && user && String(user.role || "").toLowerCase() === "vendor";
 
   useEffect(() => {
     if (isVendor) {

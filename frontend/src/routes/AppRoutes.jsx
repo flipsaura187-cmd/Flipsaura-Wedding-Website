@@ -13,6 +13,7 @@ import HomePage from "@/pages/home";
 import CustomerSessionSync from "@/components/customer/CustomerSessionSync";
 import BeplanrChatWidget from "@/components/chat/BeplanrChatWidget";
 import NativeAppController from "@/components/native/NativeAppController";
+import { isCustomerOnlyApp } from "@/utils/nativeBridge";
 
 // Public pages (lazy-loaded with stale-chunk recovery)
 const AboutPage = lazyWithRetry(routeLoaders.about);
@@ -100,6 +101,7 @@ function RouteFallback() {
 function AppShell() {
   const { pathname } = useLocation();
   const isStandaloneInvite = pathname.startsWith("/i/") || pathname.startsWith("/preview/");
+  const customerOnly = isCustomerOnlyApp();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -159,48 +161,56 @@ function AppShell() {
               <Route path="/events/registration/success" element={<EventSuccessPage />} />
               <Route path="/events/registration/payment-failed" element={<EventFailedPage />} />
 
-              {/* Admin routes */}
-              <Route path="/admin" element={<AdminLayout />}>
-                <Route path="dashboard" element={<AdminDashboard />} />
-                <Route path="ai-assistant" element={<AdminAiAssistant />} />
-                <Route path="invitations" element={<AdminInvitations />} />
-                <Route path="events" element={<AdminEvents />} />
-                <Route path="events/new" element={<AdminEventForm />} />
-                <Route path="events/:id/edit" element={<AdminEventForm />} />
-                <Route path="events/:id/registrations" element={<AdminEventRegistrations />} />
-                <Route path="vendors" element={<AdminVendors />} />
-                <Route path="hotels" element={<AdminHotels />} />
-                <Route path="venues" element={<AdminVenues />} />
-                <Route path="photography" element={<AdminPhotography />} />
-                <Route path="mehandi" element={<AdminMehandi />} />
-                <Route path="makeup" element={<AdminMakeup />} />
-                <Route path="categories" element={<AdminCategories />} />
-                <Route path="items" element={<AdminItems />} />
-                <Route path="bookings" element={<AdminBookings />} />
-                <Route path="payments" element={<AdminPayments />} />
-                <Route path="vehicles" element={<AdminVehicles />} />
-                <Route path="vehicle-bookings" element={<AdminVehicleBookings />} />
-                <Route path="blogs" element={<AdminBlogs />} />
-                <Route path="blogs/create" element={<AdminBlogCreate />} />
-                <Route path="users" element={<AdminUsers />} />
-              </Route>
+              {/* Admin routes (disabled in customer-only Android app builds) */}
+              {customerOnly ? (
+                <Route path="/admin/*" element={<Navigate to="/" replace />} />
+              ) : (
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route path="dashboard" element={<AdminDashboard />} />
+                  <Route path="ai-assistant" element={<AdminAiAssistant />} />
+                  <Route path="invitations" element={<AdminInvitations />} />
+                  <Route path="events" element={<AdminEvents />} />
+                  <Route path="events/new" element={<AdminEventForm />} />
+                  <Route path="events/:id/edit" element={<AdminEventForm />} />
+                  <Route path="events/:id/registrations" element={<AdminEventRegistrations />} />
+                  <Route path="vendors" element={<AdminVendors />} />
+                  <Route path="hotels" element={<AdminHotels />} />
+                  <Route path="venues" element={<AdminVenues />} />
+                  <Route path="photography" element={<AdminPhotography />} />
+                  <Route path="mehandi" element={<AdminMehandi />} />
+                  <Route path="makeup" element={<AdminMakeup />} />
+                  <Route path="categories" element={<AdminCategories />} />
+                  <Route path="items" element={<AdminItems />} />
+                  <Route path="bookings" element={<AdminBookings />} />
+                  <Route path="payments" element={<AdminPayments />} />
+                  <Route path="vehicles" element={<AdminVehicles />} />
+                  <Route path="vehicle-bookings" element={<AdminVehicleBookings />} />
+                  <Route path="blogs" element={<AdminBlogs />} />
+                  <Route path="blogs/create" element={<AdminBlogCreate />} />
+                  <Route path="users" element={<AdminUsers />} />
+                </Route>
+              )}
 
-              {/* Vendor routes */}
-              <Route path="/vendor" element={<VendorLayout />}>
-                <Route index element={<Navigate to="/vendor/dashboard" replace />} />
-                <Route path="portal" element={<VendorDashboard />} />
-                <Route path="dashboard" element={<VendorDashboard />} />
-                <Route path="onboarding" element={<VendorOnboardingPage />} />
-                <Route path="items" element={<VendorItems />} />
-                <Route path="rooms" element={<VendorRooms />} />
-                <Route path="bookings" element={<VendorBookings />} />
-                <Route path="vehicles" element={<VendorVehicles />} />
-                <Route path="vehicle-bookings" element={<VendorVehicleBookings />} />
-                <Route path="home-setup" element={<VendorHomeSetupPage />} />
-                <Route path="home-setup/:category" element={<VendorHomeSetupCategoryPage />} />
-              </Route>
-              <Route path="/portal" element={<Navigate to="/vendor/dashboard" replace />} />
-              <Route path="/vendor-portal" element={<Navigate to="/vendor/dashboard" replace />} />
+              {/* Vendor routes (disabled in customer-only Android app builds) */}
+              {customerOnly ? (
+                <Route path="/vendor/*" element={<Navigate to="/" replace />} />
+              ) : (
+                <Route path="/vendor" element={<VendorLayout />}>
+                  <Route index element={<Navigate to="/vendor/dashboard" replace />} />
+                  <Route path="portal" element={<VendorDashboard />} />
+                  <Route path="dashboard" element={<VendorDashboard />} />
+                  <Route path="onboarding" element={<VendorOnboardingPage />} />
+                  <Route path="items" element={<VendorItems />} />
+                  <Route path="rooms" element={<VendorRooms />} />
+                  <Route path="bookings" element={<VendorBookings />} />
+                  <Route path="vehicles" element={<VendorVehicles />} />
+                  <Route path="vehicle-bookings" element={<VendorVehicleBookings />} />
+                  <Route path="home-setup" element={<VendorHomeSetupPage />} />
+                  <Route path="home-setup/:category" element={<VendorHomeSetupCategoryPage />} />
+                </Route>
+              )}
+              <Route path="/portal" element={<Navigate to={customerOnly ? "/" : "/vendor/dashboard"} replace />} />
+              <Route path="/vendor-portal" element={<Navigate to={customerOnly ? "/" : "/vendor/dashboard"} replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

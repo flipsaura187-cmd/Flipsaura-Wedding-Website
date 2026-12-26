@@ -110,6 +110,18 @@ async function main() {
   assert(homeSrc.includes("grid-cols-2"), "Homepage 2-column mobile grid missing for multi-category lists");
   pass("homepage_category_layout_and_states", "Loading skeleton, empty state, single-category centering, and 2-column mobile grid verified");
 
+  // 9. Customer-only Android app guards (without altering web/backend)
+  assert(bridgeSrc.includes("export function isCustomerOnlyApp"), "isCustomerOnlyApp missing in nativeBridge.js");
+  assert(routesSrc.includes("isCustomerOnlyApp"), "AppRoutes.jsx missing customerOnly route guard");
+  const navbarSrc = readText("frontend/src/components/Navbar.jsx");
+  assert(navbarSrc.includes("isCustomerOnlyApp"), "Navbar.jsx missing customerOnly guard");
+  const loginSrc = readText("frontend/src/pages/login.jsx");
+  assert(loginSrc.includes("isCustomerOnlyApp"), "login.jsx missing customerOnly redirect guard");
+  const registerSrc = readText("frontend/src/pages/register.jsx");
+  assert(registerSrc.includes("isCustomerOnlyApp"), "register.jsx missing customerOnly signup guard");
+  assert(axiosSrc.includes("DEFAULT_PRODUCTION_API_URL"), "axios.js missing native Render backend URL fallback");
+  pass("customer_only_app_guards", "Customer-only Android mode guards in routes, auth, navbar, and native API URL fallback verified");
+
   console.log(
     JSON.stringify(
       {

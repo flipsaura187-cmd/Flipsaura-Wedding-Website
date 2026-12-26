@@ -1,12 +1,13 @@
 import axios, { AxiosError } from "axios";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 
+const DEFAULT_PRODUCTION_API_URL = "https://flipsaura-wedding-website.onrender.com";
 const rawApiUrl = (import.meta.env.VITE_API_URL || "").trim();
 const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(rawApiUrl);
 const resolvedBaseUrl =
   import.meta.env.DEV && (!rawApiUrl || isLocalTarget)
     ? ""
-    : rawApiUrl;
+    : rawApiUrl || (isNativeRuntime() ? DEFAULT_PRODUCTION_API_URL : "");
 
 function safeParseJsonPayload(payload) {
   if (typeof payload !== "string") return payload;

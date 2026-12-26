@@ -1,55 +1,29 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
 
-const SERVICE_RADIUS_OPTIONS = ["5 km", "10 km", "20 km", "30 km", "50 km+", "Pan City"];
-
-const COMMON_CITIES = [
-  "Daudnagar",
-  "Aurangabad",
-  "Patna",
-  "Gaya",
-  "Dehri on Sone",
-  "Sasaram",
-  "Jamshedpur",
-  "Ranchi",
-  "Bodh Gaya",
-  "Muzaffarpur",
-  "Bhagalpur",
-  "Darbhanga",
-  "Varanasi",
-  "Kolkata",
-  "Delhi NCR",
-];
-
-function parseCityEntries(cityStr, stateStr, localitiesStr, radiusStr) {
-  const parts = String(cityStr || "")
-    .split(",")
-    .map((c) => c.trim())
-    .filter(Boolean);
-  return parts.map((cityName) => ({
+function buildLocationEntry(cityStr, stateStr, localitiesStr) {
+  const cleanCity = String(cityStr || "").trim();
+  if (!cleanCity) return null;
+  return {
     state: String(stateStr || "").trim() || "Bihar",
-    city: cityName,
+    city: cleanCity,
     localities: String(localitiesStr || "").trim(),
-    serviceRadius: radiusStr || "",
-  }));
+  };
 }
 
 function mergeLocations(existing, incoming) {
   const next = [...existing];
   for (const entry of incoming) {
-    const cityKey = entry.city.toLowerCase();
-    const stateKey = entry.state.toLowerCase();
-    const idx = next.findIndex(
-      (item) => item.city.toLowerCase() === cityKey && item.state.toLowerCase() === stateKey
+    if (!entry) continue;
+    const isDuplicate = next.some(
+      (item) =>
+        item.state.toLowerCase() === entry.state.toLowerCase() &&
+        item.city.toLowerCase() === entry.city.toLowerCase() &&
+        item.localities.toLowerCase() === entry.localities.toLowerCase()
     );
-    if (idx >= 0) {
-      next[idx] = {
-        ...next[idx],
-        localities: entry.localities || next[idx].localities,
-        serviceRadius: entry.serviceRadius || next[idx].serviceRadius,
-      };
-    } else {
+    if (!isDuplicate) {
       next.push(entry);
     }
   }
@@ -81,7 +55,6 @@ export default function HotelLocationModal({
     state: defaultState || "Bihar",
     city: "",
     localities: "",
-    serviceRadius: "",
   });
 
   const [confirmedLocations, setConfirmedLocations] = useState([]);
@@ -93,7 +66,6 @@ export default function HotelLocationModal({
         state: defaultState || "Bihar",
         city: "",
         localities: "",
-        serviceRadius: "",
       });
       setConfirmedLocations([]);
       setError("");
@@ -103,55 +75,22 @@ export default function HotelLocationModal({
   if (!isOpen) return null;
 
   const handleAddLocation = () => {
-    const entries = parseCityEntries(
+    const entry = buildLocationEntry(
       locForm.city,
       locForm.state,
-      locForm.localities,
-      locForm.serviceRadius
+      locForm.localities
     );
-    if (entries.length === 0) {
+    if (!entry) {
       setError(t("vendorComponents.hotelLocationModal.errors.cityRequired"));
       return;
     }
     setError("");
-    setConfirmedLocations((prev) => mergeLocations(prev, entries));
+    setConfirmedLocations((prev) => mergeLocations(prev, [entry]));
     setLocForm((prev) => ({
       ...prev,
       city: "",
       localities: "",
     }));
-  };
-
-  const handleToggleQuickCity = (cityName) => {
-    setError("");
-    const currentState = locForm.state.trim() || "Bihar";
-    const exists = confirmedLocations.some(
-      (item) =>
-        item.city.toLowerCase() === cityName.toLowerCase() &&
-        item.state.toLowerCase() === currentState.toLowerCase()
-    );
-    if (exists) {
-      setConfirmedLocations((prev) =>
-        prev.filter(
-          (item) =>
-            !(
-              item.city.toLowerCase() === cityName.toLowerCase() &&
-              item.state.toLowerCase() === currentState.toLowerCase()
-            )
-        )
-      );
-      return;
-    }
-    setConfirmedLocations((prev) =>
-      mergeLocations(prev, [
-        {
-          state: currentState,
-          city: cityName,
-          localities: "",
-          serviceRadius: locForm.serviceRadius || "",
-        },
-      ])
-    );
   };
 
   const handleRemoveLocation = (idxToRemove) => {
@@ -160,13 +99,15 @@ export default function HotelLocationModal({
 
   const handleContinue = () => {
     setError("");
-    const pendingEntries = parseCityEntries(
+    const pendingEntry = buildLocationEntry(
       locForm.city,
       locForm.state,
-      locForm.localities,
-      locForm.serviceRadius
+      locForm.localities
     );
-    const combined = mergeLocations(confirmedLocations, pendingEntries);
+    const combined = mergeLocations(
+      confirmedLocations,
+      pendingEntry ? [pendingEntry] : []
+    );
 
     if (combined.length === 0) {
       setError(t("vendorComponents.hotelLocationModal.errors.cityDistrictRequired"));
@@ -265,49 +206,31 @@ export default function HotelLocationModal({
                 <label className="block text-xs font-medium text-gray-600 mb-1">
                   {t("vendorComponents.hotelLocationModal.cityLabel")} <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  list="hotel-location-cities"
-                  value={locForm.city}
-                  onChange={(e) => setLocForm((f) => ({ ...f, city: e.target.value }))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddLocation();
-                    }
-                  }}
-                  placeholder={t("vendorComponents.hotelLocationModal.cityPlaceholder")}
-                  className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                />
-                <datalist id="hotel-location-cities">
-                  {COMMON_CITIES.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
-              </div>
-            </div>
-
-            {/* Quick-Select Popular Cities */}
-            <div className="flex flex-wrap gap-1.5">
-              {COMMON_CITIES.map((cityName) => {
-                const isSelected = confirmedLocations.some(
-                  (item) => item.city.toLowerCase() === cityName.toLowerCase()
-                );
-                return (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={locForm.city}
+                    onChange={(e) => setLocForm((f) => ({ ...f, city: e.target.value }))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddLocation();
+                      }
+                    }}
+                    placeholder={t("vendorComponents.hotelLocationModal.cityPlaceholder")}
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
                   <button
-                    key={cityName}
                     type="button"
-                    onClick={() => handleToggleQuickCity(cityName)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-amber-500 text-white border-amber-600 shadow-2xs"
-                        : "bg-white text-amber-900 border-amber-200 hover:bg-amber-100/70"
-                    }`}
+                    onClick={handleAddLocation}
+                    title={t("vendorComponents.hotelLocationModal.addLocationTitle")}
+                    aria-label={t("vendorComponents.hotelLocationModal.addLocationTitle")}
+                    className="shrink-0 w-10 h-[38px] rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer shadow-2xs"
                   >
-                    {isSelected ? `✓ ${cityName}` : `+ ${cityName}`}
+                    <Plus className="w-4 h-4 stroke-[2.5]" />
                   </button>
-                );
-              })}
+                </div>
+              </div>
             </div>
 
             <div>
@@ -321,24 +244,6 @@ export default function HotelLocationModal({
                 placeholder={t("vendorComponents.hotelLocationModal.localitiesPlaceholder")}
                 className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">
-                {t("vendorComponents.hotelLocationModal.radiusLabel")} <span className="text-gray-400">({t("vendorComponents.shared.optional")})</span>
-              </label>
-              <select
-                value={locForm.serviceRadius}
-                onChange={(e) => setLocForm((f) => ({ ...f, serviceRadius: e.target.value }))}
-                className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
-              >
-                <option value="">{t("vendorComponents.hotelLocationModal.selectRadius")}</option>
-                {SERVICE_RADIUS_OPTIONS.map((r) => (
-                  <option key={r} value={r}>
-                    {r === "Pan City" ? t("vendorComponents.hotelLocationModal.panCity") : r}
-                  </option>
-                ))}
-              </select>
             </div>
 
             <button
@@ -373,11 +278,6 @@ export default function HotelLocationModal({
                       {loc.localities && (
                         <div className="text-xs text-amber-800 mt-0.5 truncate">
                           {t("vendorComponents.hotelLocationModal.areasLabel")}: {loc.localities}
-                        </div>
-                      )}
-                      {loc.serviceRadius && (
-                        <div className="text-xs text-amber-700">
-                          {t("vendorComponents.hotelLocationModal.radiusShort")}: {loc.serviceRadius === "Pan City" ? t("vendorComponents.hotelLocationModal.panCity") : loc.serviceRadius}
                         </div>
                       )}
                     </div>

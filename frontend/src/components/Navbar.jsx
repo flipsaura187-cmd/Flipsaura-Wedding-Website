@@ -19,6 +19,7 @@ import {
 import { selectCartCount } from "@/store/cartSlice";
 import { selectWishlistCount } from "@/store/customerSlice";
 import LanguageSelector from "@/components/LanguageSelector";
+import { isCustomerOnlyApp } from "@/utils/nativeBridge";
 
 export default function Navbar() {
   const { t } = useTranslation("common");
@@ -63,43 +64,45 @@ export default function Navbar() {
     setOpen(false);
   }, [pathname]);
 
-  const role = String(user?.role || "").toLowerCase();
-  const isVendor = role === "vendor" || (!user && pathname.startsWith("/vendor"));
+  const customerOnly = isCustomerOnlyApp();
+  const rawRole = String(user?.role || "").toLowerCase();
+  const role = customerOnly ? (rawRole === "vendor" || rawRole === "admin" ? "user" : rawRole) : rawRole;
+  const isVendor = !customerOnly && (role === "vendor" || (!user && pathname.startsWith("/vendor")));
   const userName = user?.name || t("nav.myAccount");
 
   const navLinks = isVendor
     ? [
-        { href: "/vendor/dashboard", label: t("nav.vendorPortal") },
-        { href: "/events", label: t("nav.events") },
-        { href: "/blogs", label: t("nav.blogs") },
-      ]
+      { href: "/vendor/dashboard", label: t("nav.vendorPortal") },
+      { href: "/events", label: t("nav.events") },
+      { href: "/blogs", label: t("nav.blogs") },
+    ]
     : [
-        { href: "/", label: t("nav.home") },
-        { href: "/categories/hotels", label: t("nav.hotels") },
-        { href: "/categories/venues", label: t("nav.venues") },
-        { href: "/vehicles", label: t("nav.vehicles") },
-        { href: "/categories/photographer-videographer", label: t("nav.photography") },
-        { href: "/categories/mehndi-services", label: t("nav.mehndi") },
-        { href: "/categories/food-catering", label: t("nav.foodCatering") },
-      ];
+      { href: "/", label: t("nav.home") },
+      { href: "/categories/hotels", label: t("nav.hotels") },
+      { href: "/categories/venues", label: t("nav.venues") },
+      { href: "/vehicles", label: t("nav.vehicles") },
+      { href: "/categories/photographer-videographer", label: t("nav.photography") },
+      { href: "/categories/mehndi-services", label: t("nav.mehndi") },
+      { href: "/categories/food-catering", label: t("nav.foodCatering") },
+    ];
 
   const overflowLinks = isVendor
     ? []
     : [
-        { href: "/categories/home-setup-pandal-tent-dj", label: t("nav.homeSetup") },
-        { href: "/categories/planning-decor", label: t("nav.planningDecor") },
-        { href: "/categories/music-singers", label: t("nav.musicSingers") },
-        { href: "/invites", label: t("nav.digitalInvites") },
-        { href: "/events", label: t("nav.events") },
-        { href: "/blogs", label: t("nav.blogs") },
-      ];
+      { href: "/categories/home-setup-pandal-tent-dj", label: t("nav.homeSetup") },
+      { href: "/categories/planning-decor", label: t("nav.planningDecor") },
+      { href: "/categories/music-singers", label: t("nav.musicSingers") },
+      { href: "/invites", label: t("nav.digitalInvites") },
+      { href: "/events", label: t("nav.events") },
+      { href: "/blogs", label: t("nav.blogs") },
+    ];
 
   const isLinkActive = (href) =>
     href === "/"
       ? pathname === "/"
       : href === "/vendor/dashboard"
-      ? pathname.startsWith("/vendor")
-      : pathname === href || pathname.startsWith(href + "/");
+        ? pathname.startsWith("/vendor")
+        : pathname === href || pathname.startsWith(href + "/");
 
   const isOverflowActive = overflowLinks.some((l) => isLinkActive(l.href));
 
@@ -133,11 +136,10 @@ export default function Navbar() {
                 href={link.href}
                 onMouseEnter={() => prefetchRoute(link.href)}
                 onFocus={() => prefetchRoute(link.href)}
-                className={`px-2 xl:px-2.5 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-all duration-200 ${
-                  isActive
-                    ? "text-brand-600 font-semibold bg-brand-50"
-                    : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/50"
-                }`}
+                className={`px-2 xl:px-2.5 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-all duration-200 ${isActive
+                  ? "text-brand-600 font-semibold bg-brand-50"
+                  : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/50"
+                  }`}
               >
                 {link.label}
               </Link>
@@ -151,11 +153,10 @@ export default function Navbar() {
                 aria-expanded={moreOpen}
                 aria-haspopup="menu"
                 onClick={() => setMoreOpen((prev) => !prev)}
-                className={`px-2 xl:px-2.5 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-1 transition-all duration-200 cursor-pointer ${
-                  isOverflowActive || moreOpen
-                    ? "text-brand-600 font-semibold bg-brand-50"
-                    : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/50"
-                }`}
+                className={`px-2 xl:px-2.5 py-1.5 rounded-xl text-xs xl:text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-1 transition-all duration-200 cursor-pointer ${isOverflowActive || moreOpen
+                  ? "text-brand-600 font-semibold bg-brand-50"
+                  : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/50"
+                  }`}
               >
                 <span>{t("nav.more")}</span>
                 <span className={`text-[10px] transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`}>
@@ -178,11 +179,10 @@ export default function Navbar() {
                         onMouseEnter={() => prefetchRoute(link.href)}
                         onFocus={() => prefetchRoute(link.href)}
                         onClick={() => setMoreOpen(false)}
-                        className={`block px-4 py-2 text-xs xl:text-[13px] font-medium transition-colors ${
-                          isActive
-                            ? "text-brand-600 font-semibold bg-brand-50"
-                            : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/60"
-                        }`}
+                        className={`block px-4 py-2 text-xs xl:text-[13px] font-medium transition-colors ${isActive
+                          ? "text-brand-600 font-semibold bg-brand-50"
+                          : "text-ink/80 hover:text-brand-600 hover:bg-brand-50/60"
+                          }`}
                       >
                         {link.label}
                       </Link>
@@ -434,8 +434,8 @@ export default function Navbar() {
                 role === "admin"
                   ? "/admin/dashboard"
                   : role === "vendor"
-                  ? "/vendor/dashboard"
-                  : "/account"
+                    ? "/vendor/dashboard"
+                    : "/account"
               }
               className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold flex-shrink-0"
             >
@@ -545,11 +545,10 @@ export default function Navbar() {
                       key={item.href}
                       href={item.href}
                       onClick={() => setOpen(false)}
-                      className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition ${
-                        isActive
-                          ? "bg-brand-50 text-brand-600 font-bold border border-brand-200"
-                          : "text-ink hover:bg-brand-50/50 hover:text-brand-600"
-                      }`}
+                      className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition ${isActive
+                        ? "bg-brand-50 text-brand-600 font-bold border border-brand-200"
+                        : "text-ink hover:bg-brand-50/50 hover:text-brand-600"
+                        }`}
                     >
                       <span className="text-sm">{item.icon}</span>
                       <span>{item.label}</span>

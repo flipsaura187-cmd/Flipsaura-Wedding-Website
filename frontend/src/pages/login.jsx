@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { useAuth } from "@/context/AuthContext";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import { isCustomerOnlyApp } from "@/utils/nativeBridge";
 
 export default function LoginPage() {
   const { t } = useTranslation("auth");
@@ -26,6 +27,12 @@ export default function LoginPage() {
     const isVendorRoute = rawNext.startsWith("/vendor");
     const isAdminRoute = rawNext.startsWith("/admin");
 
+    if (isCustomerOnlyApp()) {
+      const canAccessCustomerNext = Boolean(rawNext) && !isVendorRoute && !isAdminRoute;
+      router.push(canAccessCustomerNext ? rawNext : "/");
+      return;
+    }
+
     const canAccessNext =
       Boolean(rawNext) &&
       (!isVendorRoute || role === "vendor" || role === "admin") &&
@@ -35,8 +42,8 @@ export default function LoginPage() {
       role === "admin"
         ? "/admin/dashboard"
         : role === "vendor"
-        ? "/vendor/dashboard"
-        : "/";
+          ? "/vendor/dashboard"
+          : "/";
 
     router.push(canAccessNext ? rawNext : defaultHome);
   };

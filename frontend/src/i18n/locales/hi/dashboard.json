@@ -1582,7 +1582,7 @@
       "stateLabel": "राज्य",
       "statePlaceholder": "जैसे बिहार",
       "cityLabel": "शहर",
-      "cityPlaceholder": "जैसे दाउदनगर, पटना",
+      "cityPlaceholder": "जैसे पटना",
       "localitiesLabel": "Area / Locality",
       "localitiesPlaceholder": "जैसे Station Road, Bus Stand के पास, मुख्य बाज़ार",
       "radiusLabel": "Service Radius",
@@ -1592,7 +1592,7 @@
       "radiusShort": "Radius",
       "removeLocation": "Location हटाएं",
       "addedLocationsCount": "जोड़ी गई Locations ({{count}})",
-      "multiCityHint": "आप एक-एक करके कई शहर जोड़ सकते हैं या नीचे से जल्दी चुन सकते हैं:"
+      "multiCityHint": "एक या एक से ज़्यादा locations जोड़ें — विवरण भरें और Add Location पर क्लिक करें:"
     },
     "homeSetupServiceForm": {
       "errors": {

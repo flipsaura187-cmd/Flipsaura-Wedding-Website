@@ -1,1 +1,41 @@
-{"name":"flipsaura-frontend","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","preview":"vite preview"},"dependencies":{"@reduxjs/toolkit":"^2.14.0","axios":"^1.20.0","i18next":"^27.2.12","lucide-react":"^1.48.0","react":"^19.2.5","react-dom":"^19.2.5","react-i18next":"^18.0.3","react-redux":"^9.3.1","react-router-dom":"^7.9.4"},"devDependencies":{"@vitejs/plugin-react":"^5.0.4","autoprefixer":"^10.6.1","postcss":"^8.5.29","tailwindcss":"^3.4.19","vite":"^7.1.7"}}
+{
+    "name":  "flipsaura-frontend",
+    "version":  "1.0.0",
+    "private":  true,
+    "type":  "module",
+    "scripts":  {
+                    "dev":  "vite",
+                    "build":  "vite build",
+                    "preview":  "vite preview",
+                    "build:android:staging":  "vite build --mode android-staging",
+                    "cap:sync:staging":  "vite build --mode android-staging \u0026\u0026 cap sync android",
+                    "cap:open:android":  "cap open android"
+                },
+    "dependencies":  {
+                         "@reduxjs/toolkit":  "^2.14.0",
+                         "axios":  "^1.20.0",
+                         "i18next":  "^27.2.12",
+                         "lucide-react":  "^1.48.0",
+                         "react":  "^19.2.5",
+                         "react-dom":  "^19.2.5",
+                         "react-i18next":  "^18.0.3",
+                         "react-redux":  "^9.3.1",
+                         "react-router-dom":  "^7.9.4",
+                         "@capacitor-firebase/authentication":  "^7.0.0",
+                         "@capacitor/android":  "^7.0.0",
+                         "@capacitor/app":  "^7.0.0",
+                         "@capacitor/browser":  "^7.0.0",
+                         "@capacitor/core":  "^7.0.0",
+                         "@capacitor/filesystem":  "^7.0.0",
+                         "@capacitor/share":  "^7.0.0",
+                         "@capacitor/status-bar":  "^7.0.0"
+                     },
+    "devDependencies":  {
+                            "@vitejs/plugin-react":  "^5.0.4",
+                            "autoprefixer":  "^10.6.1",
+                            "postcss":  "^8.5.29",
+                            "tailwindcss":  "^3.4.19",
+                            "vite":  "^7.1.7",
+                            "@capacitor/cli":  "^7.0.0"
+                        }
+}

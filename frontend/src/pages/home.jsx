@@ -221,36 +221,48 @@ export default function HomePage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 gap-4 sm:gap-5 md:gap-6">
-            {categoriesToRender.map((category) => (
-              <Link
-                key={category.slug}
-                href={`/categories/${category.slug}`}
-                to={`/categories/${category.slug}`}
-                className="group relative rounded-2xl overflow-hidden aspect-[4/5] shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 block border border-brand-100/60"
-              >
-                <div className="w-full h-full relative">
-                  <img
-                    src={getCategoryImageUrl(category.image)}
-                    alt={category.name}
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/images/categories/home-setup.jpg";
-                    }}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-transparent" />
-                </div>
+          {categoriesToRender.length === 0 ? (
+            <div className="text-center py-10 text-sm text-muted">
+              {t("categories.empty", { defaultValue: "No wedding categories available right now." })}
+            </div>
+          ) : (
+            <div
+              className={
+                categoriesToRender.length === 1
+                  ? "grid grid-cols-1 max-w-[240px] mx-auto gap-4 sm:gap-5 md:gap-6"
+                  : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 gap-4 sm:gap-5 md:gap-6"
+              }
+            >
+              {categoriesToRender.map((category) => (
+                <Link
+                  key={category.slug}
+                  href={`/categories/${category.slug}`}
+                  to={`/categories/${category.slug}`}
+                  className="group relative rounded-2xl overflow-hidden aspect-[4/5] shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 block border border-brand-100/60"
+                >
+                  <div className="w-full h-full relative">
+                    <img
+                      src={getCategoryImageUrl(category.image)}
+                      alt={category.name}
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/images/categories/home-setup.jpg";
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-transparent" />
+                  </div>
 
-                <div className="absolute bottom-0 inset-x-0 p-3.5 text-center">
-                  <h3 className="text-white font-serif font-bold text-xs sm:text-sm line-clamp-2 group-hover:text-brand-200 transition-colors">
-                    {category.name}
-                  </h3>
-                </div>
-              </Link>
-            ))}
-          </div>
+                  <div className="absolute bottom-0 inset-x-0 p-3.5 text-center">
+                    <h3 className="text-white font-serif font-bold text-xs sm:text-sm line-clamp-2 group-hover:text-brand-200 transition-colors">
+                      {category.name}
+                    </h3>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

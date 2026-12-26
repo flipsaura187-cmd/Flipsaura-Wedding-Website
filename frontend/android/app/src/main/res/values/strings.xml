@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BEPLANR</string>
+    <string name="title_activity_main">BEPLANR</string>
+    <string name="package_name">com.beplanr.app</string>
+    <string name="custom_url_scheme">com.beplanr.app</string>
+</resources>

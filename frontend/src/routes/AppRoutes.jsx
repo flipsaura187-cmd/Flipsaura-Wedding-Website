@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import { ListingProvider } from "@/context/ListingContext";
@@ -5,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import NativeAppController from "@/components/native/NativeAppController";
 
 // Public pages
 import HomePage from "@/pages/home";
@@ -86,10 +88,15 @@ function NotFoundPage() {
 
 function AppShell() {
   const { pathname } = useLocation();
-  const isStandaloneInvite = pathname.startsWith("/i/");
+  const isStandaloneInvite = pathname.startsWith("/i/") || pathname.startsWith("/preview/");
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <>
+      <NativeAppController />
       {!isStandaloneInvite && <Navbar />}
 
       <main>

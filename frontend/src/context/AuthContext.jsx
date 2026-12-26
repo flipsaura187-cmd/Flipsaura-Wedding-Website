@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 
 import api from "@/api/axios";
 import { detachAccountDraftsOnLogout } from "@/components/invites/builder/builderSchema";
+import { isNativePlatform, signInWithGoogleNative, signOutGoogleNative } from "@/utils/nativeBridge";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -36,16 +37,47 @@ export function AuthProvider({ children }) {
   }, [refresh]);
 
   const login = async (identifier, password) => {
-    const { data: j } = await api.post("/api/auth/login", { identifier, password });
-    if (!j.ok) throw new Error(j.error || "Login failed");
+    const { data: raw } = await api.post("/api/auth/login", { identifier, password });
+    const j = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!j?.ok) throw new Error(j?.error || "Login failed");
+
+    if (!j.data || !j.data.user) {
+      throw new Error("Invalid login response from server. Please try again.");
+    }
 
     if (j.data?.token && typeof window !== "undefined") {
-      localStorage.setItem("fa_token", j.data.token);
+      try {
+        localStorage.setItem("fa_token", j.data.token);
+      } catch {
+        // Non-blocking storage error
+      }
       api.defaults.headers.common["Authorization"] = `Bearer ${j.data.token}`;
     }
 
     setUser(j.data.user);
     return j.data.user;
+  };
+
+  const loginWithGoogle = async (role = "user") => {
+    if (isNativePlatform()) {
+      const { idToken } = await signInWithGoogleNative();
+      const { data: raw } = await api.post("/api/auth/google", { idToken, role });
+      const j = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (!j?.ok || !j.data?.user) {
+        throw new Error(j?.error || "Google sign-in failed");
+      }
+      if (j.data?.token && typeof window !== "undefined") {
+        try {
+          localStorage.setItem("fa_token", j.data.token);
+        } catch {
+          // Non-blocking storage error
+        }
+        api.defaults.headers.common["Authorization"] = `Bearer ${j.data.token}`;
+      }
+      setUser(j.data.user);
+      return { redirected: false, user: j.data.user };
+    }
+    throw new Error("Google sign-in is only enabled on native Android in this branch.");
   };
 
   const register = async (payload) => {
@@ -85,6 +117,9 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await api.post("/api/auth/logout");
+      if (isNativePlatform()) {
+        signOutGoogleNative().catch(() => {});
+      }
     } catch (e) {
       console.warn("Logout error:", e);
     }
@@ -102,6 +137,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         login,
+        loginWithGoogle,
         register,
         verifyOtp,
         resendOtp,

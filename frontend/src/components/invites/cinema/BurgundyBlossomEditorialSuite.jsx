@@ -142,29 +142,36 @@ export default function BurgundyBlossomEditorialSuite({
   const prevIdx = safeGalleryLen > 1 ? (activeIdx - 1 + safeGalleryLen) % safeGalleryLen : -1;
   const nextIdx = safeGalleryLen > 1 ? (activeIdx + 1) % safeGalleryLen : -1;
 
-  // Customer-uploaded photos ALWAYS take strict priority; editorial demo photos act as placeholders only when empty
+  // Curated 3-Photo Upload Architecture for Template 8:
+  // 1) Bride Portrait (validBridePortrait), 2) Groom Portrait (validGroomPortrait), 3) Couple Photo Gallery (validGalleryPhotos).
+  // Customer-uploaded photos ALWAYS take strict priority; legacy coverImageUrl/venuePhoto stay backward-compatible.
   const resolvedBridePortrait =
     validBridePortrait || "/images/invites/blossom-atelier/bride-editorial-portrait.jpg";
   const resolvedGroomPortrait =
     validGroomPortrait || "/images/invites/blossom-atelier/groom-editorial-portrait.jpg";
+  const legacyCoverUrl = merged.coverImageUrl || merged.coverPhotoUrl || "";
+  const hasUploadedGallery = Array.isArray(merged.gallery) && merged.gallery.some((g) => g?.url);
   const heroCouplePortrait =
-    (merged.coverPhotoUrl && merged.coverPhotoUrl) ||
     validGalleryPhotos[0]?.url ||
+    legacyCoverUrl ||
     "/images/invites/blossom-atelier/couple-hero-portrait.jpg";
-  const togetherHighlightPhoto =
-    validGalleryPhotos[1]?.url ||
-    validGalleryPhotos[0]?.url ||
-    "/images/invites/blossom-atelier/couple-together-walk.jpg";
+  const togetherHighlightPhoto = hasUploadedGallery
+    ? validGalleryPhotos[1]?.url || (legacyCoverUrl && legacyCoverUrl !== heroCouplePortrait ? legacyCoverUrl : "")
+    : validGalleryPhotos[1]?.url ||
+      validGalleryPhotos[0]?.url ||
+      "/images/invites/blossom-atelier/couple-together-walk.jpg";
 
   // Build editorial Love Story milestones cleanly from existing narrative / couple data
   const storyNarrative = String(merged.loveStory?.narrative || "").trim();
   const storyParagraphs = storyNarrative
     ? storyNarrative.split(/\n+/).map((s) => s.trim()).filter(Boolean)
     : [];
-  const storyFeaturedPhoto =
-    validGalleryPhotos[0]?.url || "/images/invites/blossom-atelier/couple-hero-portrait.jpg";
-  const storySecondaryPhoto =
-    validGalleryPhotos[1]?.url || "/images/invites/blossom-atelier/couple-together-walk.jpg";
+  const storyFeaturedPhoto = hasUploadedGallery
+    ? validGalleryPhotos[2]?.url || validGalleryPhotos[1]?.url || validGalleryPhotos[0]?.url || ""
+    : validGalleryPhotos[0]?.url || "/images/invites/blossom-atelier/couple-hero-portrait.jpg";
+  const storySecondaryPhoto = hasUploadedGallery
+    ? validGalleryPhotos[3]?.url || (validGalleryPhotos[1]?.url && validGalleryPhotos[1]?.url !== storyFeaturedPhoto ? validGalleryPhotos[1].url : "")
+    : validGalleryPhotos[1]?.url || "/images/invites/blossom-atelier/couple-together-walk.jpg";
 
   // Family blocks respecting Bride First / Groom First order
   const brideFamilyBlock = {
@@ -440,7 +447,7 @@ export default function BurgundyBlossomEditorialSuite({
             </h2>
             <SectionBotanicalSprig color={goldAccent} />
 
-            <div className="mx-auto mt-8 grid max-w-2xl grid-cols-1 gap-9 sm:grid-cols-2 sm:gap-10">
+            <div className="mx-auto mt-9 grid max-w-2xl grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-10 items-start">
               {/* Bride Card */}
               <div className="flex flex-col items-center">
                 <div className="w-56 sm:w-64">
@@ -469,8 +476,8 @@ export default function BurgundyBlossomEditorialSuite({
                 )}
               </div>
 
-              {/* Groom Card (subtle magazine offset on desktop) */}
-              <div className="flex flex-col items-center sm:mt-8">
+              {/* Groom Card (balanced editorial pairing) */}
+              <div className="flex flex-col items-center">
                 <div className="w-56 sm:w-64">
                   <EditorialPhotoFrame3D
                     src={resolvedGroomPortrait}
@@ -499,34 +506,36 @@ export default function BurgundyBlossomEditorialSuite({
             </div>
 
             {/* Dedicated "Together" Cinematic Couple Editorial Feature */}
-            <div className="mx-auto mt-10 max-w-2xl" data-testid="blossom-together-feature">
-              <div
-                className="relative overflow-hidden rounded-2xl border p-2 sm:p-2.5 shadow-lg"
-                style={{
-                  borderColor: hairline,
-                  backgroundColor: isDark ? "rgba(248,244,236,0.05)" : "#FFFFFF",
-                }}
-              >
-                <div className="aspect-[16/10] w-full overflow-hidden rounded-xl">
-                  <img
-                    src={togetherHighlightPhoto}
-                    alt={`${merged.brideName} & ${merged.groomName} Together`}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03] cursor-pointer"
-                    onClick={() =>
-                      setLightboxPhoto({
-                        url: togetherHighlightPhoto,
-                        caption: `${merged.brideName} & ${merged.groomName}`,
-                      })
-                    }
-                  />
+            {togetherHighlightPhoto && (
+              <div className="mx-auto mt-10 max-w-2xl" data-testid="blossom-together-feature">
+                <div
+                  className="relative overflow-hidden rounded-2xl border p-2.5 sm:p-3 shadow-lg"
+                  style={{
+                    borderColor: hairline,
+                    backgroundColor: isDark ? "rgba(248,244,236,0.05)" : "#FFFFFF",
+                  }}
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border" style={{ borderColor: hairline }}>
+                    <img
+                      src={togetherHighlightPhoto}
+                      alt={`${merged.brideName} & ${merged.groomName} Together`}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03] cursor-pointer"
+                      onClick={() =>
+                        setLightboxPhoto({
+                          url: togetherHighlightPhoto,
+                          caption: `${merged.brideName} & ${merged.groomName}`,
+                        })
+                      }
+                    />
+                  </div>
+                  <p className="pt-3.5 pb-1 font-script text-2xl sm:text-3xl" style={{ color: scriptAccent }}>
+                    {merged.brideName} &amp; {merged.groomName}
+                  </p>
                 </div>
-                <p className="pt-3 pb-1 font-script text-2xl sm:text-3xl" style={{ color: scriptAccent }}>
-                  {merged.brideName} &amp; {merged.groomName}
-                </p>
               </div>
-            </div>
+            )}
 
             {/* Editorial Quote Box */}
             {merged.personalMessage && (
@@ -595,7 +604,13 @@ export default function BurgundyBlossomEditorialSuite({
                 </div>
 
                 {storyFeaturedPhoto && (
-                  <div className="mx-auto mt-8 grid max-w-xl grid-cols-1 gap-5 sm:grid-cols-2 items-center">
+                  <div
+                    className={`mx-auto mt-8 grid items-center gap-5 ${
+                      storySecondaryPhoto && storySecondaryPhoto !== storyFeaturedPhoto
+                        ? "max-w-xl grid-cols-1 sm:grid-cols-2"
+                        : "max-w-xs sm:max-w-sm grid-cols-1"
+                    }`}
+                  >
                     <EditorialPhotoFrame3D
                       src={storyFeaturedPhoto}
                       alt={`${merged.brideName} & ${merged.groomName}`}
@@ -1011,7 +1026,7 @@ export default function BurgundyBlossomEditorialSuite({
                 backgroundColor: isDark ? "rgba(248,244,236,0.04)" : "#FFFFFF",
               }}
             >
-              <div className="mb-5 aspect-[16/10] w-full overflow-hidden rounded-xl border" style={{ borderColor: hairline }}>
+              <div className="mb-5 aspect-[16/9] w-full overflow-hidden rounded-xl border" style={{ borderColor: hairline }}>
                 <img
                   src={validVenuePhoto || "/images/invites/blossom-atelier/venue-palace-courtyard.jpg"}
                   alt={merged.primaryVenue?.venueName || "Wedding Venue"}

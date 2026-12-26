@@ -11,6 +11,7 @@ export default function StepVenueDetails({
   draft,
   pkgLimits = {},
   isAuthenticated = false,
+  isBurgundyBlossom = false,
   onUpdateContent,
   onUpdateDraftMeta,
   onRequestUpgrade,
@@ -134,19 +135,21 @@ export default function StepVenueDetails({
         />
       </div>
 
-      <PhotoSlotUploader
-        label={t("builder.stepVenue.venuePhotoLabel")}
-        hint={t("builder.stepVenue.venuePhotoHint")}
-        value={draft.content.venuePhoto}
-        aspectClass="aspect-[16/9]"
-        locked={!allowVenuePhoto}
-        allowCrop={allowCrop}
-        isAuthenticated={isAuthenticated}
-        onChange={(nextSlot) => onUpdateContent({ venuePhoto: nextSlot })}
-        onRequestUpgrade={onRequestUpgrade}
-        onRequireLogin={onRequireLogin}
-        testId="venue-photo-uploader"
-      />
+      {!isBurgundyBlossom && (
+        <PhotoSlotUploader
+          label={t("builder.stepVenue.venuePhotoLabel")}
+          hint={t("builder.stepVenue.venuePhotoHint")}
+          value={draft.content.venuePhoto}
+          aspectClass="aspect-[16/9]"
+          locked={!allowVenuePhoto}
+          allowCrop={allowCrop}
+          isAuthenticated={isAuthenticated}
+          onChange={(nextSlot) => onUpdateContent({ venuePhoto: nextSlot })}
+          onRequestUpgrade={onRequestUpgrade}
+          onRequireLogin={onRequireLogin}
+          testId="venue-photo-uploader"
+        />
+      )}
 
       <div className="flex items-start gap-2.5 rounded-xl border border-amber-900/10 bg-champagne/50 px-3.5 py-3 text-xs text-espresso/85">
         <MapPin className="w-4 h-4 shrink-0 text-wine mt-0.5" aria-hidden="true" />

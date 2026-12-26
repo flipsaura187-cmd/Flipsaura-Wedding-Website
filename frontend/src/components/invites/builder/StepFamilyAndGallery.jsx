@@ -38,6 +38,7 @@ export default function StepFamilyAndGallery({
   onUpdateContent,
   onRequestUpgrade,
   onRequireLogin,
+  isBurgundyBlossom = false,
   isPlumVelvet = false,
   designPreferences = null,
   onUpdateDesign,
@@ -378,7 +379,11 @@ export default function StepFamilyAndGallery({
               {t("builderSteps.family.galleryTitle", { count: gallery.length, max: maxPhotos })}
             </p>
             <p className="text-[11px] text-muted">
-              {t("builderSteps.family.galleryFormatHint")}
+              {t(
+                isBurgundyBlossom
+                  ? "builderSteps.family.galleryFormatHintBlossom"
+                  : "builderSteps.family.galleryFormatHint"
+              )}
             </p>
           </div>
 

@@ -45,8 +45,8 @@ export default function BurgundyBlossomInterlude3D({
       data-testid="burgundy-blossom-middle-3d"
       style={{
         background: palette.isDark
-          ? `linear-gradient(180deg, #31091B 0%, #31091B 48%, ${palette.surfaceBg} 48%, ${palette.surfaceBg} 100%)`
-          : `linear-gradient(180deg, #EBD1D4 0%, #EBD1D4 48%, ${palette.surfaceBg} 48%, ${palette.surfaceBg} 100%)`,
+          ? `linear-gradient(180deg, #542638 0%, #542638 48%, ${palette.surfaceBg} 48%, ${palette.surfaceBg} 100%)`
+          : `linear-gradient(180deg, #EEF2EC 0%, #EEF2EC 48%, ${palette.surfaceBg} 48%, ${palette.surfaceBg} 100%)`,
       }}
     >
       <div className="relative z-10 mx-auto max-w-lg text-center">

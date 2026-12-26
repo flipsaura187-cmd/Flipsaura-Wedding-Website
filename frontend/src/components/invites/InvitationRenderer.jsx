@@ -17,6 +17,8 @@ import { buildCoupleMonogram, sanitizeAssetUrl } from "@/api/invitations";
 import OpeningGateOverlay from "./OpeningGateOverlay";
 import BurgundyBlossomInterlude3D from "./cinema/BurgundyBlossomInterlude3D";
 import BurgundyBlossomClosing3D from "./cinema/BurgundyBlossomClosing3D";
+import BurgundyBlossomEditorialSuite from "./cinema/BurgundyBlossomEditorialSuite";
+import { formatCleanTimeRange } from "./eventTimeUtils";
 import EditorialPhotoFrame3D from "./cinema/EditorialPhotoFrame3D";
 import WatermarkOverlay from "./WatermarkOverlay";
 import LuxuryGuestInteractions from "./LuxuryGuestInteractions";
@@ -809,7 +811,7 @@ export default function InvitationRenderer({
   const blossomColorTheme =
     designOverrides?.colorTheme ||
     content?.designPreferences?.colorTheme ||
-    "burgundy-gold";
+    "cream-blush-botanical";
   const blossomTheme = isBurgundyBlossom
     ? resolveBlossomColorTheme(blossomColorTheme)
     : null;
@@ -922,7 +924,13 @@ export default function InvitationRenderer({
         sample?.headerBlessing ||
         "Together with our families",
       weddingDate: source?.weddingDate || sample?.weddingDate || "2026-12-14",
-      weddingTime: source?.weddingTime || sample?.weddingTime || "7:30 PM",
+      weddingTime: isPlumVelvet
+        ? content && Object.prototype.hasOwnProperty.call(content, "weddingTime")
+          ? formatCleanTimeRange(content.weddingTime, weddingEndTime)
+          : demoShowcase
+          ? formatCleanTimeRange(sample?.weddingTime || "", weddingEndTime)
+          : formatCleanTimeRange("", weddingEndTime)
+        : source?.weddingTime || sample?.weddingTime || "7:30 PM",
       coverImageUrl: sanitizeAssetUrl(
         source?.coverImageUrl || sample?.coverImageUrl || ""
       ),
@@ -932,6 +940,8 @@ export default function InvitationRenderer({
           ? source.bridePhoto
           : sample?.bridePhoto?.url
           ? sample.bridePhoto
+          : demoShowcase && isBurgundyBlossom
+          ? { url: "/images/invites/blossom-atelier/bride-editorial-portrait.jpg", focalX: 50, focalY: 18, zoom: 1 }
           : demoShowcase && isPlumVelvet
           ? { url: "/images/invites/royal-plum-bride-demo.jpg", focalX: 50, focalY: 20, zoom: 1 }
           : null
@@ -941,6 +951,8 @@ export default function InvitationRenderer({
           ? source.groomPhoto
           : sample?.groomPhoto?.url
           ? sample.groomPhoto
+          : demoShowcase && isBurgundyBlossom
+          ? { url: "/images/invites/blossom-atelier/groom-editorial-portrait.jpg", focalX: 50, focalY: 18, zoom: 1 }
           : demoShowcase && isPlumVelvet
           ? { url: "/images/invites/royal-plum-groom-demo.jpg", focalX: 50, focalY: 20, zoom: 1 }
           : null
@@ -1001,7 +1013,7 @@ export default function InvitationRenderer({
         "",
       musicTrackKey: source?.music?.trackKey || "shehnai-soft",
     };
-  }, [template, content, demoShowcase, resolvedTierCode]);
+  }, [template, content, demoShowcase, resolvedTierCode, weddingEndTime, isPlumVelvet]);
 
   const palette = {
     ivoryBg: template?.designConfig?.palette?.ivoryBg || profile.surfaceBg || "#FBF8F2",
@@ -1074,7 +1086,39 @@ export default function InvitationRenderer({
     uploadedGalleryPhotos.length > 0
       ? uploadedGalleryPhotos
       : demoShowcase && resolvedTierCode !== "basic"
-      ? isPlumVelvet
+      ? isBurgundyBlossom
+        ? [
+            {
+              url: "/images/invites/blossom-atelier/couple-together-walk.jpg",
+              category: "couple",
+              caption: "Meher & Vivaan — Golden Hour Heritage Walk",
+            },
+            {
+              url: "/images/invites/blossom-atelier/couple-hero-portrait.jpg",
+              category: "couple",
+              caption: "Beneath the Palace Arch",
+            },
+            {
+              url: "/images/invites/blossom-atelier/bride-editorial-portrait.jpg",
+              category: "bride",
+              caption: "Meher's Bridal Couture Portrait",
+              focalX: 50,
+              focalY: 18,
+            },
+            {
+              url: "/images/invites/blossom-atelier/groom-editorial-portrait.jpg",
+              category: "groom",
+              caption: "Vivaan's Heritage Sherwani Portrait",
+              focalX: 50,
+              focalY: 18,
+            },
+            {
+              url: "/images/invites/blossom-atelier/venue-palace-courtyard.jpg",
+              category: "venue",
+              caption: "Candlelit Courtyard Celebration Table",
+            },
+          ]
+        : isPlumVelvet
         ? [
             {
               url: "/images/categories/photography.jpg",
@@ -1210,6 +1254,59 @@ export default function InvitationRenderer({
         isDark={Boolean(isStarlightTheme || isPlumVelvet)}
       />
 
+      {isBurgundyBlossom ? (
+        <BurgundyBlossomEditorialSuite
+          merged={merged}
+          blossomColorTheme={blossomColorTheme}
+          familyDisplayOrder={plumFamilyOrder}
+          showDressCode={plumShowDressCode}
+          showHospitality={plumShowHospitality}
+          countdown={countdown}
+          effectiveShowCountdown={effectiveShowCountdown}
+          effectiveShowLoveStory={effectiveShowLoveStory}
+          validBridePortrait={
+            merged.bridePhoto?.url && !failedPortraitUrls[merged.bridePhoto.url]
+              ? merged.bridePhoto.url
+              : ""
+          }
+          validGroomPortrait={
+            merged.groomPhoto?.url && !failedPortraitUrls[merged.groomPhoto.url]
+              ? merged.groomPhoto.url
+              : ""
+          }
+          validVenuePhoto={
+            merged.venuePhoto?.url && !failedPortraitUrls[merged.venuePhoto.url]
+              ? merged.venuePhoto.url
+              : ""
+          }
+          validGalleryPhotos={validGalleryPhotos}
+          safeMapUrl={safeMapUrl}
+          allowMusic={Boolean(allowMusic && resolvedTierCode !== "basic")}
+          allowRsvp={allowRsvp}
+          allowGuestWishes={allowGuestWishes}
+          rsvpEnabled={Boolean(content?.rsvpEnabled)}
+          guestWishesEnabled={Boolean(content?.guestWishesEnabled)}
+          interactiveGuestActions={interactiveGuestActions}
+          palette={palette}
+          wishes={wishes}
+          onSubmitRsvp={onSubmitRsvp}
+          onSubmitWish={onSubmitWish}
+          interactiveOpening={interactiveOpening}
+          gatePhase={gatePhase}
+          heroSummaryMode={heroSummaryMode}
+          compact={compact}
+          formatReadableDate={formatReadableDate}
+          markPortraitUrlBroken={markPortraitUrlBroken}
+          onReplayEnvelope={() => {
+            setLocalReplayNonce((n) => n + 1);
+            rendererRef.current?.scrollIntoView?.({
+              behavior: "smooth",
+              block: "start",
+            });
+          }}
+          t={t}
+        />
+      ) : (
       <article className="relative z-10 flex flex-col">
         {/* ================================================================
             1. HERO & COUPLE INTRODUCTION
@@ -1425,7 +1522,7 @@ export default function InvitationRenderer({
                   <span style={{ color: accentGold }}>&bull;</span>
                   <span>
                     {merged.weddingTime}
-                    {weddingEndTime ? ` – ${weddingEndTime}` : ""}
+                    {!isPlumVelvet && weddingEndTime ? ` – ${weddingEndTime}` : ""}
                     {timeZone ? ` ${timeZone.split(" ")[0]}` : ""}
                   </span>
                 </>
@@ -2091,9 +2188,19 @@ export default function InvitationRenderer({
                             >
                               {String(idx + 1).padStart(2, "0")} &mdash; {eventDisplay.categoryLabel}
                             </span>
-                            <span className="text-xs font-medium opacity-75">
-                              {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
-                            </span>
+                            {(() => {
+                              const cleanedTime = isPlumVelvet
+                                ? formatCleanTimeRange(eventItem.time)
+                                : eventItem.time;
+                              const dateTimeText = [eventItem.date, cleanedTime]
+                                .filter(Boolean)
+                                .join(" • ");
+                              return dateTimeText ? (
+                                <span className="text-xs font-medium opacity-75">
+                                  {dateTimeText}
+                                </span>
+                              ) : null;
+                            })()}
                           </div>
                           <h3
                             className="mt-1.5 font-editorial text-2xl font-semibold"
@@ -2144,9 +2251,17 @@ export default function InvitationRenderer({
                             >
                               {toRomanNumeral(idx)}. {eventDisplay.categoryLabel}
                             </p>
-                            <p className="mt-1 text-xs opacity-75">
-                              {[eventItem.date, eventItem.time].filter(Boolean).join(" • ")}
-                            </p>
+                            {(() => {
+                              const cleanedTime = isPlumVelvet
+                                ? formatCleanTimeRange(eventItem.time)
+                                : eventItem.time;
+                              const dateTimeText = [eventItem.date, cleanedTime]
+                                .filter(Boolean)
+                                .join(" • ");
+                              return dateTimeText ? (
+                                <p className="mt-1 text-xs opacity-75">{dateTimeText}</p>
+                              ) : null;
+                            })()}
                           </div>
 
                           <div className="sm:col-span-8">
@@ -2606,6 +2721,7 @@ export default function InvitationRenderer({
           </div>
         )}
       </article>
+      )}
     </div>
   );
 }

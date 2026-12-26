@@ -38,6 +38,11 @@ import {
   OFFLINE_PREVIEW_TEMPLATES,
 } from "@/api/invitationFallbackCatalog";
 import InvitationRenderer from "@/components/invites/InvitationRenderer";
+import {
+  formatCleanTimeRange,
+  isTemplate7Or8,
+  splitSavedTimeRange,
+} from "@/components/invites/eventTimeUtils";
 import { normalizePublicInvitationUrl } from "@/components/invites/invitationExporter";
 import InvitationShareCard from "@/components/invites/InvitationShareCard";
 import SharePreviewModal from "@/components/invites/SharePreviewModal";
@@ -246,6 +251,18 @@ export default function InviteBuilderPage() {
           const base = createInitialBuilderDraft(matchedTpl, serverInv.selectedPackageCode);
           hasMountedDraftRef.current = false;
           const restoredPrefs = serverInv.design?.customPreferences;
+          const isTimeOptional = isTemplate7Or8(matchedTpl);
+          const serverContent = serverInv.content || {};
+          const splitTime = isTimeOptional
+            ? splitSavedTimeRange(serverContent.weddingTime || "")
+            : null;
+          const hydratedEvents =
+            isTimeOptional && Array.isArray(serverContent.events)
+              ? serverContent.events.map((ev) => ({
+                  ...ev,
+                  time: formatCleanTimeRange(ev?.time || ""),
+                }))
+              : serverContent.events;
           setDraft({
             ...base,
             ownerId: currentUserId,
@@ -256,12 +273,19 @@ export default function InviteBuilderPage() {
             templateSlug: matchedTpl.slug,
             selectedPackageCode: serverInv.paidPackageCode || serverInv.selectedPackageCode || base.selectedPackageCode,
             desiredSlug: serverInv.slug || "",
+            ...(isTimeOptional ? { weddingEndTime: splitTime.endTime } : {}),
             designPreferences: restoredPrefs && typeof restoredPrefs === "object"
               ? { ...base.designPreferences, ...restoredPrefs }
               : base.designPreferences,
             content: {
               ...base.content,
-              ...(serverInv.content || {}),
+              ...serverContent,
+              ...(isTimeOptional
+                ? {
+                    weddingTime: splitTime.startTime,
+                    ...(Array.isArray(hydratedEvents) ? { events: hydratedEvents } : {}),
+                  }
+                : {}),
             },
           });
           if (!adminEditId && serverInv.status === "PUBLISHED" && serverInv.watermarked === false && serverInv.slug) {
@@ -285,9 +309,35 @@ export default function InviteBuilderPage() {
     const restoredLocal = loadLocalBuilderDraft(activeTpl.slug, currentUserId);
     hasMountedDraftRef.current = false;
     if (restoredLocal) {
+      const isTimeOptional = isTemplate7Or8(activeTpl);
+      const localCombined = isTimeOptional
+        ? splitSavedTimeRange(
+            formatCleanTimeRange(
+              restoredLocal.content?.weddingTime || "",
+              restoredLocal.weddingEndTime || ""
+            )
+          )
+        : null;
       setDraft({
         ...createInitialBuilderDraft(activeTpl, preferredPackageParam),
         ...restoredLocal,
+        ...(isTimeOptional
+          ? {
+              weddingEndTime: localCombined.endTime,
+              content: {
+                ...(restoredLocal.content || {}),
+                weddingTime: localCombined.startTime,
+                ...(Array.isArray(restoredLocal.content?.events)
+                  ? {
+                      events: restoredLocal.content.events.map((ev) => ({
+                        ...ev,
+                        time: formatCleanTimeRange(ev?.time || ""),
+                      })),
+                    }
+                  : {}),
+              },
+            }
+          : {}),
         ownerId: currentUserId,
         draftId: currentUserId ? restoredLocal.draftId || null : null,
         templateSlug: activeTpl.slug,
@@ -1059,6 +1109,7 @@ export default function InviteBuilderPage() {
               <StepWeddingDetails
                 draft={draft}
                 pkgLimits={pkgLimits}
+                isTimeOptionalTemplate={isTemplate7Or8(activeTemplate)}
                 onUpdateContent={updateContent}
                 onUpdateDraftMeta={updateDraftMeta}
                 onRequestUpgrade={(targetCode) => {
@@ -1073,6 +1124,7 @@ export default function InviteBuilderPage() {
                 pkgLimits={pkgLimits}
                 packageName={activePackage.name}
                 isBurgundyBlossom={activeTemplate?.layoutKey === "burgundy-blossom-3d"}
+                isTimeOptionalTemplate={isTemplate7Or8(activeTemplate)}
                 onUpdateContent={updateContent}
                 onRequestUpgrade={(targetCode) => {
                   handleSelectPackage(targetCode);

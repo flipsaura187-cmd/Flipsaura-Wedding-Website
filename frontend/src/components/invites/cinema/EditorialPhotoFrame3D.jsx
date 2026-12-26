@@ -16,6 +16,7 @@ export default function EditorialPhotoFrame3D({
   offsetLayer = true,
   staticMode = false,
   colorTheme = "burgundy-gold",
+  loading = "lazy",
   onClick,
 }) {
   const palette = resolveBlossomColorTheme(colorTheme);
@@ -87,7 +88,8 @@ export default function EditorialPhotoFrame3D({
           <img
             src={src}
             alt={alt}
-            loading="lazy"
+            loading={loading}
+            decoding="async"
             className={`h-full w-full object-cover transition-transform duration-500 ease-out ${
               active && !staticMode ? "scale-[1.03]" : "scale-100"
             } ${imgClassName}`}

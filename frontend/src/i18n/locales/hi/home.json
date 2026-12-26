@@ -37,6 +37,7 @@
   "categories": {
     "eyebrow": "चुनिंदा Services",
     "title": "Category के अनुसार चुनें",
+    "empty": "अभी कोई वेडिंग कैटेगरी उपलब्ध नहीं है।",
     "names": {
       "hotels": "Hotels",
       "venues": "Venue / Resorts",

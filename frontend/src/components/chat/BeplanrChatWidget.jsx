@@ -27,7 +27,11 @@ import ChatEnquiryModal from "./ChatEnquiryModal";
 
 const HIDDEN_ROUTE_PREFIXES = [
   "/i/",
+  "/preview/",
   "/invites/builder",
+  "/login",
+  "/register",
+  "/verify-otp",
   "/admin",
   "/vendor",
   "/portal",

@@ -5,6 +5,7 @@ import api from "@/api/axios";
 import { detachAccountDraftsOnLogout } from "@/components/invites/builder/builderSchema";
 import { store } from "@/store/store";
 import { clearVendorCache } from "@/store/vendorSlice";
+import { isNativePlatform, signInWithGoogleNative, signOutGoogleNative } from "@/utils/nativeBridge";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -42,8 +43,15 @@ export function AuthProvider({ children }) {
   }, [refresh]);
 
   const applyAuthSession = useCallback((data) => {
+    if (!data || !data.user) {
+      throw new Error("Invalid login response from server. Please try again.");
+    }
     if (data?.token && typeof window !== "undefined") {
-      localStorage.setItem("fa_token", data.token);
+      try {
+        localStorage.setItem("fa_token", data.token);
+      } catch {
+        // Non-blocking storage error
+      }
       api.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;
     }
     store.dispatch(clearVendorCache());
@@ -52,8 +60,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (identifier, password) => {
-    const { data: j } = await api.post("/api/auth/login", { identifier, password });
-    if (!j.ok) throw new Error(j.error || "Login failed");
+    const { data: raw } = await api.post("/api/auth/login", { identifier, password });
+    const j = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!j?.ok) throw new Error(j?.error || "Login failed");
 
     return applyAuthSession(j.data);
   };
@@ -61,8 +70,9 @@ export function AuthProvider({ children }) {
   const exchangeFirebaseToken = useCallback(
     async (idToken, role = "user") => {
       try {
-        const { data: j } = await api.post("/api/auth/google", { idToken, role });
-        if (!j.ok) throw new Error(j.error || "Google sign-in failed");
+        const { data: raw } = await api.post("/api/auth/google", { idToken, role });
+        const j = typeof raw === "string" ? JSON.parse(raw) : raw;
+        if (!j?.ok) throw new Error(j?.error || "Google sign-in failed");
         return applyAuthSession(j.data);
       } catch (err) {
         const serverMsg = err?.response?.data?.error;
@@ -74,6 +84,11 @@ export function AuthProvider({ children }) {
   );
 
   const loginWithGoogle = async (role = "user") => {
+    if (isNativePlatform()) {
+      const { idToken } = await signInWithGoogleNative();
+      const loggedInUser = await exchangeFirebaseToken(idToken, role);
+      return { redirected: false, user: loggedInUser };
+    }
     const { triggerGooglePopupOrRedirect } = await import("@/lib/firebase");
     const res = await triggerGooglePopupOrRedirect(role);
     if (res.redirected) {
@@ -135,6 +150,9 @@ export function AuthProvider({ children }) {
     try {
       await api.post("/api/auth/logout");
       import("@/lib/firebase").then((m) => m.signOutFirebase()).catch(() => {});
+      if (isNativePlatform()) {
+        signOutGoogleNative().catch(() => {});
+      }
     } catch (e) {
       console.warn("Logout error:", e);
     }

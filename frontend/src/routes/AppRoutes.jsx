@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AuthProvider } from "@/context/AuthContext";
@@ -12,6 +12,7 @@ import Footer from "@/components/Footer";
 import HomePage from "@/pages/home";
 import CustomerSessionSync from "@/components/customer/CustomerSessionSync";
 import BeplanrChatWidget from "@/components/chat/BeplanrChatWidget";
+import NativeAppController from "@/components/native/NativeAppController";
 
 // Public pages (lazy-loaded with stale-chunk recovery)
 const AboutPage = lazyWithRetry(routeLoaders.about);
@@ -100,8 +101,13 @@ function AppShell() {
   const { pathname } = useLocation();
   const isStandaloneInvite = pathname.startsWith("/i/") || pathname.startsWith("/preview/");
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
     <>
+      <NativeAppController />
       <CustomerSessionSync />
       {!isStandaloneInvite && <Navbar />}
 
@@ -109,95 +115,95 @@ function AppShell() {
         <ErrorBoundary resetKey={pathname}>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<HomePage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/booking-success" element={<BookingSuccessPage />} />
-            <Route path="/blogs" element={<BlogsPage />} />
-            <Route path="/blogs/:slug" element={<BlogDetail />} />
-            <Route path="/invites" element={<InvitesPage />} />
-            <Route path="/invites/templates/:slug" element={<InvitesPage />} />
-            <Route path="/invites/builder" element={<InviteBuilderPage />} />
-            <Route path="/invites/builder/:templateSlug" element={<InviteBuilderPage />} />
-            <Route path="/i/:slug" element={<PublicInvitationPage />} />
-            <Route path="/preview/:token" element={<PreviewInvitationPage />} />
-            <Route path="/categories/:slug" element={<CategoryPage />} />
-            <Route path="/venues" element={<VenueListingView />} />
-            <Route path="/venue_details/:id" element={<VenueDetailPage />} />
-            <Route path="/venue-details/:id" element={<VenueDetailPage />} />
-            <Route path="/venues/:id" element={<VenueDetailPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/verify-otp" element={<VerifyOtpPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
-            <Route path="/product/:id" element={<ProductPage />} />
-            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-            <Route path="/refund-cancellation-policy" element={<RefundPolicy />} />
-            <Route path="/shipping-policy" element={<ShippingPolicy />} />
-            <Route path="/terms-of-service" element={<Terms />} />
+              {/* Public routes */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/account" element={<AccountPage />} />
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/booking-success" element={<BookingSuccessPage />} />
+              <Route path="/blogs" element={<BlogsPage />} />
+              <Route path="/blogs/:slug" element={<BlogDetail />} />
+              <Route path="/invites" element={<InvitesPage />} />
+              <Route path="/invites/templates/:slug" element={<InvitesPage />} />
+              <Route path="/invites/builder" element={<InviteBuilderPage />} />
+              <Route path="/invites/builder/:templateSlug" element={<InviteBuilderPage />} />
+              <Route path="/i/:slug" element={<PublicInvitationPage />} />
+              <Route path="/preview/:token" element={<PreviewInvitationPage />} />
+              <Route path="/categories/:slug" element={<CategoryPage />} />
+              <Route path="/venues" element={<VenueListingView />} />
+              <Route path="/venue_details/:id" element={<VenueDetailPage />} />
+              <Route path="/venue-details/:id" element={<VenueDetailPage />} />
+              <Route path="/venues/:id" element={<VenueDetailPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/verify-otp" element={<VerifyOtpPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+              <Route path="/product/:id" element={<ProductPage />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/refund-cancellation-policy" element={<RefundPolicy />} />
+              <Route path="/shipping-policy" element={<ShippingPolicy />} />
+              <Route path="/terms-of-service" element={<Terms />} />
 
-            {/* Vehicle Rental & Booking routes */}
-            <Route path="/vehicles" element={<VehiclesPage />} />
-            <Route path="/vehicles/:id" element={<VehicleDetailPage />} />
+              {/* Vehicle Rental & Booking routes */}
+              <Route path="/vehicles" element={<VehiclesPage />} />
+              <Route path="/vehicles/:id" element={<VehicleDetailPage />} />
 
-            {/* FlipsAura Events Public routes */}
-            <Route path="/events" element={<EventsPage />} />
-            <Route path="/events/:slug" element={<EventDetailPage />} />
-            <Route path="/events/:slug/register" element={<EventRegisterPage />} />
-            <Route path="/events/registration/success" element={<EventSuccessPage />} />
-            <Route path="/events/registration/payment-failed" element={<EventFailedPage />} />
+              {/* FlipsAura Events Public routes */}
+              <Route path="/events" element={<EventsPage />} />
+              <Route path="/events/:slug" element={<EventDetailPage />} />
+              <Route path="/events/:slug/register" element={<EventRegisterPage />} />
+              <Route path="/events/registration/success" element={<EventSuccessPage />} />
+              <Route path="/events/registration/payment-failed" element={<EventFailedPage />} />
 
-            {/* Admin routes */}
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="ai-assistant" element={<AdminAiAssistant />} />
-              <Route path="invitations" element={<AdminInvitations />} />
-              <Route path="events" element={<AdminEvents />} />
-              <Route path="events/new" element={<AdminEventForm />} />
-              <Route path="events/:id/edit" element={<AdminEventForm />} />
-              <Route path="events/:id/registrations" element={<AdminEventRegistrations />} />
-              <Route path="vendors" element={<AdminVendors />} />
-              <Route path="hotels" element={<AdminHotels />} />
-              <Route path="venues" element={<AdminVenues />} />
-              <Route path="photography" element={<AdminPhotography />} />
-              <Route path="mehandi" element={<AdminMehandi />} />
-              <Route path="makeup" element={<AdminMakeup />} />
-              <Route path="categories" element={<AdminCategories />} />
-              <Route path="items" element={<AdminItems />} />
-              <Route path="bookings" element={<AdminBookings />} />
-              <Route path="payments" element={<AdminPayments />} />
-              <Route path="vehicles" element={<AdminVehicles />} />
-              <Route path="vehicle-bookings" element={<AdminVehicleBookings />} />
-              <Route path="blogs" element={<AdminBlogs />} />
-              <Route path="blogs/create" element={<AdminBlogCreate />} />
-              <Route path="users" element={<AdminUsers />} />
-            </Route>
+              {/* Admin routes */}
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route path="dashboard" element={<AdminDashboard />} />
+                <Route path="ai-assistant" element={<AdminAiAssistant />} />
+                <Route path="invitations" element={<AdminInvitations />} />
+                <Route path="events" element={<AdminEvents />} />
+                <Route path="events/new" element={<AdminEventForm />} />
+                <Route path="events/:id/edit" element={<AdminEventForm />} />
+                <Route path="events/:id/registrations" element={<AdminEventRegistrations />} />
+                <Route path="vendors" element={<AdminVendors />} />
+                <Route path="hotels" element={<AdminHotels />} />
+                <Route path="venues" element={<AdminVenues />} />
+                <Route path="photography" element={<AdminPhotography />} />
+                <Route path="mehandi" element={<AdminMehandi />} />
+                <Route path="makeup" element={<AdminMakeup />} />
+                <Route path="categories" element={<AdminCategories />} />
+                <Route path="items" element={<AdminItems />} />
+                <Route path="bookings" element={<AdminBookings />} />
+                <Route path="payments" element={<AdminPayments />} />
+                <Route path="vehicles" element={<AdminVehicles />} />
+                <Route path="vehicle-bookings" element={<AdminVehicleBookings />} />
+                <Route path="blogs" element={<AdminBlogs />} />
+                <Route path="blogs/create" element={<AdminBlogCreate />} />
+                <Route path="users" element={<AdminUsers />} />
+              </Route>
 
-            {/* Vendor routes */}
-            <Route path="/vendor" element={<VendorLayout />}>
-              <Route index element={<Navigate to="/vendor/dashboard" replace />} />
-              <Route path="portal" element={<VendorDashboard />} />
-              <Route path="dashboard" element={<VendorDashboard />} />
-              <Route path="onboarding" element={<VendorOnboardingPage />} />
-              <Route path="items" element={<VendorItems />} />
-              <Route path="rooms" element={<VendorRooms />} />
-              <Route path="bookings" element={<VendorBookings />} />
-              <Route path="vehicles" element={<VendorVehicles />} />
-              <Route path="vehicle-bookings" element={<VendorVehicleBookings />} />
-              <Route path="home-setup" element={<VendorHomeSetupPage />} />
-              <Route path="home-setup/:category" element={<VendorHomeSetupCategoryPage />} />
-            </Route>
-            <Route path="/portal" element={<Navigate to="/vendor/dashboard" replace />} />
-            <Route path="/vendor-portal" element={<Navigate to="/vendor/dashboard" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+              {/* Vendor routes */}
+              <Route path="/vendor" element={<VendorLayout />}>
+                <Route index element={<Navigate to="/vendor/dashboard" replace />} />
+                <Route path="portal" element={<VendorDashboard />} />
+                <Route path="dashboard" element={<VendorDashboard />} />
+                <Route path="onboarding" element={<VendorOnboardingPage />} />
+                <Route path="items" element={<VendorItems />} />
+                <Route path="rooms" element={<VendorRooms />} />
+                <Route path="bookings" element={<VendorBookings />} />
+                <Route path="vehicles" element={<VendorVehicles />} />
+                <Route path="vehicle-bookings" element={<VendorVehicleBookings />} />
+                <Route path="home-setup" element={<VendorHomeSetupPage />} />
+                <Route path="home-setup/:category" element={<VendorHomeSetupCategoryPage />} />
+              </Route>
+              <Route path="/portal" element={<Navigate to="/vendor/dashboard" replace />} />
+              <Route path="/vendor-portal" element={<Navigate to="/vendor/dashboard" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </ErrorBoundary>
       </main>
 

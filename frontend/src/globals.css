@@ -35,7 +35,13 @@
   }
 
   /* Headings and serif font with size normalization to prevent font swap CLS */
-  h1, h2, h3, h4, h5, h6, .font-serif {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-serif {
     font-family: 'Playfair Display', Georgia, serif;
     font-size-adjust: from-font;
     color: var(--ink);
@@ -60,14 +66,18 @@
 }
 
 @layer utilities {
+
   /* Hide scrollbar for Chrome, Safari and Opera */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
   /* Hide scrollbar for IE, Edge and Firefox */
   .no-scrollbar {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+    -ms-overflow-style: none;
+    /* IE and Edge */
+    scrollbar-width: none;
+    /* Firefox */
   }
 
   .text-shadow-sm {
@@ -97,19 +107,25 @@
 }
 
 @keyframes plumEnvelopeFloat {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px);
   }
+
   50% {
     transform: translateY(-6px);
   }
 }
 
 @keyframes plumSealHalo {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(0.98);
     opacity: 0.45;
   }
+
   50% {
     transform: scale(1.12);
     opacity: 0.85;
@@ -121,10 +137,13 @@
     transform: translateX(-140%) rotate(25deg);
     opacity: 0;
   }
+
   20% {
     opacity: 0.45;
   }
-  45%, 100% {
+
+  45%,
+  100% {
     transform: translateX(160%) rotate(25deg);
     opacity: 0;
   }
@@ -138,6 +157,7 @@
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(360deg);
   }
@@ -166,12 +186,15 @@
     transform: translateY(-10%) translateX(0) rotate(0deg);
     opacity: 0;
   }
+
   15% {
     opacity: 0.75;
   }
+
   85% {
     opacity: 0.65;
   }
+
   100% {
     transform: translateY(105%) translateX(24px) rotate(140deg);
     opacity: 0;
@@ -187,6 +210,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -194,9 +218,12 @@
 }
 
 @keyframes inviteEqBar {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scaleY(0.35);
   }
+
   50% {
     transform: scaleY(1);
   }
@@ -216,6 +243,7 @@
     animation: none !important;
     display: none;
   }
+
   .animate-invite-reveal,
   .animate-invite-eq,
   .animate-plum-float,
@@ -225,4 +253,12 @@
   .animate-gold-sheen {
     animation: none !important;
   }
+}
+
+/* Native Android Capacitor safe-area padding (inert on standard web browsers) */
+html.beplanr-native-android body {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }

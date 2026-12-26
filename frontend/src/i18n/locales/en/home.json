@@ -37,6 +37,7 @@
   "categories": {
     "eyebrow": "Curated Services",
     "title": "Shop by category",
+    "empty": "No wedding categories available right now.",
     "names": {
       "hotels": "Hotels",
       "venues": "Venue/Resorts",

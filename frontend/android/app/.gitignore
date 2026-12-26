@@ -1,0 +1,9 @@
+/build/*
+!/build/.npmkeep
+
+google-services.json
+src/main/assets/public/
+*.apk
+*.aab
+*.keystore
+*.jks

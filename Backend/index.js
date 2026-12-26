@@ -123,7 +123,11 @@ export function normalizeCorsOrigin(rawOrigin) {
   if (!trimmed) return "";
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    if (
+      parsed.protocol !== "http:" &&
+      parsed.protocol !== "https:" &&
+      parsed.protocol !== "capacitor:"
+    ) {
       return "";
     }
     return parsed.origin;
@@ -138,6 +142,9 @@ const DEFAULT_PROD_ORIGINS = [
   "https://flipsaura.com",
   "https://www.flipsaura.com",
   "https://flipsaura-wedding-website.vercel.app",
+  "https://localhost",
+  "http://localhost",
+  "capacitor://localhost",
 ];
 
 export function buildAllowedCorsOrigins(env = process.env) {

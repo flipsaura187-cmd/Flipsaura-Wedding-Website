@@ -267,7 +267,8 @@ try {
   assert.ok(t7VenueHtml.includes('data-testid="venue-photo-uploader"'), "T7 venue photo uploader must remain intact");
   assert.ok(t7DesignHtml.includes('data-testid="cover-photo-uploader"'), "T7 cover photo uploader must remain intact");
 
-  // Backward compatibility: legacy saved coverImageUrl & venuePhoto still render cleanly on Template 8
+  // Backward compatibility: legacy saved coverImageUrl & venuePhoto do not crash Template 8,
+  // and separate Venue Photo / Cover Photo containers are completely omitted from Template 8 rendering
   const legacySavedHtml = ReactDOMServer.renderToStaticMarkup(
     React.createElement(InvitationRenderer, {
       template: fbT8,
@@ -276,13 +277,21 @@ try {
         ...dynamicContent,
         coverImageUrl: "https://res.cloudinary.com/demo/image/upload/legacy-cover.jpg",
         venuePhoto: { url: "https://res.cloudinary.com/demo/image/upload/legacy-venue.jpg", focalX: 50, focalY: 50, zoom: 1 },
-        gallery: [],
+        bridePhoto: { url: "https://res.cloudinary.com/demo/image/upload/test-bride.jpg", focalX: 50, focalY: 50, zoom: 1 },
+        groomPhoto: { url: "https://res.cloudinary.com/demo/image/upload/test-groom.jpg", focalX: 50, focalY: 50, zoom: 1 },
+        gallery: [{ url: "https://res.cloudinary.com/demo/image/upload/test-gallery-1.jpg", caption: "First Moment", category: "couple" }],
       },
       watermark: false,
       interactiveOpening: false,
     })
   );
-  assert.ok(legacySavedHtml.includes("legacy-venue.jpg"), "Legacy saved venuePhoto must still render cleanly");
+  assert.equal(legacySavedHtml.includes("legacy-venue.jpg"), false, "Template 8 must not render Venue Photo");
+  assert.equal(legacySavedHtml.includes("legacy-cover.jpg"), false, "Template 8 must not render separate Cover Photo");
+  assert.equal(legacySavedHtml.includes('data-testid="blossom-together-feature"'), false, "Duplicate Together/Cover block must be removed");
+  assert.ok(legacySavedHtml.includes("test-bride.jpg"), "Template 8 Bride Portrait must render");
+  assert.ok(legacySavedHtml.includes("test-groom.jpg"), "Template 8 Groom Portrait must render");
+  assert.ok(legacySavedHtml.includes("test-gallery-1.jpg"), "Template 8 Couple Photo Gallery must render");
+  assert.ok(legacySavedHtml.includes("Lotus Heritage Estate"), "Template 8 Venue text details must remain intact");
   pass("template8_3_photo_uploads_and_t7_isolation");
 
   console.log(JSON.stringify({

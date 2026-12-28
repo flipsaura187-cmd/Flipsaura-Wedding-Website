@@ -392,6 +392,18 @@ export default function ProductPage() {
     return opts;
   }, [item, isCatering, t]);
 
+  const servicePackageTiers = useMemo(() => {
+    if (!item || (!isMakeup && !isPandit)) return [];
+    const pkgs = item.photographyPackages;
+    if (!pkgs) return [];
+    return [
+      { key: "basic", label: t("detail.tierBasic"), badgeClass: "bg-blue-50 text-blue-700 border-blue-200", data: pkgs.basic },
+      { key: "standard", label: t("detail.tierStandard"), badgeClass: "bg-brand-50 text-brand-700 border-brand-200", data: pkgs.standard },
+      { key: "premium", label: t("detail.tierPremium"), badgeClass: "bg-purple-50 text-purple-700 border-purple-200", data: pkgs.premium },
+      { key: "luxury", label: t("detail.tierLuxury"), badgeClass: "bg-amber-50 text-amber-800 border-amber-200", data: pkgs.luxury },
+    ].filter((p) => p.data && (Number(p.data.price) > 0 || p.data.deliverables?.length > 0));
+  }, [item, isMakeup, isPandit, t]);
+
   // Pre-select default package (standard or first valid tier, or catering per-plate option)
   useEffect(() => {
     if (!item) return;
@@ -896,6 +908,117 @@ export default function ProductPage() {
 
                   {isPlanningDecor && (
                     <PlanningDecorOverviewSection item={item} />
+                  )}
+
+                  {(isMakeup || isPandit) && servicePackageTiers.length > 0 && (
+                    <section className="space-y-4 pt-2" data-testid="service-package-tiers">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-bold uppercase tracking-widest text-brand-700 block">
+                            {isMakeup ? "💄" : "🪔"} {servicePackageTiers.length} {servicePackageTiers.length === 1 ? "Package" : "Package Tiers"}
+                          </span>
+                          <h3 className="font-serif text-2xl font-bold text-ink">
+                            {t("detail.choosePackage", { defaultValue: "Available Packages" })}
+                          </h3>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {servicePackageTiers.map(({ key, label, badgeClass, data }) => {
+                          const isSelected = selectedPackage?.key === key;
+                          const selectThis = () =>
+                            setSelectedPackage({
+                              key,
+                              label,
+                              title: data.title || t("detail.packageTitleFallback", { label }),
+                              price: Number(data.price) || 0,
+                              description: data.description || "",
+                              deliverables: data.deliverables || [],
+                            });
+
+                          return (
+                            <div
+                              key={key}
+                              onClick={selectThis}
+                              className={`p-5 rounded-2xl border bg-white shadow-xs transition-all cursor-pointer relative flex flex-col justify-between ${
+                                isSelected
+                                  ? "border-brand-600 ring-2 ring-brand-600 shadow-md bg-brand-50/10"
+                                  : "border-brand-100 hover:border-brand-300 hover:shadow"
+                              }`}
+                            >
+                              <div className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${badgeClass}`}>
+                                    {label}
+                                  </span>
+                                  {isSelected && (
+                                    <span className="text-[11px] font-bold text-brand-700 bg-brand-100/80 border border-brand-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                      <span>✓</span> {t("common.selected", { defaultValue: "Selected" })}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div>
+                                  <h4 className="font-serif font-bold text-lg text-ink">
+                                    {data.title || t("detail.packageTitleFallback", { label })}
+                                  </h4>
+                                  {data.description && (
+                                    <p className="text-xs text-muted mt-1 leading-relaxed">
+                                      {data.description}
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div className="pt-2 border-t border-brand-50">
+                                  <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold text-brand-700">
+                                      {Number(data.price) > 0
+                                        ? `₹${Number(data.price).toLocaleString("en-IN")}`
+                                        : t("common.priceOnRequest", { defaultValue: "Price on request" })}
+                                    </span>
+                                    {Number(data.price) > 0 && (
+                                      <span className="text-xs text-muted font-normal">
+                                        {t("detail.planPriceAllInclusive")}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {Array.isArray(data.deliverables) && data.deliverables.length > 0 && (
+                                  <div className="pt-2 space-y-1.5">
+                                    {data.deliverables.map((dItem, dIdx) => (
+                                      <div key={dIdx} className="text-xs text-ink/80 flex items-start gap-2">
+                                        <span className="text-brand-600 font-bold mt-0.5">✓</span>
+                                        <span>{dItem}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="pt-4 mt-4 border-t border-brand-50">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    selectThis();
+                                  }}
+                                  className={`w-full py-2.5 px-3 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
+                                    isSelected
+                                      ? "bg-brand-600 text-white shadow-sm ring-2 ring-brand-600"
+                                      : "bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100"
+                                  }`}
+                                >
+                                  {isSelected
+                                    ? `✓ ${t("common.selected", { defaultValue: "Selected" })}`
+                                    : t("detail.selectPackage", { defaultValue: "Select Package" })}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
                   )}
 
                   {!isHomeSetup && !isVenue && !isCatering && !isMusicSinger && !isPlanningDecor && !isPhotography && (item.mainCategories?.length > 0 || item.subcategories?.length > 0) && (

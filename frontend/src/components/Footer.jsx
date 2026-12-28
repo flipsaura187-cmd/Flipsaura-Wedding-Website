@@ -53,8 +53,8 @@ export default function Footer() {
           <h4 className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.getInTouch")}</h4>
           <ul className="space-y-2.5 text-sm text-muted">
             <li>
-              <a href="mailto:info.flipsaura@gmail.com" className="hover:text-brand-600 transition-colors break-all">
-                ✉️ info.flipsaura@gmail.com
+              <a href="mailto:contact@beplanr.com" className="hover:text-brand-600 transition-colors break-all">
+                ✉️ contact@beplanr.com
               </a>
             </li>
             <li>

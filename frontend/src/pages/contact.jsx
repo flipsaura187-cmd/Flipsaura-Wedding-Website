@@ -128,10 +128,10 @@ export default function ContactPage() {
                             <div>
                                 <h4 className="font-bold text-ink text-sm mb-0.5">{t("contact.emailLabel")}</h4>
                                 <a
-                                    href="mailto:flipsaura187@gmail.com"
+                                    href="mailto:contact@beplanr.com"
                                     className="text-brand-700 font-semibold text-sm hover:underline"
                                 >
-                                    flipsaura187@gmail.com
+                                    contact@beplanr.com
                                 </a>
                             </div>
                         </div>

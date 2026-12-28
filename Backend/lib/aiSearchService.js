@@ -24,8 +24,9 @@ export const CATEGORY_SYNONYM_MAP = [
     slug: "photographer-videographer",
     label: "Photographer & Videographer",
     terms: [
-      "photographer", "photography", "videographer", "videography", "candid", "pre-wedding",
-      "prewedding", "cinematography", "drone", "camera", "photo", "tasveer", "फोटोग्राफर",
+      "photographer", "photographers", "photography", "videographer", "videographers", "videography",
+      "wedding content creator", "content creator", "candid", "pre-wedding",
+      "prewedding", "cinematography", "drone", "camera", "photo", "photos", "tasveer", "फोटोग्राफर",
       "फोटोग्राफी", "वीडियोग्राफर", "कैमरा",
     ],
   },
@@ -79,14 +80,14 @@ export const CATEGORY_SYNONYM_MAP = [
     slug: "music-dance",
     label: "Music, Singer & Orchestra",
     terms: [
-      "music", "singer", "live band", "orchestra", "sangeet", "choreographer", "band baja",
-      "shehnai", "dhol", "संगीत", "गायक", "बैंड", "शहनाई", "ढोल", "ऑर्केस्ट्रा",
+      "music", "singer", "singers", "live band", "orchestra", "sangeet", "choreographer", "choreographers",
+      "dancers", "band baja", "shehnai", "dhol", "संगीत", "गायक", "बैंड", "शहनाई", "ढोल", "ऑर्केस्ट्रा",
     ],
   },
   {
     slug: "pandit-priest",
     label: "Pandit & Priest Services",
-    terms: ["pandit", "priest", "acharya", "puja", "purohit", "पंडित", "पुजारी", "आचार्य", "पूजा"],
+    terms: ["pandit", "pandits", "priest", "priests", "acharya", "puja", "purohit", "पंडित", "पुजारी", "आचार्य", "पूजा"],
   },
   {
     slug: "hotels",
@@ -226,7 +227,8 @@ export function detectLocationFromQuery(text) {
   );
   if (meinMatch?.[1]) {
     const candidate = meinMatch[1].trim();
-    if (!/^(budget|wedding|shaadi|shadi|event|kam|sasta)$/i.test(candidate)) {
+    const isEnglishVerbBeforeMe = /^(show|tell|give|help|send|find|suggest|recommend|plan|let|get|book|guide|assist|call|contact|update|remind|for|with|about)$/i.test(candidate);
+    if (!isEnglishVerbBeforeMe && !/^(my|our|the|this|wedding|birthday|shaadi|shadi|event|budget|kam|sasta|india)$/i.test(candidate)) {
       return { city: candidate, district: candidate, state: "", locality: "" };
     }
   }

@@ -22,6 +22,7 @@ export const DEFAULT_PHOTOGRAPHY_CATALOGUE = [
       "Cinematic Wedding Film (Teaser + Movie)",
       "Traditional HD/4K Videography",
       "Drone Aerial 4K Cinematography",
+      "Wedding Content Creator",
       "Instagram Reels & 60-Sec Highlights",
       "Same-Day Edit / Next-Day Sangeet Teaser",
       "Engagement / Ring Ceremony Coverage",

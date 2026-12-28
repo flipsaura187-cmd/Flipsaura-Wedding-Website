@@ -358,7 +358,7 @@ export async function getVehicles(req, res) {
     const skip = (Math.max(1, Number(page)) - 1) * Number(limit);
     const [vehicles, total] = await Promise.all([
       Vehicle.find(filter)
-        .populate("owner", "name vendorProfile.businessName vendorProfile.city phone")
+        .populate("owner", "name vendorProfile.businessName vendorProfile.city")
         .sort(sortOption)
         .skip(skip)
         .limit(Number(limit))
@@ -408,10 +408,17 @@ export async function getVehicleById(req, res) {
       return res.status(404).json({ ok: false, error: "Vehicle not found" });
     }
 
-    // Check if the requester is the owner or admin to unmask registration
-    const isOwnerOrAdmin =
-      req.user &&
-      (String(vehicle.owner?._id) === req.user.id || req.user.role === "admin");
+    // Check if the requester is the owner or admin to unmask sensitive fields
+    const requester = req.user || (await getCurrentUser(req).catch(() => null));
+    const isOwnerOrAdmin = Boolean(
+      requester &&
+      (String(vehicle.owner?._id) === requester.id || requester.role === "admin")
+    );
+
+    if (!isOwnerOrAdmin && vehicle.owner) {
+      delete vehicle.owner.phone;
+      delete vehicle.owner.email;
+    }
 
     if (!isOwnerOrAdmin && vehicle.registrationNumber) {
       const reg = String(vehicle.registrationNumber).trim();

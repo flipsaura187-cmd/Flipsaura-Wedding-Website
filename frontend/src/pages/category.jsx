@@ -613,10 +613,7 @@ function StandardCategoryPage({ slug }) {
                 {" "}({unitShort})
                 <button
                   type="button"
-                  onClick={() => {
-                    removeFilter("minPrice");
-                    removeFilter("maxPrice");
-                  }}
+                  onClick={() => updateFilter({ minPrice: "", maxPrice: "" })}
                   className="hover:text-red-600 ml-0.5 text-sm leading-none cursor-pointer"
                   title={t("common.removeFilter")}
                 >

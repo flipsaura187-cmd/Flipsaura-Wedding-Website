@@ -137,7 +137,7 @@ const HeroSlideshow = () => {
                                     alt={slideAlt}
                                     width={1920}
                                     height={700}
-                                    loading={slide.id === 1 ? "eager" : "lazy"}
+                                    loading="eager"
                                     decoding={slide.id === 1 ? "sync" : "async"}
                                     fetchPriority={slide.id === 1 ? "high" : "low"}
                                     className="w-full h-full object-fill block"
@@ -167,13 +167,25 @@ const HeroSlideshow = () => {
                     &#x203A;
                 </button>
 
-                {/* Dots indicator */}
-                <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2 bg-black/30 backdrop-blur-xs px-2.5 py-1 rounded-full">
+                {/* Dots indicator: tucked below banner on mobile so it never overlaps slide text, overlaid on desktop */}
+                <div className="flex sm:hidden items-center justify-center gap-1.5 bg-[#270545] py-2">
+                    {slidesData.map((_, idx) => (
+                        <button
+                            type="button"
+                            key={`m-${idx}`}
+                            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-6 bg-gold' : 'w-1.5 bg-white/50 hover:bg-white/80'
+                                }`}
+                            onClick={() => goToSlide(idx)}
+                            aria-label={t("hero.goToSlide", { index: idx + 1 })}
+                        />
+                    ))}
+                </div>
+                <div className="hidden sm:flex absolute bottom-4 left-1/2 -translate-x-1/2 z-30 items-center gap-2 bg-black/30 backdrop-blur-xs px-2.5 py-1 rounded-full">
                     {slidesData.map((_, idx) => (
                         <button
                             type="button"
                             key={idx}
-                            className={`h-1.5 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-6 sm:w-8 bg-gold' : 'w-1.5 sm:w-2.5 bg-white/50 hover:bg-white/80'
+                            className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-8 bg-gold' : 'w-2.5 bg-white/50 hover:bg-white/80'
                                 }`}
                             onClick={() => goToSlide(idx)}
                             aria-label={t("hero.goToSlide", { index: idx + 1 })}

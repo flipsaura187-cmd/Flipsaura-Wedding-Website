@@ -21,12 +21,12 @@ export default function AboutPage() {
       } else if (role === "vendor") {
         navigate("/vendor/dashboard", { replace: true });
       } else {
-        // Customer / regular user
-        navigate("/", { replace: true });
+        // Customer / regular user — jump cleanly to About section on Home
+        navigate("/#about", { replace: true });
       }
     } else {
-      // Guest / unauthenticated visitor (e.g., coming from Google search)
-      navigate("/", { replace: true });
+      // Guest / unauthenticated visitor (e.g., coming from Footer or Google search)
+      navigate("/#about", { replace: true });
     }
   }, [user, loading, navigate]);
 

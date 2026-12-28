@@ -238,7 +238,7 @@ export default function BookingSuccessPage() {
 
           <div className="pt-2 text-center">
             <Link
-              href="/listings"
+              href="/categories/venues"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:underline"
             >
               <Compass className="w-4 h-4" /> {t("bookingSuccess.continueExploring")}

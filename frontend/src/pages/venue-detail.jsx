@@ -33,13 +33,23 @@ export default function VenueDetailPage() {
   const [selectedVenueDate, setSelectedVenueDate] = useState("");
   const [aboutExpanded, setAboutExpanded] = useState(false);
 
+  // Reset transient state on venue ID navigation & sync redux state
+  useEffect(() => {
+    setActiveImgIndex(0);
+    setSelectedVenueDate("");
+    setAboutExpanded(false);
+    setSimilarVenues([]);
+    setVenue(cachedVenue || null);
+    setLoading(!cachedVenue);
+  }, [id]);
+
   // Sync redux state into local state
   useEffect(() => {
     if (cachedVenue && !venue) {
       setVenue(cachedVenue);
       setLoading(false);
     }
-  }, [cachedVenue]);
+  }, [cachedVenue, venue]);
 
   useEffect(() => {
     if (!id) return;

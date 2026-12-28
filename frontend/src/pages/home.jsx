@@ -157,6 +157,16 @@ export default function HomePage() {
     dispatch(fetchHomePage());
   }, [dispatch, isVendor]);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.hash) return;
+    const targetId = window.location.hash.replace(/^#/, "");
+    if (!targetId) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const orderedSlugs = [
     "hotels",                     // 1. Hotel
     "venues",                     // 2. Venue
@@ -388,12 +398,28 @@ export default function HomePage() {
                 <ItemCard key={item._id} item={item} />
               ))}
             </div>
+          ) : homeLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" aria-busy="true">
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={`feat-skel-${idx}`}
+                  className="rounded-2xl h-80 bg-surface border border-brand-100/60 animate-pulse"
+                />
+              ))}
+            </div>
           ) : (
-            <div className="p-12 text-center bg-brand-50/50 rounded-2xl border border-brand-100 text-muted">
-              {t("featured.emptyPrefix")}{" "}
-              <Link href="/admin" className="font-bold text-brand-700 underline">
-                /admin
-              </Link>.
+            <div className="p-10 text-center bg-brand-50/50 rounded-2xl border border-brand-100 text-muted space-y-3">
+              <p className="text-sm">
+                {t("featured.emptyCustomerMessage", {
+                  defaultValue: "Featured wedding services are being refreshed. Explore our verified categories below.",
+                })}
+              </p>
+              <Link
+                href="/categories/venues"
+                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition"
+              >
+                {t("featured.exploreVenuesCta", { defaultValue: "Explore Venues" })}
+              </Link>
             </div>
           )}
         </div>

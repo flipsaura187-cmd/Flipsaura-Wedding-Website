@@ -176,12 +176,13 @@ export default function ContactPage() {
                         {/* Google Maps embed */}
                         <div className="rounded-2xl overflow-hidden border border-brand-100 shadow-sm mt-4">
                             <iframe
-                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3771.123456789!2d72.845!3d19.076!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be7c7e5a5b5b5b5%3A0x123456789abcdef!2sMumbai!5e0!3m2!1sen!2sin!4v1234567890"
+                                src="https://maps.google.com/maps?q=Khudwan,+Daudnagar,+Aurangabad,+Bihar&output=embed"
                                 width="100%"
-                                height="200"
+                                height="220"
                                 style={{ border: 0 }}
                                 allowFullScreen
                                 loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
                                 title={t("contact.mapTitle")}
                             />
                         </div>

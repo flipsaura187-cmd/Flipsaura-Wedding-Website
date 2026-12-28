@@ -30,9 +30,15 @@ export function AuthProvider({ children }) {
       if (!j.ok || !j.data?.user) {
         store.dispatch(clearVendorCache());
       }
-    } catch {
-      setUser(null);
-      store.dispatch(clearVendorCache());
+    } catch (err) {
+      const status = Number(err?.response?.status || 0);
+      if (status === 401 || status === 403) {
+        setUser(null);
+        store.dispatch(clearVendorCache());
+      } else {
+        // Keep existing session state on transient network/cold-start errors
+        console.warn("Session refresh skipped due to transient error:", err?.message || status);
+      }
     } finally {
       setLoading(false);
     }

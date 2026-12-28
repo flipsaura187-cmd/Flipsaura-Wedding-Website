@@ -99,13 +99,22 @@ function RouteFallback() {
 }
 
 function AppShell() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const isStandaloneInvite = pathname.startsWith("/i/") || pathname.startsWith("/preview/");
   const customerOnly = isCustomerOnlyApp();
 
   useEffect(() => {
+    if (hash) {
+      const targetId = hash.replace(/^#/, "");
+      if (targetId) {
+        window.setTimeout(() => {
+          document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+        return;
+      }
+    }
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return (
     <>

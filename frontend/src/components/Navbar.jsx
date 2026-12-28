@@ -91,7 +91,7 @@ export default function Navbar() {
     : [
       { href: "/categories/home-setup-pandal-tent-dj", label: t("nav.homeSetup") },
       { href: "/categories/planning-decor", label: t("nav.planningDecor") },
-      { href: "/categories/music-singers", label: t("nav.musicSingers") },
+      { href: "/categories/music-dance", label: t("nav.musicSingers") },
       { href: "/invites", label: t("nav.digitalInvites") },
       { href: "/events", label: t("nav.events") },
       { href: "/blogs", label: t("nav.blogs") },
@@ -201,7 +201,7 @@ export default function Navbar() {
           {!isVendor && role !== "admin" && (
             <>
               <Link
-                href={user ? "/account?tab=wishlist" : "/login?next=/account?tab=wishlist"}
+                href={user ? "/account?tab=wishlist" : `/login?next=${encodeURIComponent("/account?tab=wishlist")}`}
                 aria-label={t("nav.savedServices")}
                 title={t("nav.savedServices")}
                 className="relative w-9 h-9 rounded-xl border border-brand-100 bg-white hover:bg-rose-50 text-ink hover:text-rose-600 flex items-center justify-center transition-colors"
@@ -402,7 +402,7 @@ export default function Navbar() {
           {!isVendor && role !== "admin" && (
             <>
               <Link
-                href={user ? "/account?tab=wishlist" : "/login?next=/account?tab=wishlist"}
+                href={user ? "/account?tab=wishlist" : `/login?next=${encodeURIComponent("/account?tab=wishlist")}`}
                 aria-label={t("nav.savedServices")}
                 className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-brand-100 bg-white text-ink flex items-center justify-center flex-shrink-0"
               >

@@ -173,7 +173,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
               : t("customerPortal.bookings.empty.noMatches")}
           </p>
           <Link
-            href="/listings"
+            href="/categories/venues"
             className="inline-block px-5 py-2.5 rounded-xl bg-brand-600 text-white text-xs sm:text-sm font-bold"
           >
             {t("customerPortal.bookings.empty.exploreCta")}

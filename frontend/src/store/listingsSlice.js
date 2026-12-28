@@ -148,7 +148,7 @@ export const fetchHomePage = createAsyncThunk(
           ? featCached.data
           : featRes.status === "fulfilled" && Array.isArray(featRes.value?.data?.data?.items)
             ? featRes.value.data.data.items
-            : [];
+            : null;
 
       return { categories, featured, fromCache: false, timestamp: Date.now() };
     } catch (err) {
@@ -315,7 +315,9 @@ const listingsSlice = createSlice({
             categories: categories
               ? { data: categories, timestamp }
               : state.homeCache?.categories || null,
-            featured: { data: featured || [], timestamp },
+            featured: featured !== null
+              ? { data: featured, timestamp }
+              : state.homeCache?.featured || null,
           };
           // Pre-fill item summary cache without overwriting full detail entries
           const now = Date.now();

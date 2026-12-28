@@ -287,7 +287,7 @@ export default function AccountPage() {
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted truncate">
+                  <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted leading-tight">
                     {card.label}
                   </div>
                   <div className="font-serif text-lg sm:text-xl font-extrabold text-ink truncate">

@@ -78,7 +78,9 @@
     "eyebrow": "Trending",
     "title": "Featured listings",
     "hotelsNearMeCta": "Hotels Near Me",
-    "emptyPrefix": "No listings yet — admins can add categories & items from"
+    "emptyPrefix": "No listings yet — admins can add categories & items from",
+    "emptyCustomerMessage": "Featured wedding services are being refreshed. Explore our verified categories below.",
+    "exploreVenuesCta": "Explore Venues"
   },
   "reviews": {
     "eyebrow": "Loved by couples",

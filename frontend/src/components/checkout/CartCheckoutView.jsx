@@ -215,7 +215,7 @@ export default function CartCheckoutView() {
         <h2 className="font-serif text-2xl font-bold text-ink">{t("cartCheckout.empty.title")}</h2>
         <p className="text-sm text-muted">{t("cartCheckout.empty.subtitle")}</p>
         <Link
-          href="/listings"
+          href="/categories/venues"
           className="inline-block px-6 py-3 rounded-xl bg-brand-600 text-white font-bold text-sm"
         >
           {t("cartCheckout.empty.btn")}

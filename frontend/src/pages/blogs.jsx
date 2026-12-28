@@ -180,7 +180,7 @@ export default function BlogsPage() {
                             year: "numeric",
                           })
                         : t("blogs.recentlyPublished")}{" "}
-                      • {blog.author || "FlipsAura"}
+                      • {blog.author || "Beplanr"}
                     </div>
 
                     <h3 className="font-serif font-bold text-ink text-lg line-clamp-2 group-hover:text-wine transition-colors mb-2">

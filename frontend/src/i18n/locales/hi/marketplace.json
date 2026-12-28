@@ -81,7 +81,7 @@
     "checkoutHeading": "{{title}} Checkout",
     "checkoutSubheading": "आसान Wedding Experience के लिए Category के हिसाब से Fast Booking Details।",
     "loginRequiredLabel": "⚠️ Login ज़रूरी है:",
-    "loginRequiredDesc": "इस Booking को Confirm करने के लिए कृपया अपने FlipsAura Account में Login करें।",
+    "loginRequiredDesc": "इस Booking को Confirm करने के लिए कृपया अपने BEPLANR Account में Login करें।",
     "loginSignInButton": "Login करें →",
     "quoteSubmittedMessage": "✓ Quote और Booking Request सबमिट हो गई! Beplanr टीम और Vendor Custom Price के साथ आपसे जल्द Contact करेंगे।",
     "unauthorizedError": "Booking बनाने के लिए Login करना ज़रूरी है। कृपया अपने Account में Login करें।",
@@ -134,7 +134,7 @@
     "nightUnit": "रात",
     "nightsUnit": "रातें",
     "errors": {
-      "signInToConfirm": "अपनी Booking Confirm करने के लिए कृपया अपने FlipsAura Account में Login करें।",
+      "signInToConfirm": "अपनी Booking Confirm करने के लिए कृपया अपने BEPLANR Account में Login करें।",
       "selectValidDate": "कृपया एक Valid {{label}} चुनें।",
       "enterField": "कृपया अपना {{label}} डालें।",
       "quoteFailed": "Quote Request सबमिट नहीं हो सकी",
@@ -403,13 +403,13 @@
   },
   "events": {
     "badge": "🏆 Premier Experience",
-    "title": "FlipsAura Events और Competitions",
+    "title": "BEPLANR Events और Competitions",
     "subtitle": "शानदार Championships, Student Cups, Exhibitions और Workshops देखें। बेहतरीन लोगों के साथ मुकाबला करें, अपने Skills परखें और बड़े Stage पर जीतें।",
     "allEvents": "सभी Events",
     "loading": "Events load हो रहे हैं...",
     "emptyTitle": "अभी कोई Active Event नहीं है",
     "emptySubtitle": "नए Competitions और Events की जानकारी समय-समय पर आती रहती है। कृपया जल्द ही फिर से चेक करें!",
-    "exploreCta": "FlipsAura Explore करें",
+    "exploreCta": "BEPLANR Explore करें",
     "featuredBadge": "⭐ Featured",
     "free": "Free",
     "organizedBy": "Organizer: {{organizer}}",
@@ -583,7 +583,7 @@
     "tagline": "सोचें। मुकाबला करें। जीतें।",
     "downloadPrint": "🖨️ Confirmation Download / Print करें",
     "backToEvent": "Event पर वापस जाएँ",
-    "supportNote": "आपका Confirmation Record बन गया है। किसी भी मदद के लिए FlipsAura Support से Contact करें।"
+    "supportNote": "आपका Confirmation Record बन गया है। किसी भी मदद के लिए BEPLANR Support से Contact करें।"
   },
   "eventFailed": {
     "defaultError": "Payment पूरा नहीं हो सका।",

@@ -34,9 +34,29 @@ export default function AdminPhotographyPage() {
       setLoadError("");
       const { data } = await api.get("/api/admin/photography");
       if (data?.ok) {
-        setItems(data.data.items || []);
-        setCities(data.data.cities || []);
-        if (data.data.stats) setStats(data.data.stats);
+        const rawItems = data.data.items || [];
+        const photoOnly = rawItems.filter((item) => {
+          const slug = String(item.category?.slug || item.categorySlug || "").toLowerCase();
+          const name = String(item.category?.name || "").toLowerCase();
+          return slug === "photographer-videographer" || name.includes("photo") || name.includes("videograph");
+        });
+        const citySet = new Set();
+        let activeCount = 0;
+        let withPackagesCount = 0;
+        photoOnly.forEach((item) => {
+          if (item.city?.trim()) citySet.add(item.city.trim());
+          if (item.active !== false) activeCount += 1;
+          if (Array.isArray(item.packages) && item.packages.length > 0) withPackagesCount += 1;
+        });
+        const filteredCities = Array.from(citySet).sort();
+        setItems(photoOnly);
+        setCities(filteredCities);
+        setStats({
+          total: photoOnly.length,
+          active: activeCount,
+          withPackages: withPackagesCount,
+          citiesCount: filteredCities.length,
+        });
       }
     } catch (err) {
       console.error("Failed to load photography items:", err);

@@ -285,6 +285,7 @@ function AppShell() {
                 <Route path="/admin/*" element={<Navigate to="/" replace />} />
               ) : (
                 <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<Navigate to="/admin/dashboard" replace />} />
                   <Route path="dashboard" element={<AdminDashboard />} />
                   <Route path="ai-assistant" element={<AdminAiAssistant />} />
                   <Route path="invitations" element={<AdminInvitations />} />

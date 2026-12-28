@@ -81,7 +81,7 @@
     "checkoutHeading": "{{title}} Checkout",
     "checkoutSubheading": "Quick, category-tailored booking details for a smooth wedding experience.",
     "loginRequiredLabel": "⚠️ Login Required:",
-    "loginRequiredDesc": "Please sign in to your FlipsAura account to confirm this booking.",
+    "loginRequiredDesc": "Please sign in to your BEPLANR account to confirm this booking.",
     "loginSignInButton": "Login / Sign In →",
     "quoteSubmittedMessage": "✓ Quote & booking request submitted! The Beplanr team and vendor will contact you shortly with custom pricing.",
     "unauthorizedError": "You must be signed in to create a booking. Please login to your account.",
@@ -134,7 +134,7 @@
     "nightUnit": "night",
     "nightsUnit": "nights",
     "errors": {
-      "signInToConfirm": "Please sign in to your FlipsAura account to confirm your booking.",
+      "signInToConfirm": "Please sign in to your BEPLANR account to confirm your booking.",
       "selectValidDate": "Please select a valid {{label}}.",
       "enterField": "Please enter your {{label}}.",
       "quoteFailed": "Could not submit quote request",
@@ -403,13 +403,13 @@
   },
   "events": {
     "badge": "🏆 Premier Experience",
-    "title": "FlipsAura Events & Competitions",
+    "title": "BEPLANR Events & Competitions",
     "subtitle": "Discover prestigious championships, student cups, exhibitions, and workshops. Compete with the best, test your skills, and conquer the grand stage.",
     "allEvents": "All Events",
     "loading": "Loading events...",
     "emptyTitle": "No active events right now",
     "emptySubtitle": "New competitions and events are announced regularly. Check back soon!",
-    "exploreCta": "Explore FlipsAura",
+    "exploreCta": "Explore BEPLANR",
     "featuredBadge": "⭐ Featured",
     "free": "Free",
     "organizedBy": "Organized by {{organizer}}",
@@ -583,7 +583,7 @@
     "tagline": "Think. Compete. Conquer.",
     "downloadPrint": "🖨️ Download / Print Confirmation",
     "backToEvent": "Back to Event",
-    "supportNote": "A confirmation record has been generated. For any questions, contact FlipsAura Support."
+    "supportNote": "A confirmation record has been generated. For any questions, contact BEPLANR Support."
   },
   "eventFailed": {
     "defaultError": "The payment transaction could not be completed.",

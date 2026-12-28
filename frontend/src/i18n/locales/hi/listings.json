@@ -320,7 +320,7 @@
   },
   "vehicles": {
     "hero": {
-      "badge": "FlipsAura Fleet और Mobility",
+      "badge": "BEPLANR Fleet और Mobility",
       "title": "Normal Ride, Wedding Car और Vehicle Rental",
       "subtitle": "रोज़ की सवारी और Outstation Cab, शाही बारात और Wedding Transport, या Self-Drive घंटे/दिन का Rental — सब एक ही जगह Book करें।"
     },
@@ -440,7 +440,7 @@
       "title": "Booking Request मिल गई है!",
       "bodyPrefix": "आपकी",
       "bodyMiddle": "की Request सफलतापूर्वक दर्ज हो गई है, Reference नंबर:",
-      "subtext": "Vehicle Provider को सूचित कर दिया गया है। आप इस Request को Track कर सकते हैं और अपने FlipsAura Account से सीधे Provider के Quotes Accept कर सकते हैं।",
+      "subtext": "Vehicle Provider को सूचित कर दिया गया है। आप इस Request को Track कर सकते हैं और अपने BEPLANR Account से सीधे Provider के Quotes Accept कर सकते हैं।",
       "viewBookings": "मेरी Bookings में देखें →",
       "closeAndView": "बंद करें और Vehicle देखें"
     },
@@ -457,11 +457,11 @@
     },
     "about": {
       "title": "इस Vehicle के बारे में",
-      "defaultDesc": "FlipsAura Wedding Rental और Transport के लिए Available Premium Verified Vehicle।",
+      "defaultDesc": "BEPLANR Wedding Rental और Transport के लिए Available Premium Verified Vehicle।",
       "serviceArea": "Service Area:"
     },
     "provider": {
-      "partnerFallback": "Verified FlipsAura Partner",
+      "partnerFallback": "Verified BEPLANR Partner",
       "verifiedOwner": "Verified Fleet Owner",
       "pickupAndDocs": "Pickup: {{location}} · 100% Verified Documents",
       "guarantee": "Direct Platform Guarantee"

@@ -7,14 +7,19 @@ export default function AdminBookings() {
   const { t } = useTranslation("dashboard");
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const load = () => {
     setLoading(true);
+    setLoadError("");
     api
       .get("/api/bookings")
       .then((r) => r.data)
       .then((j) => {
         if (j.ok) setList(j.data.bookings || []);
+      })
+      .catch((err) => {
+        setLoadError(err?.response?.data?.error || err?.message || "Failed to load bookings.");
       })
       .finally(() => setLoading(false));
   };
@@ -54,6 +59,19 @@ export default function AdminBookings() {
           <p className="text-sm text-muted mt-0.5">{t("admin.bookings.subtitle")}</p>
         </div>
       </div>
+
+      {loadError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 flex items-center justify-between gap-3">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={load}
+            className="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl border border-brand-100 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">

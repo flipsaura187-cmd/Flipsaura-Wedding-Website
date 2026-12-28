@@ -19,8 +19,8 @@ export default function PrivacyPolicy() {
 
                     <address className="not-italic bg-brand-50 p-4 rounded-xl border border-brand-100 text-ink font-medium my-4">
                         {t("privacy.emailLabel")}{" "}
-                        <a href="mailto:info.Beplanr@gmail.com" className="text-brand-700 underline font-semibold">
-                            info.Beplanr@gmail.com
+                        <a href="mailto:contact@beplanr.com" className="text-brand-700 underline font-semibold">
+                            contact@beplanr.com
                         </a>
                         <br />
                         {t("privacy.phoneLabel")} 8210342541

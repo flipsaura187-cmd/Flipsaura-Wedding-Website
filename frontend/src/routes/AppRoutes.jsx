@@ -104,16 +104,126 @@ function AppShell() {
   const customerOnly = isCustomerOnlyApp();
 
   useEffect(() => {
-    if (hash) {
-      const targetId = hash.replace(/^#/, "");
-      if (targetId) {
-        window.setTimeout(() => {
-          document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 120);
-        return;
-      }
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return undefined;
     }
-    window.scrollTo(0, 0);
+
+    const targetId = hash.replace(/^#/, "");
+    if (!targetId) return undefined;
+
+    let cleanedUp = false;
+    let raf1 = null;
+    let raf2 = null;
+    let mutationObserver = null;
+    let resizeObserver = null;
+    let resizeSubscribed = false;
+    let adjustments = 0;
+    const MAX_ADJUSTMENTS = 8;
+
+    const mainEl = document.querySelector("main") || document.body;
+
+    const cancelFrames = () => {
+      if (raf1 !== null) {
+        window.cancelAnimationFrame(raf1);
+        raf1 = null;
+      }
+      if (raf2 !== null) {
+        window.cancelAnimationFrame(raf2);
+        raf2 = null;
+      }
+    };
+
+    const cleanup = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      cancelFrames();
+      mutationObserver?.disconnect();
+      mutationObserver = null;
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      window.removeEventListener("wheel", cleanup, true);
+      window.removeEventListener("touchstart", cleanup, true);
+      window.removeEventListener("pointerdown", cleanup, true);
+      window.removeEventListener("keydown", cleanup, true);
+    };
+
+    const alignToTarget = () => {
+      if (cleanedUp) return false;
+      const el = document.getElementById(targetId);
+      if (!el) return false;
+
+      const scrollMargin = parseFloat(window.getComputedStyle(el).scrollMarginTop) || 0;
+      const delta = el.getBoundingClientRect().top - scrollMargin;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const targetTop = Math.min(maxScroll, Math.max(0, window.scrollY + delta));
+
+      if (Math.abs(targetTop - window.scrollY) > 2) {
+        if (adjustments >= MAX_ADJUSTMENTS) {
+          cleanup();
+          return true;
+        }
+        adjustments += 1;
+        window.scrollTo({ top: targetTop, behavior: "auto" });
+      }
+      return true;
+    };
+
+    const scheduleVerifyAndSettle = () => {
+      if (cleanedUp) return;
+      cancelFrames();
+      raf1 = window.requestAnimationFrame(() => {
+        raf1 = null;
+        if (cleanedUp) return;
+        alignToTarget();
+        raf2 = window.requestAnimationFrame(() => {
+          raf2 = null;
+          if (cleanedUp) return;
+          if (!document.getElementById(targetId)) return;
+          alignToTarget();
+          if (!mainEl.querySelector('[aria-busy="true"]')) {
+            cleanup();
+          }
+        });
+      });
+    };
+
+    const ensureResizeObserver = () => {
+      if (resizeSubscribed || cleanedUp || typeof ResizeObserver === "undefined") return;
+      resizeSubscribed = true;
+      resizeObserver = new ResizeObserver(() => {
+        if (!cleanedUp && document.getElementById(targetId)) {
+          scheduleVerifyAndSettle();
+        }
+      });
+      resizeObserver.observe(mainEl);
+    };
+
+    window.addEventListener("wheel", cleanup, { passive: true, capture: true });
+    window.addEventListener("touchstart", cleanup, { passive: true, capture: true });
+    window.addEventListener("pointerdown", cleanup, { passive: true, capture: true });
+    window.addEventListener("keydown", cleanup, { passive: true, capture: true });
+
+    if (document.getElementById(targetId)) {
+      ensureResizeObserver();
+      scheduleVerifyAndSettle();
+    }
+
+    mutationObserver = new MutationObserver(() => {
+      if (cleanedUp) return;
+      if (document.getElementById(targetId)) {
+        ensureResizeObserver();
+        scheduleVerifyAndSettle();
+      }
+    });
+    mutationObserver.observe(mainEl, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-busy"],
+    });
+
+    return cleanup;
   }, [pathname, hash]);
 
   return (

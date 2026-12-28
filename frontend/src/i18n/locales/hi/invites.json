@@ -46,7 +46,7 @@
     "searchPlaceholder": "Floral, Vedic, Gates खोजें...",
     "searchAria": "Invitation Templates खोजें",
     "offlinePrefix": "Offline Atelier Preview:",
-    "offlineMessage": "Live Backend API (/api/invitations/templates) अभी उपलब्ध नहीं है ({{reason}})। देखने और आज़माने के लिए 7 Approved BEPLANR Templates दिखाए जा रहे हैं।",
+    "offlineMessage": "Live Backend API (/api/invitations/templates) अभी उपलब्ध नहीं है ({{reason}})। देखने और आज़माने के लिए 8 Approved BEPLANR Templates दिखाए जा रहे हैं।",
     "offlineFallbackReason": "ऑफ़लाइन",
     "retryLiveApi": "Live API फिर से आज़माएं",
     "filterCategoryAria": "शादी की Style के हिसाब से Templates Filter करें",

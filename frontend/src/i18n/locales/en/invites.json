@@ -46,7 +46,7 @@
     "searchPlaceholder": "Search floral, vedic, gates...",
     "searchAria": "Search invitation templates",
     "offlinePrefix": "Offline Atelier Preview:",
-    "offlineMessage": "Live backend API (/api/invitations/templates) is currently unreachable ({{reason}}). Showing the 7 approved seeded BEPLANR template definitions for interactive evaluation.",
+    "offlineMessage": "Live backend API (/api/invitations/templates) is currently unreachable ({{reason}}). Showing the 8 approved seeded BEPLANR template definitions for interactive evaluation.",
     "offlineFallbackReason": "offline",
     "retryLiveApi": "Retry Live API",
     "filterCategoryAria": "Filter templates by wedding style category",

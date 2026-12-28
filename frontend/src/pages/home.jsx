@@ -157,16 +157,6 @@ export default function HomePage() {
     dispatch(fetchHomePage());
   }, [dispatch, isVendor]);
 
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.location.hash) return;
-    const targetId = window.location.hash.replace(/^#/, "");
-    if (!targetId) return;
-    const timer = window.setTimeout(() => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 100);
-    return () => window.clearTimeout(timer);
-  }, []);
-
   const orderedSlugs = [
     "hotels",                     // 1. Hotel
     "venues",                     // 2. Venue
@@ -240,7 +230,7 @@ export default function HomePage() {
           </div>
 
           {homeLoading && (!reduxCategories || reduxCategories.length === 0) ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 gap-4 sm:gap-5 md:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 gap-4 sm:gap-5 md:gap-6" aria-busy="true">
               {[0, 1, 2, 3, 4].map((idx) => (
                 <div
                   key={`cat-skel-${idx}`}
@@ -461,7 +451,7 @@ export default function HomePage() {
       </section>
 
       {/* About Beplanr Section */}
-      <section id="about" className="py-16 bg-white border-t border-brand-100">
+      <section id="about" className="scroll-mt-20 md:scroll-mt-24 py-16 bg-white border-t border-brand-100">
         <div className="max-w-[860px] mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">

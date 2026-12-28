@@ -54,7 +54,7 @@ const RegisterSchema = z.object({
   email: z.string().email("Please enter a valid email address.").optional().or(z.literal("")),
   phone: z.string().max(20).optional().or(z.literal("")),
   password: z.string().min(6, "Password must be at least 6 characters").max(120),
-  role: z.enum(["user", "customer", "vendor", "admin", "USER", "CUSTOMER", "VENDOR", "ADMIN"]).default("user"),
+  role: z.enum(["user", "customer", "vendor", "USER", "CUSTOMER", "VENDOR"]).default("user"),
   businessName: z.string().max(120).optional(),
   ownerName: z.string().max(80).optional(),
   vendorType: z.string().optional(),
@@ -824,7 +824,6 @@ export async function forgotPassword(req, res) {
   const clientUrl = getPublicSiteBaseUrl();
 
   const resetUrl = `${clientUrl}/reset-password?token=${rawToken}`;
-  console.log(`[forgotPassword] Reset link for ${normalizedEmail}: ${resetUrl}`);
 
   try {
     const sendResult = await sendPasswordResetMail({
@@ -834,10 +833,10 @@ export async function forgotPassword(req, res) {
     });
 
     if (sendResult?.skipped) {
-      console.warn("[forgotPassword] SMTP not configured — token for dev:", rawToken);
-      return res.status(500).json({
+      console.warn("[forgotPassword] SMTP not configured — email service unavailable.");
+      return res.status(503).json({
         ok: false,
-        error: "Email service is not configured. Please contact support or try again later.",
+        error: "Email service is temporarily unavailable. Please try again later or contact support.",
       });
     }
 

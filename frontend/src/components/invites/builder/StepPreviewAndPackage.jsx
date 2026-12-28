@@ -110,10 +110,13 @@ export default function StepPreviewAndPackage({
             const selected = pkg.code === draft.selectedPackageCode;
             const supported = isPackageAllowedForTemplate(template, pkg.code);
 
+            const isBlossomAtelier = template?.slug === "burgundy-blossom-atelier";
             const perkBullets =
               pkg.code === "luxury"
                 ? [
-                    t("builderSteps.preview.perks.luxury1"),
+                    isBlossomAtelier
+                      ? t("builderSteps.preview.perks.luxury1Blossom")
+                      : t("builderSteps.preview.perks.luxury1"),
                     t("builderSteps.preview.perks.luxury2"),
                     t("builderSteps.preview.perks.luxury3"),
                     t("builderSteps.preview.perks.luxury4"),

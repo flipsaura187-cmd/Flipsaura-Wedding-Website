@@ -39,6 +39,30 @@ const HIDDEN_ROUTE_PREFIXES = [
   "/checkout",
 ];
 
+function dedupeAssistantMessages(list) {
+  if (!Array.isArray(list)) return [];
+  const result = [];
+  for (const msg of list) {
+    if (!msg || typeof msg !== "object") continue;
+    const prev = result[result.length - 1];
+    const currText = String(msg.text || "").trim();
+    const prevText = prev ? String(prev.text || "").trim() : "";
+    const isConsecutiveDuplicateAssistant =
+      prev &&
+      msg.role === "assistant" &&
+      prev.role === "assistant" &&
+      currText.length > 0 &&
+      currText === prevText &&
+      !msg.vendors?.length &&
+      !msg.budgetBreakdown &&
+      !msg.comparison &&
+      !msg.checklist?.length;
+    if (isConsecutiveDuplicateAssistant) continue;
+    result.push(msg);
+  }
+  return result;
+}
+
 export default function BeplanrChatWidget() {
   const { t, i18n } = useTranslation("common");
   const pathname = usePathname() || "/";
@@ -76,12 +100,16 @@ export default function BeplanrChatWidget() {
 
   const inputRef = useRef(null);
   const openedTrackedForUserRef = useRef("");
+  const loadedSessionForUserRef = useRef("");
+  const sessionRequestIdRef = useRef(0);
   const clickedVendorsRef = useRef(new Set());
 
   const loadSession = useCallback(async () => {
+    const requestId = ++sessionRequestIdRef.current;
     try {
       const data = await fetchAiConversation();
-      setMessages(Array.isArray(data.messages) ? data.messages : []);
+      if (requestId !== sessionRequestIdRef.current) return;
+      setMessages(dedupeAssistantMessages(data.messages));
       setMemory(data.context || {});
       if (data.providerStatus) {
         setProviderStatus(data.providerStatus);
@@ -97,6 +125,8 @@ export default function BeplanrChatWidget() {
     if (userKey !== "guest") {
       clearStoredGuestToken();
     }
+    sessionRequestIdRef.current += 1;
+    loadedSessionForUserRef.current = "";
     setMessages([]);
     setMemory({});
     setQuickReplies([]);
@@ -105,10 +135,15 @@ export default function BeplanrChatWidget() {
     setErrorMsg("");
     openedTrackedForUserRef.current = "";
     clickedVendorsRef.current = new Set();
-    if (isOpen && !isRouteHidden) {
-      loadSession();
-    }
-  }, [userKey, isOpen, isRouteHidden, loadSession]);
+  }, [userKey]);
+
+  // Load persisted conversation once per user when drawer opens on a visible route
+  useEffect(() => {
+    if (!isOpen || isRouteHidden) return;
+    if (loadedSessionForUserRef.current === userKey) return;
+    loadedSessionForUserRef.current = userKey;
+    loadSession();
+  }, [isOpen, isRouteHidden, userKey, loadSession]);
 
   // Escape closes chat drawer (when enquiry modal is not open)
   useEffect(() => {
@@ -178,7 +213,7 @@ export default function BeplanrChatWidget() {
         createdAt: new Date().toISOString(),
       };
 
-      setMessages((prev) => [...prev, assistantMsg]);
+      setMessages((prev) => dedupeAssistantMessages([...prev, assistantMsg]));
       setMemory(data.memory || {});
       setQuickReplies(Array.isArray(data.quickReplies) ? data.quickReplies : []);
       if (data.providerStatus) {

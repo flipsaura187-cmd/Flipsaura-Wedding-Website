@@ -143,14 +143,18 @@ export const fetchHomePage = createAsyncThunk(
             ? catRes.value.data.data.categories
             : null;
 
-      const featured =
-        featFresh
-          ? featCached.data
-          : featRes.status === "fulfilled" && Array.isArray(featRes.value?.data?.data?.items)
-            ? featRes.value.data.data.items
-            : [];
+      const featPayload = featRes.status === "fulfilled" ? featRes.value?.data : null;
+      const featuredSucceeded =
+        featFresh ||
+        Boolean(featPayload?.ok === true && Array.isArray(featPayload?.data?.items));
 
-      return { categories, featured, fromCache: false, timestamp: Date.now() };
+      const featured = featFresh
+        ? featCached.data
+        : featuredSucceeded
+          ? featPayload.data.items
+          : null;
+
+      return { categories, featured, featuredSucceeded, fromCache: false, timestamp: Date.now() };
     } catch (err) {
       return rejectWithValue(err.message || "Network error");
     }
@@ -309,13 +313,15 @@ const listingsSlice = createSlice({
         state.loadingStates["home"] = "loading";
       })
       .addCase(fetchHomePage.fulfilled, (state, action) => {
-        const { categories, featured, timestamp, fromCache } = action.payload;
+        const { categories, featured, featuredSucceeded, timestamp, fromCache } = action.payload;
         if (!fromCache) {
           state.homeCache = {
             categories: categories
               ? { data: categories, timestamp }
               : state.homeCache?.categories || null,
-            featured: { data: featured || [], timestamp },
+            featured: featuredSucceeded
+              ? { data: featured, timestamp }
+              : state.homeCache?.featured || null,
           };
           // Pre-fill item summary cache without overwriting full detail entries
           const now = Date.now();
@@ -380,6 +386,8 @@ export const selectItemDetailLoading = (idOrSlug) => (state) => {
 export const selectHomeData = (state) => ({
   categories: state.listings.homeCache?.categories?.data || null,
   featured: state.listings.homeCache?.featured?.data || [],
+  featuredLoaded: Boolean(state.listings.homeCache?.featured),
+  homeStatus: state.listings.loadingStates["home"] || "idle",
   isLoading: state.listings.loadingStates["home"] === "loading",
 });
 

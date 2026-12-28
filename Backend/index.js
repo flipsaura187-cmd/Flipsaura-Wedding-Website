@@ -113,7 +113,16 @@ export function parseTrustProxyConfig(rawValue) {
 }
 
 const app = express();
+app.disable("x-powered-by");
 app.set("trust proxy", parseTrustProxyConfig(process.env.TRUST_PROXY));
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+  next();
+});
 
 const PORT = Number(process.env.PORT || 5000);
 

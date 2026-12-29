@@ -17,6 +17,7 @@ import {
   isValidObjectId,
   validateAndPriceCartLine,
 } from "../lib/servicePricing.js";
+import { calculateHotelPaymentBreakdown } from "../lib/hotelPaymentPolicy.js";
 
 const CART_CACHE_TTL = 60;
 
@@ -29,6 +30,7 @@ const AddCartItemSchema = z
     serviceDate: z.string().max(20).optional(),
     endDate: z.string().max(20).optional(),
     notes: z.string().max(600).optional(),
+    paymentOption: z.enum(["default", "advance", "full"]).optional(),
   })
   .strict();
 
@@ -39,6 +41,7 @@ const UpdateCartItemSchema = z
     serviceDate: z.string().max(20).optional(),
     endDate: z.string().max(20).optional(),
     notes: z.string().max(600).optional(),
+    paymentOption: z.enum(["default", "advance", "full"]).optional(),
   })
   .strict();
 
@@ -68,7 +71,7 @@ async function hydrateCartResponse(cartDoc) {
   const populated = await Cart.findById(cartDoc._id)
     .populate({
       path: "items.item",
-      select: "title slug price rentalPrice pricePerPlateVeg pricePerPlateNonVeg images city state active category vendor photographyPackages mehandiPackages unavailableDates bookedDates",
+      select: "title slug price rentalPrice pricePerPlateVeg pricePerPlateNonVeg images city state active category vendor photographyPackages mehandiPackages unavailableDates bookedDates hotelPaymentConfig",
       populate: [
         { path: "category", select: "name slug" },
         { path: "vendor", select: "name vendorProfile.businessName vendorProfile.verified" },
@@ -117,6 +120,15 @@ async function hydrateCartResponse(cartDoc) {
 
     const unitPrice = Number(entry.unitPrice || 0);
     const quantity = Math.max(1, Number(entry.quantity || 1));
+    const lineTotal = Math.round(unitPrice * quantity);
+    const paymentBreakdown = calculateHotelPaymentBreakdown({
+      item: liveItem,
+      category: liveItem?.category,
+      categorySlug: liveItem?.category?.slug || entry.categorySlug,
+      itemType: entry.itemType || "item",
+      totalAmount: lineTotal,
+      paymentOption: entry.paymentOption || "default",
+    });
 
     return {
       _id: String(entry._id),
@@ -149,7 +161,13 @@ async function hydrateCartResponse(cartDoc) {
       serviceDate: entry.serviceDate || "",
       endDate: entry.endDate || "",
       unitPrice,
-      lineTotal: Math.round(unitPrice * quantity),
+      lineTotal,
+      isHotel: paymentBreakdown.isHotel,
+      hotelPaymentConfig: paymentBreakdown.policy,
+      paymentOption: entry.paymentOption || "default",
+      paymentMode: paymentBreakdown.paymentModeApplied,
+      advanceAmount: paymentBreakdown.advanceAmount,
+      remainingAmount: paymentBreakdown.remainingAmount,
       notes: entry.notes || "",
       available,
       unavailableReason: !isItemActive
@@ -176,10 +194,12 @@ async function hydrateCartResponse(cartDoc) {
     itemCount: items.length,
     totalQuantity: items.reduce((sum, i) => sum + i.quantity, 0),
     subtotal: totals.subtotal,
+    fullSubtotal: totals.fullSubtotal,
     discountAmount: totals.discountAmount,
     platformFee: totals.platformFee,
     gstAmount: totals.gstAmount,
     totalAmount: totals.totalAmount,
+    remainingTotalAmount: totals.remainingTotalAmount,
     couponCode: totals.couponCode,
     couponMessage: totals.couponMessage,
     currency: populated?.currency || "INR",
@@ -222,7 +242,7 @@ export async function addCartItem(req, res) {
     }
 
     const userId = String(req.user.id);
-    const { itemId, roomId, packageKey, quantity, serviceDate, endDate, notes } = parsed.data;
+    const { itemId, roomId, packageKey, quantity, serviceDate, endDate, notes, paymentOption } = parsed.data;
 
     const priced = await validateAndPriceCartLine({
       itemId,
@@ -232,6 +252,7 @@ export async function addCartItem(req, res) {
       serviceDate: serviceDate || "",
       endDate: endDate || "",
       notes: notes || "",
+      paymentOption: paymentOption || "default",
       checkAvailability: Boolean(serviceDate),
     });
 
@@ -315,6 +336,7 @@ export async function updateCartItem(req, res) {
     const nextDate = parsed.data.serviceDate !== undefined ? parsed.data.serviceDate : target.serviceDate;
     const nextEndDate = parsed.data.endDate !== undefined ? parsed.data.endDate : target.endDate;
     const nextNotes = parsed.data.notes !== undefined ? parsed.data.notes : target.notes;
+    const nextPaymentOption = parsed.data.paymentOption !== undefined ? parsed.data.paymentOption : (target.paymentOption || "default");
 
     const priced = await validateAndPriceCartLine({
       itemId: target.item,
@@ -324,6 +346,7 @@ export async function updateCartItem(req, res) {
       serviceDate: nextDate,
       endDate: nextEndDate,
       notes: nextNotes,
+      paymentOption: nextPaymentOption,
       checkAvailability: Boolean(nextDate),
     });
 
@@ -355,6 +378,7 @@ export async function updateCartItem(req, res) {
     target.endDate = priced.line.endDate;
     target.unitPrice = priced.line.unitPrice;
     target.lineTotal = priced.line.lineTotal;
+    target.paymentOption = priced.line.paymentOption || "default";
     target.notes = priced.line.notes;
 
     const totals = computeCartTotals(cart.items, cart.couponCode);

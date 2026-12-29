@@ -156,7 +156,7 @@ export default function VendorHomeSetupPage() {
       <HomeSetupOnboarding
         isOpen={showOnboarding}
         initialStep={onboardingStep}
-        initialData={onboardingStep === 1 ? null : profile}
+        initialData={profile}
         onClose={() => {
           setShowOnboarding(false);
           setOnboardingStep(1);
@@ -164,7 +164,7 @@ export default function VendorHomeSetupPage() {
         onComplete={() => {
           setShowOnboarding(false);
           setOnboardingStep(1);
-          fetchData();
+          fetchData(true);
         }}
       />
 

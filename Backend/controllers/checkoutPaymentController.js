@@ -29,6 +29,10 @@ import {
   syncItemBookedDates,
 } from "../lib/musicAvailability.js";
 import { checkRoomRangeAvailability } from "../lib/roomAvailability.js";
+import {
+  buildInitialTransaction,
+  recordRemainingBookingPayment,
+} from "../lib/hotelPaymentPolicy.js";
 
 const CreateCheckoutOrderSchema = z
   .object({
@@ -52,12 +56,15 @@ const CreateCheckoutOrderSchema = z
           quantity: z.coerce.number().int().min(1).max(10000).optional().default(1),
           serviceDate: z.string().min(10, "Please select a service date for every service").max(20),
           endDate: z.string().max(20).optional().default(""),
+          paymentOption: z.enum(["default", "advance", "full"]).optional().default("default"),
           notes: z.string().max(600).optional().default(""),
         })
       )
       .optional(),
     // Optional per-cartItem date overrides supplied right before checkout
     dateOverrides: z.record(z.string(), z.string()).optional(),
+    // Optional per-cartItem hotel payment option overrides ("advance" | "full")
+    hotelPaymentOptions: z.record(z.string(), z.enum(["default", "advance", "full"])).optional(),
   })
   .strict();
 
@@ -118,7 +125,7 @@ async function finalizeCheckoutOrder({
     }
 
     const now = new Date();
-    const totalSubtotal = Math.max(1, Number(freshOrder.subtotal || 0));
+    const totalSubtotal = Math.max(1, Number(freshOrder.fullSubtotal || freshOrder.subtotal || 0));
     const orderDiscount = Number(freshOrder.discountAmount || 0);
 
     // Re-verify schedule availability across categories inside distributed lock before creating bookings
@@ -157,10 +164,39 @@ async function finalizeCheckoutOrder({
     // Create one individual vendor Booking per service line
     const createdBookings = [];
     for (const line of freshOrder.items) {
-      // Proportional discount share if order-level coupon applied
-      const ratio = Number(line.lineTotal || 0) / totalSubtotal;
-      const lineDiscount = orderDiscount > 0 ? Math.round(orderDiscount * ratio) : 0;
-      const netAmount = Math.max(1, Math.round(Number(line.lineTotal || 0) - lineDiscount));
+      let netAmount = 0;
+      let advancePaid = 0;
+      let remainingDue = 0;
+      let paymentModeApplied = "full";
+      let policySnapshot = { mode: "full", advanceType: "percentage", advanceValue: 100 };
+
+      if (Number(line.advanceAmount || 0) > 0 || Number(line.remainingAmount || 0) > 0) {
+        advancePaid = Math.max(1, Math.round(Number(line.advanceAmount || 0)));
+        remainingDue = Math.max(0, Math.round(Number(line.remainingAmount || 0)));
+        netAmount = Math.max(1, advancePaid + remainingDue);
+        paymentModeApplied = line.paymentMode || (remainingDue > 0 ? "advance" : "full");
+        policySnapshot = line.paymentPolicySnapshot || policySnapshot;
+      } else {
+        const ratio = Number(line.lineTotal || 0) / totalSubtotal;
+        const lineDiscount = orderDiscount > 0 ? Math.round(orderDiscount * ratio) : 0;
+        netAmount = Math.max(1, Math.round(Number(line.lineTotal || 0) - lineDiscount));
+        advancePaid = netAmount;
+        remainingDue = 0;
+      }
+
+      const isPartial = remainingDue > 0;
+      const initialTx = buildInitialTransaction({
+        booking: { remainingAmount: remainingDue },
+        paidAmount: advancePaid,
+        provider: "razorpay",
+        orderId: razorpayOrderId,
+        paymentId: razorpayPaymentId,
+        signature: razorpaySignature || freshOrder.razorpaySignature || "",
+        paidAt: now,
+        notes: isPartial
+          ? `Hotel advance payment verified (INR ${advancePaid} of INR ${netAmount})`
+          : `Order ${freshOrder.receipt} payment verified`,
+      });
 
       const noteSegments = [];
       if (line.packageName) noteSegments.push(`Package: ${line.packageName}`);
@@ -188,9 +224,18 @@ async function finalizeCheckoutOrder({
         quantity: line.quantity || 1,
         unitPrice: line.unitPrice || netAmount,
         amount: netAmount,
+        totalAmount: netAmount,
+        advanceAmount: advancePaid,
+        remainingAmount: remainingDue,
+        amountPaid: advancePaid,
+        paymentModeApplied,
+        hotelPaymentPolicySnapshot: policySnapshot,
+        remainingPaymentMethod: "none",
+        remainingPaymentStatus: isPartial ? "not_due" : "none",
+        paymentTransactions: [initialTx],
         currency: freshOrder.currency || "INR",
         status: "paid",
-        paymentStatus: "paid",
+        paymentStatus: isPartial ? "partially_paid" : "paid",
         payment: {
           provider: "razorpay",
           orderId: razorpayOrderId,
@@ -209,8 +254,16 @@ async function finalizeCheckoutOrder({
           },
           {
             status: "paid",
-            label: viaWebhook ? "Payment Confirmed (Webhook)" : "Payment Verified",
-            note: `Razorpay payment ${razorpayPaymentId} verified`,
+            label: viaWebhook
+              ? isPartial
+                ? "Advance Confirmed (Webhook)"
+                : "Payment Confirmed (Webhook)"
+              : isPartial
+              ? "Advance Payment Verified"
+              : "Payment Verified",
+            note: isPartial
+              ? `Advance of INR ${advancePaid} verified (${razorpayPaymentId}). Remaining INR ${remainingDue} due after checkout.`
+              : `Razorpay payment ${razorpayPaymentId} verified`,
             updatedBy: freshOrder.user,
             updatedByRole: "system",
             timestamp: now,
@@ -310,7 +363,15 @@ export async function createCartCheckoutOrder(req, res) {
     }
 
     const userId = String(req.user.id);
-    const { source, couponCode, idempotencyKey, billingDetails, items: directItems, dateOverrides } = parsed.data;
+    const {
+      source,
+      couponCode,
+      idempotencyKey,
+      billingDetails,
+      items: directItems,
+      dateOverrides,
+      hotelPaymentOptions,
+    } = parsed.data;
 
     // Idempotency return for unfinalized order created recently with same key
     if (idempotencyKey) {
@@ -330,10 +391,12 @@ export async function createCartCheckoutOrder(req, res) {
             keyId: process.env.RAZORPAY_KEY_ID,
             summary: {
               subtotal: existing.subtotal,
+              fullSubtotal: existing.fullSubtotal || existing.subtotal,
               discountAmount: existing.discountAmount,
               platformFee: existing.platformFee,
               gstAmount: existing.gstAmount,
               totalAmount: existing.totalAmount,
+              remainingTotalAmount: existing.remainingTotalAmount || 0,
               itemsCount: existing.items.length,
             },
           },
@@ -370,6 +433,7 @@ export async function createCartCheckoutOrder(req, res) {
           quantity: ci.quantity || 1,
           serviceDate: overrideDate,
           endDate: ci.endDate || "",
+          paymentOption: hotelPaymentOptions?.[String(ci._id)] || ci.paymentOption || "default",
           notes: ci.notes || "",
         });
       }
@@ -410,17 +474,28 @@ export async function createCartCheckoutOrder(req, res) {
         endDate: check.line.endDate,
         unitPrice: check.line.unitPrice,
         lineTotal: check.line.lineTotal,
+        fullLineTotal: check.line.lineTotal,
+        paymentOption: check.line.paymentOption || "default",
+        paymentMode: check.line.paymentMode || "full",
+        advanceAmount: check.line.advanceAmount,
+        remainingAmount: check.line.remainingAmount,
+        paymentPolicySnapshot: check.line.paymentPolicy,
         notes: check.line.notes,
       });
     }
 
-    // Also update any selected dates back to Cart if dateOverrides provided
-    if (cartDoc && dateOverrides) {
+    // Also update any selected dates / payment options back to Cart if provided
+    if (cartDoc && (dateOverrides || hotelPaymentOptions)) {
       let dirty = false;
       for (const ci of cartDoc.items) {
-        const d = dateOverrides[String(ci._id)];
+        const d = dateOverrides?.[String(ci._id)];
         if (d && d !== ci.serviceDate) {
           ci.serviceDate = d;
+          dirty = true;
+        }
+        const po = hotelPaymentOptions?.[String(ci._id)];
+        if (po && po !== ci.paymentOption) {
+          ci.paymentOption = po;
           dirty = true;
         }
       }
@@ -428,7 +503,25 @@ export async function createCartCheckoutOrder(req, res) {
     }
 
     const effectiveCoupon = couponCode || cartDoc?.couponCode || "";
-    const totals = computeCartTotals(validatedItems, effectiveCoupon);
+    const totals = computeCartTotals(
+      validatedItems.map((vi) => ({
+        ...vi,
+        hotelPaymentConfig: vi.paymentPolicySnapshot,
+      })),
+      effectiveCoupon
+    );
+
+    // Sync final post-discount hotel advance / remaining breakdown onto order lines
+    totals.lineBreakdowns?.forEach((bd, idx) => {
+      if (validatedItems[idx]) {
+        validatedItems[idx].fullLineTotal = bd.grossTotal;
+        validatedItems[idx].advanceAmount = bd.advanceAmount;
+        validatedItems[idx].remainingAmount = bd.remainingAmount;
+        validatedItems[idx].paymentOption = bd.requestedOption;
+        validatedItems[idx].paymentMode = bd.paymentModeApplied;
+        validatedItems[idx].paymentPolicySnapshot = bd.policy;
+      }
+    });
 
     if (totals.totalAmount <= 0) {
       return res.status(400).json({
@@ -444,10 +537,12 @@ export async function createCartCheckoutOrder(req, res) {
       idempotencyKey: idempotencyKey || "",
       items: validatedItems,
       subtotal: totals.subtotal,
+      fullSubtotal: totals.fullSubtotal,
       platformFee: totals.platformFee,
       gstAmount: totals.gstAmount,
       discountAmount: totals.discountAmount,
       totalAmount: totals.totalAmount,
+      remainingTotalAmount: totals.remainingTotalAmount,
       couponCode: totals.couponCode,
       currency: "INR",
       billingDetails,
@@ -482,10 +577,12 @@ export async function createCartCheckoutOrder(req, res) {
         receipt,
         summary: {
           subtotal: totals.subtotal,
+          fullSubtotal: totals.fullSubtotal,
           discountAmount: totals.discountAmount,
           platformFee: totals.platformFee,
           gstAmount: totals.gstAmount,
           totalAmount: totals.totalAmount,
+          remainingTotalAmount: totals.remainingTotalAmount,
           itemsCount: validatedItems.length,
         },
       },
@@ -679,29 +776,77 @@ export async function handleCheckoutRazorpayWebhook(req, res) {
     await dbConnect();
     const orderDoc = await CheckoutOrder.findOne({ razorpayOrderId });
     if (!orderDoc) {
+      // Check if this order belongs to a Hotel remaining-balance online payment
+      const remBooking = await Booking.findOne({ remainingPaymentOrderId: razorpayOrderId });
+      if (remBooking) {
+        if (eventType === "payment.captured" || eventType === "order.paid") {
+          await recordRemainingBookingPayment({
+            bookingId: remBooking._id,
+            amountPaidNow: paymentEntity?.amount ? paymentEntity.amount / 100 : null,
+            method: "online",
+            provider: "razorpay",
+            orderId: razorpayOrderId,
+            paymentId: razorpayPaymentId || `wh_rem_${Date.now()}`,
+          });
+          await invalidateCustomerDashboardCache(remBooking.user);
+        }
+        return res.json({ ok: true, handled: true, remaining: true });
+      }
+
       // May belong to single-booking flow (/api/payment/create-order) or invitations — handle gracefully
       const booking = await Booking.findOne({ "payment.orderId": razorpayOrderId });
       if (booking && (eventType === "payment.captured" || eventType === "order.paid")) {
-        if (booking.paymentStatus !== "paid") {
+        if (!["paid", "partially_paid"].includes(booking.paymentStatus)) {
+          const totalVal = Math.max(0, Math.round(Number(booking.totalAmount || booking.amount || 0)));
+          const remainingDue = Math.max(0, Math.round(Number(booking.remainingAmount || 0)));
+          const paidNow =
+            booking.advanceAmount > 0 && booking.paymentModeApplied === "advance"
+              ? Math.round(booking.advanceAmount)
+              : totalVal;
+          const isPartial = remainingDue > 0;
+          const paidAt = new Date();
+
           booking.status = "paid";
-          booking.paymentStatus = "paid";
+          booking.totalAmount = totalVal;
+          booking.amountPaid = paidNow;
+          booking.paymentStatus = isPartial ? "partially_paid" : "paid";
+          booking.remainingPaymentStatus = isPartial ? "not_due" : "none";
           booking.payment = {
             ...booking.payment,
             paymentId: razorpayPaymentId || booking.payment?.paymentId,
-            paidAt: new Date(),
+            paidAt,
           };
+          if (!Array.isArray(booking.paymentTransactions) || booking.paymentTransactions.length === 0) {
+            booking.paymentTransactions = [
+              buildInitialTransaction({
+                booking: { remainingAmount: remainingDue },
+                paidAmount: paidNow,
+                provider: "razorpay",
+                orderId: razorpayOrderId,
+                paymentId: razorpayPaymentId || booking.payment?.paymentId || "",
+                paidAt,
+              }),
+            ];
+          }
           booking.statusHistory = booking.statusHistory || [];
           booking.statusHistory.push({
             status: "paid",
-            label: "Payment Confirmed (Webhook)",
+            label: isPartial ? "Advance Confirmed (Webhook)" : "Payment Confirmed (Webhook)",
+            note: isPartial
+              ? `Advance of INR ${paidNow} verified. Remaining INR ${remainingDue} due after checkout.`
+              : `Razorpay payment verified`,
             updatedByRole: "system",
-            timestamp: new Date(),
+            timestamp: paidAt,
           });
           await booking.save();
           await syncItemBookedDates(booking.item);
           await invalidateCustomerDashboardCache(booking.user);
         }
-      } else if (booking && eventType === "payment.failed" && booking.paymentStatus !== "paid") {
+      } else if (
+        booking &&
+        eventType === "payment.failed" &&
+        !["paid", "partially_paid"].includes(booking.paymentStatus)
+      ) {
         booking.status = "failed";
         booking.paymentStatus = "failed";
         booking.payment = {

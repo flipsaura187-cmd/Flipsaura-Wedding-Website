@@ -75,6 +75,11 @@ export default function AdminHotelFormModal({
     ],
     images: [],
     sourceUrl: "",
+    hotelPaymentConfig: {
+      mode: "full",
+      advanceType: "percentage",
+      advanceValue: 30,
+    },
     active: true,
     featured: false,
   });
@@ -111,6 +116,16 @@ export default function AdminHotelFormModal({
         facilities: extractedFacilities.length > 0 ? extractedFacilities : ["Free High-Speed Wi-Fi", "Air Conditioning (AC)"],
         images: Array.isArray(initialData.images) ? initialData.images : [],
         sourceUrl: initialData.sourceUrl || "",
+        hotelPaymentConfig: {
+          mode: initialData.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: initialData.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue:
+            initialData.hotelPaymentConfig?.advanceValue !== undefined
+              ? initialData.hotelPaymentConfig.advanceValue
+              : initialData.hotelPaymentConfig?.advanceType === "fixed"
+              ? 2000
+              : 30,
+        },
         active: initialData.active !== undefined ? initialData.active : true,
         featured: initialData.featured || false,
       });
@@ -136,6 +151,11 @@ export default function AdminHotelFormModal({
         ],
         images: [],
         sourceUrl: "",
+        hotelPaymentConfig: {
+          mode: "full",
+          advanceType: "percentage",
+          advanceValue: 30,
+        },
         active: true,
         featured: false,
       });
@@ -273,6 +293,11 @@ export default function AdminHotelFormModal({
         facilities: form.facilities,
         images: form.images,
         sourceUrl: form.sourceUrl.trim(),
+        hotelPaymentConfig: {
+          mode: form.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: form.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue: Number(form.hotelPaymentConfig?.advanceValue || 0),
+        },
         active: form.active,
         featured: form.featured,
       };
@@ -732,6 +757,174 @@ export default function AdminHotelFormModal({
                 gridClass="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2"
                 altPrefix={t("adminComponents.hotelForm.altPrefix")}
               />
+            )}
+          </div>
+
+          {/* Section 6.5: Booking Payment Configuration (Hotels) */}
+          <div className="space-y-3 pt-2 border-t border-line">
+            <div>
+              <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-brand-100 text-brand-700 text-xs flex items-center justify-center">₹</span>
+                Booking Payment Configuration
+              </h3>
+              <p className="text-xs text-muted mt-0.5">
+                Control whether guests pay 100% upfront or pay an advance now and the remaining balance after checkout.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    hotelPaymentConfig: { ...prev.hotelPaymentConfig, mode: "full" },
+                  }))
+                }
+                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                  form.hotelPaymentConfig?.mode !== "advance"
+                    ? "border-brand-600 bg-brand-50/70 ring-1 ring-brand-500"
+                    : "border-line bg-white hover:border-brand-300"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-ink">Full Payment (100% Upfront)</span>
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                      form.hotelPaymentConfig?.mode !== "advance"
+                        ? "border-brand-600 bg-brand-600"
+                        : "border-gray-300"
+                    }`}
+                  >
+                    {form.hotelPaymentConfig?.mode !== "advance" && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted mt-1">
+                  Guest pays the full stay amount online while booking.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    hotelPaymentConfig: {
+                      mode: "advance",
+                      advanceType: prev.hotelPaymentConfig?.advanceType || "percentage",
+                      advanceValue:
+                        Number(prev.hotelPaymentConfig?.advanceValue || 0) > 0
+                          ? prev.hotelPaymentConfig.advanceValue
+                          : 30,
+                    },
+                  }))
+                }
+                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                  form.hotelPaymentConfig?.mode === "advance"
+                    ? "border-brand-600 bg-brand-50/70 ring-1 ring-brand-500"
+                    : "border-line bg-white hover:border-brand-300"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-ink">Advance + Remaining at Checkout</span>
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                      form.hotelPaymentConfig?.mode === "advance"
+                        ? "border-brand-600 bg-brand-600"
+                        : "border-gray-300"
+                    }`}
+                  >
+                    {form.hotelPaymentConfig?.mode === "advance" && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted mt-1">
+                  Guest pays configured advance online; remaining is collected after stay via Online, Cash, or UPI.
+                </p>
+              </button>
+            </div>
+
+            {form.hotelPaymentConfig?.mode === "advance" && (
+              <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1">Advance Type</label>
+                    <select
+                      value={form.hotelPaymentConfig?.advanceType || "percentage"}
+                      onChange={(e) => {
+                        const nextType = e.target.value === "fixed" ? "fixed" : "percentage";
+                        setForm((prev) => ({
+                          ...prev,
+                          hotelPaymentConfig: {
+                            ...prev.hotelPaymentConfig,
+                            advanceType: nextType,
+                            advanceValue: nextType === "fixed" ? 2000 : 30,
+                          },
+                        }));
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-line bg-white text-ink text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                    >
+                      <option value="percentage">Percentage of Total (%)</option>
+                      <option value="fixed">Fixed Booking Amount (₹)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1">
+                      {form.hotelPaymentConfig?.advanceType === "fixed"
+                        ? "Fixed Advance Amount (₹)"
+                        : "Advance Percentage (%)"}
+                    </label>
+                    <input
+                      type="number"
+                      min={form.hotelPaymentConfig?.advanceType === "fixed" ? 1 : 1}
+                      max={form.hotelPaymentConfig?.advanceType === "fixed" ? undefined : 99}
+                      value={form.hotelPaymentConfig?.advanceValue ?? ""}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setForm((prev) => ({
+                          ...prev,
+                          hotelPaymentConfig: {
+                            ...prev.hotelPaymentConfig,
+                            advanceValue: Number.isFinite(val) ? val : 0,
+                          },
+                        }));
+                      }}
+                      placeholder={form.hotelPaymentConfig?.advanceType === "fixed" ? "e.g. 2000" : "e.g. 30"}
+                      className="w-full px-3 py-2 rounded-xl border border-line bg-white text-ink text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                    />
+                  </div>
+                </div>
+
+                {(() => {
+                  const sampleTotal = Number(form.price || 0) > 0 ? Number(form.price) : 5000;
+                  const advType = form.hotelPaymentConfig?.advanceType;
+                  const advVal = Number(form.hotelPaymentConfig?.advanceValue || 0);
+                  const advPreview =
+                    advType === "fixed"
+                      ? Math.min(sampleTotal, Math.max(0, Math.round(advVal)))
+                      : Math.min(sampleTotal, Math.max(0, Math.round((sampleTotal * advVal) / 100)));
+                  const remPreview = Math.max(0, sampleTotal - advPreview);
+                  return (
+                    <div className="text-[11px] bg-white border border-amber-200/80 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-ink">
+                      <span className="font-medium text-muted">
+                        Example on ₹{sampleTotal.toLocaleString("en-IN")} stay:
+                      </span>
+                      <div className="flex flex-wrap items-center gap-3 font-semibold">
+                        <span className="text-emerald-700">
+                          Advance Online: ₹{advPreview.toLocaleString("en-IN")}
+                        </span>
+                        <span className="text-amber-700">
+                          Due After Checkout: ₹{remPreview.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
             )}
           </div>
 

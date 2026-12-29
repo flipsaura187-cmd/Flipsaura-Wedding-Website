@@ -9,8 +9,9 @@ import api from "@/api/axios";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/ToastProvider";
 import { cldUrl } from "@/lib/cloudinary";
-import { fetchCart, selectCart } from "@/store/cartSlice";
+import { fetchCart, selectCart, updateCartItem } from "@/store/cartSlice";
 import { fetchCustomerDashboard, fetchCustomerProfile, selectCustomerProfile } from "@/store/customerSlice";
+import { computeHotelPaymentBreakdown, isHotelCategory } from "@/lib/hotelPaymentUtils";
 import MusicAvailabilityCalendar, { isMusicSingerCategory } from "@/components/MusicAvailabilityCalendar";
 
 const loadRazorpayScript = () => {
@@ -48,6 +49,7 @@ export default function CartCheckoutView() {
   const [openCalendarId, setOpenCalendarId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [hotelPaymentOptions, setHotelPaymentOptions] = useState({});
   const [idempotencyKey] = useState(() => `chk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
 
   const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
@@ -111,6 +113,7 @@ export default function CartCheckoutView() {
           notes: billing.notes.trim(),
         },
         dateOverrides,
+        hotelPaymentOptions,
       });
 
       if (!createRes?.ok) {
@@ -326,88 +329,171 @@ export default function CartCheckoutView() {
               <div className="space-y-3">
                 {cart.items.map((item) => {
                   const activeDate = dateOverrides[item._id] ?? item.serviceDate ?? "";
+                  const isHotelAdvance = Boolean(
+                    (item.isHotel || isHotelCategory(item)) &&
+                      item.hotelPaymentConfig?.mode === "advance"
+                  );
+                  const activeOption = hotelPaymentOptions[item._id] || item.paymentOption || "advance";
+                  const bd = isHotelAdvance
+                    ? computeHotelPaymentBreakdown({
+                        hotelPaymentConfig: item.hotelPaymentConfig,
+                        totalAmount: item.lineTotal,
+                        paymentOption: activeOption,
+                      })
+                    : {
+                        advanceAmount: Number(item.lineTotal || 0),
+                        remainingAmount: 0,
+                        paymentModeApplied: "full",
+                      };
                   return (
                     <div
                       key={item._id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border border-brand-100 bg-brand-50/20"
+                      className="flex flex-col gap-3 p-3.5 rounded-2xl border border-brand-100 bg-brand-50/20"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={
-                            item.image
-                              ? cldUrl(item.image, "f_auto,q_auto,w_200")
-                              : "/images/categories/venues.webp"
-                          }
-                          alt={item.title}
-                          className="w-16 h-16 rounded-xl object-cover border border-brand-100 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="font-bold text-sm text-ink truncate">{item.title}</div>
-                          <div className="text-[11px] text-muted flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1 font-medium text-ink/80">
-                              <Store className="w-3 h-3 text-brand-600" />
-                              {item.vendorName}
-                            </span>
-                            <span>•</span>
-                            <span>{item.packageName}</span>
-                            <span>• {t("cartCheckout.qtyCount", { count: item.quantity })}</span>
-                          </div>
-                          <div className="mt-1.5 flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-brand-600" />
-                            {isMusicSingerCategory(item) ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setOpenCalendarId((prev) => (prev === item._id ? null : item._id))
-                                }
-                                className="px-2.5 py-1 rounded-lg border border-purple-200 bg-purple-50/60 hover:bg-purple-100/70 text-xs font-semibold text-purple-900 cursor-pointer"
-                              >
-                                {activeDate || t("cartCheckout.pickAvailableDate")} •{" "}
-                                {openCalendarId === item._id
-                                  ? t("cartCheckout.hideCalendar")
-                                  : t("cartCheckout.showCalendar")}
-                              </button>
-                            ) : (
-                              <input
-                                type="date"
-                                required
-                                min={todayStr}
-                                value={activeDate}
-                                onChange={(e) =>
-                                  setDateOverrides((prev) => ({
-                                    ...prev,
-                                    [item._id]: e.target.value,
-                                  }))
-                                }
-                                className="px-2 py-1 rounded-lg border border-brand-200 bg-white text-xs font-medium text-ink"
-                              />
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={
+                              item.image
+                                ? cldUrl(item.image, "f_auto,q_auto,w_200")
+                                : "/images/categories/venues.webp"
+                            }
+                            alt={item.title}
+                            className="w-16 h-16 rounded-xl object-cover border border-brand-100 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-ink truncate">{item.title}</div>
+                            <div className="text-[11px] text-muted flex items-center gap-1.5 flex-wrap">
+                              <span className="inline-flex items-center gap-1 font-medium text-ink/80">
+                                <Store className="w-3 h-3 text-brand-600" />
+                                {item.vendorName}
+                              </span>
+                              <span>•</span>
+                              <span>{item.packageName}</span>
+                              <span>• {t("cartCheckout.qtyCount", { count: item.quantity })}</span>
+                            </div>
+                            <div className="mt-1.5 flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-brand-600" />
+                              {isMusicSingerCategory(item) ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOpenCalendarId((prev) => (prev === item._id ? null : item._id))
+                                  }
+                                  className="px-2.5 py-1 rounded-lg border border-purple-200 bg-purple-50/60 hover:bg-purple-100/70 text-xs font-semibold text-purple-900 cursor-pointer"
+                                >
+                                  {activeDate || t("cartCheckout.pickAvailableDate")} •{" "}
+                                  {openCalendarId === item._id
+                                    ? t("cartCheckout.hideCalendar")
+                                    : t("cartCheckout.showCalendar")}
+                                </button>
+                              ) : (
+                                <input
+                                  type="date"
+                                  required
+                                  min={todayStr}
+                                  value={activeDate}
+                                  onChange={(e) =>
+                                    setDateOverrides((prev) => ({
+                                      ...prev,
+                                      [item._id]: e.target.value,
+                                    }))
+                                  }
+                                  className="px-2 py-1 rounded-lg border border-brand-200 bg-white text-xs font-medium text-ink"
+                                />
+                              )}
+                            </div>
+                            {isMusicSingerCategory(item) && openCalendarId === item._id && (
+                              <div className="mt-2">
+                                <MusicAvailabilityCalendar
+                                  itemId={item.itemId}
+                                  mode="customer"
+                                  compact={true}
+                                  selectedDate={activeDate}
+                                  onSelectDate={(pickedDate) => {
+                                    if (!pickedDate) return;
+                                    setDateOverrides((prev) => ({
+                                      ...prev,
+                                      [item._id]: pickedDate,
+                                    }));
+                                    setOpenCalendarId(null);
+                                  }}
+                                />
+                              </div>
                             )}
                           </div>
-                          {isMusicSingerCategory(item) && openCalendarId === item._id && (
-                            <div className="mt-2">
-                              <MusicAvailabilityCalendar
-                                itemId={item.itemId}
-                                mode="customer"
-                                compact={true}
-                                selectedDate={activeDate}
-                                onSelectDate={(pickedDate) => {
-                                  if (!pickedDate) return;
-                                  setDateOverrides((prev) => ({
-                                    ...prev,
-                                    [item._id]: pickedDate,
-                                  }));
-                                  setOpenCalendarId(null);
-                                }}
-                              />
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-bold text-base text-brand-700">
+                            ₹{Number(item.lineTotal || 0).toLocaleString("en-IN")}
+                          </div>
+                          {isHotelAdvance && bd.remainingAmount > 0 && (
+                            <div className="text-[11px] font-semibold text-emerald-700">
+                              Advance now: ₹{bd.advanceAmount.toLocaleString("en-IN")}
                             </div>
                           )}
                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <div className="font-bold text-base text-brand-700">
-                          ₹{Number(item.lineTotal || 0).toLocaleString("en-IN")}
+
+                      {isHotelAdvance && (
+                        <div className="pt-2.5 border-t border-brand-100/80 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHotelPaymentOptions((prev) => ({ ...prev, [item._id]: "advance" }));
+                              dispatch(updateCartItem({ cartItemId: item._id, updates: { paymentOption: "advance" } }));
+                            }}
+                            className={`p-2.5 rounded-xl border text-left cursor-pointer transition ${
+                              activeOption !== "full"
+                                ? "border-brand-600 bg-white ring-1 ring-brand-500"
+                                : "border-brand-200 bg-white/70"
+                            }`}
+                          >
+                            {(() => {
+                              const advOnly = computeHotelPaymentBreakdown({
+                                hotelPaymentConfig: item.hotelPaymentConfig,
+                                totalAmount: item.lineTotal,
+                                paymentOption: "advance",
+                              });
+                              return (
+                                <>
+                                  <div className="flex items-center justify-between font-bold text-ink">
+                                    <span>Pay Advance Now</span>
+                                    <span className="text-brand-700">
+                                      ₹{advOnly.advanceAmount.toLocaleString("en-IN")}
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] text-muted mt-0.5">
+                                    Remaining ₹{advOnly.remainingAmount.toLocaleString("en-IN")} after hotel checkout
+                                  </div>
+                                </>
+                              );
+                            })()}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHotelPaymentOptions((prev) => ({ ...prev, [item._id]: "full" }));
+                              dispatch(updateCartItem({ cartItemId: item._id, updates: { paymentOption: "full" } }));
+                            }}
+                            className={`p-2.5 rounded-xl border text-left cursor-pointer transition ${
+                              activeOption === "full"
+                                ? "border-brand-600 bg-white ring-1 ring-brand-500"
+                                : "border-brand-200 bg-white/70"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between font-bold text-ink">
+                              <span>Pay 100% Full</span>
+                              <span className="text-emerald-700">
+                                ₹{Number(item.lineTotal || 0).toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-muted mt-0.5">
+                              No balance remaining at checkout
+                            </div>
+                          </button>
                         </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })}
@@ -426,7 +512,7 @@ export default function CartCheckoutView() {
                 <div className="flex justify-between text-muted">
                   <span>{t("cartCheckout.summary.servicesSubtotal")}</span>
                   <span className="font-semibold text-ink">
-                    ₹{Number(cart.subtotal || 0).toLocaleString("en-IN")}
+                    ₹{Number(cart.fullSubtotal || cart.subtotal || 0).toLocaleString("en-IN")}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted">
@@ -441,9 +527,25 @@ export default function CartCheckoutView() {
                     <span>-₹{Number(cart.discountAmount).toLocaleString("en-IN")}</span>
                   </div>
                 )}
+                {Number(cart.remainingTotalAmount || 0) > 0 && (
+                  <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 space-y-1 text-xs">
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Advance Payable Now</span>
+                      <span>₹{Number(cart.totalAmount || 0).toLocaleString("en-IN")}</span>
+                    </div>
+                    <div className="flex justify-between text-amber-800 font-semibold">
+                      <span>Remaining After Hotel Checkout</span>
+                      <span>₹{Number(cart.remainingTotalAmount).toLocaleString("en-IN")}</span>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex justify-between items-baseline border-t border-brand-100 pt-3">
-                  <span className="font-serif text-base font-bold text-ink">{t("cartCheckout.summary.totalPayable")}</span>
+                  <span className="font-serif text-base font-bold text-ink">
+                    {Number(cart.remainingTotalAmount || 0) > 0
+                      ? "Payable Now"
+                      : t("cartCheckout.summary.totalPayable")}
+                  </span>
                   <span className="font-serif text-3xl font-extrabold text-brand-700">
                     ₹{Number(cart.totalAmount || 0).toLocaleString("en-IN")}
                   </span>

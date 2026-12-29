@@ -16,6 +16,10 @@ import {
   checkRoomRangeAvailability,
   withRoomBookingLock,
 } from "../lib/roomAvailability.js";
+import {
+  calculateHotelPaymentBreakdown,
+  recordRemainingBookingPayment,
+} from "../lib/hotelPaymentPolicy.js";
 
 const STATUS_LABELS = {
   pending: "Booking Placed",
@@ -42,7 +46,7 @@ export function isBookingPaidOrFree(booking) {
   const status = String(booking.status || "").toLowerCase();
   const paymentStatus = String(booking.paymentStatus || "").toLowerCase();
 
-  if (paymentStatus === "paid" || paymentStatus === "refunded") return true;
+  if (paymentStatus === "paid" || paymentStatus === "partially_paid" || paymentStatus === "refunded") return true;
   if (status === "paid") return true;
   if (Boolean(booking.payment?.paymentId) || Boolean(booking.payment?.paidAt)) return true;
   if (Number(booking.amount || 0) <= 0 && status !== "failed") return true;
@@ -63,7 +67,7 @@ export function buildVendorVisibleBookingFilter(vendorId) {
   return {
     vendor: vendorId,
     $or: [
-      { paymentStatus: { $in: ["paid", "refunded"] } },
+      { paymentStatus: { $in: ["paid", "partially_paid", "refunded"] } },
       { status: "paid" },
       { "payment.paymentId": { $exists: true, $nin: ["", null] } },
       { "payment.paidAt": { $exists: true, $ne: null } },
@@ -88,7 +92,7 @@ export async function getBookings(req, res) {
   const bookings = await Booking.find(filter)
     .populate({
       path: "item",
-      select: "title slug images city state category price rentalPrice contactPhone contactEmail vendor",
+      select: "title slug images city state category price rentalPrice contactPhone contactEmail vendor hotelPaymentConfig",
       populate: [
         { path: "category", select: "name slug" },
         { path: "vendor", select: SAFE_VENDOR_SELECT },
@@ -143,12 +147,22 @@ export async function createBooking(req, res) {
         });
       }
 
+      const bd = calculateHotelPaymentBreakdown({
+        item,
+        category: item.category,
+        categorySlug: item.category?.slug || "hotels",
+        itemType: "room",
+        totalAmount: roomCheck.totalPrice,
+        paymentOption: req.body.paymentOption || "default",
+      });
+
       const recentRoomBooking = await Booking.findOne({
         user: req.user.id,
         item: item._id,
         room: roomCheck.room._id,
         eventDate: roomCheck.checkIn,
         endDate: roomCheck.checkOut,
+        paymentModeApplied: bd.paymentModeApplied,
         status: "pending",
         createdAt: { $gte: new Date(Date.now() - 10000) },
       });
@@ -173,9 +187,17 @@ export async function createBooking(req, res) {
         packageKey: `room:${String(roomCheck.room._id)}`,
         quantity: roomCheck.nights,
         unitPrice: roomCheck.perNightPrice,
-        amount: roomCheck.totalPrice,
+        amount: bd.totalAmount,
+        totalAmount: bd.totalAmount,
+        advanceAmount: bd.advanceAmount,
+        remainingAmount: bd.remainingAmount,
+        amountPaid: 0,
+        paymentModeApplied: bd.paymentModeApplied,
+        hotelPaymentPolicySnapshot: bd.policy,
+        remainingPaymentMethod: "none",
+        remainingPaymentStatus: bd.remainingAmount > 0 ? "not_due" : "none",
         status: "pending",
-        paymentStatus: roomCheck.totalPrice === 0 ? "paid" : "unpaid",
+        paymentStatus: bd.totalAmount === 0 ? "paid" : "unpaid",
         statusHistory: [
           {
             status: "pending",
@@ -220,6 +242,15 @@ export async function createBooking(req, res) {
         return res.json({ ok: true, data: { booking: recentBooking } });
       }
 
+      const bd = calculateHotelPaymentBreakdown({
+        item,
+        category: item.category,
+        categorySlug: item.category?.slug || "",
+        itemType: "item",
+        totalAmount: bookingAmount,
+        paymentOption: req.body.paymentOption || "default",
+      });
+
       const booking = await Booking.create({
         user: req.user.id,
         item: item._id,
@@ -228,6 +259,7 @@ export async function createBooking(req, res) {
         email: req.body.email || req.user.email,
         phone: req.body.phone || req.user.phone,
         eventDate: eventDate || req.body.eventDate,
+        endDate: endDate || req.body.endDate || "",
         address: req.body.address,
         notes: req.body.notes,
         categorySlug: item.category?.slug || "",
@@ -235,9 +267,17 @@ export async function createBooking(req, res) {
         packageKey: req.body.packageKey || "",
         quantity: Math.max(1, Number(req.body.quantity) || 1),
         unitPrice: bookingAmount,
-        amount: bookingAmount,
+        amount: bd.totalAmount,
+        totalAmount: bd.totalAmount,
+        advanceAmount: bd.advanceAmount,
+        remainingAmount: bd.remainingAmount,
+        amountPaid: 0,
+        paymentModeApplied: bd.paymentModeApplied,
+        hotelPaymentPolicySnapshot: bd.policy,
+        remainingPaymentMethod: "none",
+        remainingPaymentStatus: bd.remainingAmount > 0 ? "not_due" : "none",
         status: "pending",
-        paymentStatus: bookingAmount === 0 ? "paid" : "unpaid",
+        paymentStatus: bd.totalAmount === 0 ? "paid" : "unpaid",
         statusHistory: [
           {
             status: "pending",
@@ -290,7 +330,7 @@ export async function getBooking(req, res) {
   const booking = await Booking.findById(req.params.id)
     .populate({
       path: "item",
-      select: "title slug images city state category address contactPhone contactEmail vendor",
+      select: "title slug images city state category address contactPhone contactEmail vendor hotelPaymentConfig",
       populate: [
         { path: "category", select: "name slug" },
         { path: "vendor", select: SAFE_VENDOR_SELECT },
@@ -378,16 +418,25 @@ export async function updateBooking(req, res) {
         }
       }
       booking.status = nextStatus;
-      booking.statusHistory = booking.statusHistory || [];
-      booking.statusHistory.push({
-        status: nextStatus,
-        label: STATUS_LABELS[nextStatus] || nextStatus,
-        note: String(req.body.note || "").trim().slice(0, 300),
-        updatedBy: req.user.id,
-        updatedByRole: req.user.role || "vendor",
-        timestamp: new Date(),
-      });
+      let extraNote = String(req.body.note || "").trim().slice(0, 300);
+
+      if (
+        nextStatus === "completed" &&
+        Number(booking.remainingAmount || 0) > 0 &&
+        booking.paymentStatus === "partially_paid"
+      ) {
+        booking.remainingPaymentStatus = "pending";
+        if (!extraNote) {
+          extraNote = `Hotel checkout completed — remaining INR ${Number(booking.remainingAmount).toLocaleString("en-IN")} payment pending.`;
+        }
+      }
+
       if (nextStatus === "cancelled" || nextStatus === "rejected") {
+        if (Number(booking.remainingAmount || 0) > 0 || booking.paymentStatus === "partially_paid") {
+          booking.refundEligibleAmount = Math.max(0, Number(booking.amountPaid || booking.advanceAmount || 0));
+          booking.remainingAmount = 0;
+          booking.remainingPaymentStatus = "none";
+        }
         booking.cancellation = {
           reason: String(req.body.reason || req.body.note || "Cancelled by vendor/admin").trim().slice(0, 300),
           cancelledBy: req.user.id,
@@ -395,6 +444,16 @@ export async function updateBooking(req, res) {
           cancelledAt: new Date(),
         };
       }
+
+      booking.statusHistory = booking.statusHistory || [];
+      booking.statusHistory.push({
+        status: nextStatus,
+        label: STATUS_LABELS[nextStatus] || nextStatus,
+        note: extraNote,
+        updatedBy: req.user.id,
+        updatedByRole: req.user.role || "vendor",
+        timestamp: new Date(),
+      });
     }
   }
   await booking.save();
@@ -431,6 +490,11 @@ export async function cancelBooking(req, res) {
   const reason = String(req.body?.reason || "Cancelled by customer").trim().slice(0, 300);
   const now = new Date();
   booking.status = "cancelled";
+  if (Number(booking.remainingAmount || 0) > 0 || booking.paymentStatus === "partially_paid") {
+    booking.refundEligibleAmount = Math.max(0, Number(booking.amountPaid || booking.advanceAmount || 0));
+    booking.remainingAmount = 0;
+    booking.remainingPaymentStatus = "none";
+  }
   booking.cancellation = {
     reason,
     cancelledBy: req.user.id,
@@ -451,4 +515,116 @@ export async function cancelBooking(req, res) {
   await invalidateCustomerDashboardCache(booking.user);
 
   return res.json({ ok: true, message: "Booking cancelled successfully.", data: { booking } });
+}
+
+/**
+ * Customer selects Cash / UPI at hotel as their remaining payment method.
+ */
+export async function setRemainingPaymentMethod(req, res) {
+  await dbConnect();
+  const booking = await Booking.findById(req.params.id);
+  if (!booking) return res.status(404).json({ ok: false, error: "Booking not found." });
+
+  const isAdmin = String(req.user.role || "").toLowerCase() === "admin";
+  if (!isAdmin && String(booking.user) !== String(req.user.id)) {
+    return res.status(403).json({ ok: false, error: "Forbidden" });
+  }
+
+  if (["cancelled", "rejected", "failed"].includes(booking.status) || booking.paymentStatus === "refunded") {
+    return res.status(400).json({ ok: false, error: "Booking is cancelled or refunded." });
+  }
+
+  if (Number(booking.remainingAmount || 0) <= 0 || booking.paymentStatus === "paid") {
+    return res.status(400).json({ ok: false, error: "No remaining balance due for this booking." });
+  }
+
+  const rawMethod = String(req.body?.method || "").trim().toLowerCase();
+  const allowed = new Set(["cash_at_hotel", "upi_at_hotel", "online"]);
+  if (!allowed.has(rawMethod)) {
+    return res.status(400).json({ ok: false, error: "Invalid remaining payment method." });
+  }
+
+  booking.remainingPaymentMethod = rawMethod;
+  if (booking.remainingPaymentStatus === "none") {
+    booking.remainingPaymentStatus = booking.status === "completed" ? "pending" : "not_due";
+  }
+
+  const methodLabel =
+    rawMethod === "cash_at_hotel"
+      ? "Cash at Hotel"
+      : rawMethod === "upi_at_hotel"
+      ? "UPI at Hotel"
+      : "Online Payment";
+
+  booking.statusHistory = booking.statusHistory || [];
+  booking.statusHistory.push({
+    status: booking.status,
+    label: "Remaining Payment Method Selected",
+    note: `Customer selected ${methodLabel} for remaining INR ${Number(booking.remainingAmount).toLocaleString("en-IN")}`,
+    updatedBy: req.user.id,
+    updatedByRole: req.user.role || "customer",
+    timestamp: new Date(),
+  });
+  await booking.save();
+  await invalidateCustomerDashboardCache(booking.user);
+
+  return res.json({ ok: true, data: { booking } });
+}
+
+/**
+ * Hotel Vendor (or Admin) marks offline Cash / UPI remaining payment as received.
+ */
+export async function collectOfflineRemainingPayment(req, res) {
+  try {
+    await dbConnect();
+    const isAdmin = String(req.user.role || "").toLowerCase() === "admin";
+
+    if (req.user.role === "vendor") {
+      const dbUser = await User.findById(req.user.id).lean();
+      const isApproved = Boolean(
+        dbUser?.vendorProfile?.approved &&
+        dbUser?.vendorProfile?.verificationStatus === "approved"
+      );
+      if (!isApproved) {
+        return res.status(403).json({
+          ok: false,
+          error: "Vendor account is not approved yet.",
+        });
+      }
+    }
+
+    const existing = await Booking.findById(req.params.id).lean();
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: "Booking not found." });
+    }
+
+    if (!isAdmin && String(existing.vendor) !== String(req.user.id)) {
+      return res.status(403).json({ ok: false, error: "Forbidden" });
+    }
+
+    const rawMethod = String(req.body?.method || "").trim().toLowerCase();
+    const method = rawMethod === "upi_at_hotel" ? "upi_at_hotel" : "cash_at_hotel";
+    const notes = String(req.body?.notes || "").trim().slice(0, 300);
+
+    const { booking, alreadyRecorded } = await recordRemainingBookingPayment({
+      bookingId: existing._id,
+      amountPaidNow: existing.remainingAmount,
+      method,
+      provider: "offline",
+      collectedBy: req.user.id,
+      notes,
+    });
+
+    await invalidateCustomerDashboardCache(booking.user);
+    return res.json({
+      ok: true,
+      alreadyRecorded,
+      data: { booking },
+    });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({
+      ok: false,
+      error: err.message || "Could not record offline payment.",
+    });
+  }
 }

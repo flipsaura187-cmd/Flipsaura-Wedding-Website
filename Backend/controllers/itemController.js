@@ -1330,6 +1330,7 @@ export async function updateItem(req, res) {
     "mainCategories",
     "subcategories",
     "videos",
+    "hotelPaymentConfig",
   ]) {
     if (Object.prototype.hasOwnProperty.call(updateData, field)) {
       item.markModified(field);

@@ -4,6 +4,7 @@ import Category from "../models/Category.js";
 import User from "../models/User.js";
 import Room from "../models/Room.js";
 import { invalidateHotelCache, invalidateRoomCache } from "../lib/redis.js";
+import { normalizeHotelPaymentConfig } from "../lib/hotelPaymentPolicy.js";
 
 function slugify(text) {
   return String(text || "")
@@ -190,6 +191,7 @@ export async function createAdminHotel(req, res) {
       images = [],
       sourceUrl = "",
       rooms = [],
+      hotelPaymentConfig = null,
       active = true,
       featured = false,
     } = req.body;
@@ -326,6 +328,7 @@ export async function createAdminHotel(req, res) {
       description: description.trim() || about.trim(),
       facilities: formattedFacilities,
       images: cleanImages,
+      hotelPaymentConfig: normalizeHotelPaymentConfig(hotelPaymentConfig || {}),
       active: active !== undefined ? Boolean(active) : true,
       featured: Boolean(featured),
       source: sourceUrl ? "public_listing" : "admin_manual",
@@ -429,6 +432,7 @@ export async function updateAdminHotel(req, res) {
       facilities,
       images,
       sourceUrl,
+      hotelPaymentConfig,
       active,
       featured,
     } = req.body;
@@ -442,6 +446,10 @@ export async function updateAdminHotel(req, res) {
     if (about !== undefined) hotel.about = about.trim();
     if (description !== undefined) hotel.description = description.trim();
     if (sourceUrl !== undefined) hotel.sourceUrl = sourceUrl.trim();
+    if (hotelPaymentConfig !== undefined) {
+      hotel.hotelPaymentConfig = normalizeHotelPaymentConfig(hotelPaymentConfig || {});
+      hotel.markModified("hotelPaymentConfig");
+    }
     if (active !== undefined) hotel.active = Boolean(active);
     if (featured !== undefined) hotel.featured = Boolean(featured);
 

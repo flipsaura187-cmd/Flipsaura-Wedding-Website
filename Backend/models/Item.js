@@ -161,6 +161,23 @@ const ItemSchema = new mongoose.Schema(
     featured: { type: Boolean, default: false, index: true },
     unavailableDates: [{ type: String, trim: true }],
     bookedDates: [{ type: String, trim: true }],
+    hotelPaymentConfig: {
+      mode: {
+        type: String,
+        enum: ["full", "advance"],
+        default: "full",
+      },
+      advanceType: {
+        type: String,
+        enum: ["percentage", "fixed"],
+        default: "percentage",
+      },
+      advanceValue: {
+        type: Number,
+        default: 30,
+        min: 0,
+      },
+    },
     source: { type: String, default: "vendor" },
     sourceUrl: String,
   },

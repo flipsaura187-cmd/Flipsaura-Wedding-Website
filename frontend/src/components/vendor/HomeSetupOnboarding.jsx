@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
 
@@ -92,6 +92,23 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
   );
   const [customInput, setCustomInput] = useState({ name: "", description: "" });
 
+  // Sync existing profile locations & categories every time modal opens
+  // so adding new categories never wipes out previously saved ones.
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep(initialStep || 1);
+    setLocations(Array.isArray(initialData?.locations) ? initialData.locations : []);
+    setSelectedCategories(
+      Array.isArray(initialData?.selectedCategories) ? initialData.selectedCategories : []
+    );
+    setCustomCategories(
+      Array.isArray(initialData?.customCategories) ? initialData.customCategories : []
+    );
+    setLocForm({ state: "Bihar", city: "", localities: "", serviceRadius: "" });
+    setCustomInput({ name: "", description: "" });
+    setError("");
+  }, [isOpen, initialStep, initialData]);
+
   if (!isOpen) return null;
 
   // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -115,8 +132,15 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
     );
 
   const addCustomCategory = () => {
-    if (!customInput.name.trim()) return;
-    setCustomCategories((prev) => [...prev, { ...customInput, name: customInput.name.trim() }]);
+    const trimmedName = customInput.name.trim();
+    if (!trimmedName) return;
+    setCustomCategories((prev) => {
+      const exists = prev.some(
+        (c) => String(c?.name || "").trim().toLowerCase() === trimmedName.toLowerCase()
+      );
+      if (exists) return prev;
+      return [...prev, { name: trimmedName, description: customInput.description.trim() }];
+    });
     setCustomInput({ name: "", description: "" });
   };
 
@@ -135,18 +159,37 @@ export default function HomeSetupOnboarding({ isOpen, onComplete, onClose, initi
   };
 
   const handleSubmit = async () => {
-    if (selectedCategories.length === 0 && customCategories.length === 0) {
+    const pendingName = customInput.name.trim();
+    let finalCustomCategories = [...customCategories];
+    if (pendingName) {
+      const exists = finalCustomCategories.some(
+        (c) => String(c?.name || "").trim().toLowerCase() === pendingName.toLowerCase()
+      );
+      if (!exists) {
+        finalCustomCategories.push({
+          name: pendingName,
+          description: customInput.description.trim(),
+        });
+      }
+    }
+
+    if (selectedCategories.length === 0 && finalCustomCategories.length === 0) {
       setError(t("vendorComponents.homeSetupOnboarding.errors.categoryRequired"));
       return;
     }
     setSaving(true);
     setError("");
     try {
-      const endpoint = initialData
+      const hasExistingProfile = Boolean(initialData?._id);
+      const endpoint = hasExistingProfile
         ? "/api/vendor/home-setup-v2/profile"
         : "/api/vendor/home-setup-v2/onboard";
-      const method = initialData ? "put" : "post";
-      await api[method](endpoint, { locations, selectedCategories, customCategories });
+      const method = hasExistingProfile ? "put" : "post";
+      await api[method](endpoint, {
+        locations,
+        selectedCategories,
+        customCategories: finalCustomCategories,
+      });
       onComplete();
     } catch (err) {
       setError(err.response?.data?.error || t("vendorComponents.homeSetupOnboarding.errors.saveFailed"));

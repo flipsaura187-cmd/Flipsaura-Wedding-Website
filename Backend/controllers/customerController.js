@@ -222,11 +222,13 @@ export async function getCustomerDashboard(req, res) {
       const st = String(b.status || "pending").toLowerCase();
       const isPaid =
         b.paymentStatus === "paid" ||
+        b.paymentStatus === "partially_paid" ||
         Boolean(b.payment?.paidAt) ||
         ["paid", "confirmed", "scheduled", "in_progress", "completed"].includes(st);
 
       if (isPaid && !["cancelled", "rejected", "failed"].includes(st)) {
-        totalAmountSpent += Number(b.amount || 0);
+        const paidVal = Number(b.amountPaid || 0) > 0 ? Number(b.amountPaid) : Number(b.amount || 0);
+        totalAmountSpent += paidVal;
       }
 
       if (st === "completed") {
@@ -413,7 +415,7 @@ export async function getPaymentHistory(req, res) {
         $or: [
           { "payment.orderId": { $exists: true, $ne: "" } },
           { "payment.paymentId": { $exists: true, $ne: "" } },
-          { paymentStatus: { $in: ["paid", "failed", "refunded"] } },
+          { paymentStatus: { $in: ["paid", "partially_paid", "failed", "refunded"] } },
           { status: "paid" },
         ],
       })
@@ -447,6 +449,8 @@ export async function getPaymentHistory(req, res) {
     }
 
     for (const b of directBookings) {
+      const isPartial = b.paymentStatus === "partially_paid";
+      const collected = Number(b.amountPaid || 0) > 0 ? Number(b.amountPaid) : Number(b.amount || 0);
       payments.push({
         _id: String(b._id),
         source: "booking",
@@ -457,12 +461,21 @@ export async function getPaymentHistory(req, res) {
         bookingIds: [String(b._id)],
         itemsCount: 1,
         serviceTitles: [b.item?.title || "Wedding Service"],
-        subtotal: b.amount,
+        subtotal: Number(b.totalAmount || b.amount || 0),
         discountAmount: 0,
         platformFee: b.platformFee || 0,
-        amount: b.amount,
+        amount: collected,
+        remainingAmount: Number(b.remainingAmount || 0),
+        paymentStatus: b.paymentStatus || b.status,
         currency: b.currency || "INR",
-        status: b.paymentStatus === "paid" || b.status === "paid" ? "paid" : b.status === "failed" ? "failed" : "pending",
+        status:
+          b.paymentStatus === "paid" || b.status === "paid" || isPartial
+            ? isPartial
+              ? "partially_paid"
+              : "paid"
+            : b.status === "failed"
+            ? "failed"
+            : "pending",
         paymentDate: b.payment?.paidAt || b.createdAt,
         failureReason: b.payment?.failureReason || "",
       });

@@ -4,6 +4,7 @@ import Room from "../models/Room.js";
 import Booking from "../models/Booking.js";
 import { assertItemDateAvailable } from "./musicAvailability.js";
 import { checkRoomRangeAvailability, computeHotelNights } from "./roomAvailability.js";
+import { calculateHotelPaymentBreakdown } from "./hotelPaymentPolicy.js";
 
 const ACTIVE_BOOKING_STATUSES = ["paid", "confirmed", "scheduled", "in_progress"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -201,6 +202,7 @@ export async function validateAndPriceCartLine({
   serviceDate = "",
   endDate = "",
   notes = "",
+  paymentOption = "default",
   checkAvailability = true,
 }) {
   if (!isValidObjectId(itemId)) {
@@ -310,6 +312,14 @@ export async function validateAndPriceCartLine({
     item.title;
 
   const lineTotal = Math.round(resolved.unitPrice * qty);
+  const paymentBreakdown = calculateHotelPaymentBreakdown({
+    item,
+    category: item.category,
+    categorySlug: item.category?.slug,
+    itemType: resolved.itemType,
+    totalAmount: lineTotal,
+    paymentOption,
+  });
 
   return {
     ok: true,
@@ -327,6 +337,13 @@ export async function validateAndPriceCartLine({
       endDate: safeEndDate,
       unitPrice: resolved.unitPrice,
       lineTotal,
+      fullLineTotal: lineTotal,
+      paymentOption: paymentBreakdown.requestedOption,
+      paymentPolicy: paymentBreakdown.policy,
+      paymentMode: paymentBreakdown.paymentModeApplied,
+      advanceAmount: paymentBreakdown.advanceAmount,
+      remainingAmount: paymentBreakdown.remainingAmount,
+      isHotel: paymentBreakdown.isHotel,
       titleSnapshot: resolved.titleSnapshot,
       vendorNameSnapshot,
       imageSnapshot: resolved.imageSnapshot,
@@ -338,8 +355,12 @@ export async function validateAndPriceCartLine({
 }
 
 export function computeCartTotals(items = [], couponCode = "") {
-  const subtotal = Math.round(
-    items.reduce((sum, line) => sum + (Number(line.unitPrice || 0) * Math.max(1, Number(line.quantity || 1))), 0)
+  const fullSubtotal = Math.round(
+    items.reduce(
+      (sum, line) =>
+        sum + Math.round(Number(line.unitPrice || 0) * Math.max(1, Number(line.quantity || 1))),
+      0
+    )
   );
   const cleanCode = String(couponCode || "").trim().toUpperCase();
   const coupon = COUPON_CODES[cleanCode] || null;
@@ -349,9 +370,9 @@ export function computeCartTotals(items = [], couponCode = "") {
   let couponMessage = "";
 
   if (cleanCode && coupon) {
-    if (subtotal >= coupon.minSubtotal) {
-      const rawDiscount = coupon.type === "percent" ? (subtotal * coupon.value) / 100 : coupon.value;
-      discountAmount = Math.min(subtotal, Math.round(Math.min(rawDiscount, coupon.maxDiscount)));
+    if (fullSubtotal >= coupon.minSubtotal) {
+      const rawDiscount = coupon.type === "percent" ? (fullSubtotal * coupon.value) / 100 : coupon.value;
+      discountAmount = Math.min(fullSubtotal, Math.round(Math.min(rawDiscount, coupon.maxDiscount)));
       couponApplied = true;
       couponMessage = coupon.label;
     } else {
@@ -361,17 +382,61 @@ export function computeCartTotals(items = [], couponCode = "") {
     couponMessage = "Invalid coupon code.";
   }
 
-  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-  const platformFee = Math.round(discountedSubtotal * PLATFORM_FEE_RATE);
-  const gstAmount = Math.round(discountedSubtotal * GST_RATE);
-  const totalAmount = Math.max(0, discountedSubtotal + platformFee + gstAmount);
+  let remainingDiscountPool = discountAmount;
+  let payableSubtotal = 0;
+  let remainingTotalAmount = 0;
+  const lineBreakdowns = items.map((line, index) => {
+    const qty = Math.max(1, Number(line.quantity || 1));
+    const grossLineTotal = Math.round(Number(line.unitPrice || 0) * qty);
+    let lineDiscount = 0;
+    if (discountAmount > 0 && fullSubtotal > 0) {
+      if (index === items.length - 1) {
+        lineDiscount = Math.min(grossLineTotal, Math.max(0, remainingDiscountPool));
+      } else {
+        lineDiscount = Math.min(
+          grossLineTotal,
+          Math.max(0, Math.round((grossLineTotal / fullSubtotal) * discountAmount))
+        );
+      }
+      remainingDiscountPool -= lineDiscount;
+    }
+
+    const itemObj =
+      line.item && typeof line.item === "object"
+        ? line.item
+        : {
+            hotelPaymentConfig:
+              line.hotelPaymentConfig || line.paymentPolicy || line.paymentPolicySnapshot,
+          };
+
+    const bd = calculateHotelPaymentBreakdown({
+      item: itemObj,
+      category: line.category || line.item?.category,
+      categorySlug: line.categorySlug || line.item?.category?.slug,
+      itemType: line.itemType,
+      totalAmount: grossLineTotal,
+      discountAmount: lineDiscount,
+      paymentOption: line.paymentOption || "default",
+    });
+
+    payableSubtotal += bd.advanceAmount;
+    remainingTotalAmount += bd.remainingAmount;
+    return bd;
+  });
+
+  const platformFee = Math.round(payableSubtotal * PLATFORM_FEE_RATE);
+  const gstAmount = Math.round(payableSubtotal * GST_RATE);
+  const totalAmount = Math.max(0, payableSubtotal + platformFee + gstAmount);
 
   return {
-    subtotal,
+    subtotal: payableSubtotal,
+    fullSubtotal,
     discountAmount,
     platformFee,
     gstAmount,
     totalAmount,
+    remainingTotalAmount,
+    lineBreakdowns,
     couponCode: couponApplied ? cleanCode : "",
     couponApplied,
     couponMessage,

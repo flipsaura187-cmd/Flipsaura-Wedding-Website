@@ -9,10 +9,12 @@ function applyCartPayload(state, cart) {
     cart.totalQuantity ?? state.items.reduce((s, i) => s + Number(i.quantity || 1), 0)
   );
   state.subtotal = Number(cart.subtotal || 0);
+  state.fullSubtotal = Number(cart.fullSubtotal ?? cart.subtotal ?? 0);
   state.discountAmount = Number(cart.discountAmount || 0);
   state.platformFee = Number(cart.platformFee || 0);
   state.gstAmount = Number(cart.gstAmount || 0);
   state.totalAmount = Number(cart.totalAmount || 0);
+  state.remainingTotalAmount = Number(cart.remainingTotalAmount || 0);
   state.couponCode = cart.couponCode || "";
   state.couponMessage = cart.couponMessage || "";
   state.currency = cart.currency || "INR";
@@ -104,10 +106,12 @@ const initialState = {
   itemCount: 0,
   totalQuantity: 0,
   subtotal: 0,
+  fullSubtotal: 0,
   discountAmount: 0,
   platformFee: 0,
   gstAmount: 0,
   totalAmount: 0,
+  remainingTotalAmount: 0,
   couponCode: "",
   couponMessage: "",
   currency: "INR",

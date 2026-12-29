@@ -108,7 +108,13 @@ export default function HomeSetupServiceForm({
       }
       onSaved();
     } catch (err) {
-      setError(err.response?.data?.error || t("vendorComponents.homeSetupServiceForm.errors.saveFailed"));
+      const status = err?.response?.status;
+      const serverMsg = String(err?.response?.data?.error || err?.message || "");
+      if (status === 413 || /entity too large|payload too large/i.test(serverMsg)) {
+        setError("Service photos or details exceed the 10MB upload limit. Please remove large photos and upload again.");
+      } else {
+        setError(serverMsg || t("vendorComponents.homeSetupServiceForm.errors.saveFailed"));
+      }
     } finally {
       setSaving(false);
     }

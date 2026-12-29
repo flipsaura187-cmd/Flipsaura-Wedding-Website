@@ -8,6 +8,7 @@ import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import CartCheckoutView from "@/components/checkout/CartCheckoutView";
 import { addDaysIso, computeStayNights, getLocalTodayIso } from "@/lib/hotelDateUtils";
+import { computeHotelPaymentBreakdown } from "@/lib/hotelPaymentUtils";
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -256,11 +257,15 @@ export default function CheckoutPageCom() {
   const queryPhone = sp.get("phone") || "";
   const queryGuests = sp.get("guests") || "";
   const queryPrice = sp.get("price") ? Number(sp.get("price")) : null;
+  const queryPaymentOption = sp.get("paymentOption") || "advance";
 
   const [item, setItem] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
+  const [hotelPaymentOption, setHotelPaymentOption] = useState(
+    queryPaymentOption === "full" ? "full" : "advance"
+  );
 
   // Unified, category-aware checkout form state
   const [form, setForm] = useState({
@@ -570,15 +575,17 @@ export default function CheckoutPageCom() {
       const stayNights = isHotelRoomCheckout ? computeStayNights(form.date, form.secondaryDate) : 1;
       const resolvedPerNight =
         roomAvail.perNightPrice > 0 ? roomAvail.perNightPrice : bookingPayloadPrice;
-      const payableAmount = isHotelRoomCheckout
+      const totalBookingAmount = isHotelRoomCheckout
         ? Math.round(resolvedPerNight * Math.max(1, stayNights))
         : bookingPayloadPrice;
+      const activePaymentOption = catKey === "hotel" ? hotelPaymentOption : "full";
 
       // 2. Create booking
       const { data: j1 } = await api.post("/api/bookings", {
         itemId,
         ...(isHotelRoomCheckout ? { roomId, endDate: form.secondaryDate, quantity: stayNights } : {}),
-        amount: payableAmount,
+        ...(catKey === "hotel" ? { paymentOption: activePaymentOption } : {}),
+        amount: totalBookingAmount,
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
@@ -684,11 +691,29 @@ export default function CheckoutPageCom() {
     isHotelRoomCheckout && roomAvail.perNightPrice > 0
       ? roomAvail.perNightPrice
       : baseUnitTariff;
-  const payableAmount = isHotelRoomCheckout
+  const totalBookingValue = isHotelRoomCheckout
     ? stayNights > 0
       ? Math.round(effectivePerNightPrice * stayNights)
       : 0
     : baseUnitTariff;
+
+  const isHotelAdvanceConfigured = Boolean(
+    catKey === "hotel" && item?.hotelPaymentConfig?.mode === "advance"
+  );
+  const hotelPaymentBreakdown = isHotelAdvanceConfigured
+    ? computeHotelPaymentBreakdown({
+        hotelPaymentConfig: item?.hotelPaymentConfig,
+        totalAmount: totalBookingValue,
+        paymentOption: hotelPaymentOption,
+      })
+    : {
+        paymentModeApplied: "full",
+        totalAmount: totalBookingValue,
+        advanceAmount: totalBookingValue,
+        remainingAmount: 0,
+        payableNow: totalBookingValue,
+      };
+  const payableAmount = hotelPaymentBreakdown.payableNow;
 
   return (
     <>
@@ -1032,6 +1057,71 @@ export default function CheckoutPageCom() {
                     </div>
                   )}
 
+                  {/* Hotel Payment Option Selector (Exclusively for Hotel listings with Advance Payment enabled) */}
+                  {isHotelAdvanceConfigured && totalBookingValue > 0 && (
+                    <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                      <div>
+                        <div className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                          Hotel Payment Options
+                        </div>
+                        <p className="text-[11px] text-amber-900/80 mt-0.5">
+                          Choose whether to pay the vendor-configured advance now or pay the entire booking amount upfront.
+                        </p>
+                      </div>
+
+                      {(() => {
+                        const advPreview = computeHotelPaymentBreakdown({
+                          hotelPaymentConfig: item?.hotelPaymentConfig,
+                          totalAmount: totalBookingValue,
+                          paymentOption: "advance",
+                        });
+                        return (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setHotelPaymentOption("advance")}
+                              className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                                hotelPaymentOption !== "full"
+                                  ? "border-brand-600 bg-white ring-1 ring-brand-500 shadow-xs"
+                                  : "border-amber-200 bg-white/70 hover:bg-white"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between text-xs font-bold text-ink">
+                                <span>Pay Advance Now</span>
+                                <span className="text-brand-700">
+                                  ₹{advPreview.advanceAmount.toLocaleString("en-IN")}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-muted mt-1">
+                                Remaining ₹{advPreview.remainingAmount.toLocaleString("en-IN")} due after hotel checkout (Online / Cash / UPI)
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setHotelPaymentOption("full")}
+                              className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                                hotelPaymentOption === "full"
+                                  ? "border-brand-600 bg-white ring-1 ring-brand-500 shadow-xs"
+                                  : "border-amber-200 bg-white/70 hover:bg-white"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between text-xs font-bold text-ink">
+                                <span>Pay Full 100%</span>
+                                <span className="text-emerald-700">
+                                  ₹{totalBookingValue.toLocaleString("en-IN")}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-muted mt-1">
+                                Nothing due at hotel checkout
+                              </div>
+                            </button>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+
                   {/* Category Notes */}
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1.5">
@@ -1057,8 +1147,10 @@ export default function CheckoutPageCom() {
                     ? t("checkout.submittingRequest")
                     : payableAmount <= 0
                       ? t("checkout.submitFreeQuote")
-                      : !user
+                    : !user
                         ? t("checkout.signInToPay")
+                        : hotelPaymentBreakdown.remainingAmount > 0
+                        ? `Pay Advance ₹${payableAmount.toLocaleString("en-IN")} with Razorpay`
                         : t("checkout.payWithRazorpay", { amount: payableAmount.toLocaleString("en-IN") })}
                 </button>
               </form>
@@ -1199,8 +1291,34 @@ export default function CheckoutPageCom() {
                   <span>{t("checkout.gstCharges")}</span>
                   <span className="font-semibold text-emerald-600">{t("checkout.included")}</span>
                 </div>
+                {hotelPaymentBreakdown.remainingAmount > 0 && (
+                  <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 space-y-1.5 text-sm">
+                    <div className="flex justify-between text-ink">
+                      <span className="font-medium">Total Booking Amount</span>
+                      <span className="font-bold">
+                        ₹{hotelPaymentBreakdown.totalAmount.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-emerald-700">
+                      <span className="font-medium">Advance Payable Now</span>
+                      <span className="font-bold">
+                        ₹{hotelPaymentBreakdown.advanceAmount.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-amber-800 border-t border-amber-200/70 pt-1.5">
+                      <span className="font-medium">Remaining Payable After Checkout</span>
+                      <span className="font-bold">
+                        ₹{hotelPaymentBreakdown.remainingAmount.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 <div className="flex justify-between items-baseline text-lg sm:text-xl font-bold text-ink pt-3.5 border-t border-brand-200">
-                  <span>{t("checkout.totalPayable")}</span>
+                  <span>
+                    {hotelPaymentBreakdown.remainingAmount > 0
+                      ? "Advance Payable Now"
+                      : t("checkout.totalPayable")}
+                  </span>
                   <span className="text-brand-700 text-2xl sm:text-3xl font-extrabold">
                     {payableAmount > 0 ? `₹${payableAmount.toLocaleString("en-IN")}` : t("checkout.customQuote")}
                   </span>

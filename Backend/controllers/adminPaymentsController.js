@@ -40,19 +40,44 @@ function buildUserInfo(userDoc, fallback = {}) {
 export async function calculateTotalRealRevenue() {
   await dbConnect();
 
-  const [checkoutAgg, bookingAgg, invitationAgg, vehicleAgg, eventAgg] = await Promise.all([
+  const [checkoutAgg, bookingAgg, cartRemainingAgg, invitationAgg, vehicleAgg, eventAgg] = await Promise.all([
     CheckoutOrder.aggregate([
       { $match: { status: "paid" } },
       { $group: { _id: null, total: { $sum: { $ifNull: ["$totalAmount", 0] } } } },
     ]),
+    // Also treat partially_paid Hotel bookings as paid advance in ledger summary
     Booking.aggregate([
       {
         $match: {
           checkoutOrder: null,
-          $or: [{ paymentStatus: "paid" }, { status: "paid" }],
+          $or: [{ paymentStatus: { $in: ["paid", "partially_paid"] } }, { status: "paid" }],
         },
       },
-      { $group: { _id: null, total: { $sum: { $ifNull: ["$amount", 0] } } } },
+      {
+        $group: {
+          _id: null,
+          total: {
+            $sum: {
+              $cond: [
+                { $gt: ["$amountPaid", 0] },
+                "$amountPaid",
+                { $ifNull: ["$amount", 0] },
+              ],
+            },
+          },
+        },
+      },
+    ]),
+    Booking.aggregate([
+      { $match: { checkoutOrder: { $ne: null }, "paymentTransactions.type": "remaining" } },
+      { $unwind: "$paymentTransactions" },
+      {
+        $match: {
+          "paymentTransactions.type": "remaining",
+          "paymentTransactions.status": "paid",
+        },
+      },
+      { $group: { _id: null, total: { $sum: { $ifNull: ["$paymentTransactions.amount", 0] } } } },
     ]),
     InvitationPayment.aggregate([
       { $match: { status: { $in: ["PAID", "paid"] } } },
@@ -84,6 +109,7 @@ export async function calculateTotalRealRevenue() {
   return (
     Number(checkoutAgg[0]?.total || 0) +
     Number(bookingAgg[0]?.total || 0) +
+    Number(cartRemainingAgg[0]?.total || 0) +
     Number(invitationAgg[0]?.total || 0) +
     Number(vehicleAgg[0]?.total || 0) +
     Number(eventAgg[0]?.total || 0)
@@ -115,7 +141,7 @@ export async function getAdminPayments(req, res) {
           $or: [
             { "payment.orderId": { $exists: true, $ne: "" } },
             { "payment.paymentId": { $exists: true, $ne: "" } },
-            { paymentStatus: { $in: ["paid", "failed", "refunded", "pending"] } },
+            { paymentStatus: { $in: ["paid", "partially_paid", "failed", "refunded", "pending"] } },
             { status: "paid" },
           ],
         })
@@ -202,14 +228,16 @@ export async function getAdminPayments(req, res) {
     }
 
     for (const b of directBookings) {
-      const normalizedStatus = normalizeStatus(b.status, b.paymentStatus);
+      const isPartial = b.paymentStatus === "partially_paid";
+      const normalizedStatus = isPartial ? "paid" : normalizeStatus(b.status, b.paymentStatus);
       const vendorDisplay =
         b.vendor?.vendorProfile?.businessName || b.vendor?.name || "";
+      const collectedAmount = Number(b.amountPaid || 0) > 0 ? Number(b.amountPaid) : Number(b.amount || 0);
 
       allPayments.push({
         id: String(b._id),
         source: "booking",
-        sourceLabel: "Direct Booking",
+        sourceLabel: isPartial ? "Hotel Advance Booking" : "Direct Booking",
         receipt: `BK-${String(b._id).slice(-8).toUpperCase()}`,
         transactionId:
           b.payment?.paymentId || b.payment?.orderId || `BK-${String(b._id).slice(-6).toUpperCase()}`,
@@ -218,13 +246,19 @@ export async function getAdminPayments(req, res) {
         customer: buildUserInfo(b.user, { name: b.name, email: b.email, phone: b.phone }),
         vendorNames: vendorDisplay ? [vendorDisplay] : [],
         title: b.item?.title || "Wedding Service",
-        subtitle: [b.packageName, b.eventDate ? `Event: ${b.eventDate}` : ""]
+        subtitle: [
+          b.packageName,
+          b.eventDate ? `Event: ${b.eventDate}` : "",
+          isPartial && Number(b.remainingAmount || 0) > 0
+            ? `Partially Paid • Remaining ₹${Number(b.remainingAmount).toLocaleString("en-IN")}`
+            : "",
+        ]
           .filter(Boolean)
           .join(" • "),
-        subtotal: Number(b.amount || 0),
+        subtotal: Number(b.totalAmount || b.amount || 0),
         discountAmount: 0,
         platformFee: Number(b.platformFee || 0),
-        amount: Number(b.amount || 0),
+        amount: collectedAmount,
         currency: b.currency || "INR",
         rawStatus: b.paymentStatus || b.status || "pending",
         status: normalizedStatus,

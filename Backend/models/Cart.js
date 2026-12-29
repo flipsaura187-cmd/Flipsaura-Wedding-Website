@@ -63,6 +63,11 @@ const CartItemSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    paymentOption: {
+      type: String,
+      enum: ["default", "advance", "full"],
+      default: "default",
+    },
     titleSnapshot: {
       type: String,
       trim: true,

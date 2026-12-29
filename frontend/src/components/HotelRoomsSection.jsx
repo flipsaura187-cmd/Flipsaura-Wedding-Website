@@ -7,6 +7,7 @@ import { cldUrl } from "@/lib/cloudinary";
 import AddToCartButton from "@/components/AddToCartButton";
 import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import { addDaysIso, computeStayNights, getLocalTodayIso } from "@/lib/hotelDateUtils";
+import { computeHotelPaymentBreakdown, formatPolicyLabel } from "@/lib/hotelPaymentUtils";
 
 function getAmenityIcon(name) {
   const lower = (name || "").toLowerCase();
@@ -37,6 +38,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
   const [rooms, setRooms] = useState(item?.rooms || []);
   const [loading, setLoading] = useState(!item?.rooms);
   const [cardPhotoIndices, setCardPhotoIndices] = useState({});
+  const [modalPaymentOption, setModalPaymentOption] = useState("advance");
   
   // Full screen photo gallery lightbox
   const [galleryModal, setGalleryModal] = useState({
@@ -301,6 +303,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
   const handleBookRoom = (room) => {
     const defaultIn = todayIso;
     const defaultOut = addDaysIso(todayIso, 1);
+    setModalPaymentOption("advance");
     setBookingModal({
       isOpen: true,
       room,
@@ -371,6 +374,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
       price: String(perNight),
       date: bookingModal.checkIn,
       endDate: bookingModal.checkOut,
+      paymentOption: modalPaymentOption,
     });
     closeBookingModal();
     router.push(`/checkout?${query.toString()}`);
@@ -393,11 +397,18 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
           </p>
         </div>
 
-        {rooms.length > 0 && (
-          <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 shadow-xs">
-            <span>✓</span> {rooms.length === 1 ? t("hotelRooms.roomTypesSingle", { count: rooms.length }) : t("hotelRooms.roomTypesPlural", { count: rooms.length })}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {item?.hotelPaymentConfig?.mode === "advance" && (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 text-amber-900 text-xs font-bold border border-amber-200 shadow-xs">
+              <span>💳</span> {formatPolicyLabel(item.hotelPaymentConfig)}
+            </span>
+          )}
+          {rooms.length > 0 && (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 shadow-xs">
+              <span>✓</span> {rooms.length === 1 ? t("hotelRooms.roomTypesSingle", { count: rooms.length }) : t("hotelRooms.roomTypesPlural", { count: rooms.length })}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Loading state */}
@@ -617,6 +628,20 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                         <span className="text-[10px] text-gray-500 font-medium block">
                           {t("hotelRooms.taxesPerNight", { amount: taxesEst.toLocaleString("en-IN") })}
                         </span>
+                        {item?.hotelPaymentConfig?.mode === "advance" &&
+                          (() => {
+                            const cardBd = computeHotelPaymentBreakdown({
+                              hotelPaymentConfig: item.hotelPaymentConfig,
+                              totalAmount: room.pricePerNight || 0,
+                              paymentOption: "advance",
+                            });
+                            if (cardBd.remainingAmount <= 0) return null;
+                            return (
+                              <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">
+                                Book with ₹{cardBd.advanceAmount.toLocaleString("en-IN")} Advance (Rest at Checkout)
+                              </span>
+                            );
+                          })()}
                       </div>
 
                       <span
@@ -1197,6 +1222,79 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                               ₹{roomAvailState.totalPrice.toLocaleString("en-IN")}
                             </span>
                           </div>
+                          {item?.hotelPaymentConfig?.mode === "advance" &&
+                            (() => {
+                              const advOnly = computeHotelPaymentBreakdown({
+                                hotelPaymentConfig: item.hotelPaymentConfig,
+                                totalAmount: roomAvailState.totalPrice,
+                                paymentOption: "advance",
+                              });
+                              const activeBd = computeHotelPaymentBreakdown({
+                                hotelPaymentConfig: item.hotelPaymentConfig,
+                                totalAmount: roomAvailState.totalPrice,
+                                paymentOption: modalPaymentOption,
+                              });
+                              if (advOnly.remainingAmount <= 0) return null;
+                              return (
+                                <div className="pt-2.5 mt-2 border-t border-black/10 space-y-2">
+                                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                                    Select Payment Option
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setModalPaymentOption("advance")}
+                                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                                        modalPaymentOption !== "full"
+                                          ? "border-brand-600 bg-white ring-1 ring-brand-500 shadow-xs"
+                                          : "border-black/10 bg-white/70 hover:bg-white"
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between font-bold text-ink">
+                                        <span>Pay Advance Now</span>
+                                        <span className="text-brand-700">
+                                          ₹{advOnly.advanceAmount.toLocaleString("en-IN")}
+                                        </span>
+                                      </div>
+                                      <div className="text-[10px] text-muted mt-0.5">
+                                        Balance ₹{advOnly.remainingAmount.toLocaleString("en-IN")} after checkout
+                                      </div>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setModalPaymentOption("full")}
+                                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                                        modalPaymentOption === "full"
+                                          ? "border-brand-600 bg-white ring-1 ring-brand-500 shadow-xs"
+                                          : "border-black/10 bg-white/70 hover:bg-white"
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between font-bold text-ink">
+                                        <span>Pay 100% Full</span>
+                                        <span className="text-emerald-700">
+                                          ₹{roomAvailState.totalPrice.toLocaleString("en-IN")}
+                                        </span>
+                                      </div>
+                                      <div className="text-[10px] text-muted mt-0.5">
+                                        Nothing due after checkout
+                                      </div>
+                                    </button>
+                                  </div>
+                                  {activeBd.remainingAmount > 0 && (
+                                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1 text-[11px]">
+                                      <div className="flex justify-between font-semibold text-emerald-800">
+                                        <span>Advance Payable Now</span>
+                                        <span>₹{activeBd.advanceAmount.toLocaleString("en-IN")}</span>
+                                      </div>
+                                      <div className="flex justify-between font-semibold text-amber-800">
+                                        <span>Remaining Due After Checkout</span>
+                                        <span>₹{activeBd.remainingAmount.toLocaleString("en-IN")}</span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
                         </div>
                       )}
                     </div>
@@ -1227,19 +1325,37 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
             </div>
 
             {/* Modal Sticky Footer */}
-            <div className="p-4 sm:p-5 border-t border-gray-100 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-lg">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider font-bold text-gray-500 block">
-                  {roomAvailState.nights > 0
-                    ? t("hotelRooms.stayTotalLabel", { nights: roomAvailState.nights })
-                    : t("hotelRooms.chooseDatePrompt")}
-                </span>
-                <span className="text-sm sm:text-lg font-extrabold text-[#b8246b]">
-                  {roomAvailState.nights > 0
-                    ? `₹${roomAvailState.totalPrice.toLocaleString("en-IN")}`
-                    : `₹${bookingModal.room.pricePerNight?.toLocaleString("en-IN")} / ${t("hotelRooms.perNightLabel")}`}
-                </span>
-              </div>
+            {(() => {
+              const footerBd =
+                roomAvailState.nights > 0 && item?.hotelPaymentConfig?.mode === "advance"
+                  ? computeHotelPaymentBreakdown({
+                      hotelPaymentConfig: item.hotelPaymentConfig,
+                      totalAmount: roomAvailState.totalPrice,
+                      paymentOption: modalPaymentOption,
+                    })
+                  : null;
+              const isAdvanceFooter = Boolean(footerBd && footerBd.remainingAmount > 0);
+              return (
+                <div className="p-4 sm:p-5 border-t border-gray-100 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-lg">
+                  <div>
+                    <span className="text-[11px] uppercase tracking-wider font-bold text-gray-500 block">
+                      {roomAvailState.nights > 0
+                        ? isAdvanceFooter
+                          ? `ADVANCE PAYABLE NOW (${roomAvailState.nights} NIGHT${roomAvailState.nights === 1 ? "" : "S"})`
+                          : t("hotelRooms.stayTotalLabel", { nights: roomAvailState.nights })
+                        : t("hotelRooms.chooseDatePrompt")}
+                    </span>
+                    <span className="text-sm sm:text-lg font-extrabold text-[#b8246b]">
+                      {roomAvailState.nights > 0
+                        ? `₹${(isAdvanceFooter ? footerBd.advanceAmount : roomAvailState.totalPrice).toLocaleString("en-IN")}`
+                        : `₹${bookingModal.room.pricePerNight?.toLocaleString("en-IN")} / ${t("hotelRooms.perNightLabel")}`}
+                    </span>
+                    {isAdvanceFooter && (
+                      <span className="text-[11px] text-amber-700 font-semibold block">
+                        Total ₹{footerBd.totalAmount.toLocaleString("en-IN")} • Remaining ₹{footerBd.remainingAmount.toLocaleString("en-IN")} at checkout
+                      </span>
+                    )}
+                  </div>
 
               <div className="flex items-center gap-2 ml-auto">
                 <button
@@ -1260,6 +1376,8 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                 </button>
               </div>
             </div>
+              );
+            })()}
           </div>
         </div>
       )}

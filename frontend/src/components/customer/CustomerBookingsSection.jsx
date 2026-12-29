@@ -16,9 +16,25 @@ import {
 } from "lucide-react";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import { getBookingPaymentSummary, isHotelCategory } from "@/lib/hotelPaymentUtils";
 import { useToast } from "@/components/ui/ToastProvider";
 import { fetchCustomerDashboard } from "@/store/customerSlice";
 import ServiceTrackingTimeline from "@/components/customer/ServiceTrackingTimeline";
+
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (typeof window !== "undefined" && window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
 
 export default function CustomerBookingsSection({ bookings = [], loading = false, onRefresh }) {
   const dispatch = useDispatch();
@@ -52,6 +68,101 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [contactVendorBooking, setContactVendorBooking] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
+  const [payingRemainingId, setPayingRemainingId] = useState(null);
+  const [methodSavingId, setMethodSavingId] = useState(null);
+
+  const handlePayRemainingOnline = async (b) => {
+    setPayingRemainingId(b._id);
+    try {
+      const sdkLoaded = await loadRazorpayScript();
+      if (!sdkLoaded || !window.Razorpay) {
+        showToast("Payment gateway could not be loaded.", "error");
+        setPayingRemainingId(null);
+        return;
+      }
+
+      const { data: orderRes } = await api.post(`/api/payment/bookings/${b._id}/remaining-order`);
+      if (!orderRes?.ok) {
+        throw new Error(orderRes?.error || "Could not initiate remaining payment.");
+      }
+
+      const orderData = orderRes.data;
+      const rzp = new window.Razorpay({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        order_id: orderData.orderId,
+        name: "Beplanr (FlipsAura)",
+        description: `Remaining Balance — ${b.item?.title || "Hotel Booking"}`,
+        prefill: {
+          name: b.name || "",
+          email: b.email || "",
+          contact: b.phone || "",
+        },
+        theme: { color: "#e63f87" },
+        handler: async (resp) => {
+          try {
+            const { data: verifyRes } = await api.post(
+              `/api/payment/bookings/${b._id}/remaining-verify`,
+              {
+                razorpay_order_id: resp.razorpay_order_id,
+                razorpay_payment_id: resp.razorpay_payment_id,
+                razorpay_signature: resp.razorpay_signature,
+              }
+            );
+            if (verifyRes?.ok) {
+              showToast("Remaining payment settled successfully!", "success");
+              await dispatch(fetchCustomerDashboard());
+              if (onRefresh) await onRefresh();
+              if (selectedBooking?._id === b._id && verifyRes.data?.booking) {
+                setSelectedBooking(verifyRes.data.booking);
+              }
+            } else {
+              showToast(verifyRes?.error || "Payment verification failed.", "error");
+            }
+          } catch (err) {
+            showToast(err?.response?.data?.error || err.message || "Payment verification failed.", "error");
+          } finally {
+            setPayingRemainingId(null);
+          }
+        },
+        modal: {
+          ondismiss: () => setPayingRemainingId(null),
+        },
+      });
+      rzp.on("payment.failed", (resp) => {
+        showToast(resp?.error?.description || "Remaining payment failed.", "error");
+        setPayingRemainingId(null);
+      });
+      rzp.open();
+    } catch (err) {
+      showToast(err?.response?.data?.error || err.message || "Could not start payment.", "error");
+      setPayingRemainingId(null);
+    }
+  };
+
+  const handleSelectOfflineMethod = async (b, method) => {
+    setMethodSavingId(b._id);
+    try {
+      const { data } = await api.post(`/api/bookings/${b._id}/remaining-method`, { method });
+      if (data?.ok) {
+        showToast(
+          method === "upi_at_hotel"
+            ? "Selected UPI at Hotel. Please pay directly at checkout; vendor will confirm receipt."
+            : "Selected Cash at Hotel. Please pay directly at checkout; vendor will confirm receipt.",
+          "success"
+        );
+        await dispatch(fetchCustomerDashboard());
+        if (onRefresh) await onRefresh();
+      } else {
+        showToast(data?.error || "Failed to save payment preference.", "error");
+      }
+    } catch (err) {
+      showToast(err?.response?.data?.error || err.message || "Could not update payment method.", "error");
+    } finally {
+      setMethodSavingId(null);
+    }
+  };
 
   const filteredBookings = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -255,33 +366,140 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
 
                   {/* Right: Price + Badges */}
                   <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0">
-                    <div className="text-xl font-extrabold text-brand-700">
-                      ₹{Number(b.amount || 0).toLocaleString("en-IN")}
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                          isPaid
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : b.status === "failed"
-                            ? "bg-rose-50 text-rose-700 border-rose-200"
-                            : "bg-amber-50 text-amber-700 border-amber-200"
-                        }`}
-                      >
-                        {isPaid
-                          ? t("customerPortal.bookings.paymentPaid")
-                          : b.status === "failed"
-                          ? t("customerPortal.bookings.paymentFailed")
-                          : t("customerPortal.bookings.paymentPending")}
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border capitalize ${statusColor}`}
-                      >
-                        {getStatusLabel(b.status)}
-                      </span>
-                    </div>
+                    {(() => {
+                      const pm = getBookingPaymentSummary(b);
+                      const showHotelSplit =
+                        isHotelCategory(b) ||
+                        pm.paymentModeApplied === "advance" ||
+                        pm.hasRemainingBalance;
+                      return (
+                        <>
+                          <div className="text-right">
+                            <div className="text-xl font-extrabold text-brand-700">
+                              ₹{pm.totalAmount.toLocaleString("en-IN")}
+                            </div>
+                            {showHotelSplit && (pm.hasRemainingBalance || pm.paymentModeApplied === "advance") && (
+                              <div className="text-[11px] space-y-0.5 mt-0.5">
+                                <div className="text-emerald-700 font-semibold">
+                                  Paid: ₹{pm.amountPaid.toLocaleString("en-IN")}
+                                </div>
+                                {pm.remainingAmount > 0 && (
+                                  <div className="text-amber-700 font-bold">
+                                    Remaining: ₹{pm.remainingAmount.toLocaleString("en-IN")}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                pm.badgeKey === "paid" || isPaid
+                                  ? pm.badgeKey === "remaining_pending"
+                                    ? "bg-rose-50 text-rose-700 border-rose-200"
+                                    : pm.badgeKey === "partially_paid"
+                                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : b.status === "failed"
+                                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                                  : "bg-amber-50 text-amber-700 border-amber-200"
+                              }`}
+                            >
+                              {pm.badgeKey === "paid"
+                                ? t("customerPortal.bookings.paymentPaid")
+                                : pm.badgeKey === "remaining_pending"
+                                ? "Remaining Payment Pending"
+                                : pm.badgeKey === "partially_paid"
+                                ? "Partially Paid"
+                                : pm.badgeKey === "cancelled_advance"
+                                ? "Cancelled (Advance Refundable)"
+                                : isPaid
+                                ? t("customerPortal.bookings.paymentPaid")
+                                : b.status === "failed"
+                                ? t("customerPortal.bookings.paymentFailed")
+                                : t("customerPortal.bookings.paymentPending")}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border capitalize ${statusColor}`}
+                            >
+                              {getStatusLabel(b.status)}
+                            </span>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
+
+                {/* Hotel Remaining Payment Banner after Checkout / Stay */}
+                {(() => {
+                  const pm = getBookingPaymentSummary(b);
+                  if (!pm.hasRemainingBalance) return null;
+                  if (pm.isRemainingDueNow) {
+                    return (
+                      <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-bold text-amber-950">
+                              Remaining Balance Due After Checkout: ₹{pm.remainingAmount.toLocaleString("en-IN")}
+                            </div>
+                            <div className="text-[11px] text-amber-900/80">
+                              Pay online now or pay directly at hotel via Cash or UPI.
+                              {pm.remainingMethod === "cash_at_hotel" && " (Currently selected: Cash at Hotel)"}
+                              {pm.remainingMethod === "upi_at_hotel" && " (Currently selected: UPI at Hotel)"}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={payingRemainingId === b._id}
+                            onClick={() => handlePayRemainingOnline(b)}
+                            className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                          >
+                            {payingRemainingId === b._id
+                              ? "Opening Razorpay..."
+                              : `Pay ₹${pm.remainingAmount.toLocaleString("en-IN")} Online`}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={methodSavingId === b._id}
+                            onClick={() => handleSelectOfflineMethod(b, "cash_at_hotel")}
+                            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${
+                              pm.remainingMethod === "cash_at_hotel"
+                                ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                                : "border-amber-300 bg-white text-ink hover:bg-amber-100/50"
+                            }`}
+                          >
+                            Cash at Hotel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={methodSavingId === b._id}
+                            onClick={() => handleSelectOfflineMethod(b, "upi_at_hotel")}
+                            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${
+                              pm.remainingMethod === "upi_at_hotel"
+                                ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                                : "border-amber-300 bg-white text-ink hover:bg-amber-100/50"
+                            }`}
+                          >
+                            UPI at Hotel
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="px-3 py-2 rounded-xl bg-brand-50/50 border border-brand-100 text-[11px] text-ink flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        Advance paid: <strong className="text-emerald-700">₹{pm.amountPaid.toLocaleString("en-IN")}</strong>
+                      </span>
+                      <span>
+                        Remaining due after hotel checkout: <strong className="text-amber-700">₹{pm.remainingAmount.toLocaleString("en-IN")}</strong>
+                      </span>
+                    </div>
+                  );
+                })()}
 
                 {/* Compact Service Tracking Timeline */}
                 <div className="pt-3 border-t border-brand-50">
@@ -406,6 +624,90 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                 </div>
               )}
             </div>
+
+            {(() => {
+              const pm = getBookingPaymentSummary(selectedBooking);
+              const showBreakdown =
+                isHotelCategory(selectedBooking) ||
+                pm.paymentModeApplied === "advance" ||
+                pm.transactions.length > 0;
+              if (!showBreakdown) return null;
+              return (
+                <div className="space-y-3">
+                  <div className="p-4 rounded-2xl bg-brand-50/40 border border-brand-100 space-y-2 text-xs sm:text-sm">
+                    <div className="font-bold text-ink">Hotel Payment Breakdown</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <span className="text-muted block text-[11px]">Total Amount</span>
+                        <span className="font-bold text-ink">₹{pm.totalAmount.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted block text-[11px]">Paid So Far</span>
+                        <span className="font-bold text-emerald-700">₹{pm.amountPaid.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted block text-[11px]">Remaining Due</span>
+                        <span className="font-bold text-amber-700">₹{pm.remainingAmount.toLocaleString("en-IN")}</span>
+                      </div>
+                    </div>
+                    {pm.isRemainingDueNow && (
+                      <div className="pt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={payingRemainingId === selectedBooking._id}
+                          onClick={() => handlePayRemainingOnline(selectedBooking)}
+                          className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {payingRemainingId === selectedBooking._id
+                            ? "Opening Razorpay..."
+                            : `Pay Remaining ₹${pm.remainingAmount.toLocaleString("en-IN")} Online`}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {pm.transactions.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-xs font-bold uppercase tracking-wider text-muted">
+                        Transaction History
+                      </div>
+                      {pm.transactions.map((tx, i) => (
+                        <div
+                          key={i}
+                          className="p-3 rounded-xl border border-brand-100 bg-white text-xs flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div>
+                            <div className="font-bold text-ink capitalize">
+                              {tx.type === "advance"
+                                ? "Advance Payment"
+                                : tx.type === "remaining"
+                                ? "Remaining Balance"
+                                : "Full Payment"}
+                            </div>
+                            <div className="text-[11px] text-muted">
+                              {tx.method === "cash_at_hotel"
+                                ? "Cash at Hotel"
+                                : tx.method === "upi_at_hotel"
+                                ? "UPI at Hotel"
+                                : "Online (Razorpay)"}
+                              {tx.paymentId ? ` • Ref: ${tx.paymentId}` : ""}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold text-emerald-700">
+                              ₹{Number(tx.amount || 0).toLocaleString("en-IN")}
+                            </div>
+                            <div className="text-[10px] text-muted">
+                              {tx.paidAt ? new Date(tx.paidAt).toLocaleDateString("en-IN") : ""}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

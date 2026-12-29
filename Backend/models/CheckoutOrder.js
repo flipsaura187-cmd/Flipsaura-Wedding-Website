@@ -18,6 +18,24 @@ const CheckoutOrderItemSchema = new mongoose.Schema(
     endDate: { type: String, trim: true, default: "" },
     unitPrice: { type: Number, required: true, min: 0 },
     lineTotal: { type: Number, required: true, min: 0 },
+    fullLineTotal: { type: Number, default: 0, min: 0 },
+    advanceAmount: { type: Number, default: 0, min: 0 },
+    remainingAmount: { type: Number, default: 0, min: 0 },
+    paymentOption: {
+      type: String,
+      enum: ["default", "advance", "full"],
+      default: "default",
+    },
+    paymentMode: {
+      type: String,
+      enum: ["full", "advance"],
+      default: "full",
+    },
+    paymentPolicySnapshot: {
+      mode: { type: String, enum: ["full", "advance"], default: "full" },
+      advanceType: { type: String, enum: ["percentage", "fixed"], default: "percentage" },
+      advanceValue: { type: Number, default: 100 },
+    },
     notes: { type: String, trim: true, default: "" },
   },
   { _id: false }
@@ -69,10 +87,12 @@ const CheckoutOrderSchema = new mongoose.Schema(
       },
     },
     subtotal: { type: Number, required: true, min: 0 },
+    fullSubtotal: { type: Number, default: 0, min: 0 },
     platformFee: { type: Number, default: 0, min: 0 },
     gstAmount: { type: Number, default: 0, min: 0 },
     discountAmount: { type: Number, default: 0, min: 0 },
     totalAmount: { type: Number, required: true, min: 0 },
+    remainingTotalAmount: { type: Number, default: 0, min: 0 },
     currency: { type: String, default: "INR" },
     couponCode: { type: String, trim: true, default: "" },
     billingDetails: {

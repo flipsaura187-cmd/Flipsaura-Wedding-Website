@@ -42,6 +42,7 @@ export async function saveHomeSetupOnboarding(req, res) {
       { upsert: true, new: true }
     );
 
+    await invalidateHomeSetupCache();
     res.json({ ok: true, data: { profile } });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });

@@ -45,7 +45,7 @@ export default function EventSuccessPage() {
   };
 
   const eventTitle = details?.eventTitle || "The Civic Cup";
-  const organizer = details?.organizer || "Flipsaura × Marritcredence";
+  const organizer = details?.organizer || "Beplanr × Marritcredence";
   const participation = details?.participationType || "Individual";
   const amount = details?.amount || 1000;
   const paymentStatus = details?.paymentStatus || "PAID";

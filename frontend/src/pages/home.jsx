@@ -466,7 +466,7 @@ export default function HomePage() {
       </section>
 
       {/* About Beplanr Section */}
-      <section id="about" className="py-16 bg-white border-t border-brand-100">
+      <section id="about" className="scroll-mt-24 py-16 bg-white border-t border-brand-100">
         <div className="max-w-[860px] mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-1.5 block">

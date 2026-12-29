@@ -485,7 +485,7 @@ export default function AdminVenueDetailsModal({
             {vendorPhone && (
               <a
                 href={`https://wa.me/${vendorPhone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
-                  `Hello, inquiring about ${venue.title} on FlipsAura.`
+                  `Hello, inquiring about ${venue.title} on Beplanr.`
                 )}`}
                 target="_blank"
                 rel="noreferrer"

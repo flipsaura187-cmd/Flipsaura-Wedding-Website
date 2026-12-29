@@ -116,7 +116,7 @@ export default function EventDetailPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-brand-100 font-medium mb-3">
-              {t("eventDetail.organizedByLabel")} <strong className="text-white">{event.organizer || "FlipsAura × Marritcredence"}</strong>
+              {t("eventDetail.organizedByLabel")} <strong className="text-white">{event.organizer || "Beplanr × Marritcredence"}</strong>
             </p>
 
             <p className="text-sm sm:text-base text-white/85 leading-relaxed mb-8 max-w-2xl font-sans">

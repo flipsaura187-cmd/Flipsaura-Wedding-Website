@@ -150,7 +150,7 @@ export default function AdminEventsPage() {
                           {ev.bannerImage ? (
                             <img
                               src={ev.bannerImage}
-                              alt=""
+                              alt={ev.title ? `${ev.title} banner` : "Event banner"}
                               className="w-12 h-12 rounded-xl object-cover border border-brand-100 flex-shrink-0"
                             />
                           ) : (

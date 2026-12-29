@@ -683,7 +683,7 @@ export default function PhotographyOverviewSection({
                 >
                   <img
                     src={cldUrl(img, "f_auto,q_auto,w_160")}
-                    alt=""
+                    alt={activeAlbumModal.album?.title ? `${activeAlbumModal.album.title} thumbnail ${idx + 1}` : `Photography gallery thumbnail ${idx + 1}`}
                     className="w-full h-full object-cover"
                   />
                 </button>

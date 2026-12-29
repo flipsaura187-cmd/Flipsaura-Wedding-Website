@@ -744,7 +744,7 @@ export default function AdminPhotographyFormModal({
                   </label>
                   <input
                     type="email"
-                    placeholder="e.g. studio@flipsaura.com"
+                    placeholder="e.g. contact@beplanr.com"
                     value={form.contactEmail}
                     onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
@@ -1469,7 +1469,7 @@ export default function AdminPhotographyFormModal({
                           {Array.isArray(alb.images) && alb.images.length > 0 && (
                             <div className="flex items-center gap-1 mt-1.5 overflow-hidden">
                               {alb.images.slice(0, 4).map((img, iIdx) => (
-                                <img key={iIdx} src={img} alt="" className="w-6 h-6 rounded object-cover border border-brand-100" />
+                                <img key={iIdx} src={img} alt={`Photography gallery preview ${iIdx + 1}`} className="w-6 h-6 rounded object-cover border border-brand-100" />
                               ))}
                               {alb.images.length > 4 && (
                                 <span className="text-[10px] text-muted px-1 font-medium">+{alb.images.length - 4}</span>

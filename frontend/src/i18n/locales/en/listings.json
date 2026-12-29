@@ -320,7 +320,7 @@
   },
   "vehicles": {
     "hero": {
-      "badge": "FlipsAura Fleet & Mobility",
+      "badge": "Beplanr Fleet & Mobility",
       "title": "Normal Rides, Wedding Cars & Vehicle Rentals",
       "subtitle": "Book everyday normal trips & outstation cabs, royal Barat & wedding transport, or self-drive hourly/daily rentals — all in one place."
     },
@@ -440,7 +440,7 @@
       "title": "Booking Request Received!",
       "bodyPrefix": "Your request for",
       "bodyMiddle": "has been placed successfully under reference",
-      "subtext": "The vehicle provider has been notified. You can track this request and accept provider quotes directly from your FlipsAura account.",
+      "subtext": "The vehicle provider has been notified. You can track this request and accept provider quotes directly from your Beplanr account.",
       "viewBookings": "View In My Bookings →",
       "closeAndView": "Close & View Vehicle"
     },
@@ -457,11 +457,11 @@
     },
     "about": {
       "title": "About This Vehicle",
-      "defaultDesc": "Premium verified vehicle available for FlipsAura wedding rentals and transportation.",
+      "defaultDesc": "Premium verified vehicle available for Beplanr wedding rentals and transportation.",
       "serviceArea": "Service Area:"
     },
     "provider": {
-      "partnerFallback": "Verified FlipsAura Partner",
+      "partnerFallback": "Verified Beplanr Partner",
       "verifiedOwner": "Verified Fleet Owner",
       "pickupAndDocs": "Pickup: {{location}} · 100% Verified Documents",
       "guarantee": "Direct Platform Guarantee"

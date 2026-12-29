@@ -238,7 +238,7 @@ export default function MehandiOverviewSection({
                         <img
                           key={i}
                           src={cldUrl(img, "f_auto,q_auto,w_160")}
-                          alt=""
+                          alt={alb.title ? `${alb.title} photo ${i + 1}` : `Mehndi portfolio photo ${i + 1}`}
                           width={56}
                           height={56}
                           loading="lazy"

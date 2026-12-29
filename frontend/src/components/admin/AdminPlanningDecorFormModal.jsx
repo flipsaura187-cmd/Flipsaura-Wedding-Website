@@ -801,7 +801,7 @@ export default function AdminPlanningDecorFormModal({
                     name="contactEmail"
                     value={form.contactEmail}
                     onChange={handleChange}
-                    placeholder="e.g. decor@flipsaura.com"
+                    placeholder="e.g. contact@beplanr.com"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-brand-500"
                   />
                 </div>

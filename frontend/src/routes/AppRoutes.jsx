@@ -104,7 +104,9 @@ function AppShell() {
   const customerOnly = isCustomerOnlyApp();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (pathname !== "/about") {
+      window.scrollTo(0, 0);
+    }
 
     const isNonPublicRoute =
       pathname.startsWith("/admin") ||

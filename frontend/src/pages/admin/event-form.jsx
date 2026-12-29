@@ -24,7 +24,7 @@ export default function AdminEventFormPage() {
     shortDescription: "",
     description: "",
     bannerImage: "",
-    organizer: "FlipsAura",
+    organizer: "Beplanr",
     venue: "",
     city: "",
     date: "",
@@ -65,7 +65,7 @@ export default function AdminEventFormPage() {
       { question: "Is the registration fee refundable?", answer: "Registration fees are strictly non-refundable once paid." },
     ],
     contactInformation: {
-      email: "events@flipsaura.com",
+      email: "contact@beplanr.com",
       phone: "+91 98765 43210",
     },
   });
@@ -88,7 +88,7 @@ export default function AdminEventFormPage() {
               shortDescription: ev.shortDescription || "",
               description: ev.description || "",
               bannerImage: ev.bannerImage || "",
-              organizer: ev.organizer || "FlipsAura",
+              organizer: ev.organizer || "Beplanr",
               venue: ev.venue || "",
               city: ev.city || "",
               date: ev.date ? ev.date.split("T")[0] : "",

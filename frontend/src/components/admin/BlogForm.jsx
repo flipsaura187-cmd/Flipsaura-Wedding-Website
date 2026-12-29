@@ -37,7 +37,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
     content: initialData?.content || "",
     coverImage: initialData?.coverImage || initialData?.featuredImage || "",
     category: initialData?.category || "Wedding Planning",
-    author: initialData?.author || "FlipsAura Team",
+    author: initialData?.author || "Beplanr Team",
     status: initialData?.status || "draft",
     tags: initialData?.tags?.join(", ") || "",
   });
@@ -189,7 +189,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
       coverImage: form.coverImage,
       featuredImage: form.coverImage,
       category: form.category,
-      author: form.author.trim() || "FlipsAura Team",
+      author: form.author.trim() || "Beplanr Team",
       status: targetStatus,
       tags: form.tags
         .split(",")
@@ -361,7 +361,7 @@ export default function BlogForm({ initialData, onSuccess, onCancel }) {
                 name="author"
                 value={form.author}
                 onChange={handleChange}
-                placeholder="FlipsAura Editorial"
+                placeholder="Beplanr Editorial"
                 className={inputClass}
               />
             </div>

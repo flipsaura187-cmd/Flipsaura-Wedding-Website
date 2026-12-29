@@ -34,11 +34,24 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ["react", "react-dom", "react-router-dom"],
-          redux: ["@reduxjs/toolkit", "react-redux"],
-          icons: ["lucide-react"],
-          axios: ["axios"],
+        manualChunks(id) {
+          if (id.includes("node_modules")) {
+            if (id.includes("firebase") || id.includes("@firebase")) return "firebase";
+            if (id.includes("@capacitor")) return "capacitor";
+            if (id.includes("i18next") || id.includes("react-i18next")) return "i18n";
+            if (id.includes("@reduxjs/toolkit") || id.includes("react-redux")) return "redux";
+            if (id.includes("lucide-react")) return "icons";
+            if (id.includes("axios")) return "axios";
+            if (id.includes("react-router") || id.includes("react-dom") || /node_modules[\\/]react[\\/]/.test(id)) {
+              return "react";
+            }
+          }
+          if (id.includes("/src/i18n/locales/en/") || id.includes("\\src\\i18n\\locales\\en\\")) {
+            return "locales-en";
+          }
+          if (id.includes("/src/i18n/locales/hi/") || id.includes("\\src\\i18n\\locales\\hi\\")) {
+            return "locales-hi";
+          }
         },
       },
     },

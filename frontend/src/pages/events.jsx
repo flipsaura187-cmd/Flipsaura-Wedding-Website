@@ -158,7 +158,7 @@ export default function EventsPage() {
                   {/* Card Content */}
                   <div className="p-6 flex flex-col flex-1">
                     <div className="text-xs text-brand-600 font-semibold mb-1.5">
-                      {t("events.organizedBy", { organizer: ev.organizer || "FlipsAura" })}
+                      {t("events.organizedBy", { organizer: ev.organizer || "Beplanr" })}
                     </div>
                     <h3 className="font-serif font-bold text-lg text-ink mb-2 line-clamp-1 group-hover:text-brand-600 transition-colors">
                       {ev.title}

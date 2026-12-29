@@ -138,7 +138,7 @@ export default function ItemForm({ onSaved, initial }) {
         <div className="flex gap-3 flex-wrap pt-2">
           {form.images.map((src, i) => (
             <div key={i} className="relative w-20 h-20 rounded-xl overflow-hidden border border-brand-200 shadow-sm group">
-              <img src={src} alt="" className="w-full h-full object-cover" />
+              <img src={src} alt={`Listing preview ${i + 1}`} className="w-full h-full object-cover" />
               <button
                 type="button"
                 onClick={() => setForm(f => ({ ...f, images: f.images.filter((_, j) => j !== i) }))}

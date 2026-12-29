@@ -8,6 +8,7 @@ import {
   hashQuery,
   invalidateVenueCache,
 } from "../lib/redis.js";
+import { normalizeHotelPaymentConfig } from "../lib/hotelPaymentPolicy.js";
 
 function slugify(text) {
   return String(text || "")
@@ -309,6 +310,7 @@ export async function createAdminVenue(req, res) {
       reviewsCount = 0,
       active = true,
       featured = false,
+      hotelPaymentConfig = null,
       sourceUrl = "",
     } = req.body;
 
@@ -507,6 +509,7 @@ export async function createAdminVenue(req, res) {
       reviewsCount: Math.max(0, Number(reviewsCount) || 0),
       active: active !== undefined ? Boolean(active) : true,
       featured: Boolean(featured),
+      hotelPaymentConfig: normalizeHotelPaymentConfig(hotelPaymentConfig || {}),
       source: sourceUrl ? "public_listing" : "admin_manual",
       sourceUrl: sourceUrl?.trim() || "",
     });
@@ -590,6 +593,7 @@ export async function updateAdminVenue(req, res) {
       reviewsCount,
       active,
       featured,
+      hotelPaymentConfig,
       sourceUrl,
     } = req.body;
 
@@ -697,6 +701,10 @@ export async function updateAdminVenue(req, res) {
     if (reviewsCount !== undefined) venue.reviewsCount = Math.max(0, Number(reviewsCount) || 0);
     if (active !== undefined) venue.active = Boolean(active);
     if (featured !== undefined) venue.featured = Boolean(featured);
+    if (hotelPaymentConfig !== undefined) {
+      venue.hotelPaymentConfig = normalizeHotelPaymentConfig(hotelPaymentConfig || {});
+      venue.markModified("hotelPaymentConfig");
+    }
 
     if (facilities !== undefined) {
       venue.facilities = (Array.isArray(facilities) ? facilities : [])

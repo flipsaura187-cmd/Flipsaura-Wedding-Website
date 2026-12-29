@@ -163,6 +163,7 @@ async function hydrateCartResponse(cartDoc) {
       unitPrice,
       lineTotal,
       isHotel: paymentBreakdown.isHotel,
+      isVenue: paymentBreakdown.isVenue,
       hotelPaymentConfig: paymentBreakdown.policy,
       paymentOption: entry.paymentOption || "default",
       paymentMode: paymentBreakdown.paymentModeApplied,

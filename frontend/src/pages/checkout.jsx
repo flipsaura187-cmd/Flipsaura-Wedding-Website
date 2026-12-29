@@ -578,13 +578,13 @@ export default function CheckoutPageCom() {
       const totalBookingAmount = isHotelRoomCheckout
         ? Math.round(resolvedPerNight * Math.max(1, stayNights))
         : bookingPayloadPrice;
-      const activePaymentOption = catKey === "hotel" ? hotelPaymentOption : "full";
+      const activePaymentOption = (catKey === "hotel" || catKey === "venue") ? hotelPaymentOption : "full";
 
       // 2. Create booking
       const { data: j1 } = await api.post("/api/bookings", {
         itemId,
         ...(isHotelRoomCheckout ? { roomId, endDate: form.secondaryDate, quantity: stayNights } : {}),
-        ...(catKey === "hotel" ? { paymentOption: activePaymentOption } : {}),
+        ...(catKey === "hotel" || catKey === "venue" ? { paymentOption: activePaymentOption } : {}),
         amount: totalBookingAmount,
         name: form.name.trim(),
         email: form.email.trim(),
@@ -698,7 +698,7 @@ export default function CheckoutPageCom() {
     : baseUnitTariff;
 
   const isHotelAdvanceConfigured = Boolean(
-    catKey === "hotel" && item?.hotelPaymentConfig?.mode === "advance"
+    (catKey === "hotel" || catKey === "venue") && item?.hotelPaymentConfig?.mode === "advance"
   );
   const hotelPaymentBreakdown = isHotelAdvanceConfigured
     ? computeHotelPaymentBreakdown({
@@ -1062,7 +1062,7 @@ export default function CheckoutPageCom() {
                     <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
                       <div>
                         <div className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                          Hotel Payment Options
+                          {catKey === "venue" ? "Venue Payment Options" : "Hotel Payment Options"}
                         </div>
                         <p className="text-[11px] text-amber-900/80 mt-0.5">
                           Choose whether to pay the vendor-configured advance now or pay the entire booking amount upfront.
@@ -1093,7 +1093,10 @@ export default function CheckoutPageCom() {
                                 </span>
                               </div>
                               <div className="text-[11px] text-muted mt-1">
-                                Remaining ₹{advPreview.remainingAmount.toLocaleString("en-IN")} due after hotel checkout (Online / Cash / UPI)
+                                Remaining ₹{advPreview.remainingAmount.toLocaleString("en-IN")}{" "}
+                                {catKey === "venue"
+                                  ? "due after booking / at venue (Online / Cash / UPI)"
+                                  : "due after hotel checkout (Online / Cash / UPI)"}
                               </div>
                             </button>
 
@@ -1113,7 +1116,9 @@ export default function CheckoutPageCom() {
                                 </span>
                               </div>
                               <div className="text-[11px] text-muted mt-1">
-                                Nothing due at hotel checkout
+                                {catKey === "venue"
+                                  ? "Nothing due at the venue later"
+                                  : "Nothing due at hotel checkout"}
                               </div>
                             </button>
                           </div>

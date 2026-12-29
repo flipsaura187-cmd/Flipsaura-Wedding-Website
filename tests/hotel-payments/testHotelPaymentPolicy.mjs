@@ -1,23 +1,44 @@
 import assert from "node:assert/strict";
 import {
   isHotelItem,
+  isVenueItem,
   normalizeHotelPaymentConfig,
   calculateHotelPaymentBreakdown,
 } from "../../Backend/lib/hotelPaymentPolicy.js";
 import { computeCartTotals } from "../../Backend/lib/servicePricing.js";
 
-console.log("Running Hotel Advance & Remaining Payment Policy unit tests...");
+console.log("Running Hotel & Venue Advance Payment Policy unit tests...");
 
-// 1. Category isolation: ONLY Hotel category applies advance policy
+// 1. Category isolation: ONLY Hotel & Venue categories apply advance policy
 assert.equal(isHotelItem({ categorySlug: "hotels" }), true);
 assert.equal(isHotelItem({ categorySlug: "hotel" }), true);
 assert.equal(isHotelItem({ itemType: "room" }), true);
 assert.equal(isHotelItem({ category: { name: "Hotels & Stays", slug: "hotels" } }), true);
 
+assert.equal(isVenueItem({ categorySlug: "venues", category: { name: "Banquet Halls" } }), true);
+assert.equal(isVenueItem({ item: { venueType: "Marriage Garden / Lawns" } }), true);
+
 assert.equal(isHotelItem({ categorySlug: "venues", category: { name: "Banquet Halls" } }), false);
 assert.equal(isHotelItem({ categorySlug: "photographer-videographer" }), false);
+assert.equal(isVenueItem({ categorySlug: "photographer-videographer" }), false);
 assert.equal(isHotelItem({ categorySlug: "makeup-grooming" }), false);
 assert.equal(isHotelItem({ categorySlug: "music-singers" }), false);
+
+// Venue listing with vendor-configured advance (e.g. 25% advance on ₹40,000 venue booking)
+const venueAdv = calculateHotelPaymentBreakdown({
+  item: {
+    venueType: "Banquet Halls",
+    hotelPaymentConfig: { mode: "advance", advanceType: "percentage", advanceValue: 25 },
+  },
+  categorySlug: "venues",
+  itemType: "item",
+  totalAmount: 40000,
+  paymentOption: "advance",
+});
+assert.equal(venueAdv.isVenue, true);
+assert.equal(venueAdv.paymentModeApplied, "advance");
+assert.equal(venueAdv.advanceAmount, 10000);
+assert.equal(venueAdv.remainingAmount, 30000);
 
 // Non-hotel listing must ALWAYS return 100% full payment even if hotelPaymentConfig were accidentally present
 const nonHotelBreakdown = calculateHotelPaymentBreakdown({

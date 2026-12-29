@@ -11,7 +11,7 @@ import {
   invalidateVendorBookings,
   selectVendorSlice,
 } from "@/store/vendorSlice";
-import { getBookingPaymentSummary, isHotelCategory } from "@/lib/hotelPaymentUtils";
+import { getBookingPaymentSummary, isAdvancePaymentCategory, isVenueCategory } from "@/lib/hotelPaymentUtils";
 import { useTranslation } from "react-i18next";
 
 const BOOKINGS_PAGE_KEYS = ["bookings", "status"];
@@ -238,9 +238,10 @@ export default function VendorBookings() {
                     </select>
                   </div>
                 </div>
-                {(isHotelCategory(b) || b.paymentModeApplied === "advance" || Number(b.remainingAmount || 0) > 0) &&
+                {(isAdvancePaymentCategory(b) || b.paymentModeApplied === "advance" || Number(b.remainingAmount || 0) > 0) &&
                   (() => {
                     const pm = getBookingPaymentSummary(b);
+                    const placeWord = isVenueCategory(b) ? "Venue" : "Hotel";
                     return (
                       <div className="pt-2 border-t border-line/60 space-y-2 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -248,12 +249,12 @@ export default function VendorBookings() {
                             {renderPaymentBadge(pm)}
                             {pm.remainingMethod === "cash_at_hotel" && pm.hasRemainingBalance && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-50 text-brand-700 border border-brand-200">
-                                Guest Opted: Cash at Hotel
+                                Guest Opted: Cash at {placeWord}
                               </span>
                             )}
                             {pm.remainingMethod === "upi_at_hotel" && pm.hasRemainingBalance && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-50 text-brand-700 border border-brand-200">
-                                Guest Opted: UPI at Hotel
+                                Guest Opted: UPI at {placeWord}
                               </span>
                             )}
                           </div>
@@ -320,7 +321,8 @@ export default function VendorBookings() {
                 </thead>
                 <tbody className="divide-y divide-line text-sm text-ink">
                   {list.map((b) => {
-                    const isHotel = isHotelCategory(b) || b.paymentModeApplied === "advance" || Number(b.remainingAmount || 0) > 0;
+                    const isHotel = isAdvancePaymentCategory(b) || b.paymentModeApplied === "advance" || Number(b.remainingAmount || 0) > 0;
+                    const placeWord = isVenueCategory(b) ? "Venue" : "Hotel";
                     const pm = getBookingPaymentSummary(b);
                     return (
                     <tr key={b._id} className="hover:bg-brand-50/30 transition-colors">
@@ -356,12 +358,12 @@ export default function VendorBookings() {
                               {renderPaymentBadge(pm)}
                               {pm.remainingMethod === "cash_at_hotel" && pm.hasRemainingBalance && (
                                 <span className="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 text-[10px] font-medium">
-                                  Cash at Hotel
+                                  Cash at {placeWord}
                                 </span>
                               )}
                               {pm.remainingMethod === "upi_at_hotel" && pm.hasRemainingBalance && (
                                 <span className="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 text-[10px] font-medium">
-                                  UPI at Hotel
+                                  UPI at {placeWord}
                                 </span>
                               )}
                             </div>
@@ -480,7 +482,7 @@ export default function VendorBookings() {
                         : "border-line bg-white text-ink"
                     }`}
                   >
-                    Cash at Hotel
+                    Cash at Property
                   </button>
                   <button
                     type="button"
@@ -491,7 +493,7 @@ export default function VendorBookings() {
                         : "border-line bg-white text-ink"
                     }`}
                   >
-                    UPI at Hotel
+                    UPI at Property
                   </button>
                 </div>
               </div>

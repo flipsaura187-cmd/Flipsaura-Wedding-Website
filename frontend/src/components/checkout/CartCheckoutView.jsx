@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { cldUrl } from "@/lib/cloudinary";
 import { fetchCart, selectCart, updateCartItem } from "@/store/cartSlice";
 import { fetchCustomerDashboard, fetchCustomerProfile, selectCustomerProfile } from "@/store/customerSlice";
-import { computeHotelPaymentBreakdown, isHotelCategory } from "@/lib/hotelPaymentUtils";
+import { computeHotelPaymentBreakdown, isAdvancePaymentCategory } from "@/lib/hotelPaymentUtils";
 import MusicAvailabilityCalendar, { isMusicSingerCategory } from "@/components/MusicAvailabilityCalendar";
 
 const loadRazorpayScript = () => {
@@ -330,7 +330,7 @@ export default function CartCheckoutView() {
                 {cart.items.map((item) => {
                   const activeDate = dateOverrides[item._id] ?? item.serviceDate ?? "";
                   const isHotelAdvance = Boolean(
-                    (item.isHotel || isHotelCategory(item)) &&
+                    (item.isHotel || item.isVenue || isAdvancePaymentCategory(item)) &&
                       item.hotelPaymentConfig?.mode === "advance"
                   );
                   const activeOption = hotelPaymentOptions[item._id] || item.paymentOption || "advance";

@@ -344,6 +344,7 @@ export async function validateAndPriceCartLine({
       advanceAmount: paymentBreakdown.advanceAmount,
       remainingAmount: paymentBreakdown.remainingAmount,
       isHotel: paymentBreakdown.isHotel,
+      isVenue: paymentBreakdown.isVenue,
       titleSnapshot: resolved.titleSnapshot,
       vendorNameSnapshot,
       imageSnapshot: resolved.imageSnapshot,

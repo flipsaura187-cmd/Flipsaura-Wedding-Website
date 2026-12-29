@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
-import { getBookingPaymentSummary, isHotelCategory } from "@/lib/hotelPaymentUtils";
+import { getBookingPaymentSummary, isAdvancePaymentCategory, isVenueCategory } from "@/lib/hotelPaymentUtils";
 import { useToast } from "@/components/ui/ToastProvider";
 import { fetchCustomerDashboard } from "@/store/customerSlice";
 import ServiceTrackingTimeline from "@/components/customer/ServiceTrackingTimeline";
@@ -369,7 +369,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                     {(() => {
                       const pm = getBookingPaymentSummary(b);
                       const showHotelSplit =
-                        isHotelCategory(b) ||
+                        isAdvancePaymentCategory(b) ||
                         pm.paymentModeApplied === "advance" ||
                         pm.hasRemainingBalance;
                       return (
@@ -431,9 +431,10 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                   </div>
                 </div>
 
-                {/* Hotel Remaining Payment Banner after Checkout / Stay */}
+                {/* Hotel / Venue Remaining Payment Banner after Checkout / Completion */}
                 {(() => {
                   const pm = getBookingPaymentSummary(b);
+                  const placeWord = isVenueCategory(b) ? "Venue" : "Hotel";
                   if (!pm.hasRemainingBalance) return null;
                   if (pm.isRemainingDueNow) {
                     return (
@@ -441,12 +442,12 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <div className="text-xs font-bold text-amber-950">
-                              Remaining Balance Due After Checkout: ₹{pm.remainingAmount.toLocaleString("en-IN")}
+                              Remaining Balance Due: ₹{pm.remainingAmount.toLocaleString("en-IN")}
                             </div>
                             <div className="text-[11px] text-amber-900/80">
-                              Pay online now or pay directly at hotel via Cash or UPI.
-                              {pm.remainingMethod === "cash_at_hotel" && " (Currently selected: Cash at Hotel)"}
-                              {pm.remainingMethod === "upi_at_hotel" && " (Currently selected: UPI at Hotel)"}
+                              Pay online now or pay directly at the {placeWord.toLowerCase()} via Cash or UPI.
+                              {pm.remainingMethod === "cash_at_hotel" && ` (Currently selected: Cash at ${placeWord})`}
+                              {pm.remainingMethod === "upi_at_hotel" && ` (Currently selected: UPI at ${placeWord})`}
                             </div>
                           </div>
                         </div>
@@ -471,7 +472,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                                 : "border-amber-300 bg-white text-ink hover:bg-amber-100/50"
                             }`}
                           >
-                            Cash at Hotel
+                            Cash at {placeWord}
                           </button>
                           <button
                             type="button"
@@ -483,7 +484,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                                 : "border-amber-300 bg-white text-ink hover:bg-amber-100/50"
                             }`}
                           >
-                            UPI at Hotel
+                            UPI at {placeWord}
                           </button>
                         </div>
                       </div>
@@ -495,7 +496,7 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
                         Advance paid: <strong className="text-emerald-700">₹{pm.amountPaid.toLocaleString("en-IN")}</strong>
                       </span>
                       <span>
-                        Remaining due after hotel checkout: <strong className="text-amber-700">₹{pm.remainingAmount.toLocaleString("en-IN")}</strong>
+                        Remaining due after {isVenueCategory(b) ? "venue completion" : "hotel checkout"}: <strong className="text-amber-700">₹{pm.remainingAmount.toLocaleString("en-IN")}</strong>
                       </span>
                     </div>
                   );
@@ -628,14 +629,16 @@ export default function CustomerBookingsSection({ bookings = [], loading = false
             {(() => {
               const pm = getBookingPaymentSummary(selectedBooking);
               const showBreakdown =
-                isHotelCategory(selectedBooking) ||
+                isAdvancePaymentCategory(selectedBooking) ||
                 pm.paymentModeApplied === "advance" ||
                 pm.transactions.length > 0;
               if (!showBreakdown) return null;
               return (
                 <div className="space-y-3">
                   <div className="p-4 rounded-2xl bg-brand-50/40 border border-brand-100 space-y-2 text-xs sm:text-sm">
-                    <div className="font-bold text-ink">Hotel Payment Breakdown</div>
+                    <div className="font-bold text-ink">
+                      {isVenueCategory(selectedBooking) ? "Venue Payment Breakdown" : "Hotel Payment Breakdown"}
+                    </div>
                     <div className="grid grid-cols-3 gap-2">
                       <div>
                         <span className="text-muted block text-[11px]">Total Amount</span>

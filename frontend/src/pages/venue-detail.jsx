@@ -14,6 +14,7 @@ import WishlistButton from "@/components/WishlistButton";
 import { fetchItemDetail, selectItemDetail } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
 import { getVenueServiceGroups } from "@/lib/venueUtils";
+import { computeHotelPaymentBreakdown } from "@/lib/hotelPaymentUtils";
 
 export default function VenueDetailPage() {
   const { t } = useTranslation("listings");
@@ -32,6 +33,7 @@ export default function VenueDetailPage() {
 
   const [selectedVenueDate, setSelectedVenueDate] = useState("");
   const [aboutExpanded, setAboutExpanded] = useState(false);
+  const [venuePaymentOption, setVenuePaymentOption] = useState("advance");
 
   // Sync redux state into local state
   useEffect(() => {
@@ -113,6 +115,9 @@ export default function VenueDetailPage() {
     if (chosenPrice > 0) query.set("price", String(chosenPrice));
     if (chosenPackageKey) query.set("package", chosenPackageKey);
     if (selectedVenueDate) query.set("date", selectedVenueDate);
+    if (venue?.hotelPaymentConfig?.mode === "advance") {
+      query.set("paymentOption", venuePaymentOption);
+    }
 
     router.push(`/checkout?${query.toString()}`);
   };
@@ -362,20 +367,82 @@ export default function VenueDetailPage() {
         </div>
 
         {/* ROW 3: PROMINENT BOOK NOW CTA CENTERED AT BOTTOM (Desktop & Tablet) */}
-        <div className="hidden lg:flex flex-col items-center gap-2 pt-2">
-          <button
-            type="button"
-            onClick={handleProceedToCheckout}
-            className="min-w-[300px] px-12 py-4 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-base shadow-xl shadow-brand-600/30 hover:shadow-2xl hover:shadow-brand-600/35 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5 cursor-pointer transform active:scale-98"
-          >
-            <span>{t("product.mobileBar.bookNow")}</span>
-          </button>
-          {selectedVenueDate && (
-            <span className="text-xs font-semibold text-purple-800 bg-purple-50 border border-purple-200 px-3 py-1 rounded-full">
-              📅 {selectedVenueDate}
-            </span>
-          )}
-        </div>
+        {(() => {
+          const baseVenueTariff = rental > 0 ? rental : vegPlate > 0 ? vegPlate : 0;
+          const isVenueAdvance =
+            venue?.hotelPaymentConfig?.mode === "advance" && baseVenueTariff > 0;
+          const advOnly = isVenueAdvance
+            ? computeHotelPaymentBreakdown({
+                hotelPaymentConfig: venue.hotelPaymentConfig,
+                totalAmount: baseVenueTariff,
+                paymentOption: "advance",
+              })
+            : null;
+          const showVenueSplit = Boolean(advOnly && advOnly.remainingAmount > 0);
+          return (
+            <div className="hidden lg:flex flex-col items-center gap-3 pt-2">
+              {showVenueSplit && (
+                <div className="w-full max-w-xl p-4 rounded-2xl bg-amber-50/75 border border-amber-200 space-y-2.5 shadow-sm">
+                  <div className="flex items-center justify-between text-xs font-bold text-amber-900">
+                    <span>Venue Payment Policy: Advance + Remaining Balance</span>
+                    <span>Total: ₹{baseVenueTariff.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setVenuePaymentOption("advance")}
+                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                        venuePaymentOption !== "full"
+                          ? "border-brand-600 bg-white ring-1 ring-brand-500 shadow-xs"
+                          : "border-amber-200 bg-white/70 hover:bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-ink">
+                        <span>Pay Advance Now</span>
+                        <span className="text-brand-700">₹{advOnly.advanceAmount.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div className="text-[11px] text-muted mt-0.5">
+                        Remaining ₹{advOnly.remainingAmount.toLocaleString("en-IN")} at venue / later
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVenuePaymentOption("full")}
+                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                        venuePaymentOption === "full"
+                          ? "border-brand-600 bg-white ring-1 ring-brand-500 shadow-xs"
+                          : "border-amber-200 bg-white/70 hover:bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-ink">
+                        <span>Pay 100% Full</span>
+                        <span className="text-emerald-700">₹{baseVenueTariff.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div className="text-[11px] text-muted mt-0.5">Nothing due later</div>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleProceedToCheckout}
+                className="min-w-[300px] px-12 py-4 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-base shadow-xl shadow-brand-600/30 hover:shadow-2xl hover:shadow-brand-600/35 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5 cursor-pointer transform active:scale-98"
+              >
+                <span>
+                  {showVenueSplit && venuePaymentOption !== "full"
+                    ? `${t("product.mobileBar.bookNow")} (Advance ₹${advOnly.advanceAmount.toLocaleString("en-IN")})`
+                    : t("product.mobileBar.bookNow")}
+                </span>
+              </button>
+              {selectedVenueDate && (
+                <span className="text-xs font-semibold text-purple-800 bg-purple-50 border border-purple-200 px-3 py-1 rounded-full">
+                  📅 {selectedVenueDate}
+                </span>
+              )}
+            </div>
+          );
+        })()}
 
         {/* STICKY MOBILE / TABLET BOOKING BAR */}
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-200 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] flex items-center justify-between gap-3">
@@ -393,6 +460,19 @@ export default function VenueDetailPage() {
                 t("common.priceOnRequest")
               )}
             </div>
+            {venue?.hotelPaymentConfig?.mode === "advance" && (rental > 0 || vegPlate > 0) && (() => {
+              const mBd = computeHotelPaymentBreakdown({
+                hotelPaymentConfig: venue.hotelPaymentConfig,
+                totalAmount: rental > 0 ? rental : vegPlate,
+                paymentOption: "advance",
+              });
+              if (mBd.remainingAmount <= 0) return null;
+              return (
+                <span className="text-[10px] font-bold text-amber-800 block truncate">
+                  Book with ₹{mBd.advanceAmount.toLocaleString("en-IN")} Advance
+                </span>
+              );
+            })()}
           </div>
 
           <button

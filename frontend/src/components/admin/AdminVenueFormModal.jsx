@@ -373,6 +373,11 @@ export default function AdminVenueFormModal({
     active: true,
     featured: false,
     sourceUrl: "",
+    hotelPaymentConfig: {
+      mode: "full",
+      advanceType: "percentage",
+      advanceValue: 30,
+    },
   });
 
   // Active subcategory tab currently being edited
@@ -561,6 +566,16 @@ export default function AdminVenueFormModal({
         active: initialData.active !== undefined ? initialData.active : true,
         featured: Boolean(initialData.featured),
         sourceUrl: initialData.sourceUrl || "",
+        hotelPaymentConfig: {
+          mode: initialData.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: initialData.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue:
+            initialData.hotelPaymentConfig?.advanceValue !== undefined
+              ? initialData.hotelPaymentConfig.advanceValue
+              : initialData.hotelPaymentConfig?.advanceType === "fixed"
+              ? 5000
+              : 30,
+        },
       });
 
       setCategoryForms((prev) => ({
@@ -627,6 +642,11 @@ export default function AdminVenueFormModal({
         active: true,
         featured: false,
         sourceUrl: "",
+        hotelPaymentConfig: {
+          mode: "full",
+          advanceType: "percentage",
+          advanceValue: 30,
+        },
       });
     }
   }, [isOpen, initialData, initialCategory]);
@@ -961,6 +981,11 @@ export default function AdminVenueFormModal({
       active: Boolean(commonInfo.active),
       featured: Boolean(commonInfo.featured),
       sourceUrl: commonInfo.sourceUrl.trim(),
+      hotelPaymentConfig: {
+        mode: commonInfo.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+        advanceType: commonInfo.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+        advanceValue: Number(commonInfo.hotelPaymentConfig?.advanceValue || 0),
+      },
     };
 
     const existingSavedId = isEdit ? initialData._id : savedCategoryMap[catId];
@@ -2246,6 +2271,178 @@ export default function AdminVenueFormModal({
                 emptyText={t("adminComponents.venueForm.v2.videoEmptyText", { category: catLabel(activeCategoryTab) })}
               />
             </div>
+          </div>
+
+          {/* Booking Payment Configuration (Venues) */}
+          <div className="space-y-3 pt-2 border-t border-brand-100">
+            <div>
+              <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-brand-100 text-brand-700 text-xs flex items-center justify-center">₹</span>
+                Venue Booking Payment Configuration
+              </h3>
+              <p className="text-xs text-muted mt-0.5">
+                Allow couples to either pay 100% upfront or pay an advance now and settle the remaining balance at the venue.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setCommonInfo((prev) => ({
+                    ...prev,
+                    hotelPaymentConfig: { ...prev.hotelPaymentConfig, mode: "full" },
+                  }))
+                }
+                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                  commonInfo.hotelPaymentConfig?.mode !== "advance"
+                    ? "border-brand-600 bg-brand-50/70 ring-1 ring-brand-500"
+                    : "border-brand-100 bg-white hover:border-brand-300"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-ink">Full Payment (100% Upfront)</span>
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                      commonInfo.hotelPaymentConfig?.mode !== "advance"
+                        ? "border-brand-600 bg-brand-600"
+                        : "border-gray-300"
+                    }`}
+                  >
+                    {commonInfo.hotelPaymentConfig?.mode !== "advance" && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted mt-1">
+                  Customer pays the full venue amount online while booking.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setCommonInfo((prev) => ({
+                    ...prev,
+                    hotelPaymentConfig: {
+                      mode: "advance",
+                      advanceType: prev.hotelPaymentConfig?.advanceType || "percentage",
+                      advanceValue:
+                        Number(prev.hotelPaymentConfig?.advanceValue || 0) > 0
+                          ? prev.hotelPaymentConfig.advanceValue
+                          : 30,
+                    },
+                  }))
+                }
+                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                  commonInfo.hotelPaymentConfig?.mode === "advance"
+                    ? "border-brand-600 bg-brand-50/70 ring-1 ring-brand-500"
+                    : "border-brand-100 bg-white hover:border-brand-300"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-ink">Advance + Remaining Payment</span>
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                      commonInfo.hotelPaymentConfig?.mode === "advance"
+                        ? "border-brand-600 bg-brand-600"
+                        : "border-gray-300"
+                    }`}
+                  >
+                    {commonInfo.hotelPaymentConfig?.mode === "advance" && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted mt-1">
+                  Customer pays configured advance online; remaining is collected via Online, Cash, or UPI.
+                </p>
+              </button>
+            </div>
+
+            {commonInfo.hotelPaymentConfig?.mode === "advance" && (
+              <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1">Advance Type</label>
+                    <select
+                      value={commonInfo.hotelPaymentConfig?.advanceType || "percentage"}
+                      onChange={(e) => {
+                        const nextType = e.target.value === "fixed" ? "fixed" : "percentage";
+                        setCommonInfo((prev) => ({
+                          ...prev,
+                          hotelPaymentConfig: {
+                            ...prev.hotelPaymentConfig,
+                            advanceType: nextType,
+                            advanceValue: nextType === "fixed" ? 5000 : 30,
+                          },
+                        }));
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                    >
+                      <option value="percentage">Percentage of Total (%)</option>
+                      <option value="fixed">Fixed Booking Amount (₹)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ink mb-1">
+                      {commonInfo.hotelPaymentConfig?.advanceType === "fixed"
+                        ? "Fixed Advance Amount (₹)"
+                        : "Advance Percentage (%)"}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={commonInfo.hotelPaymentConfig?.advanceType === "fixed" ? undefined : 99}
+                      value={commonInfo.hotelPaymentConfig?.advanceValue ?? ""}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setCommonInfo((prev) => ({
+                          ...prev,
+                          hotelPaymentConfig: {
+                            ...prev.hotelPaymentConfig,
+                            advanceValue: Number.isFinite(val) ? val : 0,
+                          },
+                        }));
+                      }}
+                      placeholder={commonInfo.hotelPaymentConfig?.advanceType === "fixed" ? "e.g. 5000" : "e.g. 30"}
+                      className="w-full px-3 py-2 rounded-xl border border-brand-200 bg-white text-ink text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                    />
+                  </div>
+                </div>
+
+                {(() => {
+                  const rawRef = Number(activeForm.rentalPrice || 0) > 0
+                    ? Number(activeForm.rentalPrice)
+                    : Number(activeForm.pricePerPlateVeg || 0) > 0
+                    ? Number(activeForm.pricePerPlateVeg)
+                    : 25000;
+                  const advType = commonInfo.hotelPaymentConfig?.advanceType;
+                  const advVal = Number(commonInfo.hotelPaymentConfig?.advanceValue || 0);
+                  const advPreview =
+                    advType === "fixed"
+                      ? Math.min(rawRef, Math.max(0, Math.round(advVal)))
+                      : Math.min(rawRef, Math.max(0, Math.round((rawRef * advVal) / 100)));
+                  const remPreview = Math.max(0, rawRef - advPreview);
+                  return (
+                    <div className="text-[11px] bg-white border border-amber-200/80 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-ink">
+                      <span className="font-medium text-muted">
+                        Example on ₹{rawRef.toLocaleString("en-IN")} booking:
+                      </span>
+                      <div className="flex flex-wrap items-center gap-3 font-semibold">
+                        <span className="text-emerald-700">
+                          Advance Online: ₹{advPreview.toLocaleString("en-IN")}
+                        </span>
+                        <span className="text-amber-700">
+                          Remaining Balance: ₹{remPreview.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
           </div>
 
           {/* Visibility and Featured toggles */}

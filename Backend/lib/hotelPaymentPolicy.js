@@ -40,6 +40,46 @@ export function isHotelItem({ item = null, category = null, categorySlug = "", i
 }
 
 /**
+ * Determine whether an item/category belongs to the Venue category.
+ */
+export function isVenueItem({ item = null, category = null, categorySlug = "" } = {}) {
+  if (item?.venueType) return true;
+
+  const candidates = [
+    categorySlug,
+    item?.categorySlug,
+    item?.categoryName,
+    category?.slug,
+    category?.name,
+    item?.category?.slug,
+    item?.category?.name,
+    typeof item?.category === "string" ? item.category : "",
+    typeof category === "string" ? category : "",
+  ];
+
+  for (const raw of candidates) {
+    const val = String(raw || "").trim().toLowerCase();
+    if (!val) continue;
+    if (
+      val === "venue" ||
+      val === "venues" ||
+      val === "venue/resorts" ||
+      val.includes("venue") ||
+      val.includes("banquet") ||
+      val.includes("marriage garden") ||
+      val.includes("lawn")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function isAdvancePaymentEligibleItem(params = {}) {
+  return isHotelItem(params) || isVenueItem(params);
+}
+
+/**
  * Sanitize and normalize a Hotel item's payment configuration.
  */
 export function normalizeHotelPaymentConfig(raw = {}) {
@@ -88,9 +128,13 @@ export function calculateHotelPaymentBreakdown({
   const netTotal = Math.max(0, grossTotal - netDiscount);
 
   const isHotel = isHotelItem({ item, category, categorySlug, itemType });
-  if (!isHotel) {
+  const isVenue = isVenueItem({ item, category, categorySlug });
+  const isEligible = isHotel || isVenue;
+  if (!isEligible) {
     return {
       isHotel: false,
+      isVenue: false,
+      isAdvanceEligible: false,
       policy: { mode: "full", advanceType: "percentage", advanceValue: 100 },
       requestedOption: "full",
       paymentModeApplied: "full",
@@ -109,7 +153,9 @@ export function calculateHotelPaymentBreakdown({
   // If vendor enforces Full Payment (100% upfront) OR customer opted to pay 100% full upfront
   if (policy.mode !== "advance" || reqOption === "full" || netTotal <= 0) {
     return {
-      isHotel: true,
+      isHotel,
+      isVenue,
+      isAdvanceEligible: true,
       policy,
       requestedOption: reqOption === "full" && policy.mode === "advance" ? "full" : policy.mode,
       paymentModeApplied: "full",
@@ -131,7 +177,9 @@ export function calculateHotelPaymentBreakdown({
 
   if (!Number.isFinite(rawAdvance) || rawAdvance <= 0 || rawAdvance >= netTotal) {
     return {
-      isHotel: true,
+      isHotel,
+      isVenue,
+      isAdvanceEligible: true,
       policy,
       requestedOption: "advance",
       paymentModeApplied: "full",
@@ -146,7 +194,9 @@ export function calculateHotelPaymentBreakdown({
 
   const remainingAmount = Math.max(0, netTotal - rawAdvance);
   return {
-    isHotel: true,
+    isHotel,
+    isVenue,
+    isAdvanceEligible: true,
     policy,
     requestedOption: "advance",
     paymentModeApplied: "advance",

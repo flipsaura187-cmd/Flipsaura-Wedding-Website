@@ -31,6 +31,39 @@ export function isHotelCategory(objOrSlug = "") {
   return candidates.some((c) => isHotelCategory(c));
 }
 
+export function isVenueCategory(objOrSlug = "") {
+  if (!objOrSlug) return false;
+  if (typeof objOrSlug === "string") {
+    const val = objOrSlug.trim().toLowerCase();
+    return (
+      val === "venue" ||
+      val === "venues" ||
+      val === "venue/resorts" ||
+      val.includes("venue") ||
+      val.includes("banquet") ||
+      val.includes("marriage garden") ||
+      val.includes("lawn")
+    );
+  }
+  if (objOrSlug.venueType) return true;
+  const candidates = [
+    objOrSlug.categorySlug,
+    objOrSlug.categoryName,
+    objOrSlug.category?.slug,
+    objOrSlug.category?.name,
+    typeof objOrSlug.category === "string" ? objOrSlug.category : "",
+    objOrSlug.item?.venueType,
+    objOrSlug.item?.categorySlug,
+    objOrSlug.item?.category?.slug,
+    objOrSlug.item?.category?.name,
+  ];
+  return candidates.some((c) => isVenueCategory(c));
+}
+
+export function isAdvancePaymentCategory(objOrSlug = "") {
+  return isHotelCategory(objOrSlug) || isVenueCategory(objOrSlug);
+}
+
 export function normalizeHotelPaymentConfig(raw = {}) {
   const mode = String(raw?.mode || "").trim().toLowerCase() === "advance" ? "advance" : "full";
   const advanceType =

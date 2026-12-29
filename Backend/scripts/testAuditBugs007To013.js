@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,11 +25,16 @@ function runTest(name, fn) {
   }
 }
 
-runTest("BUG-007: planning-decor.jpg exists and is optimized (<350KB)", () => {
+runTest("BUG-007: planning-decor.jpg exists, is distinct from home-setup.jpg, and is optimized (<350KB)", () => {
   const p = path.join(frontendPublic, "images/categories/planning-decor.jpg");
+  const h = path.join(frontendPublic, "images/categories/home-setup.jpg");
   assert.ok(fs.existsSync(p), "planning-decor.jpg must exist");
   const size = fs.statSync(p).size;
   assert.ok(size > 10000 && size < 350000, `Unexpected size: ${size} bytes`);
+  const hash1 = crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
+  const hash2 = crypto.createHash("sha256").update(fs.readFileSync(h)).digest("hex");
+  assert.notEqual(hash1, hash2, "planning-decor.jpg must not be a binary duplicate of home-setup.jpg");
+  assert.equal(fs.existsSync(path.join(frontendPublic, "images/categories/.jpg")), false, "Orphaned categories/.jpg must be removed");
 });
 
 runTest("BUG-009: AboutPage renders HomePage and scrolls to #about without redirecting away", () => {
@@ -90,12 +96,28 @@ runTest("BUG-011: Vite manualChunks splits firebase/i18n/capacitor/locales and o
     "images/categories/home-setup.jpg",
     "images/categories/planning-decor.jpg",
     "images/categories/transport.jpg",
-    "images/hero/BEPLANR_billboard_6x4ft_phone_purple.jpg.jpeg",
+    "images/hero/beplanr-goes-live-bihar.webp",
+    "images/hero/beplanr-goes-live-bihar.jpg",
+    "images/hero/beplanr-bihar-wedding-celebration.webp",
+    "images/hero/beplanr-bihar-wedding-celebration.jpg",
+    "images/hero/Beplanr_Shaadi_Hai_2x1.webp",
   ];
   for (const rel of imgCheck) {
-    const size = fs.statSync(path.join(frontendPublic, rel)).size;
+    const full = path.join(frontendPublic, rel);
+    assert.ok(fs.existsSync(full), `${rel} must exist`);
+    const size = fs.statSync(full).size;
     assert.ok(size < 400000, `${rel} should be <400KB after optimization (got ${size})`);
   }
+
+  const i18nSrc = fs.readFileSync(path.join(frontendSrc, "i18n/index.js"), "utf8");
+  assert.ok(!i18nSrc.includes('import hiCommon from'), "Hindi locales must not be statically imported at startup");
+  assert.ok(i18nSrc.includes('import("./locales/hi/common.json")'), "Hindi locales must be dynamically imported on demand");
+
+  const appRoutesSrc = fs.readFileSync(path.join(frontendSrc, "routes/AppRoutes.jsx"), "utf8");
+  assert.ok(appRoutesSrc.includes('lazyWithRetry(() => import("@/components/chat/BeplanrChatWidget"))'), "BeplanrChatWidget must be lazy-loaded");
+
+  const homeSrc = fs.readFileSync(path.join(frontendSrc, "pages/home.jsx"), "utf8");
+  assert.ok(!homeSrc.includes("/images/categories/home-setup.webp"), "Broken home-setup.webp fallback must be replaced with .jpg");
 });
 
 runTest("BUG-012: Fixed content images have non-empty meaningful alt attributes", () => {

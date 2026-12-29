@@ -10,15 +10,6 @@ import enListings from "./locales/en/listings.json";
 import enInvites from "./locales/en/invites.json";
 import enDashboard from "./locales/en/dashboard.json";
 
-import hiCommon from "./locales/hi/common.json";
-import hiHome from "./locales/hi/home.json";
-import hiPages from "./locales/hi/pages.json";
-import hiAuth from "./locales/hi/auth.json";
-import hiMarketplace from "./locales/hi/marketplace.json";
-import hiListings from "./locales/hi/listings.json";
-import hiInvites from "./locales/hi/invites.json";
-import hiDashboard from "./locales/hi/dashboard.json";
-
 export const LANGUAGE_STORAGE_KEY = "beplanr_language";
 
 export const SUPPORTED_LANGUAGES = [
@@ -27,6 +18,69 @@ export const SUPPORTED_LANGUAGES = [
 ];
 
 export const SUPPORTED_LANGUAGE_CODES = SUPPORTED_LANGUAGES.map((l) => l.code);
+
+const ALL_NAMESPACES = [
+  "common",
+  "home",
+  "pages",
+  "auth",
+  "marketplace",
+  "listings",
+  "invites",
+  "dashboard",
+];
+
+let hindiLoaded = false;
+let hindiLoadPromise = null;
+
+async function ensureLanguageLoaded(code) {
+  const safeCode = normalizeLanguage(code);
+  if (safeCode !== "hi" || hindiLoaded) return;
+  if (!hindiLoadPromise) {
+    hindiLoadPromise = Promise.all([
+      import("./locales/hi/common.json"),
+      import("./locales/hi/home.json"),
+      import("./locales/hi/pages.json"),
+      import("./locales/hi/auth.json"),
+      import("./locales/hi/marketplace.json"),
+      import("./locales/hi/listings.json"),
+      import("./locales/hi/invites.json"),
+      import("./locales/hi/dashboard.json"),
+    ])
+      .then(
+        ([
+          hiCommon,
+          hiHome,
+          hiPages,
+          hiAuth,
+          hiMarketplace,
+          hiListings,
+          hiInvites,
+          hiDashboard,
+        ]) => {
+          const hiBundles = {
+            common: hiCommon.default || hiCommon,
+            home: hiHome.default || hiHome,
+            pages: hiPages.default || hiPages,
+            auth: hiAuth.default || hiAuth,
+            marketplace: hiMarketplace.default || hiMarketplace,
+            listings: hiListings.default || hiListings,
+            invites: hiInvites.default || hiInvites,
+            dashboard: hiDashboard.default || hiDashboard,
+          };
+          for (const [ns, bundle] of Object.entries(hiBundles)) {
+            i18n.addResourceBundle("hi", ns, bundle, true, true);
+          }
+          hindiLoaded = true;
+        }
+      )
+      .catch((err) => {
+        hindiLoadPromise = null;
+        throw err;
+      });
+  }
+  await hindiLoadPromise;
+}
 
 export function normalizeLanguage(code) {
   if (!code || typeof code !== "string") return "en";
@@ -74,35 +128,16 @@ export const resources = {
     invites: enInvites,
     dashboard: enDashboard,
   },
-  hi: {
-    common: hiCommon,
-    home: hiHome,
-    pages: hiPages,
-    auth: hiAuth,
-    marketplace: hiMarketplace,
-    listings: hiListings,
-    invites: hiInvites,
-    dashboard: hiDashboard,
-  },
 };
 
 const initialLanguage = getStoredLanguage();
 
 i18n.use(initReactI18next).init({
   resources,
-  lng: initialLanguage,
+  lng: initialLanguage === "hi" ? "en" : initialLanguage,
   fallbackLng: "en",
   supportedLngs: SUPPORTED_LANGUAGE_CODES,
-  ns: [
-    "common",
-    "home",
-    "pages",
-    "auth",
-    "marketplace",
-    "listings",
-    "invites",
-    "dashboard",
-  ],
+  ns: ALL_NAMESPACES,
   defaultNS: "common",
   fallbackNS: "common",
   interpolation: {
@@ -117,13 +152,22 @@ i18n.use(initReactI18next).init({
 
 syncDocumentLanguage(initialLanguage);
 
+if (initialLanguage === "hi") {
+  ensureLanguageLoaded("hi")
+    .then(() => i18n.changeLanguage("hi"))
+    .catch(() => {});
+}
+
 i18n.on("languageChanged", (lng) => {
   const safeCode = saveStoredLanguage(lng);
   syncDocumentLanguage(safeCode);
 });
 
-export function changeAppLanguage(code) {
+export async function changeAppLanguage(code) {
   const safeCode = normalizeLanguage(code);
+  if (safeCode === "hi") {
+    await ensureLanguageLoaded("hi");
+  }
   saveStoredLanguage(safeCode);
   syncDocumentLanguage(safeCode);
   return i18n.changeLanguage(safeCode);

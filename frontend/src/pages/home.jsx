@@ -133,7 +133,7 @@ const defaultCategories = [
 ];
 
 function getCategoryImageUrl(image) {
-  if (!image) return "/images/categories/home-setup.webp";
+  if (!image) return "/images/categories/home-setup.jpg";
   return cldUrl(image, "f_auto,q_auto,w_600");
 }
 
@@ -279,7 +279,7 @@ export default function HomePage() {
                       decoding="async"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = "/images/categories/home-setup.webp";
+                        e.currentTarget.src = "/images/categories/home-setup.jpg";
                       }}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />

@@ -11,9 +11,10 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HomePage from "@/pages/home";
 import CustomerSessionSync from "@/components/customer/CustomerSessionSync";
-import BeplanrChatWidget from "@/components/chat/BeplanrChatWidget";
 import NativeAppController from "@/components/native/NativeAppController";
 import { isCustomerOnlyApp } from "@/utils/nativeBridge";
+
+const BeplanrChatWidget = lazyWithRetry(() => import("@/components/chat/BeplanrChatWidget"));
 
 // Public pages (lazy-loaded with stale-chunk recovery)
 const AboutPage = lazyWithRetry(routeLoaders.about);
@@ -243,7 +244,9 @@ function AppShell() {
       </main>
 
       {!isStandaloneInvite && <Footer />}
-      <BeplanrChatWidget />
+      <Suspense fallback={null}>
+        <BeplanrChatWidget />
+      </Suspense>
     </>
   );
 }

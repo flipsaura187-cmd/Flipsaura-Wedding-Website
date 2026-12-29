@@ -11,19 +11,22 @@ const slidesMeta = [
         id: 1,
         altKey: "hero.slide1Alt",
         link: "/categories/venues",
-        image: "/images/hero/Beplanr%20Goes%20Live%20in%20Bihar.png",
+        webp: "/images/hero/beplanr-goes-live-bihar.webp",
+        image: "/images/hero/beplanr-goes-live-bihar.jpg",
     },
     {
         id: 2,
         altKey: "hero.slide2Alt",
         link: "/#categories",
+        webp: "/images/hero/Beplanr_Shaadi_Hai_2x1.webp",
         image: "/images/hero/Beplanr_Shaadi_Hai_2x1.jpg",
     },
     {
         id: 3,
         altKey: "hero.slide3Alt",
         link: "/categories/planning-decor",
-        image: "/images/hero/Beplanr%20Bihar%20Wedding%20Celebration.png",
+        webp: "/images/hero/beplanr-bihar-wedding-celebration.webp",
+        image: "/images/hero/beplanr-bihar-wedding-celebration.jpg",
     },
 ];
 
@@ -132,16 +135,19 @@ const HeroSlideshow = () => {
                                     }`}
                             >
                                 {/* Full-width 2:1 image filling the entire banner edge-to-edge */}
-                                <Image
-                                    src={slide.image}
-                                    alt={slideAlt}
-                                    width={1920}
-                                    height={700}
-                                    loading={slide.id === 1 ? "eager" : "lazy"}
-                                    decoding={slide.id === 1 ? "sync" : "async"}
-                                    fetchPriority={slide.id === 1 ? "high" : "low"}
-                                    className="w-full h-full object-fill block"
-                                />
+                                <picture className="block w-full h-full">
+                                    {slide.webp && <source srcSet={slide.webp} type="image/webp" />}
+                                    <Image
+                                        src={slide.image}
+                                        alt={slideAlt}
+                                        width={1920}
+                                        height={700}
+                                        loading={slide.id === 1 ? "eager" : "lazy"}
+                                        decoding={slide.id === 1 ? "sync" : "async"}
+                                        fetchPriority={slide.id === 1 ? "high" : "low"}
+                                        className="w-full h-full object-fill block"
+                                    />
+                                </picture>
                                 {/* Subtle gradient overlay */}
                                 <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/25 via-transparent to-black/10 pointer-events-none" />
                             </Link>

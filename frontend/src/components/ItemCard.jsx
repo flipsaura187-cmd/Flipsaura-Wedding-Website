@@ -221,15 +221,15 @@ export default function ItemCard({ item }) {
           ) : (
             <div
               data-testid="category-neutral-placeholder"
-              className="w-full h-full flex flex-col items-center justify-center px-5 text-center bg-gradient-to-br from-[#FCF8F3] via-[#F9EFF2] to-[#F3E4E8] border-b border-brand-100/60"
+              className="w-full h-full flex flex-col items-center justify-center pt-10 pb-2 sm:py-0 px-2.5 sm:px-5 text-center bg-gradient-to-br from-[#FCF8F3] via-[#F9EFF2] to-[#F3E4E8] border-b border-brand-100/60"
             >
-              <div className="w-12 h-12 rounded-2xl bg-white/90 border border-brand-200/70 shadow-xs flex items-center justify-center text-brand-700 mb-2.5">
-                <PlaceholderIcon className="w-6 h-6" aria-hidden="true" />
+              <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white/90 border border-brand-200/70 shadow-xs flex items-center justify-center text-brand-700 mb-1.5 sm:mb-2.5 shrink-0">
+                <PlaceholderIcon className="w-4 h-4 sm:w-6 sm:h-6" aria-hidden="true" />
               </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
+              <span className="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-brand-700 leading-tight">
                 {placeholderMeta.label}
               </span>
-              <span className="text-[11px] text-muted mt-1 line-clamp-1">
+              <span className="text-[9px] sm:text-[11px] text-muted mt-0.5 sm:mt-1 leading-tight">
                 Portfolio photo coming soon
               </span>
             </div>

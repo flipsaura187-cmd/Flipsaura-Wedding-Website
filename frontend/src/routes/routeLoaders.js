@@ -11,7 +11,6 @@ export const routeLoaders = {
   category: () => import("@/pages/category"),
   checkout: () => import("@/pages/checkout"),
   contact: () => import("@/pages/contact"),
-  forgotPassword: () => import("@/pages/forgot-password"),
   login: () => import("@/pages/login"),
   register: () => import("@/pages/register"),
   verifyOtp: () => import("@/pages/verify-otp"),
@@ -91,6 +90,7 @@ export function prefetchRoute(href) {
   else if (path === "/booking-success") key = "bookingSuccess";
   else if (path === "/login") key = "login";
   else if (path === "/register") key = "register";
+  else if (path === "/reset-password" || path.startsWith("/reset-password/")) key = "resetPassword";
   else if (path === "/vendor/dashboard") key = "vendorDashboard";
   else if (path === "/admin/dashboard") key = "adminDashboard";
 

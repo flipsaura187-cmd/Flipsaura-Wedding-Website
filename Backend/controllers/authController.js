@@ -14,7 +14,7 @@ try {
 }
 import { dbConnect } from "../lib/db.js";
 import { verifyFirebaseIdToken } from "../lib/firebaseAuth.js";
-import { sendPasswordResetMail } from "../lib/mailer.js";
+import { isEmailServiceConfigured, sendPasswordResetMail } from "../lib/mailer.js";
 import { getPublicSiteBaseUrl } from "../lib/invitationUtils.js";
 import {
   sendWhatsAppOtp,
@@ -22,6 +22,7 @@ import {
   maskPhoneNumber,
 } from "../lib/whatsapp.js";
 import {
+  COOKIE_NAME,
   clearAuthCookie,
   getCurrentUser,
   setAuthCookie,
@@ -304,7 +305,10 @@ export async function login(req, res) {
   if (!isPasswordValid) {
     await redisIncrWithTTL(attemptsKey, 900); // 15 min TTL
     console.warn("[Login Failed] Invalid password");
-    return res.status(401).json({ ok: false, error: "Invalid credentials. Incorrect password." });
+    const errorMessage = user.googleUid
+      ? "Invalid credentials. If you signed up with Google, please use 'Continue with Google' or click 'Forgot password?' to set a password."
+      : "Invalid credentials. Incorrect password.";
+    return res.status(401).json({ ok: false, error: errorMessage });
   }
 
   const tAutoLink0 = debugTiming ? performance.now() : 0;
@@ -755,7 +759,14 @@ export async function resendOtp(req, res) {
 
 export async function logout(req, res) {
   try {
-    const token = req.cookies?.token || req.headers?.authorization?.replace("Bearer ", "");
+    const authHeader = req.headers?.authorization || "";
+    const bearerToken = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7).trim()
+      : "";
+    const token =
+      req.cookies?.[COOKIE_NAME] ||
+      req.cookies?.token ||
+      bearerToken;
     if (token) {
       const { verifyToken } = await import("../middleware/auth.js");
       const decoded = verifyToken(token);
@@ -782,7 +793,17 @@ export async function forgotPassword(req, res) {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-  console.log(`[forgotPassword] Request received for: ${normalizedEmail}`);
+  console.log("[forgotPassword] Password reset request received");
+
+  // Check email service availability BEFORE user lookup to avoid misleading 200 responses
+  // on unconfigured environments while preserving account-enumeration protection.
+  if (!isEmailServiceConfigured()) {
+    console.warn("[forgotPassword] Email service not configured — returning 503.");
+    return res.status(503).json({
+      ok: false,
+      error: "Email service is temporarily unavailable. Please try again later or contact support.",
+    });
+  }
 
   // Rate limit: max 3 reset requests per email per hour (wrapped safely — Redis offline shouldn't block)
   const rateLimitKey = `auth:forgot:attempts:${normalizedEmail}`;
@@ -803,7 +824,7 @@ export async function forgotPassword(req, res) {
 
   // Prevent account enumeration: return consistent success message even if user not found
   if (!user) {
-    console.log(`[forgotPassword] No user found for: ${normalizedEmail} — returning generic success`);
+    console.log("[forgotPassword] No matching user found — returning generic success");
     return res.json({
       ok: true,
       message: "If an account exists with that email, a password reset link has been sent.",
@@ -833,7 +854,10 @@ export async function forgotPassword(req, res) {
     });
 
     if (sendResult?.skipped) {
-      console.warn("[forgotPassword] SMTP not configured — email service unavailable.");
+      user.resetPasswordToken = null;
+      user.resetPasswordExpires = null;
+      await user.save().catch(() => {});
+      console.warn("[forgotPassword] Email service unavailable (skipped).");
       return res.status(503).json({
         ok: false,
         error: "Email service is temporarily unavailable. Please try again later or contact support.",
@@ -846,18 +870,40 @@ export async function forgotPassword(req, res) {
       console.warn("[forgotPassword] Redis increment failed:", redisErr.message);
     }
 
-    console.log(`[forgotPassword] ✅ Reset email sent to ${user.email}`);
+    console.log(
+      `[forgotPassword] ✅ Reset email accepted by provider (${sendResult?.provider || "mail"}, MessageId: ${sendResult?.messageId || "n/a"})`
+    );
     res.json({
       ok: true,
-      message: "A password reset link has been sent to your email.",
+      message: "If an account exists with that email, a password reset link has been sent.",
     });
   } catch (error) {
-    console.error("[forgotPassword] ❌ Failed to send email:", error.message);
-    const authFailed = String(error.code || "").toUpperCase() === "EAUTH" || /invalid login|authentication/i.test(error.message || "");
-    res.status(500).json({
+    // Clear unused token if delivery failed so no orphaned reset token remains active
+    user.resetPasswordToken = null;
+    user.resetPasswordExpires = null;
+    await user.save().catch(() => {});
+
+    const errCode = String(error?.code || "").toUpperCase();
+    console.error(
+      "[forgotPassword] ❌ Failed to send reset email:",
+      error?.message || "Unknown email error",
+      "code:",
+      errCode || "UNKNOWN"
+    );
+    const isProviderUnavailable =
+      errCode === "ETIMEDOUT" ||
+      errCode === "ESOCKET" ||
+      errCode === "ENETUNREACH" ||
+      errCode === "ECONNREFUSED" ||
+      errCode === "EAUTH" ||
+      errCode === "ERESEND_API" ||
+      errCode === "ERESEND_NETWORK" ||
+      errCode === "ERESEND_VALIDATION" ||
+      /invalid login|authentication|timed out|enetunreach/i.test(error?.message || "");
+    res.status(isProviderUnavailable ? 503 : 500).json({
       ok: false,
-      error: authFailed
-        ? "Email service login failed. Please try again later or contact support."
+      error: isProviderUnavailable
+        ? "We couldn't send the reset email right now because our email service is temporarily unavailable. Please try again shortly or contact support."
         : "Failed to send reset email. Please try again in a few moments.",
     });
   }
@@ -905,10 +951,16 @@ export async function resetPassword(req, res) {
   user.resetPasswordExpires = null;
   await user.save();
 
-  // Invalidate cached user metadata, session, and reset failed login attempt counters
+  // Invalidate cached user metadata, session, and reset failed login attempt counters (both email & phone)
   const userEmail = (user.email || "").toLowerCase().trim();
+  const cleanPhone = String(user.phone || "").replace(/\D/g, "").slice(-10);
   await invalidateUserAuthCache(userEmail, user._id);
-  await redisDel(`auth:login:attempts:${userEmail}`);
+  if (userEmail) {
+    await redisDel(`auth:login:attempts:${userEmail}`);
+  }
+  if (cleanPhone.length >= 10) {
+    await redisDel(`auth:login:attempts:${cleanPhone}`);
+  }
 
   res.json({
     ok: true,

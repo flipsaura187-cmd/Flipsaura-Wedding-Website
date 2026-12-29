@@ -8,28 +8,117 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 dotenv.config({ path: resolve(__dirname, "../.env") });
 
-function smtpConfig() {
-  const host = (process.env.SMTP_HOST || process.env.EMAIL_HOST || "").trim();
-  const user = (process.env.SMTP_USER || process.env.EMAIL_USER || "").trim();
-  const pass = (process.env.SMTP_PASS || process.env.EMAIL_PASSWORD || "")
+const RESEND_API_URL = "https://api.resend.com/emails";
+const DEFAULT_RESEND_TIMEOUT_MS = 10000;
+const DEFAULT_SMTP_CONNECTION_TIMEOUT_MS = 6000;
+const DEFAULT_SMTP_GREETING_TIMEOUT_MS = 6000;
+const DEFAULT_SMTP_SOCKET_TIMEOUT_MS = 8000;
+
+function parseBoundedTimeout(rawValue, fallbackMs, minMs = 1000, maxMs = 15000) {
+  const n = Number(rawValue);
+  if (!Number.isFinite(n) || n <= 0) return fallbackMs;
+  return Math.min(maxMs, Math.max(minMs, Math.floor(n)));
+}
+
+export function resendConfig(env = process.env) {
+  const apiKey = String(env.RESEND_API_KEY || "")
+    .replace(/^["']|["']$/g, "")
+    .trim();
+  const from = String(
+    env.RESEND_FROM_EMAIL || env.EMAIL_FROM || env.SMTP_FROM || ""
+  )
+    .replace(/^["']|["']$/g, "")
+    .trim();
+  const timeoutMs = parseBoundedTimeout(
+    env.RESEND_TIMEOUT_MS,
+    DEFAULT_RESEND_TIMEOUT_MS
+  );
+  return { apiKey, from, timeoutMs };
+}
+
+export function smtpConfig(env = process.env) {
+  const host = String(env.SMTP_HOST || env.EMAIL_HOST || "").trim();
+  const user = String(env.SMTP_USER || env.EMAIL_USER || "").trim();
+  const pass = String(env.SMTP_PASS || env.EMAIL_PASSWORD || "")
     .replace(/\s+/g, "")
     .replace(/^["']|["']$/g, "")
     .trim();
-  const port = Number(process.env.SMTP_PORT || process.env.EMAIL_PORT || 587);
+  const port = Number(env.SMTP_PORT || env.EMAIL_PORT || 587);
   const from =
-    process.env.SMTP_FROM ||
-    process.env.EMAIL_FROM ||
+    env.SMTP_FROM ||
+    env.EMAIL_FROM ||
     (user ? `Beplanr <${user}>` : "");
-  return { host, user, pass, port, from };
+  const connectionTimeout = parseBoundedTimeout(
+    env.SMTP_CONNECTION_TIMEOUT_MS,
+    DEFAULT_SMTP_CONNECTION_TIMEOUT_MS
+  );
+  const greetingTimeout = parseBoundedTimeout(
+    env.SMTP_GREETING_TIMEOUT_MS,
+    DEFAULT_SMTP_GREETING_TIMEOUT_MS
+  );
+  const socketTimeout = parseBoundedTimeout(
+    env.SMTP_SOCKET_TIMEOUT_MS,
+    DEFAULT_SMTP_SOCKET_TIMEOUT_MS
+  );
+  return {
+    host,
+    user,
+    pass,
+    port,
+    from,
+    connectionTimeout,
+    greetingTimeout,
+    socketTimeout,
+  };
 }
 
-function createTransporter({ host, port, user, pass }) {
+export function getEmailTransportStatus(env = process.env) {
+  const resend = resendConfig(env);
+  const smtp = smtpConfig(env);
+  const resendConfigured = Boolean(resend.apiKey && resend.from);
+  const smtpConfigured = Boolean(smtp.user && smtp.pass);
+  const primaryProvider = resendConfigured
+    ? "resend"
+    : smtpConfigured
+      ? "smtp"
+      : "none";
+  return {
+    configured: resendConfigured || smtpConfigured,
+    primaryProvider,
+    resendConfigured,
+    smtpConfigured,
+  };
+}
+
+export function isEmailServiceConfigured(env = process.env) {
+  return getEmailTransportStatus(env).configured;
+}
+
+function normalizeRecipients(to) {
+  if (Array.isArray(to)) {
+    return to.map((v) => String(v || "").trim()).filter(Boolean);
+  }
+  return String(to || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+function createTransporter({
+  host,
+  port,
+  user,
+  pass,
+  connectionTimeout = DEFAULT_SMTP_CONNECTION_TIMEOUT_MS,
+  greetingTimeout = DEFAULT_SMTP_GREETING_TIMEOUT_MS,
+  socketTimeout = DEFAULT_SMTP_SOCKET_TIMEOUT_MS,
+}) {
   const isGmail = /gmail\.com$/i.test(host) || /gmail\.com$/i.test(user);
   const base = {
     auth: { user, pass },
-    connectionTimeout: 20000,
-    greetingTimeout: 20000,
-    socketTimeout: 20000,
+    connectionTimeout,
+    greetingTimeout,
+    socketTimeout,
     family: 4,
     tls: { rejectUnauthorized: false },
   };
@@ -47,61 +136,215 @@ function createTransporter({ host, port, user, pass }) {
   });
 }
 
-async function sendWithTransporter(transport, mail) {
-  return transport.sendMail(mail);
-}
-
-export async function sendMail({ to, subject, html, text }) {
-  const { host, user, pass, port, from } = smtpConfig();
-
-  if (!user || !pass) {
-    console.warn("[mailer] SMTP not configured. host:", host, "user:", user, "pass set:", !!pass);
-    return { skipped: true };
+async function sendWithResend({ to, subject, html, text }, cfg, fetchImpl = fetch) {
+  const recipients = normalizeRecipients(to);
+  if (recipients.length === 0) {
+    const err = new Error("Recipient email address is required");
+    err.code = "ERESEND_INVALID_RECIPIENT";
+    err.provider = "resend";
+    err.retryable = false;
+    throw err;
   }
 
-  const mail = { from, to, subject, html, text };
-  console.log(`[mailer] Attempting to send "${subject}" to ${to} from ${from}`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), cfg.timeoutMs);
 
+  try {
+    console.log(`[mailer] Sending "${subject}" via Resend HTTPS API (from ${cfg.from})`);
+    const response = await fetchImpl(RESEND_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: cfg.from,
+        to: recipients,
+        subject,
+        ...(html ? { html } : {}),
+        ...(text ? { text } : {}),
+      }),
+      signal: controller.signal,
+    });
+
+    const rawText = await response.text().catch(() => "");
+    let payload = {};
+    if (rawText) {
+      try {
+        payload = JSON.parse(rawText);
+      } catch {
+        payload = { message: rawText.slice(0, 200) };
+      }
+    }
+
+    if (!response.ok) {
+      const apiMessage =
+        payload?.message || payload?.error || `Resend API HTTP ${response.status}`;
+      const err = new Error(`Resend API error (${response.status}): ${apiMessage}`);
+      err.provider = "resend";
+      err.statusCode = response.status;
+      if (response.status === 401 || response.status === 403) {
+        err.code = "EAUTH";
+        err.retryable = false;
+      } else if (response.status === 400 || response.status === 422) {
+        err.code = "ERESEND_VALIDATION";
+        err.retryable = false;
+      } else {
+        err.code = "ERESEND_API";
+        err.retryable = response.status >= 500 || response.status === 429;
+      }
+      throw err;
+    }
+
+    const messageId = String(payload?.id || "").trim();
+    console.log(
+      `[mailer] ✅ Email accepted by Resend (MessageId: ${messageId || "unknown"})`
+    );
+    return {
+      provider: "resend",
+      id: messageId,
+      messageId,
+      accepted: recipients,
+    };
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      const timeoutErr = new Error(
+        `Resend HTTPS API request timed out after ${cfg.timeoutMs}ms`
+      );
+      timeoutErr.provider = "resend";
+      timeoutErr.code = "ETIMEDOUT";
+      timeoutErr.retryable = true;
+      throw timeoutErr;
+    }
+    if (!err.provider) {
+      err.provider = "resend";
+      if (!err.code) err.code = "ERESEND_NETWORK";
+      if (err.retryable === undefined) err.retryable = true;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendWithSmtp({ to, subject, html, text }, cfg, createTransportImpl = createTransporter) {
+  const mail = { from: cfg.from, to, subject, html, text };
+  console.log(`[mailer] Attempting SMTP send "${subject}" from ${cfg.from}`);
+
+  const primaryPort = cfg.port || 587;
   const attempts = [
-    { host: host || "smtp.gmail.com", port: port || 587, user, pass },
-    { host: host || "smtp.gmail.com", port: 465, user, pass },
+    { ...cfg, host: cfg.host || "smtp.gmail.com", port: primaryPort },
+    ...(primaryPort !== 465
+      ? [{ ...cfg, host: cfg.host || "smtp.gmail.com", port: 465 }]
+      : []),
   ];
 
   let lastError;
   for (let i = 0; i < attempts.length; i++) {
-    const cfg = attempts[i];
-    if (i > 0 && cfg.port === attempts[0].port) continue;
+    const attemptCfg = attempts[i];
+    let transport;
     try {
-      console.log(`[mailer] Connecting to ${cfg.host}:${cfg.port} as ${cfg.user}`);
-      const transport = createTransporter(cfg);
-      const info = await sendWithTransporter(transport, mail);
-      transport.close();
-      console.log(`[mailer] ✅ Email sent successfully to ${to} (MessageId: ${info.messageId})`);
-      return info;
-    } catch (err) {
-      lastError = err;
-      console.error(
-        `[mailer] ❌ Send via ${cfg.host}:${cfg.port} failed:`,
-        err.message,
-        "code:",
-        err.code,
-        "response:",
-        err.response
+      console.log(`[mailer] Connecting to ${attemptCfg.host}:${attemptCfg.port} via SMTP`);
+      transport = createTransportImpl(attemptCfg);
+      const info = await transport.sendMail(mail);
+      if (typeof transport.close === "function") transport.close();
+      console.log(
+        `[mailer] ✅ Email sent via SMTP (MessageId: ${info?.messageId || "unknown"})`
       );
+      return {
+        ...info,
+        provider: "smtp",
+      };
+    } catch (err) {
+      if (transport && typeof transport.close === "function") {
+        try {
+          transport.close();
+        } catch {
+          // Ignore close errors
+        }
+      }
+      lastError = err;
+      const errCode = String(err?.code || "").toUpperCase();
+      console.error(
+        `[mailer] ❌ SMTP send via ${attemptCfg.host}:${attemptCfg.port} failed:`,
+        err?.message || "Unknown SMTP error",
+        "code:",
+        errCode || "UNKNOWN"
+      );
+
+      // Fail fast on authentication rejection — do not retry another port
+      if (
+        errCode === "EAUTH" ||
+        /invalid login|authentication/i.test(String(err?.message || ""))
+      ) {
+        break;
+      }
     }
   }
 
-  throw lastError || new Error("Failed to send email");
+  throw lastError || new Error("Failed to send email via SMTP");
+}
+
+export async function sendMail({ to, subject, html, text }, options = {}) {
+  const env = options.env || process.env;
+  const fetchImpl = options.fetchImpl || fetch;
+  const createTransportImpl = options.createTransportImpl || createTransporter;
+
+  const resend = resendConfig(env);
+  const smtp = smtpConfig(env);
+  const resendReady = Boolean(resend.apiKey && resend.from);
+  const smtpReady = Boolean(smtp.user && smtp.pass);
+
+  if (!resendReady && !smtpReady) {
+    if (resend.apiKey && !resend.from) {
+      console.warn(
+        "[mailer] RESEND_API_KEY is set but RESEND_FROM_EMAIL is missing — email service not configured."
+      );
+    } else {
+      console.warn("[mailer] Email service not configured (no Resend or SMTP credentials).");
+    }
+    return { skipped: true };
+  }
+
+  // Primary transport: Resend HTTPS API (port 443)
+  if (resendReady) {
+    try {
+      return await sendWithResend({ to, subject, html, text }, resend, fetchImpl);
+    } catch (resendErr) {
+      console.error(
+        "[mailer] ❌ Resend delivery failed:",
+        resendErr.message,
+        "code:",
+        resendErr.code || "UNKNOWN"
+      );
+
+      const fallbackDisabled =
+        String(env.SMTP_FALLBACK_DISABLED || "").trim().toLowerCase() === "true";
+
+      // Only fall back to SMTP on transient/server Resend errors when SMTP is configured & enabled.
+      // Never fall back after a successful send (impossible here) or on deterministic 4xx validation/auth errors.
+      if (smtpReady && !fallbackDisabled && resendErr.retryable === true) {
+        console.warn("[mailer] Falling back to bounded SMTP transport after transient Resend error.");
+        return sendWithSmtp({ to, subject, html, text }, smtp, createTransportImpl);
+      }
+
+      throw resendErr;
+    }
+  }
+
+  // Fallback transport when Resend is not configured: bounded SMTP
+  return sendWithSmtp({ to, subject, html, text }, smtp, createTransportImpl);
 }
 
 export function passwordResetHtml({ name, resetUrl }) {
+  const safeName = escapeEmailHtml(name || "");
   return `
   <!DOCTYPE html>
   <html>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset Your Password - FlipsAura</title>
+    <title>Reset Your Password - Beplanr</title>
   </head>
   <body style="margin:0;padding:0;background-color:#FAF8F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#2D2D2D;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FAF8F5;padding:40px 10px;">
@@ -111,7 +354,7 @@ export function passwordResetHtml({ name, resetUrl }) {
             <!-- Header Banner -->
             <tr>
               <td style="background:linear-gradient(135deg,#8B1E3F 0%,#B83258 100%);padding:36px 32px;text-align:center;">
-                <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:1px;color:#FFFFFF;text-transform:uppercase;">FLIPSAURA</h1>
+                <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:1px;color:#FFFFFF;text-transform:uppercase;">BEPLANR</h1>
                 <p style="margin:8px 0 0;font-size:13px;color:#FDE8EE;letter-spacing:0.5px;">Your Wedding. Your Marketplace.</p>
               </td>
             </tr>
@@ -121,10 +364,10 @@ export function passwordResetHtml({ name, resetUrl }) {
               <td style="padding:36px 32px;">
                 <h2 style="margin:0 0 16px;font-size:20px;color:#1A1A1A;font-weight:600;">Password Reset Request</h2>
                 <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#555555;">
-                  Hello ${name ? name : ""},
+                  Hello ${safeName},
                 </p>
                 <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#555555;">
-                  We received a request to reset the password for your FlipsAura account. Click the button below to choose a new password:
+                  We received a request to reset the password for your Beplanr account. Click the button below to choose a new password (this link is valid for 24 hours):
                 </p>
 
                 <!-- CTA Button -->
@@ -136,7 +379,7 @@ export function passwordResetHtml({ name, resetUrl }) {
 
                 <div style="background:#FFF9F6;border-left:4px solid #D4AF37;padding:14px 18px;border-radius:6px;margin:28px 0;">
                   <p style="margin:0;font-size:13px;line-height:1.5;color:#855F10;">
-                    <strong>Notice:</strong> If you did not request a password reset, no action is needed and your account remains completely secure.
+                    <strong>Notice:</strong> This link expires in 24 hours and can only be used once. If you did not request a password reset, no action is needed and your account remains completely secure.
                   </p>
                 </div>
 
@@ -153,7 +396,7 @@ export function passwordResetHtml({ name, resetUrl }) {
             <tr>
               <td style="background-color:#FDF9F6;padding:24px 32px;text-align:center;border-top:1px solid #F0E6DE;">
                 <p style="margin:0;font-size:12px;color:#999999;">
-                  &copy; ${new Date().getFullYear()} FlipsAura. All rights reserved.
+                  &copy; ${new Date().getFullYear()} Beplanr. All rights reserved.
                 </p>
                 <p style="margin:6px 0 0;font-size:12px;color:#AAAAAA;">
                   Curating beautiful weddings with love and elegance.
@@ -169,12 +412,12 @@ export function passwordResetHtml({ name, resetUrl }) {
   `;
 }
 
-export async function sendPasswordResetMail({ to, name, resetUrl }) {
-  const subject = "Reset your FlipsAura password";
+export async function sendPasswordResetMail({ to, name, resetUrl }, options = {}) {
+  const subject = "Reset your Beplanr password";
   const html = passwordResetHtml({ name, resetUrl });
-  const text = `Hello ${name || ""},\n\nYou recently requested to reset your password for FlipsAura.\n\nPlease use the following link to reset your password (valid for 1 hour):\n${resetUrl}\n\nIf you did not request this, please ignore this email.\n\n— Team FlipsAura`;
+  const text = `Hello ${name || ""},\n\nYou recently requested to reset your password for Beplanr.\n\nPlease use the following link to reset your password (valid for 24 hours):\n${resetUrl}\n\nIf you did not request this, please ignore this email.\n\n— Team Beplanr`;
 
-  return sendMail({ to, subject, html, text });
+  return sendMail({ to, subject, html, text }, options);
 }
 
 export function vendorLoginCredentialsHtml({ name, email, password, loginUrl }) {
@@ -246,12 +489,12 @@ export function vendorLoginCredentialsHtml({ name, email, password, loginUrl }) 
   `;
 }
 
-export async function sendVendorLoginMail({ to, name, email, password, loginUrl }) {
+export async function sendVendorLoginMail({ to, name, email, password, loginUrl }, options = {}) {
   const subject = "Your FlipsAura vendor login details";
   const html = vendorLoginCredentialsHtml({ name, email, password, loginUrl });
   const text = `Hello ${name || "Partner"},\n\nAn administrator has created login access for your FlipsAura vendor account.\n\nEmail: ${email}\nPassword: ${password}\n\nSign in here: ${loginUrl}\n\nPlease change this password after your first login.\n\n— Team FlipsAura`;
 
-  return sendMail({ to, subject, html, text });
+  return sendMail({ to, subject, html, text }, options);
 }
 
 export function bookingConfirmationHtml({

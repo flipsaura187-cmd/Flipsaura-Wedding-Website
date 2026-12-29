@@ -37,7 +37,19 @@ export default function ForgotPasswordPage() {
       setMessage(data.message || t("forgotPassword.defaultSuccess"));
     } catch (err) {
       const data = err.response?.data;
-      setError(data?.error || err.message || t("forgotPassword.errors.sendFailed"));
+      if (data?.error) {
+        setError(data.error);
+      } else if (err?.code === "ECONNABORTED" || /timeout/i.test(String(err?.message || ""))) {
+        setError(
+          "The email service took too long to respond. Please try again in a moment or contact support."
+        );
+      } else if (err?.response?.status === 503) {
+        setError(
+          "Email service is temporarily unavailable. Please try again later or contact support."
+        );
+      } else {
+        setError(err.message || t("forgotPassword.errors.sendFailed"));
+      }
     } finally {
       setLoading(false);
     }

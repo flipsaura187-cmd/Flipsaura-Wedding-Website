@@ -217,6 +217,8 @@ export default function HomePage() {
 
   return (
     <>
+      <h1 className="sr-only">Beplanr — Wedding Venues, Decor &amp; Event Planning</h1>
+
       {/* Hero Section with Event Notification Banner */}
       <div className="relative">
         <EventNotificationBanner />

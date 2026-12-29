@@ -60,3 +60,71 @@ export function getCategoryFallbackImage(categoryOrSlug, categoryName = "") {
   if (combined.includes("hotel")) return "/images/categories/hotels.jpg";
   return "/images/categories/venues.jpg";
 }
+
+/**
+ * Returns true if the URL is a generic category stock photograph (not a vendor-specific portfolio photo).
+ * Used to avoid displaying the same stock couple/mehndi photograph across multiple unrelated vendor cards.
+ */
+export function isGenericCategoryImage(url) {
+  if (!url || typeof url !== "string") return true;
+  const clean = url.trim().toLowerCase();
+  if (!clean) return true;
+  return (
+    clean.startsWith("/images/categories/") ||
+    /\/flipsaura\/categories\/category_/i.test(clean)
+  );
+}
+
+/**
+ * Returns neutral category label & visual theme key for the category-specific vendor placeholder card.
+ */
+export function getCategoryPlaceholderMeta(categoryOrSlug, categoryName = "") {
+  const slug = String(
+    typeof categoryOrSlug === "object" && categoryOrSlug !== null
+      ? categoryOrSlug.slug || ""
+      : categoryOrSlug || ""
+  )
+    .trim()
+    .toLowerCase();
+  const name = String(
+    (typeof categoryOrSlug === "object" && categoryOrSlug !== null
+      ? categoryOrSlug.name || ""
+      : "") ||
+      categoryName ||
+      ""
+  )
+    .trim();
+  const combined = `${slug} ${name.toLowerCase()}`;
+
+  if (combined.includes("photograph") || combined.includes("videograph")) {
+    return { kind: "photography", label: name || "Photography & Videography" };
+  }
+  if (combined.includes("mehndi") || combined.includes("mehandi")) {
+    return { kind: "mehndi", label: name || "Mehndi Services" };
+  }
+  if (combined.includes("makeup") || combined.includes("grooming")) {
+    return { kind: "makeup", label: name || "Makeup & Grooming" };
+  }
+  if (combined.includes("planning") || combined.includes("decor")) {
+    return { kind: "decor", label: name || "Planning & Decor" };
+  }
+  if (combined.includes("home setup") || combined.includes("home-setup") || combined.includes("pandal")) {
+    return { kind: "homesetup", label: name || "Home Setup" };
+  }
+  if (combined.includes("catering") || combined.includes("food")) {
+    return { kind: "catering", label: name || "Food & Catering" };
+  }
+  if (combined.includes("transport") || combined.includes("vehicle") || combined.includes("car")) {
+    return { kind: "transport", label: name || "Wedding Transport" };
+  }
+  if (combined.includes("music") || combined.includes("orchestra") || combined.includes("singer")) {
+    return { kind: "music", label: name || "Music & Live Band" };
+  }
+  if (combined.includes("pandit") || combined.includes("priest")) {
+    return { kind: "pandit", label: name || "Pandit & Rituals" };
+  }
+  if (combined.includes("hotel")) {
+    return { kind: "hotel", label: name || "Hotels & Stays" };
+  }
+  return { kind: "venue", label: name || "Wedding Service" };
+}

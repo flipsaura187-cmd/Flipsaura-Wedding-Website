@@ -1,11 +1,40 @@
+import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  Camera,
+  Sparkles,
+  Flower2,
+  UtensilsCrossed,
+  Car,
+  Music,
+  Building2,
+  Flame,
+  Home,
+} from "lucide-react";
 import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
 import { getDiscountSummary } from "@/lib/pricingUtils";
-import { getCategoryFallbackImage } from "@/lib/categoryFallback";
+import {
+  getCategoryPlaceholderMeta,
+  isGenericCategoryImage,
+} from "@/lib/categoryFallback";
+
+const PLACEHOLDER_ICON_MAP = {
+  photography: Camera,
+  mehndi: Sparkles,
+  makeup: Sparkles,
+  decor: Flower2,
+  homesetup: Home,
+  catering: UtensilsCrossed,
+  transport: Car,
+  music: Music,
+  pandit: Flame,
+  hotel: Building2,
+  venue: Building2,
+};
 
 export default function ItemCard({ item }) {
   const { t } = useTranslation("common");
@@ -155,38 +184,55 @@ export default function ItemCard({ item }) {
 
   const detailHref = isVenue ? `/venue_details/${item._id}` : `/product/${item._id}`;
   const discount = getDiscountSummary(item, cardDisplayPrice);
-  const categoryFallbackImg = isPhotography
-    ? "/images/categories/photography.jpg"
-    : getCategoryFallbackImage(item.category);
+
+  // Only render authentic vendor-specific photos; if missing, generic stock, or broken (e.g. hotlink-blocked),
+  // display a clean category-specific neutral placeholder instead of repeating a stock photo across vendors.
+  const authenticImages = useMemo(
+    () =>
+      (Array.isArray(item.images) ? item.images : []).filter(
+        (u) => typeof u === "string" && u.trim() && !isGenericCategoryImage(u)
+      ),
+    [item.images]
+  );
+  const [imgAttemptIdx, setImgAttemptIdx] = useState(0);
+  const activeVendorImg = authenticImages[imgAttemptIdx] || null;
+  const placeholderMeta = getCategoryPlaceholderMeta(
+    isPhotography ? "photographer-videographer" : item.category
+  );
+  const PlaceholderIcon = PLACEHOLDER_ICON_MAP[placeholderMeta.kind] || Building2;
 
   return (
     <div className="group flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-brand-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
       <Link href={detailHref} className="block">
         <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
-          {item.images?.[0] ? (
+          {activeVendorImg ? (
             <img
-              src={cldUrl(item.images[0], "f_auto,q_auto,w_600")}
+              src={cldUrl(activeVendorImg, "f_auto,q_auto,w_600")}
               alt={item.title || t("itemCard.weddingListingAlt")}
               width={600}
               height={450}
               loading="lazy"
               decoding="async"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = categoryFallbackImg;
+              onError={() => {
+                setImgAttemptIdx((prev) => prev + 1);
               }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
-            <img
-              src={categoryFallbackImg}
-              alt={item.title || t("itemCard.weddingListingAlt")}
-              width={600}
-              height={450}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover"
-            />
+            <div
+              data-testid="category-neutral-placeholder"
+              className="w-full h-full flex flex-col items-center justify-center px-5 text-center bg-gradient-to-br from-[#FCF8F3] via-[#F9EFF2] to-[#F3E4E8] border-b border-brand-100/60"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-white/90 border border-brand-200/70 shadow-xs flex items-center justify-center text-brand-700 mb-2.5">
+                <PlaceholderIcon className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
+                {placeholderMeta.label}
+              </span>
+              <span className="text-[11px] text-muted mt-1 line-clamp-1">
+                Portfolio photo coming soon
+              </span>
+            </div>
           )}
           {item.featured && (
             <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">

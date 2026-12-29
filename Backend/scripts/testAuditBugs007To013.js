@@ -120,7 +120,7 @@ runTest("BUG-011: Vite manualChunks splits firebase/i18n/capacitor/locales and o
   assert.ok(!homeSrc.includes("/images/categories/home-setup.webp"), "Broken home-setup.webp fallback must be replaced with .jpg");
 
   const itemCardSrc = fs.readFileSync(path.join(frontendSrc, "components/ItemCard.jsx"), "utf8");
-  assert.ok(itemCardSrc.includes("getCategoryFallbackImage"), "ItemCard must use category-specific fallback instead of hardcoded venues.webp");
+  assert.ok(itemCardSrc.includes("isGenericCategoryImage") && itemCardSrc.includes("category-neutral-placeholder"), "ItemCard must render category-specific neutral placeholder instead of repeating stock photos");
   assert.ok(!itemCardSrc.includes("/images/categories/venues.webp"), "ItemCard must not hardcode venues.webp for all categories");
 
   const heroSrc = fs.readFileSync(path.join(frontendSrc, "components/Hero.jsx"), "utf8");

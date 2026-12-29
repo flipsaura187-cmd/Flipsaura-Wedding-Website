@@ -1187,7 +1187,7 @@ export default function CheckoutPageCom() {
                 {item.images?.[0] ? (
                   <img
                     src={cldUrl(item.images[0], "f_auto,q_auto,w_200")}
-                    alt=""
+                    alt={item.title || "Wedding service"}
                     width={96}
                     height={96}
                     loading="lazy"

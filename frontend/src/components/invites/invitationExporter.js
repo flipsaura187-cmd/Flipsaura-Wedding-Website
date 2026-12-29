@@ -48,7 +48,7 @@ export function isSafePreviewInvitationUrl(rawUrl) {
   }
 }
 
-const CANONICAL_PUBLIC_ORIGIN = "https://beplanr.com";
+const CANONICAL_PUBLIC_ORIGIN = "https://www.beplanr.com";
 
 export function isLegacyVercelHost(hostname = "") {
   const host = String(hostname || "").trim().toLowerCase();
@@ -432,9 +432,11 @@ export async function renderInvitationToCanvas({
   const profile = resolveTemplateProfile(layoutKey);
   const isDark = Boolean(
     profile.isDark ||
+      layoutKey === "starlight-seal-gates" ||
       layoutKey === "starlight-velvet-mehfil" ||
       layoutKey === "plum-velvet-envelope" ||
-      layoutKey === "burgundy-blossom-3d"
+      (layoutKey === "burgundy-blossom-3d" &&
+        designOverrides?.colorTheme === "burgundy-gold")
   );
 
   const bgColor = isDark

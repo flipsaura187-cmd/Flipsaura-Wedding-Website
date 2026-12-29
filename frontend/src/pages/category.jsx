@@ -11,6 +11,7 @@ import VenueListingView from "@/components/venue/VenueListingView";
 import HomeSetupListingView from "@/components/homesetup/HomeSetupListingView";
 import VehiclesPage from "@/pages/vehicles";
 import { getPublicShowcaseInvitations } from "@/api/invitations";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 import {
   fetchCategoryItems,
   fetchFilterMeta,
@@ -266,9 +267,42 @@ function StandardCategoryPage({ slug }) {
   const unitLabel = filterMeta.pricingUnit?.label || "₹";
   const unitShort = filterMeta.pricingUnit?.short || "unit";
 
+  const categoryCanonical = `${CANONICAL_ORIGIN}/categories/${encodeURIComponent(slug || "")}`;
+  usePageMeta({
+    title: `${formattedCategoryTitle} in Patna & Bihar | Beplanr`,
+    description: `Compare and book verified ${formattedCategoryTitle.toLowerCase()} across Patna, Gaya, Muzaffarpur, Bhagalpur and all Bihar districts on Beplanr.`,
+    canonical: categoryCanonical,
+    jsonLdId: "category-schema",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+            { "@type": "ListItem", position: 2, name: formattedCategoryTitle, item: categoryCanonical },
+          ],
+        },
+        {
+          "@type": "CollectionPage",
+          name: `${formattedCategoryTitle} in Patna & Bihar`,
+          url: categoryCanonical,
+        },
+      ],
+    },
+  });
+
   return (
     <section className="py-6 sm:py-8 md:py-12 bg-white min-h-[70vh] w-full">
       <div className="w-full px-2.5 sm:px-6 lg:px-10 xl:px-12">
+        <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-xs text-muted">
+          <Link href="/" className="hover:text-brand-600 transition-colors">
+            Home
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-medium text-ink capitalize">{formattedCategoryTitle}</span>
+        </nav>
+
         {/* Category Header */}
         <div className="mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
@@ -729,6 +763,16 @@ function StandardCategoryPage({ slug }) {
 
         {/* Pagination */}
         <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+
+        {/* Category SEO Context */}
+        <div className="mt-10 rounded-2xl border border-brand-100 bg-brand-50/35 p-5 sm:p-6">
+          <h2 className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">
+            Book Verified {formattedCategoryTitle} Across Patna &amp; Bihar
+          </h2>
+          <p className="text-xs sm:text-sm text-muted leading-relaxed">
+            Explore curated {formattedCategoryTitle.toLowerCase()} listings on Beplanr with transparent pricing, package comparisons, and district-wise filters covering Patna, Gaya, Muzaffarpur, Bhagalpur, Darbhanga, Aurangabad, and all 38 districts of Bihar.
+          </p>
+        </div>
       </div>
     </section>
   );

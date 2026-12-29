@@ -22,6 +22,7 @@ export default function StepDesignPersonalization({
   draft,
   templates = [],
   pkgLimits,
+  isPublished = false,
   isAuthenticated = false,
   apiOffline = false,
   onSelectTemplate,
@@ -84,14 +85,20 @@ export default function StepDesignPersonalization({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {templates.map((tpl) => {
             const active = tpl.slug === draft.templateSlug;
+            const disabledSwitch = Boolean(isPublished && !active);
             return (
               <button
                 key={tpl.slug}
                 type="button"
-                onClick={() => onSelectTemplate?.(tpl)}
+                disabled={disabledSwitch}
+                onClick={() => {
+                  if (!disabledSwitch) onSelectTemplate?.(tpl);
+                }}
                 className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-all ${
                   active
                     ? "border-wine bg-rose-50/70 ring-1 ring-wine/40"
+                    : disabledSwitch
+                    ? "border-amber-900/10 bg-stone-50 opacity-55 cursor-not-allowed"
                     : "border-amber-900/15 bg-white hover:bg-champagne/40"
                 }`}
               >
@@ -111,6 +118,11 @@ export default function StepDesignPersonalization({
             );
           })}
         </div>
+        {isPublished && (
+          <p className="mt-1.5 text-[11px] text-muted">
+            Template switching is locked in the editor for published invitations. Use the same-tier template switcher in My Invitations to switch templates without re-paying.
+          </p>
+        )}
       </div>
 
       {/* Approved Accent Colors */}

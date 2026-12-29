@@ -13,6 +13,85 @@ import HomePage from "@/pages/home";
 import CustomerSessionSync from "@/components/customer/CustomerSessionSync";
 import NativeAppController from "@/components/native/NativeAppController";
 import { isCustomerOnlyApp } from "@/utils/nativeBridge";
+import { applyPageMeta, DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "@/lib/usePageMeta";
+
+const STATIC_ROUTE_META = {
+  "/": {
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
+  "/about": {
+    title: "About Beplanr — Wedding & Event Planning Platform in Bihar",
+    description: "Learn about Beplanr, your trusted wedding and event planning marketplace connecting families with verified venues, caterers, photographers, and decorators in Patna & Bihar.",
+    canonicalOverride: "https://www.beplanr.com/",
+  },
+  "/contact": {
+    title: "Contact Beplanr — Wedding Planning Support in Patna & Bihar",
+    description: "Reach Beplanr support at contact@beplanr.com or +91 7016973928 for wedding venue bookings, vendor listings, and digital invitation help across Bihar.",
+  },
+  "/events": {
+    title: "Wedding Events & Bridal Contests in Bihar | Beplanr",
+    description: "Explore upcoming wedding exhibitions, bridal contests, and live cultural events curated by Beplanr across Patna and Bihar.",
+  },
+  "/blogs": {
+    title: "Wedding Planning Tips, Decor Ideas & Guides | Beplanr Blog",
+    description: "Read expert Indian wedding planning guides, Bihar venue checklists, bridal makeup tips, mehndi trends, and budget advice on the Beplanr Blog.",
+  },
+  "/invites": {
+    title: "Digital Wedding Invitations & E-Invites Builder | Beplanr",
+    description: "Create luxury animated Indian digital wedding invitations with 3D royal gates, waxed-seal envelopes, WhatsApp sharing, and printable keepsakes on Beplanr.",
+  },
+  "/vehicles": {
+    title: "Wedding Cars, Baraat Transport & Bus Rentals in Bihar | Beplanr",
+    description: "Book decorated luxury wedding cars, vintage cars, SUVs, tempo travellers, and baraat buses across Patna and Bihar on Beplanr.",
+  },
+  "/venues": {
+    title: "Wedding Venues, Banquet Halls & Marriage Lawns in Patna & Bihar | Beplanr",
+    description: "Compare verified banquet halls, marriage gardens, resorts, and wedding venues across Patna, Gaya, Muzaffarpur, and all Bihar districts on Beplanr.",
+    canonicalOverride: "https://www.beplanr.com/categories/venues",
+  },
+  "/privacy-policy": {
+    title: "Privacy Policy | Beplanr",
+    description: "Read the Beplanr privacy policy covering customer bookings, vendor listings, digital invitations, and data protection.",
+  },
+  "/terms-of-service": {
+    title: "Terms of Service | Beplanr",
+    description: "Review the terms and conditions governing wedding vendor bookings, digital invitations, and platform usage on Beplanr.",
+  },
+  "/refund-cancellation-policy": {
+    title: "Refund & Cancellation Policy | Beplanr",
+    description: "Understand Beplanr's transparent refund and cancellation policy for wedding venue bookings, vendor services, and digital invitations.",
+  },
+  "/shipping-policy": {
+    title: "Shipping & Delivery Policy | Beplanr",
+    description: "Learn about delivery timelines for physical wedding invitations, gifts, and digital wedding services on Beplanr.",
+  },
+};
+
+function NotFoundPage() {
+  useEffect(() => {
+    applyPageMeta({
+      title: "Page Not Found | Beplanr",
+      description: "The requested Beplanr page could not be found.",
+      noindex: true,
+    });
+  }, []);
+  return (
+    <section className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-16 text-center bg-white">
+      <p className="text-xs font-bold uppercase tracking-widest text-brand-600 mb-2">404</p>
+      <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ink mb-3">Page Not Found</h1>
+      <p className="text-sm text-muted max-w-md mb-6">
+        The page you are looking for may have moved or no longer exists. Explore verified wedding venues, vendors, and digital invitations on Beplanr.
+      </p>
+      <a
+        href="/"
+        className="inline-flex items-center rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
+      >
+        Back to Beplanr Home
+      </a>
+    </section>
+  );
+}
 
 const BeplanrChatWidget = lazyWithRetry(() => import("@/components/chat/BeplanrChatWidget"));
 
@@ -113,16 +192,47 @@ function AppShell() {
       pathname.startsWith("/admin") ||
       pathname.startsWith("/vendor") ||
       pathname.startsWith("/preview/");
+    const isTransactionalOrPrivate =
+      isNonPublicRoute ||
+      pathname === "/login" ||
+      pathname === "/register" ||
+      pathname === "/forgot-password" ||
+      pathname === "/verify-otp" ||
+      pathname === "/reset-password" ||
+      pathname === "/cart" ||
+      pathname === "/checkout" ||
+      pathname === "/account" ||
+      pathname === "/booking-success" ||
+      pathname.startsWith("/invites/builder") ||
+      pathname.startsWith("/events/registration");
+
+    const normalizedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+    const routeMeta = STATIC_ROUTE_META[normalizedPath];
+
     if (!isNonPublicRoute) {
-      const normalizedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
-      const canonicalHref = `https://www.beplanr.com${normalizedPath}`;
-      let link = document.querySelector('link[rel="canonical"]');
-      if (!link) {
-        link = document.createElement("link");
-        link.setAttribute("rel", "canonical");
-        document.head.appendChild(link);
+      const canonicalHref =
+        routeMeta?.canonicalOverride || `https://www.beplanr.com${normalizedPath}`;
+      if (!isTransactionalOrPrivate) {
+        let link = document.querySelector('link[rel="canonical"]');
+        if (!link) {
+          link = document.createElement("link");
+          link.setAttribute("rel", "canonical");
+          document.head.appendChild(link);
+        }
+        link.setAttribute("href", canonicalHref);
       }
-      link.setAttribute("href", canonicalHref);
+      applyPageMeta({
+        title: routeMeta?.title || DEFAULT_TITLE,
+        description: routeMeta?.description || DEFAULT_DESCRIPTION,
+        canonical: isTransactionalOrPrivate ? undefined : canonicalHref,
+        noindex: isTransactionalOrPrivate,
+      });
+    } else {
+      applyPageMeta({
+        title: "Beplanr",
+        description: DEFAULT_DESCRIPTION,
+        noindex: true,
+      });
     }
   }, [pathname]);
 
@@ -237,16 +347,18 @@ function AppShell() {
               <Route path="/hotels" element={<Navigate to="/categories/hotels" replace />} />
               <Route path="/photography" element={<Navigate to="/categories/photographer-videographer" replace />} />
               <Route path="/mehandi" element={<Navigate to="/categories/mehndi-services" replace />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
       </main>
 
       {!isStandaloneInvite && <Footer />}
-      <Suspense fallback={null}>
-        <BeplanrChatWidget />
-      </Suspense>
+      {!isStandaloneInvite && (
+        <Suspense fallback={null}>
+          <BeplanrChatWidget />
+        </Suspense>
+      )}
     </>
   );
 }

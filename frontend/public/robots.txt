@@ -1,4 +1,18 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /vendor
+Disallow: /cart
+Disallow: /checkout
+Disallow: /account
+Disallow: /login
+Disallow: /register
+Disallow: /verify-otp
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /preview/
+Disallow: /booking-success
+Disallow: /invites/builder
+Disallow: /events/registration/
 
 Sitemap: https://www.beplanr.com/sitemap.xml

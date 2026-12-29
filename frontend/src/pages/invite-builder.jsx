@@ -188,6 +188,7 @@ export default function InviteBuilderPage() {
   const [sharePreviewBusy, setSharePreviewBusy] = useState(false);
   const [sharePreviewData, setSharePreviewData] = useState(null);
   const [sharePreviewOpen, setSharePreviewOpen] = useState(false);
+  const [fullscreenPreviewOpen, setFullscreenPreviewOpen] = useState(false);
 
   const hasMountedDraftRef = useRef(false);
 
@@ -256,9 +257,7 @@ export default function InviteBuilderPage() {
           const restoredPrefs = serverInv.design?.customPreferences;
           const isTimeOptional = isTemplate7Or8(matchedTpl);
           const serverContent = serverInv.content || {};
-          const splitTime = isTimeOptional
-            ? splitSavedTimeRange(serverContent.weddingTime || "")
-            : null;
+          const splitTime = splitSavedTimeRange(serverContent.weddingTime || "");
           const hydratedEvents =
             isTimeOptional && Array.isArray(serverContent.events)
               ? serverContent.events.map((ev) => ({
@@ -276,19 +275,15 @@ export default function InviteBuilderPage() {
             templateSlug: matchedTpl.slug,
             selectedPackageCode: serverInv.paidPackageCode || serverInv.selectedPackageCode || base.selectedPackageCode,
             desiredSlug: serverInv.slug || "",
-            ...(isTimeOptional ? { weddingEndTime: splitTime.endTime } : {}),
+            weddingEndTime: splitTime.endTime,
             designPreferences: restoredPrefs && typeof restoredPrefs === "object"
               ? { ...base.designPreferences, ...restoredPrefs }
               : base.designPreferences,
             content: {
               ...base.content,
               ...serverContent,
-              ...(isTimeOptional
-                ? {
-                    weddingTime: splitTime.startTime,
-                    ...(Array.isArray(hydratedEvents) ? { events: hydratedEvents } : {}),
-                  }
-                : {}),
+              weddingTime: splitTime.startTime,
+              ...(Array.isArray(hydratedEvents) ? { events: hydratedEvents } : {}),
             },
           });
           if (!adminEditId && serverInv.status === "PUBLISHED" && serverInv.watermarked === false && serverInv.slug) {
@@ -828,10 +823,18 @@ export default function InviteBuilderPage() {
 
             if (finalData?.status === "PUBLISHED" && finalData?.slug) {
               clearLocalBuilderDraft(draft.templateSlug, currentUserId);
+              const resolvedPkg = finalData.paidPackageCode || draft.selectedPackageCode;
+              setDraft((prev) => ({
+                ...prev,
+                status: "PUBLISHED",
+                paidPackageCode: resolvedPkg,
+                selectedPackageCode: resolvedPkg,
+                desiredSlug: finalData.slug,
+              }));
               setPublishedResult({
                 slug: finalData.slug,
                 publicUrl: normalizePublicInvitationUrl(finalData.publicUrl, finalData.slug),
-                packageCode: finalData.paidPackageCode || draft.selectedPackageCode,
+                packageCode: resolvedPkg,
               });
               setCheckoutStatus("published");
             } else {
@@ -970,7 +973,7 @@ export default function InviteBuilderPage() {
                   {t("builder.cancel")}
                 </button>
               </div>
-            ) : (
+            ) : !isPublished ? (
               <button
                 type="button"
                 onClick={() => setConfirmDiscard(true)}
@@ -979,7 +982,7 @@ export default function InviteBuilderPage() {
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t("builder.discardDraft")}</span>
               </button>
-            )}
+            ) : null}
           </div>
         </div>
       </header>
@@ -1096,11 +1099,13 @@ export default function InviteBuilderPage() {
             {currentStep === 0 && (
               <StepCoupleDetails
                 content={draft.content}
+                designPreferences={draft.designPreferences}
                 layoutKey={activeTemplate?.layoutKey}
                 pkgLimits={pkgLimits}
                 isAuthenticated={Boolean(user)}
                 apiOffline={apiOffline}
                 onUpdateContent={updateContent}
+                onUpdateDesign={updateDesignPreferences}
                 onRequestUpgrade={(targetCode) => {
                   handleSelectPackage(targetCode);
                 }}
@@ -1159,6 +1164,7 @@ export default function InviteBuilderPage() {
                 draft={draft}
                 templates={templates}
                 pkgLimits={pkgLimits}
+                isPublished={isPublished}
                 isAuthenticated={Boolean(user)}
                 apiOffline={apiOffline}
                 isBurgundyBlossom={
@@ -1301,6 +1307,16 @@ export default function InviteBuilderPage() {
                     <span>{t("builder.replayIntro")}</span>
                   </button>
 
+                  <button
+                    type="button"
+                    data-testid="builder-fullscreen-preview-btn"
+                    onClick={() => setFullscreenPreviewOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-amber-900/15 bg-ivory px-2.5 py-1 text-[11px] font-semibold text-espresso hover:bg-champagne/70"
+                  >
+                    <span>⛶</span>
+                    <span>{t("builder.fullScreen", { defaultValue: "Full Screen" })}</span>
+                  </button>
+
                   {!publishedResult && !draft.adminTargetId && (
                     <button
                       type="button"
@@ -1355,6 +1371,52 @@ export default function InviteBuilderPage() {
           </aside>
         </div>
       </div>
+
+      {fullscreenPreviewOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="builder-fullscreen-preview-modal"
+          className="fixed inset-0 z-50 flex flex-col bg-espresso/95 backdrop-blur-sm"
+        >
+          <div className="flex items-center justify-between border-b border-white/15 px-4 py-3 text-ivory">
+            <span className="text-xs font-semibold uppercase tracking-wider">
+              {activeTemplate?.name || "Invitation Preview"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setFullscreenPreviewOpen(false)}
+              className="rounded-xl border border-white/25 px-3 py-1 text-xs font-semibold text-ivory hover:bg-white/10"
+            >
+              ✕ {t("builder.close", { defaultValue: "Close" })}
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3 sm:p-6">
+            <div className="mx-auto w-full max-w-[680px]">
+              <InvitationRenderer
+                template={activeTemplate}
+                packageTier={activePackage.code}
+                content={draft.content}
+                watermark={!publishedResult}
+                watermarkLabel={!publishedResult ? "UNPAID PREVIEW" : undefined}
+                interactiveOpening={Boolean(draft.content.openingAnimationEnabled ?? true)}
+                replayKey={replayKey}
+                allowMusic={Boolean(pkgLimits.allowMusic && draft.content.music?.enabled)}
+                demoShowcase={false}
+                compact={false}
+                designOverrides={draft.designPreferences}
+                weddingEndTime={draft.weddingEndTime}
+                timeZone={draft.timeZone}
+                venueInstructions={draft.venueInstructions}
+                showCountdown={Boolean(pkgLimits.allowCountdown)}
+                showLoveStory={Boolean(pkgLimits.allowLoveStory)}
+                allowRsvp={Boolean(pkgLimits.allowRsvp)}
+                allowGuestWishes={Boolean(pkgLimits.allowGuestWishes)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <SharePreviewModal
         isOpen={sharePreviewOpen}

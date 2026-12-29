@@ -1251,13 +1251,19 @@ export default function InvitationRenderer({
         visible={Boolean(watermark)}
         label={watermarkLabel}
         compact={compact || heroSummaryMode}
-        isDark={Boolean(isStarlightTheme || isPlumVelvet)}
+        isDark={Boolean(
+          isStarlightTheme ||
+            (isPlumVelvet && (!isBurgundyBlossom || blossomColorTheme === "burgundy-gold"))
+        )}
       />
 
       {isBurgundyBlossom ? (
         <BurgundyBlossomEditorialSuite
           merged={merged}
           blossomColorTheme={blossomColorTheme}
+          demoShowcase={Boolean(demoShowcase)}
+          watermark={Boolean(watermark)}
+          watermarkLabel={watermarkLabel}
           familyDisplayOrder={plumFamilyOrder}
           showDressCode={plumShowDressCode}
           showHospitality={plumShowHospitality}

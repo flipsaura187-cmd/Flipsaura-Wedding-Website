@@ -17,7 +17,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4 className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.explore")}</h4>
+          <p className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.explore")}</p>
           <ul className="space-y-2 text-sm text-muted">
             <li><Link href="/categories/venues" className="hover:text-brand-600 transition-colors">{t("footer.venues")}</Link></li>
             <li><Link href="/categories/home-setup-pandal-tent-dj" className="hover:text-brand-600 transition-colors">{t("footer.homeSetup")}</Link></li>
@@ -29,7 +29,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4 className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.company")}</h4>
+          <p className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.company")}</p>
           <ul className="space-y-2 text-sm text-muted">
             <li><Link href="/about" className="hover:text-brand-600 transition-colors">{t("footer.aboutBeplanr")}</Link></li>
             <li><Link href="/contact" className="hover:text-brand-600 transition-colors">{t("footer.contactUs")}</Link></li>
@@ -40,7 +40,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4 className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.policies")}</h4>
+          <p className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.policies")}</p>
           <ul className="space-y-2 text-sm text-muted">
             <li><Link href="/terms-of-service" className="hover:text-brand-600 transition-colors">{t("footer.termsOfService")}</Link></li>
             <li><Link href="/privacy-policy" className="hover:text-brand-600 transition-colors">{t("footer.privacyPolicy")}</Link></li>
@@ -50,7 +50,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4 className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.getInTouch")}</h4>
+          <p className="font-serif font-bold text-ink text-base mb-3.5">{t("footer.getInTouch")}</p>
           <ul className="space-y-2.5 text-sm text-muted">
             <li>
               <a href="mailto:contact@beplanr.com" className="hover:text-brand-600 transition-colors break-all">

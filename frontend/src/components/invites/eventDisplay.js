@@ -44,6 +44,7 @@ export function resolveEventDisplay(eventItem = {}, fallbackLabel = DEFAULT_CERE
       heading,
       categoryLabel: safeFallback,
       summaryLabel: heading,
+      showCategoryLabel: false,
     };
   }
 
@@ -51,11 +52,15 @@ export function resolveEventDisplay(eventItem = {}, fallbackLabel = DEFAULT_CERE
   const heading = rawTitle || predefinedType || safeFallback;
   const categoryLabel = predefinedType || safeFallback;
   const summaryLabel = predefinedType || heading;
+  const showCategoryLabel =
+    Boolean(categoryLabel) &&
+    categoryLabel.toLowerCase() !== heading.toLowerCase();
 
   return {
     isCustom: false,
     heading,
     categoryLabel,
     summaryLabel,
+    showCategoryLabel,
   };
 }

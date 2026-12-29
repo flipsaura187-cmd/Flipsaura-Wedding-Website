@@ -290,8 +290,8 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
   const strictContent = {
     brideName: String(content.brideName || "").slice(0, 100),
     groomName: String(content.groomName || "").slice(0, 100),
-    ...(String(content.brideBio || "").trim() ? { brideBio: String(content.brideBio).slice(0, 320) } : {}),
-    ...(String(content.groomBio || "").trim() ? { groomBio: String(content.groomBio).slice(0, 320) } : {}),
+    brideBio: String(content.brideBio || "").slice(0, 320),
+    groomBio: String(content.groomBio || "").slice(0, 320),
     monogramInitials: String(content.monogramInitials || "").slice(0, 16),
     headerBlessing: String(content.headerBlessing || "").slice(0, 200),
     weddingDate: String(content.weddingDate || "").slice(0, 40),
@@ -329,27 +329,13 @@ export function serializeDraftForBackend(draft, pkgLimits = {}) {
       venueName: String(content.primaryVenue?.venueName || "").slice(0, 180),
       manualAddress: String(content.primaryVenue?.manualAddress || "").slice(0, 450),
       landmark: String(content.primaryVenue?.landmark || "").slice(0, 160),
-      ...(String(content.primaryVenue?.mapUrl || "").trim()
-        ? { mapUrl: String(content.primaryVenue.mapUrl).trim().slice(0, 600) }
-        : {}),
+      mapUrl: String(content.primaryVenue?.mapUrl || "").trim().slice(0, 600),
     },
     gallery: safeGallery,
     personalMessage: String(content.personalMessage || "").slice(0, 1200),
-    ...(String(content.dressCodeNote || "").trim()
-      ? { dressCodeNote: String(content.dressCodeNote).slice(0, 240) }
-      : draft.templateSlug === "royal-plum-velvet-envelope" ||
-        draft.templateSlug === "burgundy-blossom-atelier"
-      ? { dressCodeNote: "" }
-      : {}),
-    ...(String(content.specialNotes || "").trim()
-      ? { specialNotes: String(content.specialNotes).slice(0, 500) }
-      : draft.templateSlug === "royal-plum-velvet-envelope" ||
-        draft.templateSlug === "burgundy-blossom-atelier"
-      ? { specialNotes: "" }
-      : {}),
-    ...(String(content.thankYouNote || "").trim()
-      ? { thankYouNote: String(content.thankYouNote).slice(0, 320) }
-      : {}),
+    dressCodeNote: String(content.dressCodeNote || "").slice(0, 240),
+    specialNotes: String(content.specialNotes || "").slice(0, 500),
+    thankYouNote: String(content.thankYouNote || "").slice(0, 320),
     music: {
       enabled: Boolean(pkgLimits.allowMusic && content.music?.enabled),
       trackKey: String(content.music?.trackKey || "shehnai-soft").slice(0, 60),

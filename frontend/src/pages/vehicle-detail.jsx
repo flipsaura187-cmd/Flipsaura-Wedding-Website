@@ -381,7 +381,7 @@ export default function VehicleDetailPage() {
                     >
                       <img
                         src={cldUrl(img, "f_auto,q_auto,w_200")}
-                        alt={`Thumb ${i}`}
+                        alt={`${vehicle?.name || "Wedding vehicle"} photo ${i + 1}`}
                         width={80}
                         height={56}
                         loading="lazy"

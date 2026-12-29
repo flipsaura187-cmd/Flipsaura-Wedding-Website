@@ -476,16 +476,6 @@ export default function MyInvitationsSection({ onCountChange }) {
                               : t("previewShare.sharePreviewBtn")}
                           </span>
                         </button>
-                        {paidTier === "luxury" && (
-                          <button
-                            type="button"
-                            onClick={() => setResponsesInvite(inv)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60"
-                          >
-                            <HeartHandshake className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                            <span>{t("myInvitations.rsvpsWishes")}</span>
-                          </button>
-                        )}
                         <button
                           type="button"
                           onClick={() => handleDeleteDraft(inv)}
@@ -533,16 +523,21 @@ export default function MyInvitationsSection({ onCountChange }) {
                           <span>{t("myInvitations.whatsapp")}</span>
                         </a>
 
-                        {allowQr && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenShareModal(inv)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60"
-                          >
-                            <QrCode className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                            <span>{t("myInvitations.qr")}</span>
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenShareModal(inv)}
+                          data-testid={`share-download-btn-${inv.id}`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-amber-900/20 bg-white px-3 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60"
+                        >
+                          <QrCode className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
+                          <span>
+                            {allowQr
+                              ? t("myInvitations.qr")
+                              : t("myInvitations.shareDownload", {
+                                  defaultValue: "Share & Download",
+                                })}
+                          </span>
+                        </button>
 
                         {paidTier === "luxury" && (
                           <button
@@ -670,7 +665,22 @@ export default function MyInvitationsSection({ onCountChange }) {
                 shareModalInvite.content?.brideName || ""
               }`}
               shareText={shareMeta?.shareText}
-              allowQrExport={true}
+              isPublished={shareModalInvite.status === "PUBLISHED"}
+              allowDownload={
+                (shareModalInvite.paidPackageCode || shareModalInvite.selectedPackageCode) === "premium" ||
+                (shareModalInvite.paidPackageCode || shareModalInvite.selectedPackageCode) === "luxury"
+              }
+              allowQrExport={
+                (shareModalInvite.paidPackageCode || shareModalInvite.selectedPackageCode) === "luxury"
+              }
+              invitationContent={shareModalInvite.content}
+              template={
+                templates.find((tpl) => tpl.slug === shareModalInvite.templateSlug) || null
+              }
+              designOverrides={shareModalInvite.design?.customPreferences || null}
+              packageTier={
+                shareModalInvite.paidPackageCode || shareModalInvite.selectedPackageCode || "basic"
+              }
             />
           </div>
         </div>

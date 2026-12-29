@@ -47,6 +47,7 @@ const DesignPreferencesSchema = z
     showDressCode: z.boolean().optional(),
     showHospitality: z.boolean().optional(),
     familyDisplayOrder: z.enum(["groom-first", "bride-first"]).optional(),
+    colorTheme: z.enum(["burgundy-gold", "cream-blush-botanical"]).optional(),
   })
   .strict();
 

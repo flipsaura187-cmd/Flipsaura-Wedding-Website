@@ -15,10 +15,13 @@ const BLESSING_SUGGESTIONS = [
  */
 export default function StepCoupleDetails({
   content,
+  designPreferences = {},
   layoutKey = "",
   pkgLimits = {},
   isAuthenticated = false,
+  apiOffline = false,
   onUpdateContent,
+  onUpdateDesign,
   onRequestUpgrade,
   onRequireLogin,
 }) {
@@ -28,7 +31,9 @@ export default function StepCoupleDetails({
     layoutKey === "burgundy-blossom-3d";
   const isBurgundyBlossom = layoutKey === "burgundy-blossom-3d";
   const activeColorTheme =
-    content?.designPreferences?.colorTheme || "cream-blush-botanical";
+    designPreferences?.colorTheme ||
+    content?.designPreferences?.colorTheme ||
+    "cream-blush-botanical";
   const allowPortraits = Boolean(pkgLimits?.allowPortraitPhotos);
   const allowCrop = Boolean(pkgLimits?.allowPhotoCrop);
   const handleNameChange = (field, value) => {
@@ -388,14 +393,17 @@ export default function StepCoupleDetails({
                   type="button"
                   data-testid={`theme-card-${theme.id}`}
                   aria-pressed={selected}
-                  onClick={() =>
+                  onClick={() => {
+                    if (onUpdateDesign) {
+                      onUpdateDesign({ colorTheme: theme.id });
+                    }
                     onUpdateContent({
                       designPreferences: {
                         ...(content?.designPreferences || {}),
                         colorTheme: theme.id,
                       },
-                    })
-                  }
+                    });
+                  }}
                   className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${
                     selected
                       ? "border-wine ring-2 ring-wine/25 bg-wine/5"

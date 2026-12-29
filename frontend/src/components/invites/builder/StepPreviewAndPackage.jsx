@@ -229,8 +229,10 @@ export default function StepPreviewAndPackage({
                 <input
                   type="text"
                   maxLength={60}
+                  disabled={isPublished}
                   value={draft.desiredSlug || ""}
                   onChange={(e) => {
+                    if (isPublished) return;
                     setSlugCheckResult(null);
                     onUpdateDraftMeta({
                       desiredSlug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""),
@@ -238,12 +240,12 @@ export default function StepPreviewAndPackage({
                   }}
                   placeholder={t("builderSteps.preview.slugPlaceholder")}
                   aria-label={t("builderSteps.preview.slugAriaLabel")}
-                  className="w-full bg-transparent py-2 text-sm text-espresso focus:outline-none"
+                  className="w-full bg-transparent py-2 text-sm text-espresso focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
               <button
                 type="button"
-                disabled={checkingSlug}
+                disabled={checkingSlug || isPublished}
                 onClick={handleCheckSlug}
                 className="rounded-xl border border-amber-900/20 bg-white px-4 py-2 text-xs font-semibold text-espresso hover:bg-champagne/60 disabled:opacity-50"
               >

@@ -81,6 +81,9 @@ function SectionBotanicalSprig({ color }) {
 export default function BurgundyBlossomEditorialSuite({
   merged,
   blossomColorTheme = "cream-blush-botanical",
+  demoShowcase = false,
+  watermark = false,
+  watermarkLabel = "UNPAID PREVIEW",
   familyDisplayOrder = "groom-first",
   showDressCode = true,
   showHospitality = true,
@@ -143,16 +146,17 @@ export default function BurgundyBlossomEditorialSuite({
   const nextIdx = safeGalleryLen > 1 ? (activeIdx + 1) % safeGalleryLen : -1;
 
   // Curated 3-Photo Architecture for Template 8:
-  // 1) Bride Portrait (validBridePortrait), 2) Groom Portrait (validGroomPortrait), 3) Couple Photo Gallery (validGalleryPhotos).
-  // Separate Venue Photo and Cover Photo containers are intentionally omitted from Template 8 rendering;
-  // legacy saved coverImageUrl/venuePhoto data remain safely preserved in draft/DB payloads without error.
+  // Only fall back to stock editorial demo portraits when demoShowcase=true.
+  // Real customer invitations without uploaded portraits never display strangers' stock photos.
   const resolvedBridePortrait =
-    validBridePortrait || "/images/invites/blossom-atelier/bride-editorial-portrait.jpg";
+    validBridePortrait ||
+    (demoShowcase ? "/images/invites/blossom-atelier/bride-editorial-portrait.jpg" : "");
   const resolvedGroomPortrait =
-    validGroomPortrait || "/images/invites/blossom-atelier/groom-editorial-portrait.jpg";
+    validGroomPortrait ||
+    (demoShowcase ? "/images/invites/blossom-atelier/groom-editorial-portrait.jpg" : "");
   const heroCouplePortrait =
     validGalleryPhotos[0]?.url ||
-    "/images/invites/blossom-atelier/couple-hero-portrait.jpg";
+    (demoShowcase ? "/images/invites/blossom-atelier/couple-hero-portrait.jpg" : "");
 
   // Build editorial Love Story milestones cleanly from existing narrative / couple data
   const storyNarrative = String(merged.loveStory?.narrative || "").trim();
@@ -276,38 +280,52 @@ export default function BurgundyBlossomEditorialSuite({
           </p>
 
           {/* Romantic Arched Couple Hero Portrait (Customer Upload Priority) */}
-          {!heroSummaryMode && (
-            <div className="mx-auto mt-5 mb-5 w-48 sm:w-56">
+          {!heroSummaryMode &&
+            (heroCouplePortrait ? (
+              <div className="mx-auto mt-5 mb-5 w-48 sm:w-56">
+                <div
+                  className="relative overflow-hidden rounded-t-[130px] rounded-b-2xl border p-1.5 shadow-xl"
+                  style={{
+                    borderColor: "rgba(198, 164, 106, 0.58)",
+                    background: isDark ? "rgba(53,37,31,0.55)" : "rgba(255,252,248,0.88)",
+                  }}
+                >
+                  <div className="aspect-[3/4] w-full overflow-hidden rounded-t-[122px] rounded-b-xl">
+                    <img
+                      src={heroCouplePortrait}
+                      alt={`${merged.brideName} & ${merged.groomName}`}
+                      loading="eager"
+                      decoding="async"
+                      className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-[1.03] cursor-pointer"
+                      onClick={() =>
+                        setLightboxPhoto({
+                          url: heroCouplePortrait,
+                          caption: `${merged.brideName} & ${merged.groomName}`,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
               <div
-                className="relative overflow-hidden rounded-t-[130px] rounded-b-2xl border p-1.5 shadow-xl"
+                data-testid="blossom-hero-monogram"
+                className="mx-auto mt-5 mb-5 flex h-28 w-28 items-center justify-center rounded-full border-2 shadow-inner"
                 style={{
-                  borderColor: "rgba(198, 164, 106, 0.58)",
+                  borderColor: "rgba(198, 164, 106, 0.65)",
                   background: isDark ? "rgba(53,37,31,0.55)" : "rgba(255,252,248,0.88)",
                 }}
               >
-                <div className="aspect-[3/4] w-full overflow-hidden rounded-t-[122px] rounded-b-xl">
-                  <img
-                    src={heroCouplePortrait}
-                    alt={`${merged.brideName} & ${merged.groomName}`}
-                    loading="eager"
-                    decoding="async"
-                    className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-[1.03] cursor-pointer"
-                    onClick={() =>
-                      setLightboxPhoto({
-                        url: heroCouplePortrait,
-                        caption: `${merged.brideName} & ${merged.groomName}`,
-                      })
-                    }
-                  />
-                </div>
+                <span className="font-script text-3xl" style={{ color: scriptAccent }}>
+                  {merged.monogramInitials || `${(merged.brideName || "B")[0]} & ${(merged.groomName || "G")[0]}`}
+                </span>
               </div>
-            </div>
-          )}
+            ))}
 
           {/* Calligraphic Script Couple Names */}
-          <div className="mt-4 sm:mt-5 flex flex-col items-center">
+          <div className="mt-4 sm:mt-5 flex flex-col items-center max-w-full px-2">
             <h1
-              className="font-script text-5xl sm:text-6xl leading-[1.08]"
+              className="font-script text-4xl sm:text-6xl leading-[1.08] break-words max-w-full"
               style={{ color: scriptAccent }}
             >
               {merged.brideName}
@@ -326,7 +344,7 @@ export default function BurgundyBlossomEditorialSuite({
             </span>
 
             <p
-              className="font-script text-5xl sm:text-6xl leading-[1.08]"
+              className="font-script text-4xl sm:text-6xl leading-[1.08] break-words max-w-full"
               style={{ color: scriptAccent }}
             >
               {merged.groomName}
@@ -437,16 +455,27 @@ export default function BurgundyBlossomEditorialSuite({
             <div className="mx-auto mt-9 grid max-w-2xl grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-10 items-start">
               {/* Bride Card */}
               <div className="flex flex-col items-center">
-                <div className="w-56 sm:w-64">
-                  <EditorialPhotoFrame3D
-                    src={resolvedBridePortrait}
-                    alt={merged.brideName}
-                    aspectClass="aspect-[3/4]"
-                    colorTheme={blossomColorTheme}
-                    imgClassName="rounded-xl object-top"
-                    onClick={() => setLightboxPhoto({ url: resolvedBridePortrait, caption: merged.brideName })}
-                  />
-                </div>
+                {resolvedBridePortrait ? (
+                  <div className="w-56 sm:w-64">
+                    <EditorialPhotoFrame3D
+                      src={resolvedBridePortrait}
+                      alt={merged.brideName}
+                      aspectClass="aspect-[3/4]"
+                      colorTheme={blossomColorTheme}
+                      imgClassName="rounded-xl object-top"
+                      onClick={() => setLightboxPhoto({ url: resolvedBridePortrait, caption: merged.brideName })}
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="flex h-36 w-36 items-center justify-center rounded-full border-2 shadow-sm"
+                    style={{ borderColor: "rgba(198, 164, 106, 0.5)", background: bandIvory }}
+                  >
+                    <span className="font-script text-4xl" style={{ color: scriptAccent }}>
+                      {(merged.brideName || "B").trim().charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                )}
                 <p
                   className="mt-5 text-[10px] font-semibold uppercase tracking-[0.26em]"
                   style={{ color: goldAccent }}
@@ -465,16 +494,27 @@ export default function BurgundyBlossomEditorialSuite({
 
               {/* Groom Card (balanced editorial pairing) */}
               <div className="flex flex-col items-center">
-                <div className="w-56 sm:w-64">
-                  <EditorialPhotoFrame3D
-                    src={resolvedGroomPortrait}
-                    alt={merged.groomName}
-                    aspectClass="aspect-[3/4]"
-                    colorTheme={blossomColorTheme}
-                    imgClassName="rounded-xl object-top"
-                    onClick={() => setLightboxPhoto({ url: resolvedGroomPortrait, caption: merged.groomName })}
-                  />
-                </div>
+                {resolvedGroomPortrait ? (
+                  <div className="w-56 sm:w-64">
+                    <EditorialPhotoFrame3D
+                      src={resolvedGroomPortrait}
+                      alt={merged.groomName}
+                      aspectClass="aspect-[3/4]"
+                      colorTheme={blossomColorTheme}
+                      imgClassName="rounded-xl object-top"
+                      onClick={() => setLightboxPhoto({ url: resolvedGroomPortrait, caption: merged.groomName })}
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="flex h-36 w-36 items-center justify-center rounded-full border-2 shadow-sm"
+                    style={{ borderColor: "rgba(198, 164, 106, 0.5)", background: bandIvory }}
+                  >
+                    <span className="font-script text-4xl" style={{ color: scriptAccent }}>
+                      {(merged.groomName || "G").trim().charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                )}
                 <p
                   className="mt-5 text-[10px] font-semibold uppercase tracking-[0.26em]"
                   style={{ color: goldAccent }}
@@ -1056,11 +1096,23 @@ export default function BurgundyBlossomEditorialSuite({
             >
               <X className="h-4 w-4" />
             </button>
-            <img
-              src={lightboxPhoto.url}
-              alt={lightboxPhoto.caption || "Wedding photo"}
-              className="max-h-[78vh] w-full rounded-xl object-contain"
-            />
+            <div className="relative">
+              <img
+                src={lightboxPhoto.url}
+                alt={lightboxPhoto.caption || "Wedding photo"}
+                className="max-h-[78vh] w-full rounded-xl object-contain"
+              />
+              {watermark && (
+                <div
+                  data-testid="lightbox-watermark-guard"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-black/10"
+                >
+                  <span className="-rotate-24 select-none rounded-lg border border-white/40 bg-black/40 px-4 py-1.5 text-sm font-bold uppercase tracking-[0.28em] text-white/90">
+                    {watermarkLabel}
+                  </span>
+                </div>
+              )}
+            </div>
             {lightboxPhoto.caption && (
               <p className="mt-2 pb-1 text-center font-script text-xl text-[#8B4A3E]">
                 {lightboxPhoto.caption}

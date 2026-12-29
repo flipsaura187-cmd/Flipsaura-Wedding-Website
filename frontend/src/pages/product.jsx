@@ -27,6 +27,7 @@ import {
   filterAuthenticVendorImages,
   getCategoryPlaceholderMeta,
 } from "@/lib/categoryFallback";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 import {
   Camera,
   Sparkles,
@@ -90,6 +91,69 @@ export default function ProductPage() {
       setActiveImage(0);
     }
   }, [activeImage, usableGalleryImages.length]);
+
+  const itemCanonical = item?._id ? `${CANONICAL_ORIGIN}/product/${item._id}` : undefined;
+  const itemCatName = item?.category?.name || "Wedding Service";
+  const itemCatSlug = item?.category?.slug || "";
+  const itemOgImage = usableGalleryImages[0] && /^https?:\/\//i.test(usableGalleryImages[0]) ? usableGalleryImages[0] : undefined;
+  usePageMeta(
+    item
+      ? {
+          title: `${item.title}${item.city ? ` in ${item.city}` : ""} — ${itemCatName} | Beplanr`,
+          description:
+            String(item.about || item.description || "").trim().slice(0, 160) ||
+            `Book ${item.title} (${itemCatName})${item.city ? ` in ${item.city}, Bihar` : ""} on Beplanr with transparent packages and pricing.`,
+          canonical: itemCanonical,
+          ogImage: itemOgImage,
+          jsonLdId: "product-schema",
+          jsonLd: {
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+                  ...(itemCatSlug
+                    ? [
+                        {
+                          "@type": "ListItem",
+                          position: 2,
+                          name: itemCatName,
+                          item: `${CANONICAL_ORIGIN}/categories/${encodeURIComponent(itemCatSlug)}`,
+                        },
+                      ]
+                    : []),
+                  {
+                    "@type": "ListItem",
+                    position: itemCatSlug ? 3 : 2,
+                    name: item.title,
+                    item: itemCanonical,
+                  },
+                ],
+              },
+              {
+                "@type": "Service",
+                name: item.title,
+                serviceType: itemCatName,
+                url: itemCanonical,
+                ...(item.city ? { areaServed: `${item.city}, Bihar, India` } : {}),
+                ...(itemOgImage ? { image: itemOgImage } : {}),
+                ...(Number(item.price) > 0
+                  ? {
+                      offers: {
+                        "@type": "Offer",
+                        priceCurrency: "INR",
+                        price: Number(item.price),
+                        availability: "https://schema.org/InStock",
+                      },
+                    }
+                  : {}),
+              },
+            ],
+          },
+        }
+      : null
+  );
   const [isFooterVisible, setIsFooterVisible] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [quoteForm, setQuoteForm] = useState({ name: "", phone: "", eventDate: "", notes: "" });

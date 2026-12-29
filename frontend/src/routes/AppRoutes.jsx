@@ -105,6 +105,22 @@ function AppShell() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+
+    const isNonPublicRoute =
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/vendor") ||
+      pathname.startsWith("/preview/");
+    if (!isNonPublicRoute) {
+      const normalizedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+      const canonicalHref = `https://www.beplanr.com${normalizedPath}`;
+      let link = document.querySelector('link[rel="canonical"]');
+      if (!link) {
+        link = document.createElement("link");
+        link.setAttribute("rel", "canonical");
+        document.head.appendChild(link);
+      }
+      link.setAttribute("href", canonicalHref);
+    }
   }, [pathname]);
 
   return (

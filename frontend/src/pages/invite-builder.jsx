@@ -189,6 +189,7 @@ export default function InviteBuilderPage() {
   const [sharePreviewData, setSharePreviewData] = useState(null);
   const [sharePreviewOpen, setSharePreviewOpen] = useState(false);
   const [fullscreenPreviewOpen, setFullscreenPreviewOpen] = useState(false);
+  const isPublished = Boolean(publishedResult || draft?.status === "PUBLISHED");
 
   const hasMountedDraftRef = useRef(false);
 

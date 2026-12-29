@@ -70,11 +70,14 @@ const STATIC_ROUTE_META = {
 
 function NotFoundPage() {
   useEffect(() => {
-    applyPageMeta({
-      title: "Page Not Found | Beplanr",
-      description: "The requested Beplanr page could not be found.",
-      noindex: true,
-    });
+    const id = window.setTimeout(() => {
+      applyPageMeta({
+        title: "Page Not Found | Beplanr",
+        description: "The requested Beplanr page could not be found.",
+        noindex: true,
+      });
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
   return (
     <section className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-16 text-center bg-white">

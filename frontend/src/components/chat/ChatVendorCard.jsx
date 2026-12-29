@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BadgeCheck, ExternalLink, GitCompareArrows, MapPin, MessageSquarePlus, Star } from "lucide-react";
 import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
-import { getCategoryFallbackImage } from "@/lib/categoryFallback";
+import { getCategoryFallbackImage, isBlockedExternalImage } from "@/lib/categoryFallback";
 import AddToCartButton from "@/components/AddToCartButton";
 
 export default function ChatVendorCard({
@@ -18,10 +18,12 @@ export default function ChatVendorCard({
 
   const isSelectedKey = `${vendor.source || "item"}:${vendor.id}`;
   const fallbackImg = getCategoryFallbackImage(vendor.categorySlug, vendor.categoryName);
+  const usableVendorImg =
+    vendor.image && !isBlockedExternalImage(vendor.image) ? vendor.image : "";
   const imgSrc =
-    vendor.image && vendor.image.includes("res.cloudinary.com")
-      ? cldUrl(vendor.image, "f_auto,q_auto,w_400")
-      : vendor.image || fallbackImg;
+    usableVendorImg && usableVendorImg.includes("res.cloudinary.com")
+      ? cldUrl(usableVendorImg, "f_auto,q_auto,w_400")
+      : usableVendorImg || fallbackImg;
 
   const cartItemAdapter =
     vendor.source === "item" && vendor.supportsDirectBooking && vendor.startingPrice > 0

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Camera,
@@ -18,8 +18,8 @@ import WishlistButton from "@/components/WishlistButton";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
 import { getDiscountSummary } from "@/lib/pricingUtils";
 import {
+  filterAuthenticVendorImages,
   getCategoryPlaceholderMeta,
-  isGenericCategoryImage,
 } from "@/lib/categoryFallback";
 
 const PLACEHOLDER_ICON_MAP = {
@@ -185,21 +185,24 @@ export default function ItemCard({ item }) {
   const detailHref = isVenue ? `/venue_details/${item._id}` : `/product/${item._id}`;
   const discount = getDiscountSummary(item, cardDisplayPrice);
 
-  // Only render authentic vendor-specific photos; if missing, generic stock, or broken (e.g. hotlink-blocked),
-  // display a clean category-specific neutral placeholder instead of repeating a stock photo across vendors.
+  // Only render authentic vendor-specific photos; skip generic category stock photos and known
+  // ORB-blocked external hosts (e.g. cdn0.weddingwire.in) immediately so cards show a clean
+  // category-specific neutral placeholder without retry delays or failed network requests.
   const authenticImages = useMemo(
-    () =>
-      (Array.isArray(item.images) ? item.images : []).filter(
-        (u) => typeof u === "string" && u.trim() && !isGenericCategoryImage(u)
-      ),
+    () => filterAuthenticVendorImages(item.images),
     [item.images]
   );
   const [imgAttemptIdx, setImgAttemptIdx] = useState(0);
+  useEffect(() => {
+    setImgAttemptIdx(0);
+  }, [item._id]);
   const activeVendorImg = authenticImages[imgAttemptIdx] || null;
   const placeholderMeta = getCategoryPlaceholderMeta(
     isPhotography ? "photographer-videographer" : item.category
   );
   const PlaceholderIcon = PLACEHOLDER_ICON_MAP[placeholderMeta.kind] || Building2;
+  const hasDoubleTopBadges = Boolean(item.featured && discount.hasDiscount);
+  const hasAnyTopBadge = Boolean(item.featured || discount.hasDiscount);
 
   return (
     <div className="group flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-brand-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
@@ -221,34 +224,55 @@ export default function ItemCard({ item }) {
           ) : (
             <div
               data-testid="category-neutral-placeholder"
-              className="w-full h-full flex flex-col items-center justify-center pt-10 pb-2 sm:py-0 px-2.5 sm:px-5 text-center bg-gradient-to-br from-[#FCF8F3] via-[#F9EFF2] to-[#F3E4E8] border-b border-brand-100/60"
+              className={`w-full h-full flex flex-col items-center px-2 sm:px-5 text-center bg-gradient-to-br from-[#FCF8F3] via-[#F9EFF2] to-[#F3E4E8] border-b border-brand-100/60 sm:justify-center sm:py-0 ${
+                hasDoubleTopBadges
+                  ? "justify-end pb-1.5 pt-11"
+                  : hasAnyTopBadge
+                  ? "justify-center pt-7 pb-1.5"
+                  : "justify-center py-2"
+              }`}
             >
-              <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white/90 border border-brand-200/70 shadow-xs flex items-center justify-center text-brand-700 mb-1.5 sm:mb-2.5 shrink-0">
-                <PlaceholderIcon className="w-4 h-4 sm:w-6 sm:h-6" aria-hidden="true" />
+              <div
+                data-testid="placeholder-icon-box"
+                className={`${
+                  hasDoubleTopBadges
+                    ? "w-6 h-6 rounded-lg mb-0.5"
+                    : "w-8 h-8 rounded-xl mb-1.5"
+                } sm:w-12 sm:h-12 sm:rounded-2xl sm:mb-2.5 bg-white/90 border border-brand-200/70 shadow-xs flex items-center justify-center text-brand-700 shrink-0`}
+              >
+                <PlaceholderIcon
+                  className={`${
+                    hasDoubleTopBadges ? "w-3.5 h-3.5" : "w-4 h-4"
+                  } sm:w-6 sm:h-6`}
+                  aria-hidden="true"
+                />
               </div>
-              <span className="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-brand-700 leading-tight">
+              <span className="text-[8.5px] sm:text-[11px] font-bold uppercase tracking-wider text-brand-700 leading-tight">
                 {placeholderMeta.label}
               </span>
-              <span className="text-[9px] sm:text-[11px] text-muted mt-0.5 sm:mt-1 leading-tight">
+              <span className="text-[8.5px] sm:text-[11px] text-muted mt-0.5 sm:mt-1 leading-tight">
                 Portfolio photo coming soon
               </span>
             </div>
           )}
-          {item.featured && (
-            <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">
-              {t("itemCard.featured")}
-            </span>
-          )}
-          {discount.hasDiscount && (
-            <span
-              className={`absolute ${
-                item.featured ? "top-11" : "top-3"
-              } left-3 bg-emerald-600 text-white text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full shadow-md`}
+          {hasAnyTopBadge && (
+            <div
+              data-testid="card-top-badges"
+              className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 z-10 flex flex-col items-start gap-1 max-w-[calc(100%-2.75rem)] sm:max-w-[calc(100%-3.5rem)]"
             >
-              {discount.percent}% OFF · Save ₹{discount.savings.toLocaleString("en-IN")}
-            </span>
+              {item.featured && (
+                <span className="bg-gradient-to-r from-brand-600 to-brand-500 text-white text-[9px] sm:text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider leading-tight">
+                  {t("itemCard.featured")}
+                </span>
+              )}
+              {discount.hasDiscount && (
+                <span className="bg-emerald-600 text-white text-[9px] sm:text-xs font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md leading-tight truncate max-w-full">
+                  {discount.percent}% OFF · Save ₹{discount.savings.toLocaleString("en-IN")}
+                </span>
+              )}
+            </div>
           )}
-          <div className="absolute top-2.5 right-2.5 z-10">
+          <div className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 z-10">
             <WishlistButton itemId={item._id} variant="icon" />
           </div>
           {isVenue && item.venueType && (

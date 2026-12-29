@@ -120,7 +120,8 @@ runTest("BUG-011: Vite manualChunks splits firebase/i18n/capacitor/locales and o
   assert.ok(!homeSrc.includes("/images/categories/home-setup.webp"), "Broken home-setup.webp fallback must be replaced with .jpg");
 
   const itemCardSrc = fs.readFileSync(path.join(frontendSrc, "components/ItemCard.jsx"), "utf8");
-  assert.ok(itemCardSrc.includes("isGenericCategoryImage") && itemCardSrc.includes("category-neutral-placeholder"), "ItemCard must render category-specific neutral placeholder instead of repeating stock photos");
+  assert.ok(itemCardSrc.includes("filterAuthenticVendorImages") && itemCardSrc.includes("category-neutral-placeholder"), "ItemCard must filter generic/blocked images and render neutral placeholder");
+  assert.ok(itemCardSrc.includes("card-top-badges") && itemCardSrc.includes("hasDoubleTopBadges"), "ItemCard must handle double top-left badges cleanly on mobile");
   assert.ok(!itemCardSrc.includes("/images/categories/venues.webp"), "ItemCard must not hardcode venues.webp for all categories");
 
   const heroSrc = fs.readFileSync(path.join(frontendSrc, "components/Hero.jsx"), "utf8");
@@ -155,6 +156,37 @@ runTest("BUG-013: All 8 invitationFallbackCatalog previewImage paths exist in fr
     const full = path.join(frontendPublic, imgPath.replace(/^\/+/, ""));
     assert.ok(fs.existsSync(full), `Missing invitation fallback asset: ${imgPath}`);
   }
+});
+
+const { pathToFileURL } = await import("node:url");
+const fallbackMod = await import(pathToFileURL(path.join(frontendSrc, "lib/categoryFallback.js")).href);
+
+runTest("SMOKE-FIX: filterAuthenticVendorImages skips WeddingWire & generic URLs across 1, 5, and 12+ URL arrays while preserving authentic photos", () => {
+  const { isBlockedExternalImage, filterAuthenticVendorImages } = fallbackMod;
+
+  assert.equal(isBlockedExternalImage("https://cdn0.weddingwire.in/vendor/5053/3_2/960/jpg/a.webp"), true);
+  assert.equal(isBlockedExternalImage("https://cdn1.weddingwire.com/photo.jpg"), true);
+  assert.equal(isBlockedExternalImage("https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/photography/real.jpg"), false);
+  assert.equal(isBlockedExternalImage("/images/categories/photography.jpg"), false);
+
+  // 1 URL (blocked)
+  assert.deepEqual(filterAuthenticVendorImages(["https://cdn0.weddingwire.in/vendor/1.webp"]), []);
+  // 5 URLs (blocked + generic)
+  assert.deepEqual(
+    filterAuthenticVendorImages([
+      "/images/categories/photography.jpg",
+      "https://cdn0.weddingwire.in/vendor/1.webp",
+      "https://cdn0.weddingwire.in/vendor/2.webp",
+      "https://cdn0.weddingwire.in/vendor/3.webp",
+      "https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/categories/category_mehndi-services.png",
+    ]),
+    []
+  );
+  // 12 URLs (11 blocked + 1 authentic working Cloudinary URL)
+  const twelve = Array.from({ length: 11 }, (_, i) => `https://cdn0.weddingwire.in/vendor/img_${i}.webp`);
+  const realUrl = "https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/photography/authentic_portfolio.jpg";
+  twelve.push(realUrl);
+  assert.deepEqual(filterAuthenticVendorImages(twelve), [realUrl]);
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

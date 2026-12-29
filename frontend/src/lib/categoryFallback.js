@@ -76,6 +76,39 @@ export function isGenericCategoryImage(url) {
 }
 
 /**
+ * Returns true if the URL points to a known hotlink/ORB-blocked external host
+ * (e.g. cdn0.weddingwire.in) that browsers reject with net::ERR_BLOCKED_BY_ORB.
+ * Skipping these upfront avoids blank-card retry delays and failed network requests.
+ */
+export function isBlockedExternalImage(url) {
+  if (!url || typeof url !== "string") return false;
+  const clean = url.trim();
+  if (!clean || clean.startsWith("/")) return false;
+  try {
+    const parsed = new URL(clean);
+    const host = (parsed.hostname || "").toLowerCase();
+    return /(^|\.)weddingwire\.(in|com)$/i.test(host);
+  } catch {
+    return /weddingwire\.(in|com)/i.test(clean);
+  }
+}
+
+/**
+ * Filters a listing's images array down to usable authentic vendor portfolio URLs,
+ * immediately skipping generic category stock photos and known ORB-blocked external hosts.
+ */
+export function filterAuthenticVendorImages(images) {
+  if (!Array.isArray(images)) return [];
+  return images.filter(
+    (u) =>
+      typeof u === "string" &&
+      u.trim() &&
+      !isGenericCategoryImage(u) &&
+      !isBlockedExternalImage(u)
+  );
+}
+
+/**
  * Returns neutral category label & visual theme key for the category-specific vendor placeholder card.
  */
 export function getCategoryPlaceholderMeta(categoryOrSlug, categoryName = "") {

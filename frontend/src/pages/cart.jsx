@@ -599,7 +599,7 @@ export default function CartPage() {
                   )}
                   {Number(cart.remainingTotalAmount || 0) > 0 && (
                     <div className="flex justify-between text-amber-700 font-semibold">
-                      <span>Due After Hotel Checkout</span>
+                      <span>Due Before Hotel Checkout</span>
                       <span>₹{Number(cart.remainingTotalAmount).toLocaleString("en-IN")}</span>
                     </div>
                   )}

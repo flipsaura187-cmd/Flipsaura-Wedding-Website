@@ -22,6 +22,7 @@ import { useAuth } from "@/context/AuthContext";
 import { fetchItemDetail, selectItemDetail, selectItemDetailLoading } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
 import { getDiscountSummary } from "@/lib/pricingUtils";
+import { computeHotelPaymentBreakdown, isAdvancePaymentCategory } from "@/lib/hotelPaymentUtils";
 
 const WHATSAPP_ADMIN_PHONE = import.meta.env.VITE_WHATSAPP_ADMIN_PHONE || "916202442499";
 
@@ -49,6 +50,7 @@ export default function ProductPage() {
   const [quoteError, setQuoteError] = useState("");
   const [selectedMusicDate, setSelectedMusicDate] = useState("");
   const [musicDateWarning, setMusicDateWarning] = useState("");
+  const [productPaymentOption, setProductPaymentOption] = useState("advance");
 
   // Review form state
   const [rating, setRating] = useState(0);
@@ -481,6 +483,9 @@ export default function ProductPage() {
       checkoutUrl += `&packageName=${encodeURIComponent(selectedPackage.title || `${selectedPackage.label} Package`)}`;
     } else if (effectivePrice > 0) {
       checkoutUrl += `&price=${encodeURIComponent(effectivePrice)}`;
+    }
+    if (isAdvancePaymentCategory(item) && item?.hotelPaymentConfig?.mode === "advance") {
+      checkoutUrl += `&paymentOption=${encodeURIComponent(productPaymentOption)}`;
     }
     if (!user) {
       const returnUrl = encodeURIComponent(checkoutUrl);
@@ -1263,15 +1268,85 @@ export default function ProductPage() {
                       </button>
                     </div>
 
-                    {effectivePrice > 0 ? (
+                    {effectivePrice > 0 ? (() => {
+                      const showAdvanceOptions =
+                        isAdvancePaymentCategory(item) &&
+                        item?.hotelPaymentConfig?.mode === "advance";
+                      const advPreview = showAdvanceOptions
+                        ? computeHotelPaymentBreakdown({
+                            hotelPaymentConfig: item.hotelPaymentConfig,
+                            totalAmount: effectivePrice,
+                            paymentOption: "advance",
+                          })
+                        : null;
+                      const activeBd = showAdvanceOptions
+                        ? computeHotelPaymentBreakdown({
+                            hotelPaymentConfig: item.hotelPaymentConfig,
+                            totalAmount: effectivePrice,
+                            paymentOption: productPaymentOption,
+                          })
+                        : null;
+                      const hasSplit = Boolean(advPreview && advPreview.remainingAmount > 0);
+                      return (
                       <div className="space-y-2.5">
+                        {hasSplit && (
+                          <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 space-y-2 text-xs">
+                            <div className="font-bold text-amber-900">
+                              Payment Option (Advance Available)
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setProductPaymentOption("advance")}
+                                className={`p-2 rounded-lg border text-left transition cursor-pointer ${
+                                  productPaymentOption !== "full"
+                                    ? "border-brand-600 bg-white ring-1 ring-brand-500 shadow-2xs"
+                                    : "border-amber-200 bg-white/70"
+                                }`}
+                              >
+                                <div className="font-bold text-ink flex items-center justify-between gap-1">
+                                  <span>Advance</span>
+                                  <span className="text-brand-700">₹{advPreview.advanceAmount.toLocaleString("en-IN")}</span>
+                                </div>
+                                <div className="text-[10px] text-muted mt-0.5">
+                                  Rest ₹{advPreview.remainingAmount.toLocaleString("en-IN")} later
+                                </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setProductPaymentOption("full")}
+                                className={`p-2 rounded-lg border text-left transition cursor-pointer ${
+                                  productPaymentOption === "full"
+                                    ? "border-brand-600 bg-white ring-1 ring-brand-500 shadow-2xs"
+                                    : "border-amber-200 bg-white/70"
+                                }`}
+                              >
+                                <div className="font-bold text-ink flex items-center justify-between gap-1">
+                                  <span>Full 100%</span>
+                                  <span className="text-emerald-700">₹{effectivePrice.toLocaleString("en-IN")}</span>
+                                </div>
+                                <div className="text-[10px] text-muted mt-0.5">
+                                  Nothing due later
+                                </div>
+                              </button>
+                            </div>
+                            {activeBd && activeBd.remainingAmount > 0 && (
+                              <div className="flex justify-between items-center text-[11px] font-semibold text-amber-900 pt-1 border-t border-amber-200/70">
+                                <span>Pay Now: ₹{activeBd.advanceAmount.toLocaleString("en-IN")}</span>
+                                <span>Remaining: ₹{activeBd.remainingAmount.toLocaleString("en-IN")}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                         <button
                           type="button"
                           onClick={handleBookingClick}
                           className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-base bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 shadow-lg shadow-brand-500/25 transition-all cursor-pointer"
                         >
                           {user
-                            ? selectedPackage
+                            ? hasSplit && activeBd && activeBd.remainingAmount > 0
+                              ? `Book Now (Pay Advance ₹${activeBd.advanceAmount.toLocaleString("en-IN")})`
+                              : selectedPackage
                               ? t("detail.confirmBookingPkg", {
                                 plan: selectedPackage.label || t("detail.planFallback"),
                                 price: effectivePrice.toLocaleString("en-IN"),
@@ -1288,7 +1363,8 @@ export default function ProductPage() {
                           price={effectivePrice}
                         />
                       </div>
-                    ) : (
+                      );
+                    })() : (
                       <form onSubmit={handleQuoteSubmit} className="p-4 rounded-xl bg-brand-50/70 border border-brand-200 space-y-2.5">
                         <div className="text-xs font-bold uppercase tracking-wider text-brand-800">
                           {t("detail.requestCustomQuote")}

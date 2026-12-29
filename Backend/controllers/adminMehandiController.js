@@ -3,6 +3,7 @@ import Item from "../models/Item.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
 import { invalidateItemCache } from "../lib/redis.js";
+import { normalizeHotelPaymentConfig } from "../lib/hotelPaymentPolicy.js";
 
 function slugify(text) {
   return String(text || "")
@@ -196,6 +197,7 @@ export async function createAdminMehandi(req, res) {
       price,
       active = true,
       featured = false,
+      hotelPaymentConfig = null,
       rating = 4.8,
       reviewsCount = 0,
     } = req.body;
@@ -299,6 +301,7 @@ export async function createAdminMehandi(req, res) {
       price: startPrice,
       active: active !== false,
       featured: Boolean(featured),
+      hotelPaymentConfig: normalizeHotelPaymentConfig(hotelPaymentConfig || {}),
       rating: Number(rating) || 4.8,
       reviewsCount: Number(reviewsCount) || 0,
       source: "admin",
@@ -367,6 +370,7 @@ export async function updateAdminMehandi(req, res) {
       price,
       active,
       featured,
+      hotelPaymentConfig,
       rating,
       reviewsCount,
     } = req.body;
@@ -421,6 +425,10 @@ export async function updateAdminMehandi(req, res) {
 
     if (active !== undefined) item.active = Boolean(active);
     if (featured !== undefined) item.featured = Boolean(featured);
+    if (hotelPaymentConfig !== undefined) {
+      item.hotelPaymentConfig = normalizeHotelPaymentConfig(hotelPaymentConfig || {});
+      item.markModified("hotelPaymentConfig");
+    }
     if (rating !== undefined) item.rating = Number(rating);
     if (reviewsCount !== undefined) item.reviewsCount = Number(reviewsCount);
 

@@ -6,6 +6,7 @@ import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
 import VideoLinksField from "@/components/admin/VideoLinksField";
+import BookingPaymentConfigSection from "@/components/admin/BookingPaymentConfigSection";
 
 // Default Photography Catalogue Options
 export const DEFAULT_PHOTOGRAPHY_CATALOGUE = [
@@ -153,6 +154,11 @@ export default function AdminPhotographyFormModal({
     },
     active: true,
     featured: false,
+    hotelPaymentConfig: {
+      mode: "full",
+      advanceType: "percentage",
+      advanceValue: 30,
+    },
     rating: "4.8",
     reviewsCount: "0",
   });
@@ -258,6 +264,16 @@ export default function AdminPhotographyFormModal({
         },
         active: initialData.active !== undefined ? initialData.active : true,
         featured: Boolean(initialData.featured),
+        hotelPaymentConfig: {
+          mode: initialData.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: initialData.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue:
+            initialData.hotelPaymentConfig?.advanceValue !== undefined
+              ? initialData.hotelPaymentConfig.advanceValue
+              : initialData.hotelPaymentConfig?.advanceType === "fixed"
+              ? 3000
+              : 30,
+        },
         rating: initialData.rating ? String(initialData.rating) : "4.8",
         reviewsCount: initialData.reviewsCount ? String(initialData.reviewsCount) : "0",
       });
@@ -585,6 +601,11 @@ export default function AdminPhotographyFormModal({
         },
         active: form.active,
         featured: form.featured,
+        hotelPaymentConfig: {
+          mode: form.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: form.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue: Number(form.hotelPaymentConfig?.advanceValue || 0),
+        },
         rating: Number(form.rating) || 4.8,
         reviewsCount: Number(form.reviewsCount) || 0,
       };
@@ -815,6 +836,17 @@ export default function AdminPhotographyFormModal({
                   </label>
                 </div>
               </div>
+
+              <BookingPaymentConfigSection
+                value={form.hotelPaymentConfig}
+                onChange={(nextCfg) => setForm((prev) => ({ ...prev, hotelPaymentConfig: nextCfg }))}
+                sampleAmount={
+                  Number(form.photographyPackages?.basic?.price || 0) ||
+                  Number(form.photographyPackages?.standard?.price || 0) ||
+                  25000
+                }
+                title="Photography Booking Payment Configuration"
+              />
 
               <CoverImageField
                 images={form.photos}

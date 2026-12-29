@@ -8,7 +8,7 @@ import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import CartCheckoutView from "@/components/checkout/CartCheckoutView";
 import { addDaysIso, computeStayNights, getLocalTodayIso } from "@/lib/hotelDateUtils";
-import { computeHotelPaymentBreakdown } from "@/lib/hotelPaymentUtils";
+import { computeHotelPaymentBreakdown, isAdvancePaymentCategory } from "@/lib/hotelPaymentUtils";
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -578,13 +578,14 @@ export default function CheckoutPageCom() {
       const totalBookingAmount = isHotelRoomCheckout
         ? Math.round(resolvedPerNight * Math.max(1, stayNights))
         : bookingPayloadPrice;
-      const activePaymentOption = (catKey === "hotel" || catKey === "venue") ? hotelPaymentOption : "full";
+      const isAdvCat = ["hotel", "venue", "music", "photography", "mehndi"].includes(catKey) || isAdvancePaymentCategory(item);
+      const activePaymentOption = isAdvCat ? hotelPaymentOption : "full";
 
       // 2. Create booking
       const { data: j1 } = await api.post("/api/bookings", {
         itemId,
         ...(isHotelRoomCheckout ? { roomId, endDate: form.secondaryDate, quantity: stayNights } : {}),
-        ...(catKey === "hotel" || catKey === "venue" ? { paymentOption: activePaymentOption } : {}),
+        ...(isAdvCat ? { paymentOption: activePaymentOption } : {}),
         amount: totalBookingAmount,
         name: form.name.trim(),
         email: form.email.trim(),
@@ -698,7 +699,8 @@ export default function CheckoutPageCom() {
     : baseUnitTariff;
 
   const isHotelAdvanceConfigured = Boolean(
-    (catKey === "hotel" || catKey === "venue") && item?.hotelPaymentConfig?.mode === "advance"
+    (["hotel", "venue", "music", "photography", "mehndi"].includes(catKey) || isAdvancePaymentCategory(item)) &&
+      item?.hotelPaymentConfig?.mode === "advance"
   );
   const hotelPaymentBreakdown = isHotelAdvanceConfigured
     ? computeHotelPaymentBreakdown({
@@ -1062,7 +1064,17 @@ export default function CheckoutPageCom() {
                     <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
                       <div>
                         <div className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                          {catKey === "venue" ? "Venue Payment Options" : "Hotel Payment Options"}
+                          {catKey === "venue"
+                            ? "Venue Payment Options"
+                            : catKey === "hotel"
+                            ? "Hotel Payment Options"
+                            : catKey === "music"
+                            ? "Music & Singers Payment Options"
+                            : catKey === "photography"
+                            ? "Photography Payment Options"
+                            : catKey === "mehndi"
+                            ? "Mehandi Payment Options"
+                            : "Service Payment Options"}
                         </div>
                         <p className="text-[11px] text-amber-900/80 mt-0.5">
                           Choose whether to pay the vendor-configured advance now or pay the entire booking amount upfront.
@@ -1094,9 +1106,9 @@ export default function CheckoutPageCom() {
                               </div>
                               <div className="text-[11px] text-muted mt-1">
                                 Remaining ₹{advPreview.remainingAmount.toLocaleString("en-IN")}{" "}
-                                {catKey === "venue"
-                                  ? "due after booking / at venue (Online / Cash / UPI)"
-                                  : "due after hotel checkout (Online / Cash / UPI)"}
+                                {catKey === "hotel"
+                                  ? "due before hotel checkout (Online / Cash / UPI)"
+                                  : "payable before event / completion (Online / Cash / UPI)"}
                               </div>
                             </button>
 
@@ -1116,9 +1128,9 @@ export default function CheckoutPageCom() {
                                 </span>
                               </div>
                               <div className="text-[11px] text-muted mt-1">
-                                {catKey === "venue"
-                                  ? "Nothing due at the venue later"
-                                  : "Nothing due at hotel checkout"}
+                                {catKey === "hotel"
+                                  ? "Nothing due before hotel checkout"
+                                  : "Nothing due later"}
                               </div>
                             </button>
                           </div>
@@ -1311,7 +1323,9 @@ export default function CheckoutPageCom() {
                       </span>
                     </div>
                     <div className="flex justify-between text-amber-800 border-t border-amber-200/70 pt-1.5">
-                      <span className="font-medium">Remaining Payable After Checkout</span>
+                      <span className="font-medium">
+                        {catKey === "hotel" ? "Remaining Payable Before Checkout" : "Remaining Balance Payable Later"}
+                      </span>
                       <span className="font-bold">
                         ₹{hotelPaymentBreakdown.remainingAmount.toLocaleString("en-IN")}
                       </span>

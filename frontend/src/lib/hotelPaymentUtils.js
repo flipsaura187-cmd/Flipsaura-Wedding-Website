@@ -60,8 +60,85 @@ export function isVenueCategory(objOrSlug = "") {
   return candidates.some((c) => isVenueCategory(c));
 }
 
+export function isMusicSingerCategory(objOrSlug = "") {
+  if (!objOrSlug) return false;
+  if (typeof objOrSlug === "string") {
+    const val = objOrSlug.trim().toLowerCase();
+    return (
+      val.includes("music") ||
+      val.includes("singer") ||
+      val.includes("orchestra") ||
+      val.includes("live-band") ||
+      val.includes("live band") ||
+      val === "dj" ||
+      val.includes("band")
+    );
+  }
+  const candidates = [
+    objOrSlug.categorySlug,
+    objOrSlug.categoryName,
+    objOrSlug.category?.slug,
+    objOrSlug.category?.name,
+    typeof objOrSlug.category === "string" ? objOrSlug.category : "",
+    objOrSlug.item?.categorySlug,
+    objOrSlug.item?.category?.slug,
+    objOrSlug.item?.category?.name,
+  ];
+  return candidates.some((c) => isMusicSingerCategory(c));
+}
+
+export function isPhotographyCategory(objOrSlug = "") {
+  if (!objOrSlug) return false;
+  if (typeof objOrSlug === "string") {
+    const val = objOrSlug.trim().toLowerCase();
+    return val.includes("photograph") || val.includes("videograph");
+  }
+  const candidates = [
+    objOrSlug.categorySlug,
+    objOrSlug.categoryName,
+    objOrSlug.category?.slug,
+    objOrSlug.category?.name,
+    typeof objOrSlug.category === "string" ? objOrSlug.category : "",
+    objOrSlug.item?.categorySlug,
+    objOrSlug.item?.category?.slug,
+    objOrSlug.item?.category?.name,
+  ];
+  return candidates.some((c) => isPhotographyCategory(c));
+}
+
+export function isMehandiCategory(objOrSlug = "") {
+  if (!objOrSlug) return false;
+  if (typeof objOrSlug === "string") {
+    const val = objOrSlug.trim().toLowerCase();
+    return val.includes("mehandi") || val.includes("mehndi");
+  }
+  const candidates = [
+    objOrSlug.categorySlug,
+    objOrSlug.categoryName,
+    objOrSlug.category?.slug,
+    objOrSlug.category?.name,
+    typeof objOrSlug.category === "string" ? objOrSlug.category : "",
+    objOrSlug.item?.categorySlug,
+    objOrSlug.item?.category?.slug,
+    objOrSlug.item?.category?.name,
+  ];
+  return candidates.some((c) => isMehandiCategory(c));
+}
+
 export function isAdvancePaymentCategory(objOrSlug = "") {
-  return isHotelCategory(objOrSlug) || isVenueCategory(objOrSlug);
+  return (
+    isHotelCategory(objOrSlug) ||
+    isVenueCategory(objOrSlug) ||
+    isMusicSingerCategory(objOrSlug) ||
+    isPhotographyCategory(objOrSlug) ||
+    isMehandiCategory(objOrSlug)
+  );
+}
+
+export function getPaymentPlaceLabel(obj = {}) {
+  if (isVenueCategory(obj)) return "Venue";
+  if (isHotelCategory(obj)) return "Hotel";
+  return "Vendor";
 }
 
 export function normalizeHotelPaymentConfig(raw = {}) {

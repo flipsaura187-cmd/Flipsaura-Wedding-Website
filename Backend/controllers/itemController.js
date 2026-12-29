@@ -7,6 +7,7 @@ import Review from "../models/Review.js";
 import { getCurrentUser } from "../middleware/auth.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { resolveCategorySlug } from "./categoryController.js";
+import { normalizeHotelPaymentConfig } from "../lib/hotelPaymentPolicy.js";
 import { getItemScheduleData, getMusicItemAvailabilityData, getTodayIsoDate } from "../lib/musicAvailability.js";
 import { findHotelsNearLocation, reverseGeocodeCoordinates } from "../lib/hotelNearMe.js";
 import {
@@ -1076,6 +1077,9 @@ export async function createItem(req, res) {
 
   const itemData = { ...req.body };
   delete itemData.rooms;
+  if (itemData.hotelPaymentConfig !== undefined) {
+    itemData.hotelPaymentConfig = normalizeHotelPaymentConfig(itemData.hotelPaymentConfig || {});
+  }
 
   const item = await Item.create({
     ...itemData,
@@ -1321,6 +1325,9 @@ export async function updateItem(req, res) {
 
   const updateData = { ...req.body };
   delete updateData.rooms;
+  if (updateData.hotelPaymentConfig !== undefined) {
+    updateData.hotelPaymentConfig = normalizeHotelPaymentConfig(updateData.hotelPaymentConfig || {});
+  }
 
   Object.assign(item, updateData);
   for (const field of [

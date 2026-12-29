@@ -11,7 +11,7 @@ import {
   invalidateVendorBookings,
   selectVendorSlice,
 } from "@/store/vendorSlice";
-import { getBookingPaymentSummary, isAdvancePaymentCategory, isVenueCategory } from "@/lib/hotelPaymentUtils";
+import { getBookingPaymentSummary, getPaymentPlaceLabel, isAdvancePaymentCategory } from "@/lib/hotelPaymentUtils";
 import { useTranslation } from "react-i18next";
 
 const BOOKINGS_PAGE_KEYS = ["bookings", "status"];
@@ -241,7 +241,7 @@ export default function VendorBookings() {
                 {(isAdvancePaymentCategory(b) || b.paymentModeApplied === "advance" || Number(b.remainingAmount || 0) > 0) &&
                   (() => {
                     const pm = getBookingPaymentSummary(b);
-                    const placeWord = isVenueCategory(b) ? "Venue" : "Hotel";
+                    const placeWord = getPaymentPlaceLabel(b);
                     return (
                       <div className="pt-2 border-t border-line/60 space-y-2 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -322,7 +322,7 @@ export default function VendorBookings() {
                 <tbody className="divide-y divide-line text-sm text-ink">
                   {list.map((b) => {
                     const isHotel = isAdvancePaymentCategory(b) || b.paymentModeApplied === "advance" || Number(b.remainingAmount || 0) > 0;
-                    const placeWord = isVenueCategory(b) ? "Venue" : "Hotel";
+                    const placeWord = getPaymentPlaceLabel(b);
                     const pm = getBookingPaymentSummary(b);
                     return (
                     <tr key={b._id} className="hover:bg-brand-50/30 transition-colors">

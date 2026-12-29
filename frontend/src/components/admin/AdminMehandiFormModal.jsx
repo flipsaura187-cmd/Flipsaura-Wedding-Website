@@ -6,6 +6,7 @@ import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
 import VideoLinksField from "@/components/admin/VideoLinksField";
+import BookingPaymentConfigSection from "@/components/admin/BookingPaymentConfigSection";
 
 // Default Mehandi Catalogue Options
 const DEFAULT_MEHANDI_CATALOGUE = [
@@ -156,6 +157,11 @@ export default function AdminMehandiFormModal({
     },
     active: true,
     featured: false,
+    hotelPaymentConfig: {
+      mode: "full",
+      advanceType: "percentage",
+      advanceValue: 30,
+    },
     rating: "4.8",
     reviewsCount: "0",
   });
@@ -264,6 +270,16 @@ export default function AdminMehandiFormModal({
         },
         active: initialData.active !== undefined ? initialData.active : true,
         featured: Boolean(initialData.featured),
+        hotelPaymentConfig: {
+          mode: initialData.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: initialData.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue:
+            initialData.hotelPaymentConfig?.advanceValue !== undefined
+              ? initialData.hotelPaymentConfig.advanceValue
+              : initialData.hotelPaymentConfig?.advanceType === "fixed"
+              ? 1500
+              : 30,
+        },
         rating: initialData.rating ? String(initialData.rating) : "4.8",
         reviewsCount: initialData.reviewsCount ? String(initialData.reviewsCount) : "0",
       });
@@ -593,6 +609,11 @@ export default function AdminMehandiFormModal({
         },
         active: form.active,
         featured: form.featured,
+        hotelPaymentConfig: {
+          mode: form.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: form.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue: Number(form.hotelPaymentConfig?.advanceValue || 0),
+        },
         rating: Number(form.rating) || 4.8,
         reviewsCount: Number(form.reviewsCount) || 0,
       };
@@ -858,6 +879,18 @@ export default function AdminMehandiFormModal({
                   </label>
                 </div>
               </div>
+
+              <BookingPaymentConfigSection
+                value={form.hotelPaymentConfig}
+                onChange={(nextCfg) => setForm((prev) => ({ ...prev, hotelPaymentConfig: nextCfg }))}
+                sampleAmount={
+                  Number(form.price || 0) ||
+                  Number(form.mehandiPackages?.basic?.price || 0) ||
+                  5000
+                }
+                title="Mehandi Booking Payment Configuration"
+                accent="emerald"
+              />
 
               <CoverImageField
                 images={form.photos}

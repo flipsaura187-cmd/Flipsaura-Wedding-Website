@@ -1257,7 +1257,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                                         </span>
                                       </div>
                                       <div className="text-[10px] text-muted mt-0.5">
-                                        Balance ₹{advOnly.remainingAmount.toLocaleString("en-IN")} after checkout
+                                        Balance ₹{advOnly.remainingAmount.toLocaleString("en-IN")} before checkout
                                       </div>
                                     </button>
                                     <button
@@ -1276,7 +1276,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                                         </span>
                                       </div>
                                       <div className="text-[10px] text-muted mt-0.5">
-                                        Nothing due after checkout
+                                        Nothing due before checkout
                                       </div>
                                     </button>
                                   </div>
@@ -1287,7 +1287,7 @@ export default function HotelRoomsSection({ item, isTopPriority = false }) {
                                         <span>₹{activeBd.advanceAmount.toLocaleString("en-IN")}</span>
                                       </div>
                                       <div className="flex justify-between font-semibold text-amber-800">
-                                        <span>Remaining Due After Checkout</span>
+                                        <span>Remaining Due Before Checkout</span>
                                         <span>₹{activeBd.remainingAmount.toLocaleString("en-IN")}</span>
                                       </div>
                                     </div>

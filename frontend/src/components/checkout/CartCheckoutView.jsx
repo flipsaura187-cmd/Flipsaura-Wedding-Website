@@ -464,7 +464,7 @@ export default function CartCheckoutView() {
                                     </span>
                                   </div>
                                   <div className="text-[10px] text-muted mt-0.5">
-                                    Remaining ₹{advOnly.remainingAmount.toLocaleString("en-IN")} after hotel checkout
+                                    Remaining ₹{advOnly.remainingAmount.toLocaleString("en-IN")} payable later / before checkout
                                   </div>
                                 </>
                               );
@@ -534,7 +534,7 @@ export default function CartCheckoutView() {
                       <span>₹{Number(cart.totalAmount || 0).toLocaleString("en-IN")}</span>
                     </div>
                     <div className="flex justify-between text-amber-800 font-semibold">
-                      <span>Remaining After Hotel Checkout</span>
+                      <span>Remaining Before Hotel Checkout</span>
                       <span>₹{Number(cart.remainingTotalAmount).toLocaleString("en-IN")}</span>
                     </div>
                   </div>

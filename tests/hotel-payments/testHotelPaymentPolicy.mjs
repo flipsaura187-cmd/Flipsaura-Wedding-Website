@@ -40,20 +40,38 @@ assert.equal(venueAdv.paymentModeApplied, "advance");
 assert.equal(venueAdv.advanceAmount, 10000);
 assert.equal(venueAdv.remainingAmount, 30000);
 
-// Non-hotel listing must ALWAYS return 100% full payment even if hotelPaymentConfig were accidentally present
+// Non-hotel/venue/music/photography/mehandi listing must ALWAYS return 100% full payment
 const nonHotelBreakdown = calculateHotelPaymentBreakdown({
   item: {
     hotelPaymentConfig: { mode: "advance", advanceType: "percentage", advanceValue: 30 },
   },
-  categorySlug: "photographer-videographer",
+  categorySlug: "makeup-grooming",
   itemType: "item",
   totalAmount: 25000,
   paymentOption: "advance",
 });
 assert.equal(nonHotelBreakdown.isHotel, false);
+assert.equal(nonHotelBreakdown.isAdvanceEligible, false);
 assert.equal(nonHotelBreakdown.paymentModeApplied, "full");
 assert.equal(nonHotelBreakdown.advanceAmount, 25000);
 assert.equal(nonHotelBreakdown.remainingAmount, 0);
+
+// Singers, Photography, and Mehandi with vendor-configured advance MUST support advance & remaining split
+for (const catSlug of ["music-dance", "photographer-videographer", "mehndi-services"]) {
+  const bd = calculateHotelPaymentBreakdown({
+    item: {
+      hotelPaymentConfig: { mode: "advance", advanceType: "percentage", advanceValue: 20 },
+    },
+    categorySlug: catSlug,
+    itemType: "item",
+    totalAmount: 15000,
+    paymentOption: "advance",
+  });
+  assert.equal(bd.isAdvanceEligible, true);
+  assert.equal(bd.paymentModeApplied, "advance");
+  assert.equal(bd.advanceAmount, 3000);
+  assert.equal(bd.remainingAmount, 12000);
+}
 
 // 2. Normalization checks
 assert.deepEqual(normalizeHotelPaymentConfig({}), {

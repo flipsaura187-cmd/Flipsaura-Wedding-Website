@@ -6,6 +6,7 @@ import { uploadFile } from "@/lib/uploadHelper";
 import CoverPhotoGrid from "@/components/vendor/CoverPhotoGrid";
 import CoverImageField from "@/components/vendor/CoverImageField";
 import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
+import BookingPaymentConfigSection from "@/components/admin/BookingPaymentConfigSection";
 
 export const MUSIC_SINGER_GROUPS = [
   {
@@ -150,6 +151,11 @@ export default function AdminMusicSingerFormModal({
     price: "",
     active: true,
     featured: false,
+    hotelPaymentConfig: {
+      mode: "full",
+      advanceType: "percentage",
+      advanceValue: 30,
+    },
     mainCategories: [],
     subcategories: [],
     images: [],
@@ -220,6 +226,16 @@ export default function AdminMusicSingerFormModal({
         price: initialData.price ?? "",
         active: initialData.active !== undefined ? Boolean(initialData.active) : true,
         featured: Boolean(initialData.featured),
+        hotelPaymentConfig: {
+          mode: initialData.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: initialData.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue:
+            initialData.hotelPaymentConfig?.advanceValue !== undefined
+              ? initialData.hotelPaymentConfig.advanceValue
+              : initialData.hotelPaymentConfig?.advanceType === "fixed"
+              ? 3000
+              : 30,
+        },
         mainCategories: Array.isArray(initialData.mainCategories) ? initialData.mainCategories : [],
         subcategories: Array.isArray(initialData.subcategories) ? initialData.subcategories : [],
         images: Array.isArray(initialData.images) ? initialData.images : [],
@@ -515,6 +531,11 @@ export default function AdminMusicSingerFormModal({
         videos: form.videos,
         active: Boolean(form.active),
         featured: Boolean(form.featured),
+        hotelPaymentConfig: {
+          mode: form.hotelPaymentConfig?.mode === "advance" ? "advance" : "full",
+          advanceType: form.hotelPaymentConfig?.advanceType === "fixed" ? "fixed" : "percentage",
+          advanceValue: Number(form.hotelPaymentConfig?.advanceValue || 0),
+        },
       };
 
       const res = isEdit
@@ -843,6 +864,19 @@ export default function AdminMusicSingerFormModal({
                   </div>
                 </div>
               </div>
+
+              <BookingPaymentConfigSection
+                value={form.hotelPaymentConfig}
+                onChange={(nextCfg) => setField("hotelPaymentConfig", nextCfg)}
+                sampleAmount={
+                  Number(form.price || 0) ||
+                  Number(form.packages?.basic?.price || 0) ||
+                  Number(form.packages?.standard?.price || 0) ||
+                  18000
+                }
+                title="Music & Singer Booking Payment Configuration"
+                accent="purple"
+              />
             </div>
           )}
 

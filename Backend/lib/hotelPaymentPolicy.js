@@ -75,8 +75,88 @@ export function isVenueItem({ item = null, category = null, categorySlug = "" } 
   return false;
 }
 
+export function isMusicSingerAdvanceItem({ item = null, category = null, categorySlug = "" } = {}) {
+  const candidates = [
+    categorySlug,
+    item?.categorySlug,
+    item?.categoryName,
+    category?.slug,
+    category?.name,
+    item?.category?.slug,
+    item?.category?.name,
+    typeof item?.category === "string" ? item.category : "",
+    typeof category === "string" ? category : "",
+  ];
+  for (const raw of candidates) {
+    const val = String(raw || "").trim().toLowerCase();
+    if (!val) continue;
+    if (
+      val.includes("music") ||
+      val.includes("singer") ||
+      val.includes("orchestra") ||
+      val.includes("live-band") ||
+      val.includes("live band") ||
+      val === "dj" ||
+      val.includes("band")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function isPhotographyItem({ item = null, category = null, categorySlug = "" } = {}) {
+  const candidates = [
+    categorySlug,
+    item?.categorySlug,
+    item?.categoryName,
+    category?.slug,
+    category?.name,
+    item?.category?.slug,
+    item?.category?.name,
+    typeof item?.category === "string" ? item.category : "",
+    typeof category === "string" ? category : "",
+  ];
+  for (const raw of candidates) {
+    const val = String(raw || "").trim().toLowerCase();
+    if (!val) continue;
+    if (val.includes("photograph") || val.includes("videograph")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function isMehandiItem({ item = null, category = null, categorySlug = "" } = {}) {
+  const candidates = [
+    categorySlug,
+    item?.categorySlug,
+    item?.categoryName,
+    category?.slug,
+    category?.name,
+    item?.category?.slug,
+    item?.category?.name,
+    typeof item?.category === "string" ? item.category : "",
+    typeof category === "string" ? category : "",
+  ];
+  for (const raw of candidates) {
+    const val = String(raw || "").trim().toLowerCase();
+    if (!val) continue;
+    if (val.includes("mehandi") || val.includes("mehndi")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function isAdvancePaymentEligibleItem(params = {}) {
-  return isHotelItem(params) || isVenueItem(params);
+  return (
+    isHotelItem(params) ||
+    isVenueItem(params) ||
+    isMusicSingerAdvanceItem(params) ||
+    isPhotographyItem(params) ||
+    isMehandiItem(params)
+  );
 }
 
 /**
@@ -129,11 +209,17 @@ export function calculateHotelPaymentBreakdown({
 
   const isHotel = isHotelItem({ item, category, categorySlug, itemType });
   const isVenue = isVenueItem({ item, category, categorySlug });
-  const isEligible = isHotel || isVenue;
+  const isMusicSinger = isMusicSingerAdvanceItem({ item, category, categorySlug });
+  const isPhotography = isPhotographyItem({ item, category, categorySlug });
+  const isMehandi = isMehandiItem({ item, category, categorySlug });
+  const isEligible = isHotel || isVenue || isMusicSinger || isPhotography || isMehandi;
   if (!isEligible) {
     return {
       isHotel: false,
       isVenue: false,
+      isMusicSinger: false,
+      isPhotography: false,
+      isMehandi: false,
       isAdvanceEligible: false,
       policy: { mode: "full", advanceType: "percentage", advanceValue: 100 },
       requestedOption: "full",
@@ -155,6 +241,9 @@ export function calculateHotelPaymentBreakdown({
     return {
       isHotel,
       isVenue,
+      isMusicSinger,
+      isPhotography,
+      isMehandi,
       isAdvanceEligible: true,
       policy,
       requestedOption: reqOption === "full" && policy.mode === "advance" ? "full" : policy.mode,
@@ -179,6 +268,9 @@ export function calculateHotelPaymentBreakdown({
     return {
       isHotel,
       isVenue,
+      isMusicSinger,
+      isPhotography,
+      isMehandi,
       isAdvanceEligible: true,
       policy,
       requestedOption: "advance",
@@ -196,6 +288,9 @@ export function calculateHotelPaymentBreakdown({
   return {
     isHotel,
     isVenue,
+    isMusicSinger,
+    isPhotography,
+    isMehandi,
     isAdvanceEligible: true,
     policy,
     requestedOption: "advance",

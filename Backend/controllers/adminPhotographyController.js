@@ -3,6 +3,7 @@ import Item from "../models/Item.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
 import { invalidateItemCache } from "../lib/redis.js";
+import { normalizeHotelPaymentConfig } from "../lib/hotelPaymentPolicy.js";
 
 function slugify(text) {
   return String(text || "")
@@ -192,6 +193,7 @@ export async function createAdminPhotography(req, res) {
       customSubcategoriesMap = {},
       active = true,
       featured = false,
+      hotelPaymentConfig = null,
       rating = 4.8,
       reviewsCount = 0,
     } = req.body;
@@ -387,6 +389,7 @@ export async function createAdminPhotography(req, res) {
       reviewsCount: Math.max(0, Number(reviewsCount) || 0),
       active: active !== undefined ? Boolean(active) : true,
       featured: Boolean(featured),
+      hotelPaymentConfig: normalizeHotelPaymentConfig(hotelPaymentConfig || {}),
       source: req.user?.role === "vendor" ? "vendor_portal" : "admin_manual",
     });
 
@@ -449,6 +452,7 @@ export async function updateAdminPhotography(req, res) {
       photographyPackages,
       active,
       featured,
+      hotelPaymentConfig,
       rating,
       reviewsCount,
     } = req.body;
@@ -556,6 +560,10 @@ export async function updateAdminPhotography(req, res) {
 
     if (active !== undefined) existing.active = Boolean(active);
     if (featured !== undefined) existing.featured = Boolean(featured);
+    if (hotelPaymentConfig !== undefined) {
+      existing.hotelPaymentConfig = normalizeHotelPaymentConfig(hotelPaymentConfig || {});
+      existing.markModified("hotelPaymentConfig");
+    }
     if (rating !== undefined) existing.rating = Math.min(5, Math.max(0, Number(rating) || 0));
     if (reviewsCount !== undefined) existing.reviewsCount = Math.max(0, Number(reviewsCount) || 0);
     if (req.body.mainCategories !== undefined) {

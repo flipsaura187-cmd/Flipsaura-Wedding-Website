@@ -122,6 +122,9 @@ runTest("BUG-011: Vite manualChunks splits firebase/i18n/capacitor/locales and o
   const itemCardSrc = fs.readFileSync(path.join(frontendSrc, "components/ItemCard.jsx"), "utf8");
   assert.ok(itemCardSrc.includes("getCategoryFallbackImage"), "ItemCard must use category-specific fallback instead of hardcoded venues.webp");
   assert.ok(!itemCardSrc.includes("/images/categories/venues.webp"), "ItemCard must not hardcode venues.webp for all categories");
+
+  const heroSrc = fs.readFileSync(path.join(frontendSrc, "components/Hero.jsx"), "utf8");
+  assert.ok(heroSrc.includes("loadedSlides"), "HeroSlideshow must defer downloading non-active slides on initial load");
 });
 
 runTest("BUG-012: Fixed content images have non-empty meaningful alt attributes", () => {

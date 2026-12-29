@@ -34,6 +34,7 @@ const HeroSlideshow = () => {
     const { t } = useTranslation("home");
     const slidesData = slidesMeta;
     const [currentIndex, setCurrentIndex] = useState(0);
+    const [loadedSlides, setLoadedSlides] = useState(() => new Set([0]));
     const autoplayRef = useRef(null);
     const touchStartX = useRef(null);
     const touchEndX = useRef(null);
@@ -63,6 +64,16 @@ const HeroSlideshow = () => {
         setCurrentIndex(index);
         resetTimer();
     };
+
+    // Defer downloading off-screen hero slides until active or shortly before transition
+    useEffect(() => {
+        setLoadedSlides((prev) => {
+            if (prev.has(currentIndex)) return prev;
+            const next = new Set(prev);
+            next.add(currentIndex);
+            return next;
+        });
+    }, [currentIndex]);
 
     // Autoplay logic
     useEffect(() => {
@@ -135,19 +146,21 @@ const HeroSlideshow = () => {
                                     }`}
                             >
                                 {/* Full-width 2:1 image filling the entire banner edge-to-edge */}
-                                <picture className="block w-full h-full">
-                                    {slide.webp && <source srcSet={slide.webp} type="image/webp" />}
-                                    <Image
-                                        src={slide.image}
-                                        alt={slideAlt}
-                                        width={1920}
-                                        height={700}
-                                        loading={slide.id === 1 ? "eager" : "lazy"}
-                                        decoding={slide.id === 1 ? "sync" : "async"}
-                                        fetchPriority={slide.id === 1 ? "high" : "low"}
-                                        className="w-full h-full object-fill block"
-                                    />
-                                </picture>
+                                {(isActive || loadedSlides.has(idx)) ? (
+                                    <picture className="block w-full h-full">
+                                        {slide.webp && <source srcSet={slide.webp} type="image/webp" />}
+                                        <Image
+                                            src={slide.image}
+                                            alt={slideAlt}
+                                            width={1920}
+                                            height={700}
+                                            loading={slide.id === 1 ? "eager" : "lazy"}
+                                            decoding={slide.id === 1 ? "sync" : "async"}
+                                            fetchPriority={slide.id === 1 ? "high" : "low"}
+                                            className="w-full h-full object-fill block"
+                                        />
+                                    </picture>
+                                ) : null}
                                 {/* Subtle gradient overlay */}
                                 <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/25 via-transparent to-black/10 pointer-events-none" />
                             </Link>

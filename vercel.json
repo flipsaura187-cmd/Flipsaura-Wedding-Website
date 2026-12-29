@@ -61,6 +61,26 @@
   "rewrites": [
     {
       "source": "/sitemap-dynamic.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?beplanr\\.com"
+        }
+      ],
+      "destination": "https://flipsaura-wedding-website.onrender.com/api/sitemap.xml"
+    },
+    {
+      "source": "/sitemap-dynamic.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "flipsaura-site-.+\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://flipsaura-ai-staging.onrender.com/api/sitemap.xml"
+    },
+    {
+      "source": "/sitemap-dynamic.xml",
       "destination": "https://flipsaura-wedding-website.onrender.com/api/sitemap.xml"
     },
     {

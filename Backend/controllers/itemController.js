@@ -10,6 +10,7 @@ import { resolveCategorySlug } from "./categoryController.js";
 import { normalizeHotelPaymentConfig } from "../lib/hotelPaymentPolicy.js";
 import { getItemScheduleData, getMusicItemAvailabilityData, getTodayIsoDate } from "../lib/musicAvailability.js";
 import { findHotelsNearLocation, reverseGeocodeCoordinates } from "../lib/hotelNearMe.js";
+import { validateItemImagePayload } from "../lib/imageUrlValidation.js";
 import {
   cacheGetJSON,
   cacheSetJSON,
@@ -1075,6 +1076,15 @@ export async function createItem(req, res) {
     return res.status(400).json({ ok: false, error: "title, category, price required" });
   }
 
+  const imageValidation = validateItemImagePayload(req.body);
+  if (!imageValidation.ok) {
+    return res.status(400).json({
+      ok: false,
+      error: imageValidation.error,
+      blockedUrls: imageValidation.blockedUrls,
+    });
+  }
+
   const itemData = { ...req.body };
   delete itemData.rooms;
   if (itemData.hotelPaymentConfig !== undefined) {
@@ -1321,6 +1331,15 @@ export async function updateItem(req, res) {
   const isOwner = req.user.role === "admin" || String(item.vendor) === req.user.id || (userPhone.length >= 10 && itemPhone === userPhone);
   if (!isOwner) {
     return res.status(403).json({ ok: false, error: "Forbidden" });
+  }
+
+  const imageValidation = validateItemImagePayload(req.body);
+  if (!imageValidation.ok) {
+    return res.status(400).json({
+      ok: false,
+      error: imageValidation.error,
+      blockedUrls: imageValidation.blockedUrls,
+    });
   }
 
   const updateData = { ...req.body };

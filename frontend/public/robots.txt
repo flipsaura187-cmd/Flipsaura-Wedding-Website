@@ -16,3 +16,4 @@ Disallow: /invites/builder
 Disallow: /events/registration/
 
 Sitemap: https://www.beplanr.com/sitemap.xml
+Sitemap: https://www.beplanr.com/sitemap-dynamic.xml

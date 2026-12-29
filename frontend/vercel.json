@@ -60,7 +60,7 @@
   ],
   "rewrites": [
     {
-      "source": "/sitemap.xml",
+      "source": "/sitemap-dynamic.xml",
       "destination": "https://flipsaura-wedding-website.onrender.com/api/sitemap.xml"
     },
     {
@@ -75,7 +75,7 @@
       "destination": "https://flipsaura-wedding-website.onrender.com/api/invitations/og/:slug"
     },
     {
-      "source": "/((?!assets/|images/|favicon|site\\.webmanifest|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!assets/|images/|favicon|site\\.webmanifest|robots\\.txt|sitemap\\.xml|sitemap-dynamic\\.xml).*)",
       "destination": "/index.html"
     }
   ]

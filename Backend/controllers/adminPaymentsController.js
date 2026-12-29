@@ -33,6 +33,64 @@ function buildUserInfo(userDoc, fallback = {}) {
 }
 
 /**
+ * Computes authoritative total real revenue (in INR) across all completed payments
+ * from service checkouts, direct bookings, digital invitations, vehicle bookings, and events.
+ * Uses database-level aggregation with no row cap so totals stay exact at any scale.
+ */
+export async function calculateTotalRealRevenue() {
+  await dbConnect();
+
+  const [checkoutAgg, bookingAgg, invitationAgg, vehicleAgg, eventAgg] = await Promise.all([
+    CheckoutOrder.aggregate([
+      { $match: { status: "paid" } },
+      { $group: { _id: null, total: { $sum: { $ifNull: ["$totalAmount", 0] } } } },
+    ]),
+    Booking.aggregate([
+      {
+        $match: {
+          checkoutOrder: null,
+          $or: [{ paymentStatus: "paid" }, { status: "paid" }],
+        },
+      },
+      { $group: { _id: null, total: { $sum: { $ifNull: ["$amount", 0] } } } },
+    ]),
+    InvitationPayment.aggregate([
+      { $match: { status: { $in: ["PAID", "paid"] } } },
+      { $group: { _id: null, total: { $sum: { $ifNull: ["$amountInr", 0] } } } },
+    ]),
+    VehicleBooking.aggregate([
+      { $match: { paymentStatus: { $in: ["paid", "PAID"] } } },
+      {
+        $group: {
+          _id: null,
+          total: {
+            $sum: {
+              $cond: [
+                { $gt: ["$priceBreakdown.quotedAmount", 0] },
+                "$priceBreakdown.quotedAmount",
+                { $ifNull: ["$priceBreakdown.totalAmount", 0] },
+              ],
+            },
+          },
+        },
+      },
+    ]),
+    Registration.aggregate([
+      { $match: { paymentStatus: { $in: ["PAID", "paid"] } } },
+      { $group: { _id: null, total: { $sum: { $ifNull: ["$amount", 0] } } } },
+    ]),
+  ]);
+
+  return (
+    Number(checkoutAgg[0]?.total || 0) +
+    Number(bookingAgg[0]?.total || 0) +
+    Number(invitationAgg[0]?.total || 0) +
+    Number(vehicleAgg[0]?.total || 0) +
+    Number(eventAgg[0]?.total || 0)
+  );
+}
+
+/**
  * GET /api/admin/payments
  * Admin-only consolidated ledger of all customer Razorpay & booking payments across
  * service checkouts, direct bookings, digital invitations, vehicle bookings, and events.

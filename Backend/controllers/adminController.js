@@ -11,6 +11,7 @@ import { calculateVendorCompletion } from "../lib/vendorVerification.js";
 import { syncVendorServicesToItems } from "../lib/vendorSync.js";
 import { autoLinkAdminServicesToVendor } from "./authController.js";
 import { buildVendorVisibleBookingFilter } from "./bookingController.js";
+import { calculateTotalRealRevenue } from "./adminPaymentsController.js";
 import { sendVendorLoginMail } from "../lib/mailer.js";
 import { getPublicSiteBaseUrl } from "../lib/invitationUtils.js";
 import { invalidateItemCache, invalidateHomeSetupCache } from "../lib/redis.js";
@@ -38,7 +39,7 @@ export async function getAdminStats(req, res) {
     items,
     bookings,
     categories,
-    revenueAgg,
+    realRevenue,
     vendorsCount,
     pendingVendorsCount,
     vehiclesCount,
@@ -48,10 +49,7 @@ export async function getAdminStats(req, res) {
     Item.countDocuments(),
     Booking.countDocuments(),
     Category.countDocuments(),
-    Booking.aggregate([
-      { $match: { status: { $in: ["paid", "confirmed", "completed"] } } },
-      { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]),
+    calculateTotalRealRevenue(),
     User.countDocuments({ role: "vendor" }),
     User.countDocuments({
       role: "vendor",
@@ -69,7 +67,7 @@ export async function getAdminStats(req, res) {
         items,
         bookings,
         categories,
-        revenue: revenueAgg[0]?.total || 0,
+        revenue: realRevenue,
         vendors: vendorsCount,
         pendingVendors: pendingVendorsCount,
         vehicles: vehiclesCount,

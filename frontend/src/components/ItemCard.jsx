@@ -5,6 +5,7 @@ import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
 import { getDiscountSummary } from "@/lib/pricingUtils";
+import { getCategoryFallbackImage } from "@/lib/categoryFallback";
 
 export default function ItemCard({ item }) {
   const { t } = useTranslation("common");
@@ -154,6 +155,9 @@ export default function ItemCard({ item }) {
 
   const detailHref = isVenue ? `/venue_details/${item._id}` : `/product/${item._id}`;
   const discount = getDiscountSummary(item, cardDisplayPrice);
+  const categoryFallbackImg = isPhotography
+    ? "/images/categories/photography.jpg"
+    : getCategoryFallbackImage(item.category);
 
   return (
     <div className="group flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-brand-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
@@ -169,23 +173,20 @@ export default function ItemCard({ item }) {
               decoding="async"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = "/images/categories/venues.webp";
+                e.currentTarget.src = categoryFallbackImg;
               }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
-            <picture className="block w-full h-full">
-              <source srcSet="/images/categories/venues.webp" type="image/webp" />
-              <img
-                src="/images/categories/venues.jpg"
-                alt={item.title || t("itemCard.weddingListingAlt")}
-                width={740}
-                height={423}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover"
-              />
-            </picture>
+            <img
+              src={categoryFallbackImg}
+              alt={item.title || t("itemCard.weddingListingAlt")}
+              width={600}
+              height={450}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
           )}
           {item.featured && (
             <span className="absolute top-3 left-3 bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">

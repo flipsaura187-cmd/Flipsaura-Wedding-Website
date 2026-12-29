@@ -142,7 +142,13 @@ export default function HomePage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const dispatch = useDispatch();
-  const { categories: reduxCategories, featured, isLoading: homeLoading } = useSelector(selectHomeData);
+  const {
+    categories: reduxCategories,
+    featured,
+    featuredLoaded,
+    homeStatus,
+    isLoading: homeLoading,
+  } = useSelector(selectHomeData);
 
   const isVendor = !isCustomerOnlyApp() && !authLoading && user && String(user.role || "").toLowerCase() === "vendor";
 
@@ -382,18 +388,41 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {featured.length > 0 ? (
+          {(homeLoading || homeStatus === "idle") && !featuredLoaded && featured.length === 0 ? (
+            <div
+              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
+              aria-busy="true"
+              aria-label="Loading featured listings"
+            >
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={`feat-skel-${idx}`}
+                  className="rounded-2xl aspect-[4/5] bg-surface border border-brand-100/60 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : featured.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {featured.map((item) => (
                 <ItemCard key={item._id} item={item} />
               ))}
             </div>
           ) : (
-            <div className="p-12 text-center bg-brand-50/50 rounded-2xl border border-brand-100 text-muted">
-              {t("featured.emptyPrefix")}{" "}
-              <Link href="/admin" className="font-bold text-brand-700 underline">
-                /admin
-              </Link>.
+            <div className="p-12 text-center bg-brand-50/50 rounded-2xl border border-brand-100 text-muted space-y-3">
+              <p className="text-sm sm:text-base">
+                {featuredLoaded
+                  ? "Featured listings are being updated. Explore our categories above to discover trusted wedding vendors."
+                  : "Featured listings are temporarily unavailable. Please try again in a moment."}
+              </p>
+              {!featuredLoaded && (
+                <button
+                  type="button"
+                  onClick={() => dispatch(fetchHomePage())}
+                  className="inline-flex items-center justify-center px-4 py-2 rounded-xl border border-brand-200 bg-white hover:bg-brand-50 text-brand-700 text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+                >
+                  Try Again
+                </button>
+              )}
             </div>
           )}
         </div>

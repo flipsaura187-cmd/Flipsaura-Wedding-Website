@@ -23,6 +23,35 @@ import { fetchItemDetail, selectItemDetail, selectItemDetailLoading } from "@/st
 import { cldUrl } from "@/lib/cloudinary";
 import { getDiscountSummary } from "@/lib/pricingUtils";
 import { computeHotelPaymentBreakdown, isAdvancePaymentCategory } from "@/lib/hotelPaymentUtils";
+import {
+  filterAuthenticVendorImages,
+  getCategoryPlaceholderMeta,
+} from "@/lib/categoryFallback";
+import {
+  Camera,
+  Sparkles,
+  Flower2,
+  UtensilsCrossed,
+  Car,
+  Music,
+  Building2,
+  Flame,
+  Home,
+} from "lucide-react";
+
+const DETAIL_PLACEHOLDER_ICON_MAP = {
+  photography: Camera,
+  mehndi: Sparkles,
+  makeup: Sparkles,
+  decor: Flower2,
+  homesetup: Home,
+  catering: UtensilsCrossed,
+  transport: Car,
+  music: Music,
+  pandit: Flame,
+  hotel: Building2,
+  venue: Building2,
+};
 
 const WHATSAPP_ADMIN_PHONE = import.meta.env.VITE_WHATSAPP_ADMIN_PHONE || "916202442499";
 
@@ -40,8 +69,27 @@ export default function ProductPage() {
   const [reviews, setReviews] = useState([]);
   const [reviewsLoaded, setReviewsLoaded] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
+  const [brokenGalleryUrls, setBrokenGalleryUrls] = useState(() => new Set());
   const [loading, setLoading] = useState(() => !cachedItem);
   const [showLightbox, setShowLightbox] = useState(false);
+
+  const usableGalleryImages = useMemo(
+    () => filterAuthenticVendorImages(item?.images).filter((u) => !brokenGalleryUrls.has(u)),
+    [item?.images, brokenGalleryUrls]
+  );
+  const detailPlaceholderMeta = getCategoryPlaceholderMeta(item?.category);
+  const DetailPlaceholderIcon =
+    DETAIL_PLACEHOLDER_ICON_MAP[detailPlaceholderMeta.kind] || Building2;
+
+  useEffect(() => {
+    setBrokenGalleryUrls(new Set());
+  }, [id]);
+
+  useEffect(() => {
+    if (activeImage >= usableGalleryImages.length && usableGalleryImages.length > 0) {
+      setActiveImage(0);
+    }
+  }, [activeImage, usableGalleryImages.length]);
   const [isFooterVisible, setIsFooterVisible] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [quoteForm, setQuoteForm] = useState({ name: "", phone: "", eventDate: "", notes: "" });
@@ -786,10 +834,10 @@ export default function ProductPage() {
               {/* Gallery (Left: 7 cols) */}
               <div className="lg:col-span-7 space-y-4">
                 <div className="relative w-full aspect-[4/3] max-h-[480px] rounded-2xl overflow-hidden border border-brand-100 bg-stone-100 shadow-sm group">
-                  {item.images?.[activeImage] ? (
+                  {usableGalleryImages[activeImage] ? (
                     <>
                       <img
-                        src={cldUrl(item.images[activeImage], "f_auto,q_auto,w_400")}
+                        src={cldUrl(usableGalleryImages[activeImage], "f_auto,q_auto,w_400")}
                         alt=""
                         aria-hidden="true"
                         decoding="async"
@@ -798,34 +846,51 @@ export default function ProductPage() {
                       <button
                         type="button"
                         onClick={() => setShowLightbox(true)}
-                        aria-label={t("detail.viewFullPhotoAria", { current: activeImage + 1, total: item.images.length, title: item.title })}
+                        aria-label={t("detail.viewFullPhotoAria", { current: activeImage + 1, total: usableGalleryImages.length, title: item.title })}
                         className="relative z-10 w-full h-full flex items-center justify-center cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                       >
                         <img
-                          src={cldUrl(item.images[activeImage], "f_auto,q_auto,w_1000")}
+                          src={cldUrl(usableGalleryImages[activeImage], "f_auto,q_auto,w_1000")}
                           alt={item.title}
                           loading="eager"
                           decoding="sync"
                           fetchPriority="high"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = "/images/categories/venues.webp";
+                          onError={() => {
+                            const failedUrl = usableGalleryImages[activeImage];
+                            if (failedUrl) {
+                              setBrokenGalleryUrls((prev) => {
+                                const next = new Set(prev);
+                                next.add(failedUrl);
+                                return next;
+                              });
+                            }
                           }}
                           className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-500"
                         />
                       </button>
                     </>
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted">
-                      📸 {t("detail.noImage")}
+                    <div
+                      data-testid="detail-neutral-placeholder"
+                      className="w-full h-full flex flex-col items-center justify-center px-6 text-center bg-gradient-to-br from-[#FCF8F3] via-[#F9EFF2] to-[#F3E4E8]"
+                    >
+                      <div className="w-16 h-16 rounded-2xl bg-white/90 border border-brand-200/70 shadow-sm flex items-center justify-center text-brand-700 mb-3">
+                        <DetailPlaceholderIcon className="w-8 h-8" aria-hidden="true" />
+                      </div>
+                      <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-brand-700">
+                        {detailPlaceholderMeta.label}
+                      </span>
+                      <span className="text-xs sm:text-sm text-muted mt-1">
+                        Portfolio photo coming soon
+                      </span>
                     </div>
                   )}
-                  {item.images?.length > 1 && (
+                  {usableGalleryImages.length > 1 && (
                     <span className="absolute top-3 left-3 z-20 bg-black/65 backdrop-blur-sm text-white px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums">
-                      {activeImage + 1} / {item.images.length}
+                      {activeImage + 1} / {usableGalleryImages.length}
                     </span>
                   )}
-                  {item.images?.length > 0 && (
+                  {usableGalleryImages.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setShowLightbox(true)}
@@ -838,9 +903,9 @@ export default function ProductPage() {
                 </div>
 
                 {/* Thumbnails */}
-                {item.images?.length > 1 && (
+                {usableGalleryImages.length > 1 && (
                   <div className="flex gap-3 overflow-x-auto py-2">
-                    {item.images.map((src, i) => (
+                    {usableGalleryImages.map((src, i) => (
                       <button
                         key={i}
                         type="button"
@@ -1618,7 +1683,7 @@ export default function ProductPage() {
       )}
 
       {/* Lightbox Modal */}
-      {showLightbox && (
+      {showLightbox && usableGalleryImages[activeImage] && (
         <div
           role="dialog"
           aria-modal="true"
@@ -1628,7 +1693,7 @@ export default function ProductPage() {
         >
           <div className="relative max-w-4xl max-h-[90vh] flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
             <img
-              src={cldUrl(item.images[activeImage], "f_auto,q_auto,w_1200")}
+              src={cldUrl(usableGalleryImages[activeImage], "f_auto,q_auto,w_1200")}
               alt={item.title}
               loading="lazy"
               decoding="async"
@@ -1652,12 +1717,12 @@ export default function ProductPage() {
                   {t("detail.lightboxPrev")}
                 </button>
               )}
-              {item.images?.length > 1 && (
+              {usableGalleryImages.length > 1 && (
                 <span className="text-xs font-semibold text-white/80 tabular-nums">
-                  {activeImage + 1} / {item.images.length}
+                  {activeImage + 1} / {usableGalleryImages.length}
                 </span>
               )}
-              {activeImage < (item.images?.length || 1) - 1 && (
+              {activeImage < usableGalleryImages.length - 1 && (
                 <button
                   type="button"
                   onClick={() => setActiveImage((prev) => prev + 1)}

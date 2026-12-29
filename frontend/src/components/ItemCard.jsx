@@ -226,7 +226,7 @@ export default function ItemCard({ item }) {
               data-testid="category-neutral-placeholder"
               className={`w-full h-full flex flex-col items-center px-2 sm:px-5 text-center bg-gradient-to-br from-[#FCF8F3] via-[#F9EFF2] to-[#F3E4E8] border-b border-brand-100/60 sm:justify-center sm:py-0 ${
                 hasDoubleTopBadges
-                  ? "justify-end pb-1.5 pt-11"
+                  ? "justify-end pb-1 pt-10"
                   : hasAnyTopBadge
                   ? "justify-center pt-7 pb-1.5"
                   : "justify-center py-2"
@@ -236,21 +236,29 @@ export default function ItemCard({ item }) {
                 data-testid="placeholder-icon-box"
                 className={`${
                   hasDoubleTopBadges
-                    ? "w-6 h-6 rounded-lg mb-0.5"
+                    ? "w-5 h-5 rounded-md mb-0.5"
                     : "w-8 h-8 rounded-xl mb-1.5"
                 } sm:w-12 sm:h-12 sm:rounded-2xl sm:mb-2.5 bg-white/90 border border-brand-200/70 shadow-xs flex items-center justify-center text-brand-700 shrink-0`}
               >
                 <PlaceholderIcon
                   className={`${
-                    hasDoubleTopBadges ? "w-3.5 h-3.5" : "w-4 h-4"
+                    hasDoubleTopBadges ? "w-3 h-3" : "w-4 h-4"
                   } sm:w-6 sm:h-6`}
                   aria-hidden="true"
                 />
               </div>
-              <span className="text-[8.5px] sm:text-[11px] font-bold uppercase tracking-wider text-brand-700 leading-tight">
+              <span
+                className={`${
+                  hasDoubleTopBadges ? "text-[7.5px] leading-none" : "text-[8.5px] leading-tight"
+                } sm:text-[11px] sm:leading-tight font-bold uppercase tracking-wider text-brand-700`}
+              >
                 {placeholderMeta.label}
               </span>
-              <span className="text-[8.5px] sm:text-[11px] text-muted mt-0.5 sm:mt-1 leading-tight">
+              <span
+                className={`${
+                  hasDoubleTopBadges ? "text-[7.5px] leading-none mt-0.5" : "text-[8.5px] leading-tight mt-0.5"
+                } sm:text-[11px] sm:leading-tight text-muted sm:mt-1`}
+              >
                 Portfolio photo coming soon
               </span>
             </div>
@@ -258,15 +266,25 @@ export default function ItemCard({ item }) {
           {hasAnyTopBadge && (
             <div
               data-testid="card-top-badges"
-              className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 z-10 flex flex-col items-start gap-1 max-w-[calc(100%-2.75rem)] sm:max-w-[calc(100%-3.5rem)]"
+              className={`absolute ${
+                hasDoubleTopBadges ? "top-1 left-1 gap-0.5" : "top-1.5 left-1.5 gap-1"
+              } sm:top-3 sm:left-3 sm:gap-1 z-10 flex flex-col items-start max-w-[calc(100%-2.75rem)] sm:max-w-[calc(100%-3.5rem)]`}
             >
               {item.featured && (
-                <span className="bg-gradient-to-r from-brand-600 to-brand-500 text-white text-[9px] sm:text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider leading-tight">
+                <span
+                  className={`bg-gradient-to-r from-brand-600 to-brand-500 text-white ${
+                    hasDoubleTopBadges ? "text-[8px] px-1.5 py-[1px]" : "text-[9px] px-2 py-0.5"
+                  } sm:text-xs font-semibold sm:px-2.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider leading-tight`}
+                >
                   {t("itemCard.featured")}
                 </span>
               )}
               {discount.hasDiscount && (
-                <span className="bg-emerald-600 text-white text-[9px] sm:text-xs font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md leading-tight truncate max-w-full">
+                <span
+                  className={`bg-emerald-600 text-white ${
+                    hasDoubleTopBadges ? "text-[8px] px-1.5 py-[1px]" : "text-[9px] px-2 py-0.5"
+                  } sm:text-xs font-bold sm:px-2.5 sm:py-1 rounded-full shadow-md leading-tight truncate max-w-full`}
+                >
                   {discount.percent}% OFF · Save ₹{discount.savings.toLocaleString("en-IN")}
                 </span>
               )}

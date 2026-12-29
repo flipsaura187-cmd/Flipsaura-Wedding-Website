@@ -40,6 +40,7 @@ runTest("BUG-007: planning-decor.jpg exists, is distinct from home-setup.jpg, an
 runTest("BUG-009: AboutPage renders HomePage and scrolls to #about without redirecting away", () => {
   const aboutSrc = fs.readFileSync(path.join(frontendSrc, "pages/about.jsx"), "utf8");
   assert.ok(aboutSrc.includes('document.getElementById("about")'), "AboutPage must scroll to #about");
+  assert.ok(aboutSrc.includes("ResizeObserver") && aboutSrc.includes("stopFollowing"), "AboutPage must re-align #about during async content expansion and stop on user scroll");
   assert.ok(!aboutSrc.includes('navigate("/admin/dashboard"'), "AboutPage must not redirect away from /about");
   assert.ok(!aboutSrc.includes('navigate("/", { replace: true })'), "AboutPage must not redirect /about to /");
 
@@ -123,6 +124,10 @@ runTest("BUG-011: Vite manualChunks splits firebase/i18n/capacitor/locales and o
   assert.ok(itemCardSrc.includes("filterAuthenticVendorImages") && itemCardSrc.includes("category-neutral-placeholder"), "ItemCard must filter generic/blocked images and render neutral placeholder");
   assert.ok(itemCardSrc.includes("card-top-badges") && itemCardSrc.includes("hasDoubleTopBadges"), "ItemCard must handle double top-left badges cleanly on mobile");
   assert.ok(!itemCardSrc.includes("/images/categories/venues.webp"), "ItemCard must not hardcode venues.webp for all categories");
+
+  const productSrc = fs.readFileSync(path.join(frontendSrc, "pages/product.jsx"), "utf8");
+  assert.ok(productSrc.includes("filterAuthenticVendorImages") && productSrc.includes("detail-neutral-placeholder"), "Product detail hero gallery must filter generic/blocked images and show neutral placeholder");
+  assert.ok(!productSrc.includes("/images/categories/venues.webp"), "Product detail gallery must not fall back to hardcoded venues.webp");
 
   const heroSrc = fs.readFileSync(path.join(frontendSrc, "components/Hero.jsx"), "utf8");
   assert.ok(heroSrc.includes("loadedSlides"), "HeroSlideshow must defer downloading non-active slides on initial load");

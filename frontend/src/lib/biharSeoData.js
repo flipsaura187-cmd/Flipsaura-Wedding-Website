@@ -76,10 +76,11 @@ export const BIHAR_SEO_SERVICES = [
   },
   {
     slug: "wedding-content-creator",
-    apiCategory: "photographer-videographer",
+    apiCategory: "wedding-content-creator",
     name: "Wedding Content Creator",
     shortName: "Wedding Content Creators",
     image: "/images/categories/photography.jpg",
+    useBrandedCard: true,
     pricingUnit: "per event",
     keywords: ["wedding content creator", "wedding reel maker", "behind the scenes wedding reels", "social media wedding creator"],
     deliverables: ["Same-day Instagram Reels & YouTube Shorts", "Raw vertical behind-the-scenes clips within 24 hours", "Trending transition reels for Haldi, Mehndi & Baraat", "Bride & groom story highlights ready to post"],
@@ -231,9 +232,98 @@ export const BIHAR_DIVISIONS = [
   "Purnia",
 ];
 
+export function formatDistrictWithHq(district) {
+  if (!district) return "";
+  const name = String(district.name || "").trim();
+  const hq = String(district.hq || "").trim();
+  if (!hq || hq.toLowerCase() === name.toLowerCase()) return name;
+  return `${name} (${hq})`;
+}
+
+const NON_BIHAR_LOCATIONS_RE =
+  /\b(jamshedpur|ranchi|dhanbad|bokaro|deoghar|hazaribagh|giridih|ramgarh|dumka|chaibasa|jharkhand|kolkata|howrah|siliguri|west bengal|delhi|new delhi|noida|gurugram|gurgaon|faridabad|lucknow|varanasi|kanpur|agra|prayagraj|gorakhpur|uttar pradesh|mumbai|pune|maharashtra|jaipur|udaipur|rajasthan|bengaluru|bangalore|chennai|hyderabad|ahmedabad|surat|bhopal|indore)\b/i;
+
+const DUMMY_VENDOR_TITLE_RE =
+  /\b(test|dummy|qwerty|wertyui|poiuyt|asdf|rttyuijkl|sundar enterprises|golu kumar)\b/i;
+
+const DUMMY_EXACT_TITLES = new Set([
+  "mehandi services",
+  "as group",
+  "mehandi services – mehndi services",
+  "as group – mehndi services",
+]);
+
+function getEffectiveItemPrice(item) {
+  if (!item) return 0;
+  const candidates = [
+    item.price,
+    item.startingPrice,
+    item.rentalPrice,
+    item.pricePerPlateVeg,
+    item.pricePerPlateNonVeg,
+    item.thaliConfig?.fullPlatePrice,
+    item.startersConfig?.price,
+    item.photographyPackages?.basic?.price,
+    item.photographyPackages?.standard?.price,
+    item.mehandiPackages?.basic?.price,
+    item.mehandiPackages?.standard?.price,
+  ]
+    .map((v) => Number(v) || 0)
+    .filter((v) => v > 0);
+  return candidates.length > 0 ? Math.min(...candidates) : 0;
+}
+
+export function isVerifiedBiharSeoItem(item, service = null) {
+  if (!item || typeof item !== "object") return false;
+
+  const state = String(item.state || "").trim().toLowerCase();
+  if (state && state !== "bihar") return false;
+
+  const locationText = [item.city, item.locality, item.address]
+    .filter(Boolean)
+    .join(" ");
+  if (NON_BIHAR_LOCATIONS_RE.test(locationText)) return false;
+
+  const title = String(item.title || "").trim();
+  const vendorName = String(item.vendor?.name || item.vendorName || "").trim();
+  if (!title) return false;
+  if (DUMMY_VENDOR_TITLE_RE.test(title) || DUMMY_VENDOR_TITLE_RE.test(vendorName)) {
+    return false;
+  }
+  if (DUMMY_EXACT_TITLES.has(title.toLowerCase())) return false;
+
+  const effectivePrice = getEffectiveItemPrice(item);
+  if (effectivePrice > 0 && effectivePrice <= 250) return false;
+
+  if (service?.slug === "wedding-content-creator") {
+    const catSlug = String(item.category?.slug || "").toLowerCase();
+    const catName = String(item.category?.name || "").toLowerCase();
+    const text = `${catSlug} ${catName} ${title.toLowerCase()}`;
+    if (!text.includes("content creator") && !text.includes("wedding-content-creator")) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function isItemLocalToDistrict(item, district) {
+  if (!item || !district) return false;
+  const hay = [item.city, item.locality].filter(Boolean).join(" ").toLowerCase();
+  if (!hay) return false;
+  const targets = [district.name, district.hq, ...(district.hubs || [])]
+    .map((t) => String(t || "").trim().toLowerCase())
+    .filter(Boolean);
+  return targets.some((target) => {
+    const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`\\b${escaped}\\b`, "i").test(hay);
+  });
+}
+
 export function getDistrictSeoMeta(district) {
+  const districtLabel = formatDistrictWithHq(district);
   const title = `Wedding Venues, Photographers & Planners in ${district.name}, Bihar | Beplanr`;
-  const description = `Book verified wedding venues, photographers, mehndi & makeup artists, caterers, pandits & decor in ${district.name} (${district.hq}), Bihar. Transparent packages on Beplanr.`;
+  const description = `Book verified wedding venues, photographers, mehndi & makeup artists, caterers, pandits & decor in ${districtLabel}, Bihar. Transparent packages on Beplanr.`;
   return {
     title,
     description: description.slice(0, 165),
@@ -243,8 +333,9 @@ export function getDistrictSeoMeta(district) {
 }
 
 export function getDistrictServiceSeoMeta(district, service) {
+  const districtLabel = formatDistrictWithHq(district);
   const title = `${service.name} in ${district.name}, Bihar — Verified Vendors & Packages | Beplanr`;
-  const description = `Compare verified ${service.shortName.toLowerCase()} in ${district.name} (${district.hq}), Bihar. Explore transparent ${service.pricingUnit} packages, reviews & instant booking on Beplanr.`;
+  const description = `Compare verified ${service.shortName.toLowerCase()} in ${districtLabel}, Bihar. Explore transparent ${service.pricingUnit} packages, reviews & instant booking on Beplanr.`;
   return {
     title,
     description: description.slice(0, 165),
@@ -271,10 +362,11 @@ export function getDistrictFaqs(district) {
 }
 
 export function getDistrictServiceFaqs(district, service) {
+  const districtLabel = formatDistrictWithHq(district);
   return [
     {
       q: `What is included in ${service.name.toLowerCase()} packages in ${district.name}?`,
-      a: `Verified ${service.shortName.toLowerCase()} serving ${district.name} (${district.hq}) typically offer: ${service.deliverables.join("; ")}.`,
+      a: `Verified ${service.shortName.toLowerCase()} serving ${districtLabel} typically offer: ${service.deliverables.join("; ")}.`,
     },
     {
       q: `How is pricing structured for ${service.shortName.toLowerCase()} in ${district.name}, Bihar?`,

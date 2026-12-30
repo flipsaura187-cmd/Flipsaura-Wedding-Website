@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Clapperboard } from "lucide-react";
 import Link from "@/compat/Link";
 import {
   BIHAR_DISTRICTS,
@@ -146,15 +147,26 @@ export default function BiharWeddingServicesHub() {
                 className="group bg-white rounded-2xl border border-brand-100 overflow-hidden shadow-xs hover:shadow-md hover:border-brand-300 transition-all"
               >
                 <div className="aspect-[4/3] bg-stone-100 overflow-hidden">
-                  <img
-                    src={svc.image}
-                    alt={`${svc.name} across Bihar — Beplanr`}
-                    width={400}
-                    height={300}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
+                  {svc.useBrandedCard ? (
+                    <div className="w-full h-full flex flex-col items-center justify-center px-3 text-center bg-gradient-to-br from-[#270545] via-[#6B1237] to-[#9B1D47] text-white">
+                      <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center mb-1.5">
+                        <Clapperboard className="w-5 h-5 text-amber-200" aria-hidden="true" />
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                        Reels &amp; BTS
+                      </span>
+                    </div>
+                  ) : (
+                    <img
+                      src={svc.image}
+                      alt={`${svc.name} across Bihar — Beplanr`}
+                      width={400}
+                      height={300}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  )}
                 </div>
                 <div className="p-3">
                   <h3 className="text-xs sm:text-sm font-semibold text-ink group-hover:text-brand-700 leading-snug">

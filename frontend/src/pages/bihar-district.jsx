@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Clapperboard } from "lucide-react";
 import { useParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
@@ -7,10 +8,13 @@ import {
   BIHAR_SEO_SERVICES,
   DISTRICT_BY_SLUG,
   SERVICE_BY_SLUG,
+  formatDistrictWithHq,
   getDistrictFaqs,
   getDistrictSeoMeta,
   getDistrictServiceFaqs,
   getDistrictServiceSeoMeta,
+  isItemLocalToDistrict,
+  isVerifiedBiharSeoItem,
 } from "@/lib/biharSeoData";
 import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
@@ -128,27 +132,34 @@ export default function BiharDistrictLandingPage() {
       setLoading(true);
       setIsRegionalFallback(false);
       try {
-        const baseParams = { limit: 12, page: 1 };
+        const baseParams = { limit: 24, page: 1 };
         if (service?.apiCategory) baseParams.category = service.apiCategory;
 
-        // 1. Try exact district listings first
+        // 1. Try exact district listings first (strictly verified Bihar & genuinely local)
         const localRes = await api.get("/api/items", {
           params: { ...baseParams, city: district.name },
         });
-        let items = localRes.data?.data?.items || [];
+        let rawLocal = localRes.data?.data?.items || [];
 
         // 2. If district HQ name differs (e.g. Nalanda -> Bihar Sharif, Saran -> Chhapra), try HQ
-        if (items.length === 0 && district.hq && district.hq.toLowerCase() !== district.name.toLowerCase()) {
+        if (rawLocal.length === 0 && district.hq && district.hq.toLowerCase() !== district.name.toLowerCase()) {
           const hqRes = await api.get("/api/items", {
             params: { ...baseParams, city: district.hq },
           });
-          items = hqRes.data?.data?.items || [];
+          rawLocal = hqRes.data?.data?.items || [];
         }
 
-        // 3. If no exact local records exist yet, show verified Bihar-wide vendors for this category honestly
+        let items = rawLocal
+          .filter((it) => isVerifiedBiharSeoItem(it, service) && isItemLocalToDistrict(it, district))
+          .slice(0, 12);
+
+        // 3. If no genuine local Bihar records exist yet, show verified Bihar-wide vendors honestly
         if (items.length === 0) {
           const regionalRes = await api.get("/api/items", { params: baseParams });
-          items = regionalRes.data?.data?.items || [];
+          const rawRegional = regionalRes.data?.data?.items || [];
+          items = rawRegional
+            .filter((it) => isVerifiedBiharSeoItem(it, service))
+            .slice(0, 12);
           if (!cancelled && items.length > 0) {
             setIsRegionalFallback(true);
           }
@@ -189,6 +200,22 @@ export default function BiharDistrictLandingPage() {
   const otherServices = service
     ? BIHAR_SEO_SERVICES.filter((s) => s.slug !== service.slug)
     : BIHAR_SEO_SERVICES;
+  const districtLabel = formatDistrictWithHq(district);
+  const showRegionalHeading =
+    isRegionalFallback ||
+    (listings.length > 0 && !listings.some((it) => isItemLocalToDistrict(it, district)));
+  const directoryHref =
+    service?.slug === "wedding-content-creator"
+      ? "/contact"
+      : service
+      ? `/categories/${service.apiCategory}`
+      : "/categories/venues";
+  const directoryCtaLabel =
+    service?.slug === "wedding-content-creator"
+      ? "Request a Wedding Content Creator"
+      : service
+      ? `Browse Full ${service.shortName} Directory`
+      : "Explore All Verified Venues";
 
   return (
     <div className="min-h-screen bg-[#FCF8F3]/60 py-8 sm:py-12">
@@ -245,16 +272,16 @@ export default function BiharDistrictLandingPage() {
 
           <p className="text-sm sm:text-base text-muted mt-3 max-w-3xl leading-relaxed">
             {service
-              ? `Find verified ${service.shortName.toLowerCase()} in ${district.name} (${district.hq}), Bihar across ${district.hubs.join(", ")}. ${district.highlight}`
-              : `Discover verified wedding venues, photographers, mehndi artists, bridal makeup studios, planners, caterers, and event specialists across ${district.name} (${district.hq}). ${district.highlight}`}
+              ? `Find verified ${service.shortName.toLowerCase()} in ${districtLabel}, Bihar across ${district.hubs.join(", ")}. ${district.highlight}`
+              : `Discover verified wedding venues, photographers, mehndi artists, bridal makeup studios, planners, caterers, and event specialists across ${districtLabel}. ${district.highlight}`}
           </p>
 
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
-              href={service ? `/categories/${service.apiCategory}` : "/categories/venues"}
+              href={directoryHref}
               className="inline-flex items-center px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition-colors"
             >
-              {service ? `Browse Full ${service.shortName} Directory` : "Explore All Verified Venues"}
+              {directoryCtaLabel}
             </Link>
             <Link
               href="/invites"
@@ -278,17 +305,17 @@ export default function BiharDistrictLandingPage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
             <div>
               <h2 id="live-listings-heading" className="text-xl sm:text-2xl font-serif font-bold text-ink">
-                {isRegionalFallback
+                {showRegionalHeading
                   ? `Verified Bihar ${service ? service.shortName : "Wedding Vendors"} Serving ${district.name}`
                   : `Verified ${service ? service.shortName : "Wedding Vendors"} in ${district.name}`}
               </h2>
-              {isRegionalFallback && (
+              {showRegionalHeading && (
                 <p className="text-xs sm:text-sm text-muted mt-1">
                   Showing verified Bihar-wide Beplanr vendors who cover {district.name} ({district.division} Division) and nearby towns.
                 </p>
               )}
             </div>
-            {service && (
+            {service && service.slug !== "wedding-content-creator" && (
               <Link
                 href={`/categories/${service.apiCategory}`}
                 className="text-sm font-semibold text-brand-600 hover:text-brand-700 shrink-0"
@@ -315,8 +342,8 @@ export default function BiharDistrictLandingPage() {
             </div>
           ) : listings.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {listings.map((item) => (
-                <ItemCard key={item._id} item={item} />
+              {listings.map((item, idx) => (
+                <ItemCard key={item._id} item={item} priority={idx < 4} />
               ))}
             </div>
           ) : (
@@ -351,8 +378,10 @@ export default function BiharDistrictLandingPage() {
             ) : (
               <div className="space-y-3 text-sm text-ink/85 leading-relaxed">
                 <p>
-                  {district.name} (headquartered at {district.hq}) is a key part of Bihar&apos;s{" "}
-                  {district.division} Division. Popular local celebration hubs include{" "}
+                  {district.hq.toLowerCase() !== district.name.toLowerCase()
+                    ? `${district.name} (headquartered at ${district.hq})`
+                    : district.name}{" "}
+                  is a key part of Bihar&apos;s {district.division} Division. Popular local celebration hubs include{" "}
                   <strong>{district.hubs.join(", ")}</strong>.
                 </p>
                 <p>
@@ -394,15 +423,26 @@ export default function BiharDistrictLandingPage() {
                 className="group bg-white rounded-2xl border border-brand-100 overflow-hidden shadow-xs hover:shadow-md hover:border-brand-300 transition-all"
               >
                 <div className="aspect-[4/3] bg-stone-100 overflow-hidden">
-                  <img
-                    src={s.image}
-                    alt={`${s.name} in ${district.name}, Bihar — Beplanr`}
-                    width={400}
-                    height={300}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
+                  {s.useBrandedCard ? (
+                    <div className="w-full h-full flex flex-col items-center justify-center px-3 text-center bg-gradient-to-br from-[#270545] via-[#6B1237] to-[#9B1D47] text-white">
+                      <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center mb-1.5">
+                        <Clapperboard className="w-5 h-5 text-amber-200" aria-hidden="true" />
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                        Reels &amp; BTS
+                      </span>
+                    </div>
+                  ) : (
+                    <img
+                      src={s.image}
+                      alt={`${s.name} in ${district.name}, Bihar — Beplanr`}
+                      width={400}
+                      height={300}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  )}
                 </div>
                 <div className="p-3">
                   <h3 className="text-xs sm:text-sm font-semibold text-ink group-hover:text-brand-700 leading-snug">

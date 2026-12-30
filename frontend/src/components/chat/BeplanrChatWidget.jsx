@@ -290,13 +290,14 @@ export default function BeplanrChatWidget() {
           type="button"
           onClick={handleOpenChat}
           aria-label={t("aiChat.launcherTitle")}
+          title={t("aiChat.launcherTitle")}
           data-testid="ai-chat-launcher"
-          className={`fixed bottom-4 right-4 z-40 ${
+          className={`fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-40 ${
             hasMobileStickyBar ? "hidden lg:inline-flex" : "inline-flex"
-          } items-center gap-2 rounded-full bg-gradient-to-r from-wine to-brand-700 px-4 py-3 text-white shadow-xl shadow-wine/30 hover:shadow-2xl hover:scale-[1.03] active:scale-[0.98] transition-all`}
+          } items-center justify-center gap-2 rounded-full bg-gradient-to-r from-wine to-brand-700 w-12 h-12 sm:w-auto sm:h-auto sm:px-4 sm:py-3 text-white shadow-xl shadow-wine/30 hover:shadow-2xl hover:scale-[1.03] active:scale-[0.98] transition-all`}
         >
           <MessageCircleHeart className="w-5 h-5 shrink-0" />
-          <span className="text-xs sm:text-sm font-semibold tracking-wide">
+          <span className="hidden sm:inline text-xs sm:text-sm font-semibold tracking-wide">
             {t("aiChat.launcherLabel")}
           </span>
         </button>

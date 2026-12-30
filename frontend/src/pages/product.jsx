@@ -898,15 +898,18 @@ export default function ProductPage() {
               {/* Gallery (Left: 7 cols) */}
               <div className="lg:col-span-7 space-y-4">
                 <div className="relative w-full aspect-[4/3] max-h-[480px] rounded-2xl overflow-hidden border border-brand-100 bg-stone-100 shadow-sm group">
-                  {usableGalleryImages[activeImage] ? (
+                  {usableGalleryImages[activeImage] && cldUrl(usableGalleryImages[activeImage], "f_auto,q_auto,w_1000") ? (
                     <>
-                      <img
-                        src={cldUrl(usableGalleryImages[activeImage], "f_auto,q_auto,w_400")}
-                        alt=""
-                        aria-hidden="true"
-                        decoding="async"
-                        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-30 pointer-events-none"
-                      />
+                      {cldUrl(usableGalleryImages[activeImage], "f_auto,q_auto,w_400") && (
+                        <img
+                          src={cldUrl(usableGalleryImages[activeImage], "f_auto,q_auto,w_400")}
+                          alt=""
+                          aria-hidden="true"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-30 pointer-events-none"
+                        />
+                      )}
                       <button
                         type="button"
                         onClick={() => setShowLightbox(true)}
@@ -919,6 +922,7 @@ export default function ProductPage() {
                           loading="eager"
                           decoding="sync"
                           fetchPriority="high"
+                          referrerPolicy="no-referrer"
                           onError={() => {
                             const failedUrl = usableGalleryImages[activeImage];
                             if (failedUrl) {
@@ -986,6 +990,7 @@ export default function ProductPage() {
                           height={80}
                           loading="lazy"
                           decoding="async"
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
                       </button>
@@ -1761,6 +1766,7 @@ export default function ProductPage() {
               alt={item.title}
               loading="lazy"
               decoding="async"
+              referrerPolicy="no-referrer"
               className="max-h-[80vh] w-auto object-contain rounded-2xl shadow-2xl"
             />
             <button

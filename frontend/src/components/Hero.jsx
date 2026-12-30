@@ -186,18 +186,20 @@ const HeroSlideshow = () => {
                     &#x203A;
                 </button>
 
-                {/* Dots indicator */}
-                <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2 bg-black/30 backdrop-blur-xs px-2.5 py-1 rounded-full">
-                    {slidesData.map((_, idx) => (
-                        <button
-                            type="button"
-                            key={idx}
-                            className={`h-1.5 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-6 sm:w-8 bg-gold' : 'w-1.5 sm:w-2.5 bg-white/50 hover:bg-white/80'
-                                }`}
-                            onClick={() => goToSlide(idx)}
-                            aria-label={t("hero.goToSlide", { index: idx + 1 })}
-                        />
-                    ))}
+                {/* Dots indicator: sits cleanly below banner on mobile so slide-2 contact strip is never covered; overlaid on sm+ */}
+                <div className="flex justify-center py-2 bg-[#270545] sm:bg-transparent sm:py-0 sm:block">
+                    <div className="sm:absolute sm:bottom-4 sm:left-1/2 sm:-translate-x-1/2 z-30 inline-flex items-center gap-1.5 sm:gap-2 bg-black/30 backdrop-blur-xs px-2.5 py-1 rounded-full">
+                        {slidesData.map((_, idx) => (
+                            <button
+                                type="button"
+                                key={idx}
+                                className={`h-1.5 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-6 sm:w-8 bg-gold' : 'w-1.5 sm:w-2.5 bg-white/50 hover:bg-white/80'
+                                    }`}
+                                onClick={() => goToSlide(idx)}
+                                aria-label={t("hero.goToSlide", { index: idx + 1 })}
+                            />
+                        ))}
+                    </div>
                 </div>
             </section>
         </div>

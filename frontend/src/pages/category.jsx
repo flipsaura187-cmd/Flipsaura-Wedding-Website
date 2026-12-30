@@ -756,8 +756,8 @@ function StandardCategoryPage({ slug }) {
                 return true;
               })
               : items
-            ).map((it) => (
-              <ItemCard key={it._id} item={it} />
+            ).map((it, idx) => (
+              <ItemCard key={it._id} item={it} priority={idx < 4} />
             ))}
           </div>
         )}

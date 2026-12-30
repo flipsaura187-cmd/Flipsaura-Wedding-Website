@@ -36,7 +36,7 @@ const PLACEHOLDER_ICON_MAP = {
   venue: Building2,
 };
 
-export default function ItemCard({ item }) {
+export default function ItemCard({ item, priority = false }) {
   const { t } = useTranslation("common");
   const isHotel =
     item.category?.slug === "hotels" ||
@@ -217,7 +217,8 @@ export default function ItemCard({ item }) {
               alt={item.title || t("itemCard.weddingListingAlt")}
               width={600}
               height={450}
-              loading="lazy"
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
               decoding="async"
               referrerPolicy="no-referrer"
               onError={

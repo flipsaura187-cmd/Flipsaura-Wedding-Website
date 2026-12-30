@@ -5,6 +5,7 @@ import Link from "@/compat/Link";
 import { useSearchParams } from "@/compat/navigation";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import { BIHAR_DISTRICTS } from "@/lib/biharSeoData";
 
 export default function VehiclesPage() {
   const { t } = useTranslation("listings");
@@ -612,6 +613,38 @@ export default function VehiclesPage() {
               <p style={{ fontSize: 14, color: "#4b5563", lineHeight: 1.6, margin: 0 }}>
                 {t("vehicles.explainer.card3Desc")}
               </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Bihar 38-District Internal Links for Wedding Transportation */}
+        <section className="mt-10 rounded-2xl border border-brand-100 bg-brand-50/35 p-5 sm:p-6">
+          <h2 className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">
+            Book Verified Wedding Transportation &amp; Baraat Vehicles Across Patna &amp; All 38 Districts of Bihar
+          </h2>
+          <p className="text-xs sm:text-sm text-muted leading-relaxed">
+            Compare decorated dulha cars, luxury SUVs, tempo travellers, and baraat buses with verified drivers across Patna, Gaya, Muzaffarpur, Darbhanga, Bhagalpur, Purnia, and every district of Bihar.
+          </p>
+          <div className="mt-4 pt-3 border-t border-brand-100/80">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-2.5">
+              Browse Wedding Transportation by Bihar District
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {BIHAR_DISTRICTS.map((d) => (
+                <Link
+                  key={d.slug}
+                  href={`/bihar/${d.slug}/transport-car-bus-auto`}
+                  className="px-2.5 py-1 rounded-full text-xs bg-white border border-brand-200/80 text-ink/85 hover:text-brand-700 hover:border-brand-400 transition-colors"
+                >
+                  {d.name}
+                </Link>
+              ))}
+              <Link
+                href="/bihar-wedding-services"
+                className="px-2.5 py-1 rounded-full text-xs bg-brand-600 text-white hover:bg-brand-700 transition-colors"
+              >
+                All 38 Districts Directory →
+              </Link>
             </div>
           </div>
         </section>

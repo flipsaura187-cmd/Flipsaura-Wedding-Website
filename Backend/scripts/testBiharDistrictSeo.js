@@ -20,10 +20,15 @@ const {
   BIHAR_DISTRICTS,
   BIHAR_SEO_SERVICES,
   BIHAR_DIVISIONS,
+  DISTRICT_BY_SLUG,
+  SERVICE_BY_SLUG,
+  formatDistrictWithHq,
   getDistrictSeoMeta,
   getDistrictServiceSeoMeta,
   getDistrictFaqs,
   getDistrictServiceFaqs,
+  isItemLocalToDistrict,
+  isVerifiedBiharSeoItem,
 } = frontendSeo;
 
 const { BIHAR_DISTRICT_SLUGS, BIHAR_SEO_SERVICE_SLUGS } = backendSitemapSeo;
@@ -135,6 +140,65 @@ test("4. Routes, Footer, Category page internal links, and Dynamic Sitemap are p
   const sitemapSrc = fs.readFileSync(path.join(repoRoot, "Backend/routes/sitemapRoutes.js"), "utf8");
   assert.ok(sitemapSrc.includes("BIHAR_DISTRICT_SLUGS") && sitemapSrc.includes("BIHAR_SEO_SERVICE_SLUGS"), "Dynamic sitemap must include all 38 Bihar districts and 15 services");
   assert.ok(sitemapSrc.includes("/bihar-wedding-services"), "Dynamic sitemap must include /bihar-wedding-services hub");
+
+  const vehiclesSrc = fs.readFileSync(path.join(repoRoot, "frontend/src/pages/vehicles.jsx"), "utf8");
+  assert.ok(vehiclesSrc.includes("BIHAR_DISTRICTS") && vehiclesSrc.includes("transport-car-bus-auto"), "Transportation page must link to all 38 Bihar districts");
+  assert.ok(routesSrc.includes('path="/categories/hotels-stays"'), "Non-canonical /categories/hotels-stays must redirect to /categories/hotels");
 });
 
-console.log(`\nBihar 38-District SEO tests passed: ${passed}/4`);
+test("5. Bihar SEO QA guards: no duplicate HQ labels, Wedding Content Creator isolated, Jamshedpur/dummy vendors filtered, strict local matching", () => {
+  assert.equal(formatDistrictWithHq(DISTRICT_BY_SLUG.patna), "Patna", "Must not duplicate Patna (Patna)");
+  assert.equal(formatDistrictWithHq(DISTRICT_BY_SLUG.nalanda), "Nalanda (Bihar Sharif)", "Must preserve distinct HQ for Nalanda");
+
+  const contentCreator = SERVICE_BY_SLUG["wedding-content-creator"];
+  assert.equal(contentCreator.apiCategory, "wedding-content-creator", "Wedding Content Creator must not map to photographer-videographer");
+  assert.equal(
+    isVerifiedBiharSeoItem(
+      { title: "Nira Click Studio", city: "Patna", state: "Bihar", price: 102000, category: { slug: "photographer-videographer" } },
+      contentCreator
+    ),
+    false,
+    "Photography vendor must not be shown on Wedding Content Creator pages"
+  );
+
+  // Reject out-of-state Jamshedpur & dummy/test listings
+  assert.equal(
+    isVerifiedBiharSeoItem({ title: "sundar enterprises", city: "Jamshedpur", state: "Jharkhand", price: 59000 }),
+    false,
+    "Out-of-state Jamshedpur vendor must be excluded"
+  );
+  assert.equal(
+    isVerifiedBiharSeoItem({ title: "Mehandi services", city: "Aurangabad", state: "Bihar", price: 1 }),
+    false,
+    "Dummy Rs. 1 listing must be excluded"
+  );
+  assert.equal(
+    isVerifiedBiharSeoItem({ title: "Golu kumar", city: "Aurangabad", state: "Bihar", price: 100 }),
+    false,
+    "Dummy Rs. 100 listing must be excluded"
+  );
+  assert.equal(
+    isVerifiedBiharSeoItem({ title: "Muskan Mehandi Studio", city: "Patna", state: "Bihar", price: 3500 }),
+    true,
+    "Genuine Bihar vendor must be allowed"
+  );
+
+  // Strict local district check
+  assert.equal(
+    isItemLocalToDistrict({ city: "Patna", locality: "Kankarbagh" }, DISTRICT_BY_SLUG.gaya),
+    false,
+    "Patna vendor must NOT be treated as local to Gaya"
+  );
+  assert.equal(
+    isItemLocalToDistrict({ city: "Patna", locality: "Boring Road" }, DISTRICT_BY_SLUG.darbhanga),
+    false,
+    "Patna vendor must NOT be treated as local to Darbhanga"
+  );
+  assert.equal(
+    isItemLocalToDistrict({ city: "Bihar Sharif", locality: "Ramchandrapur" }, DISTRICT_BY_SLUG.nalanda),
+    true,
+    "Bihar Sharif vendor must be treated as local to Nalanda"
+  );
+});
+
+console.log(`\nBihar 38-District SEO tests passed: ${passed}/5`);

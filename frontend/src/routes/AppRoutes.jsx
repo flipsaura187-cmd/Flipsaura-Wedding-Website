@@ -265,6 +265,7 @@ function AppShell() {
               <Route path="/invites/builder/:templateSlug" element={<InviteBuilderPage />} />
               <Route path="/i/:slug" element={<PublicInvitationPage />} />
               <Route path="/preview/:token" element={<PreviewInvitationPage />} />
+              <Route path="/categories/hotels-stays" element={<Navigate to="/categories/hotels" replace />} />
               <Route path="/categories/:slug" element={<CategoryPage />} />
               <Route path="/bihar-wedding-services" element={<BiharWeddingServicesHub />} />
               <Route path="/bihar/:districtSlug" element={<BiharDistrictLandingPage />} />

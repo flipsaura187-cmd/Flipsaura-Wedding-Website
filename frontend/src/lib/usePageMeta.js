@@ -89,8 +89,16 @@ export function usePageMeta(meta) {
   const serializedJsonLd = meta?.jsonLd ? JSON.stringify(meta.jsonLd) : "";
   useEffect(() => {
     if (!meta) return;
+    let cancelled = false;
     applyPageMeta(meta);
+    // Re-apply in a microtask so child route metadata (e.g. /categories/hotels,
+    // /bihar/*, /product/*) always wins over parent AppShell's default route
+    // useEffect during client-side navigation to an already-loaded chunk.
+    Promise.resolve().then(() => {
+      if (!cancelled) applyPageMeta(meta);
+    });
     return () => {
+      cancelled = true;
       if (meta?.jsonLd) {
         upsertJsonLd(meta.jsonLdId || "route-schema", null);
       }

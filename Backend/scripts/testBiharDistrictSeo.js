@@ -144,6 +144,12 @@ test("4. Routes, Footer, Category page internal links, and Dynamic Sitemap are p
   const vehiclesSrc = fs.readFileSync(path.join(repoRoot, "frontend/src/pages/vehicles.jsx"), "utf8");
   assert.ok(vehiclesSrc.includes("BIHAR_DISTRICTS") && vehiclesSrc.includes("transport-car-bus-auto"), "Transportation page must link to all 38 Bihar districts");
   assert.ok(routesSrc.includes('path="/categories/hotels-stays"'), "Non-canonical /categories/hotels-stays must redirect to /categories/hotels");
+
+  const usePageMetaSrc = fs.readFileSync(path.join(repoRoot, "frontend/src/lib/usePageMeta.js"), "utf8");
+  assert.ok(
+    usePageMetaSrc.includes("Promise.resolve().then(") && usePageMetaSrc.includes("if (!cancelled) applyPageMeta(meta)"),
+    "usePageMeta must re-apply child route metadata in a cancellable microtask so parent AppShell cannot clobber /categories/hotels title on client-side navigation"
+  );
 });
 
 test("5. Bihar SEO QA guards: no duplicate HQ labels, Wedding Content Creator isolated, Jamshedpur/dummy vendors filtered, strict local matching", () => {

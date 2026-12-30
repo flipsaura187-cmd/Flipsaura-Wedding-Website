@@ -14,6 +14,7 @@ Disallow: /preview/
 Disallow: /booking-success
 Disallow: /invites/builder
 Disallow: /events/registration/
+Disallow: /events/*/register
 
 Sitemap: https://www.beplanr.com/sitemap.xml
 Sitemap: https://www.beplanr.com/sitemap-dynamic.xml

@@ -10,6 +10,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { cldUrl } from "@/lib/cloudinary";
 import { getVenueCapacityStats } from "@/lib/venueUtils";
 import { getDiscountSummary } from "@/lib/pricingUtils";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
+import { BIHAR_DISTRICTS } from "@/lib/biharSeoData";
 import {
   fetchCategoryItems,
   fetchFilterMeta,
@@ -101,6 +103,32 @@ export default function VenueListingView() {
 
   // Mobile filters drawer open/close
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  usePageMeta({
+    title: "Wedding Venues, Banquet Halls & Marriage Lawns in Patna & Bihar | Beplanr",
+    description:
+      "Compare verified wedding venues, AC banquet halls, marriage gardens, and resorts across Patna, Gaya, Muzaffarpur, Darbhanga, and all 38 Bihar districts on Beplanr.",
+    canonical: `${CANONICAL_ORIGIN}/categories/venues`,
+    ogImage: `${CANONICAL_ORIGIN}/images/categories/venues.jpg`,
+    jsonLdId: "venues-category-schema",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+            { "@type": "ListItem", position: 2, name: "Wedding Venues & Banquets", item: `${CANONICAL_ORIGIN}/categories/venues` },
+          ],
+        },
+        {
+          "@type": "CollectionPage",
+          name: "Wedding Venues, Banquet Halls & Marriage Lawns in Patna & Bihar",
+          url: `${CANONICAL_ORIGIN}/categories/venues`,
+        },
+      ],
+    },
+  });
 
   // Filter State (Matching all 9 User Requirements)
   const [filters, setFilters] = useState({
@@ -1185,6 +1213,40 @@ export default function VenueListingView() {
           </div>
         </div>
       )}
+
+      {/* Bihar 38-District Internal Links for Wedding Venues */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+        <div className="rounded-2xl border border-brand-100 bg-brand-50/35 p-5 sm:p-6">
+          <h2 className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">
+            Book Verified Wedding Venues, Banquet Halls &amp; Resorts Across All 38 Districts of Bihar
+          </h2>
+          <p className="text-xs sm:text-sm text-muted leading-relaxed">
+            Explore verified marriage halls, AC banquet spaces, outdoor lawns, and resorts with transparent guest capacity and pricing across Patna, Gaya, Muzaffarpur, Bhagalpur, Darbhanga, Purnia, and every district of Bihar.
+          </p>
+          <div className="mt-4 pt-3 border-t border-brand-100/80">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-2.5">
+              Browse Wedding Venues by Bihar District
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {BIHAR_DISTRICTS.map((d) => (
+                <Link
+                  key={d.slug}
+                  href={`/bihar/${d.slug}/venues`}
+                  className="px-2.5 py-1 rounded-full text-xs bg-white border border-brand-200/80 text-ink/85 hover:text-brand-700 hover:border-brand-400 transition-colors"
+                >
+                  {d.name}
+                </Link>
+              ))}
+              <Link
+                href="/bihar-wedding-services"
+                className="px-2.5 py-1 rounded-full text-xs bg-brand-600 text-white hover:bg-brand-700 transition-colors"
+              >
+                All 38 Districts Directory →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

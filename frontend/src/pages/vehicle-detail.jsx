@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useRouter, useSearchParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 export default function VehicleDetailPage() {
   const { t } = useTranslation("listings");
@@ -64,6 +65,60 @@ export default function VehicleDetailPage() {
   const [availResult, setAvailResult] = useState(null);
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(null);
+
+  const vehicleSeoMeta = useMemo(() => {
+    if (error && !vehicle) {
+      return {
+        title: "Vehicle Not Found | Beplanr",
+        description: "The requested wedding transport vehicle could not be found on Beplanr.",
+        noindex: true,
+      };
+    }
+    if (!vehicle) return null;
+    const vName = vehicle.name || vehicle.title || "Wedding Vehicle";
+    const city = vehicle.city || "Bihar";
+    const canonical = `${CANONICAL_ORIGIN}/vehicles/${vehicle._id}`;
+    const description =
+      (vehicle.description || "").trim().slice(0, 160) ||
+      `Book ${vName} (${vehicle.vehicleType || "Wedding Transport"}) in ${city} on Beplanr with transparent pricing and verified drivers.`;
+    const firstImg = Array.isArray(vehicle.images) && vehicle.images[0] ? vehicle.images[0] : "";
+    const ogImage = firstImg.startsWith("http")
+      ? firstImg
+      : firstImg.startsWith("/")
+      ? `${CANONICAL_ORIGIN}${firstImg}`
+      : `${CANONICAL_ORIGIN}/images/categories/transport.jpg`;
+    return {
+      title: `${vName} — Wedding Transport in ${city} | Beplanr`,
+      description,
+      canonical,
+      ogImage,
+      jsonLdId: "vehicle-detail-schema",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+              { "@type": "ListItem", position: 2, name: "Vehicles", item: `${CANONICAL_ORIGIN}/vehicles` },
+              { "@type": "ListItem", position: 3, name: vName, item: canonical },
+            ],
+          },
+          {
+            "@type": "Service",
+            name: vName,
+            description,
+            url: canonical,
+            image: ogImage,
+            areaServed: `${city}, Bihar, India`,
+            provider: { "@type": "Organization", name: "Beplanr", url: `${CANONICAL_ORIGIN}/` },
+          },
+        ],
+      },
+    };
+  }, [vehicle, error]);
+
+  usePageMeta(vehicleSeoMeta);
 
   useEffect(() => {
     if (user) {

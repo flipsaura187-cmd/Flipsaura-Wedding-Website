@@ -4,12 +4,38 @@ import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 export default function EventsPage() {
   const { t, i18n } = useTranslation("marketplace");
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("ALL");
+
+  usePageMeta({
+    title: "Wedding Events & Bridal Contests in Bihar | Beplanr",
+    description:
+      "Explore upcoming wedding exhibitions, bridal contests, and live cultural events curated by Beplanr across Patna and Bihar.",
+    canonical: `${CANONICAL_ORIGIN}/events`,
+    jsonLdId: "events-list-schema",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+            { "@type": "ListItem", position: 2, name: "Events", item: `${CANONICAL_ORIGIN}/events` },
+          ],
+        },
+        {
+          "@type": "CollectionPage",
+          name: "Wedding Events & Bridal Contests in Bihar",
+          url: `${CANONICAL_ORIGIN}/events`,
+        },
+      ],
+    },
+  });
 
   useEffect(() => {
     let isMounted = true;

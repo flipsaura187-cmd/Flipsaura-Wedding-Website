@@ -2,12 +2,44 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "@/api/axios";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 export default function ContactPage() {
     const { t } = useTranslation("pages");
     const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
     const [status, setStatus] = useState({ type: "", message: "" });
     const [loading, setLoading] = useState(false);
+
+    usePageMeta({
+        title: "Contact Beplanr — Wedding Planning Support in Patna & Bihar",
+        description:
+            "Reach Beplanr support at contact@beplanr.com or +91 7016973928 for wedding venue bookings, vendor listings, and digital invitation help across Bihar.",
+        canonical: `${CANONICAL_ORIGIN}/contact`,
+        jsonLdId: "contact-page-schema",
+        jsonLd: {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "BreadcrumbList",
+                    itemListElement: [
+                        { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+                        { "@type": "ListItem", position: 2, name: "Contact", item: `${CANONICAL_ORIGIN}/contact` },
+                    ],
+                },
+                {
+                    "@type": "ContactPage",
+                    name: "Contact Beplanr",
+                    url: `${CANONICAL_ORIGIN}/contact`,
+                    mainEntity: {
+                        "@type": "Organization",
+                        name: "Beplanr",
+                        email: "contact@beplanr.com",
+                        telephone: "+91-7016973928",
+                    },
+                },
+            ],
+        },
+    });
 
     const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 

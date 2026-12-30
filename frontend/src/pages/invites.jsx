@@ -26,6 +26,7 @@ import InvitationRenderer from "@/components/invites/InvitationRenderer";
 import PackageComparisonSection from "@/components/invites/PackageComparisonSection";
 import TemplateGallerySection from "@/components/invites/TemplateGallerySection";
 import TemplatePreviewModal from "@/components/invites/TemplatePreviewModal";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 const HOW_IT_WORKS_STEPS = [
   {
@@ -76,6 +77,67 @@ export default function InvitesPage() {
   const [heroReplayKey, setHeroReplayKey] = useState(0);
 
   const [previewTemplate, setPreviewTemplate] = useState(null);
+
+  const invitesSeoMeta = useMemo(() => {
+    const matchedTemplate = routeSlug
+      ? templates.find((tpl) => tpl.slug === routeSlug) ||
+        OFFLINE_PREVIEW_TEMPLATES.find((tpl) => tpl.slug === routeSlug)
+      : null;
+    if (matchedTemplate) {
+      const canonical = `${CANONICAL_ORIGIN}/invites/templates/${encodeURIComponent(matchedTemplate.slug)}`;
+      return {
+        title: `${matchedTemplate.name} — Digital Wedding Invitation Template | Beplanr`,
+        description: `Customize the ${matchedTemplate.name} animated Indian digital wedding invitation template with WhatsApp sharing, RSVP tracking, and bilingual Hindi/English support on Beplanr.`,
+        canonical,
+        jsonLdId: "invites-schema",
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+                { "@type": "ListItem", position: 2, name: "Digital Invitations", item: `${CANONICAL_ORIGIN}/invites` },
+                { "@type": "ListItem", position: 3, name: matchedTemplate.name, item: canonical },
+              ],
+            },
+            {
+              "@type": "CreativeWork",
+              name: matchedTemplate.name,
+              url: canonical,
+              provider: { "@type": "Organization", name: "Beplanr", url: `${CANONICAL_ORIGIN}/` },
+            },
+          ],
+        },
+      };
+    }
+    return {
+      title: "Digital Wedding Invitations & E-Invites Builder | Beplanr",
+      description:
+        "Create luxury animated Indian digital wedding invitations with 3D royal gates, waxed-seal envelopes, WhatsApp sharing, and printable keepsakes on Beplanr.",
+      canonical: `${CANONICAL_ORIGIN}/invites`,
+      jsonLdId: "invites-schema",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+              { "@type": "ListItem", position: 2, name: "Digital Invitations", item: `${CANONICAL_ORIGIN}/invites` },
+            ],
+          },
+          {
+            "@type": "CollectionPage",
+            name: "Digital Wedding Invitations & E-Invites Builder",
+            url: `${CANONICAL_ORIGIN}/invites`,
+          },
+        ],
+      },
+    };
+  }, [routeSlug, templates]);
+
+  usePageMeta(invitesSeoMeta);
 
   const handleCustomizeTemplate = (tpl) => {
     if (!tpl?.slug) return;

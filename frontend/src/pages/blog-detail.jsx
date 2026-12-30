@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
 import api from "@/api/axios";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 export default function BlogDetail() {
   const { t, i18n } = useTranslation("pages");
@@ -30,6 +31,67 @@ export default function BlogDetail() {
       })
       .finally(() => setLoading(false));
   }, [slug]);
+
+  const blogSeoMeta = useMemo(() => {
+    if (!loading && (error || !blog)) {
+      return {
+        title: "Article Not Found | Beplanr Blog",
+        description: "The requested Beplanr wedding planning article could not be found.",
+        noindex: true,
+      };
+    }
+    if (!blog) return null;
+    const canonical = `${CANONICAL_ORIGIN}/blogs/${encodeURIComponent(blog.slug || slug || "")}`;
+    const rawText = (blog.excerpt || blog.summary || blog.content || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const description =
+      rawText.slice(0, 160) ||
+      `Read ${blog.title} on the Beplanr Wedding Planning Blog — expert tips, venue guides, and bridal ideas for Bihar weddings.`;
+    const cover = blog.coverImage || blog.featuredImage || "";
+    const ogImage = cover.startsWith("http")
+      ? cover
+      : cover.startsWith("/")
+      ? `${CANONICAL_ORIGIN}${cover}`
+      : undefined;
+    return {
+      title: `${blog.title} | Beplanr Blog`,
+      description,
+      canonical,
+      ogType: "article",
+      ogImage,
+      jsonLdId: "blog-detail-schema",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+              { "@type": "ListItem", position: 2, name: "Blog", item: `${CANONICAL_ORIGIN}/blogs` },
+              { "@type": "ListItem", position: 3, name: blog.title, item: canonical },
+            ],
+          },
+          {
+            "@type": "BlogPosting",
+            headline: blog.title,
+            description,
+            url: canonical,
+            ...(ogImage ? { image: ogImage } : {}),
+            ...(blog.publishedAt ? { datePublished: blog.publishedAt } : {}),
+            ...(blog.updatedAt ? { dateModified: blog.updatedAt } : {}),
+            author: { "@type": "Person", name: blog.author || "Beplanr Editorial Team" },
+            publisher: {
+              "@type": "Organization",
+              name: "Beplanr",
+              url: `${CANONICAL_ORIGIN}/`,
+              logo: { "@type": "ImageObject", url: `${CANONICAL_ORIGIN}/Beplanr_logo_full_transparent.png` },
+            },
+          },
+        ],
+      },
+    };
+  }, [blog, loading, error, slug]);
+
+  usePageMeta(blogSeoMeta);
 
   if (loading) {
     return (

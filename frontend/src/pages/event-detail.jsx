@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import Link from "@/compat/Link";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 export default function EventDetailPage() {
   const { t, i18n } = useTranslation("marketplace");
@@ -38,6 +39,73 @@ export default function EventDetailPage() {
       isMounted = false;
     };
   }, [slug, t]);
+
+  const eventSeoMeta = useMemo(() => {
+    if (!loading && (error || !event)) {
+      return {
+        title: "Event Not Found | Beplanr Events",
+        description: "The requested Beplanr event could not be found.",
+        noindex: true,
+      };
+    }
+    if (!event) return null;
+    const canonical = `${CANONICAL_ORIGIN}/events/${encodeURIComponent(event.slug || slug || "")}`;
+    const rawDesc = (event.shortDescription || event.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const description =
+      rawDesc.slice(0, 160) ||
+      `Explore ${event.title}${event.city ? ` in ${event.city}` : ""} on Beplanr Events — schedule, venue details, and registration.`;
+    const img = event.bannerImage || event.coverImage || event.image || "";
+    const ogImage = img.startsWith("http")
+      ? img
+      : img.startsWith("/")
+      ? `${CANONICAL_ORIGIN}${img}`
+      : undefined;
+    return {
+      title: `${event.title} | Beplanr Events`,
+      description,
+      canonical,
+      ogImage,
+      jsonLdId: "event-detail-schema",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+              { "@type": "ListItem", position: 2, name: "Events", item: `${CANONICAL_ORIGIN}/events` },
+              { "@type": "ListItem", position: 3, name: event.title, item: canonical },
+            ],
+          },
+          {
+            "@type": "Event",
+            name: event.title,
+            description,
+            url: canonical,
+            ...(ogImage ? { image: ogImage } : {}),
+            ...(event.date ? { startDate: event.date } : {}),
+            location: {
+              "@type": "Place",
+              name: event.venue || event.location || event.city || "Patna, Bihar",
+              address: {
+                "@type": "PostalAddress",
+                addressLocality: event.city || "Patna",
+                addressRegion: "Bihar",
+                addressCountry: "IN",
+              },
+            },
+            organizer: {
+              "@type": "Organization",
+              name: event.organizer || "Beplanr",
+              url: `${CANONICAL_ORIGIN}/`,
+            },
+          },
+        ],
+      },
+    };
+  }, [event, loading, error, slug]);
+
+  usePageMeta(eventSeoMeta);
 
   if (loading) {
     return (

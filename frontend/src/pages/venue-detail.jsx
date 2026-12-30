@@ -15,6 +15,7 @@ import { fetchItemDetail, selectItemDetail } from "@/store/listingsSlice";
 import { cldUrl } from "@/lib/cloudinary";
 import { getVenueServiceGroups } from "@/lib/venueUtils";
 import { computeHotelPaymentBreakdown } from "@/lib/hotelPaymentUtils";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 export default function VenueDetailPage() {
   const { t } = useTranslation("listings");
@@ -101,6 +102,73 @@ export default function VenueDetailPage() {
   const rental = venue?.rentalPrice || venue?.price || 0;
   const vegPlate = venue?.pricePerPlateVeg || 0;
   const nonVegPlate = venue?.pricePerPlateNonVeg || 0;
+
+  const venueSeoMeta = useMemo(() => {
+    if (error && !venue) {
+      return {
+        title: "Venue Not Found | Beplanr",
+        description: "The requested wedding venue could not be found on Beplanr.",
+        noindex: true,
+      };
+    }
+    if (!venue) return null;
+    const cityLabel = [venue.locality, venue.city].filter(Boolean).join(", ") || "Bihar";
+    const canonical = `${CANONICAL_ORIGIN}/venue_details/${venue._id}`;
+    const rawDesc = venue.about || venue.description || "";
+    const description =
+      rawDesc.trim().slice(0, 160) ||
+      `Book ${venue.title} in ${cityLabel} on Beplanr. Compare verified guest capacity, venue spaces, veg/non-veg menus, and transparent wedding pricing.`;
+    const firstImg = Array.isArray(venue.images) && venue.images[0] ? venue.images[0] : "";
+    const ogImage = firstImg.startsWith("http")
+      ? firstImg
+      : firstImg.startsWith("/")
+      ? `${CANONICAL_ORIGIN}${firstImg}`
+      : `${CANONICAL_ORIGIN}/images/categories/venues.jpg`;
+    const eventVenueSchema = {
+      "@type": "EventVenue",
+      name: venue.title,
+      description,
+      url: canonical,
+      image: ogImage,
+      address: {
+        "@type": "PostalAddress",
+        ...(venue.address ? { streetAddress: venue.address } : {}),
+        ...(venue.city ? { addressLocality: venue.city } : {}),
+        addressRegion: venue.state || "Bihar",
+        addressCountry: "IN",
+      },
+    };
+    if (rental > 0 || vegPlate > 0) {
+      eventVenueSchema.offers = {
+        "@type": "Offer",
+        priceCurrency: "INR",
+        price: rental > 0 ? rental : vegPlate,
+      };
+    }
+    return {
+      title: `${venue.title}${venue.city ? `, ${venue.city}` : ""} — Wedding Venue & Banquet | Beplanr`,
+      description,
+      canonical,
+      ogImage,
+      jsonLdId: "venue-detail-schema",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+              { "@type": "ListItem", position: 2, name: "Venues", item: `${CANONICAL_ORIGIN}/categories/venues` },
+              { "@type": "ListItem", position: 3, name: venue.title, item: canonical },
+            ],
+          },
+          eventVenueSchema,
+        ],
+      },
+    };
+  }, [venue, error, rental, vegPlate]);
+
+  usePageMeta(venueSeoMeta);
 
   const handleProceedToCheckout = (e) => {
     if (e && e.preventDefault) e.preventDefault();

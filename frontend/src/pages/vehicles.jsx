@@ -6,6 +6,7 @@ import { useSearchParams } from "@/compat/navigation";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
 import { BIHAR_DISTRICTS } from "@/lib/biharSeoData";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 export default function VehiclesPage() {
   const { t } = useTranslation("listings");
@@ -24,6 +25,32 @@ export default function VehiclesPage() {
   const [vehicleType, setVehicleType] = useState(initialType);
   const [city, setCity] = useState(sp.get("city") || "");
   const [seating, setSeating] = useState("");
+
+  usePageMeta({
+    title: "Wedding Cars, Baraat Transport & Bus Rentals in Bihar | Beplanr",
+    description:
+      "Book decorated luxury wedding cars, vintage cars, SUVs, tempo travellers, and baraat buses with verified drivers across Patna and all 38 Bihar districts on Beplanr.",
+    canonical: `${CANONICAL_ORIGIN}/vehicles`,
+    ogImage: `${CANONICAL_ORIGIN}/images/categories/transport.jpg`,
+    jsonLdId: "vehicles-category-schema",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+            { "@type": "ListItem", position: 2, name: "Wedding Transport & Vehicles", item: `${CANONICAL_ORIGIN}/vehicles` },
+          ],
+        },
+        {
+          "@type": "CollectionPage",
+          name: "Wedding Cars, Baraat Transport & Bus Rentals in Bihar",
+          url: `${CANONICAL_ORIGIN}/vehicles`,
+        },
+      ],
+    },
+  });
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("featured");
 

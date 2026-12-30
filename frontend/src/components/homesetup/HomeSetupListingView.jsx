@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "@/compat/navigation";
 import Pagination from "@/components/Pagination";
 import api from "@/api/axios";
 import { cldUrl } from "@/lib/cloudinary";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
+import { BIHAR_DISTRICTS } from "@/lib/biharSeoData";
 import {
   fetchCategoryItems,
   selectCategoryItems,
@@ -173,6 +175,37 @@ export default function HomeSetupListingView() {
   });
   const [v2Services, setV2Services] = useState([]);
   const [selectedV2Service, setSelectedV2Service] = useState(null);
+
+  usePageMeta({
+    title: "Home Setup, Wedding Pandal, Tent & DJ in Patna & Bihar | Beplanr",
+    description:
+      "Book verified wedding pandals, waterproof tents, German hangers, VIP seating, stage decor, lighting, and DJ sound for full ghar setups across Bihar on Beplanr.",
+    canonical: `${CANONICAL_ORIGIN}/categories/home-setup-pandal-tent-dj`,
+    ogImage: `${CANONICAL_ORIGIN}/images/categories/home-setup.jpg`,
+    jsonLdId: "homesetup-category-schema",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Home Setup, Pandal, Tent & DJ",
+              item: `${CANONICAL_ORIGIN}/categories/home-setup-pandal-tent-dj`,
+            },
+          ],
+        },
+        {
+          "@type": "CollectionPage",
+          name: "Home Setup, Wedding Pandal, Tent & DJ in Patna & Bihar",
+          url: `${CANONICAL_ORIGIN}/categories/home-setup-pandal-tent-dj`,
+        },
+      ],
+    },
+  });
 
   // ── Build query params object for Redux cache key ──────────────────────────
   const queryParams = useMemo(() => {
@@ -949,6 +982,38 @@ export default function HomeSetupListingView() {
             </div>
           </div>
         )}
+
+        {/* Bihar 38-District Internal Links for Home Setup & Pandal */}
+        <section className="mt-10 rounded-2xl border border-brand-100 bg-brand-50/35 p-5 sm:p-6">
+          <h2 className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">
+            Book Verified Home Setup, Pandal, Tent &amp; DJ Across All 38 Districts of Bihar
+          </h2>
+          <p className="text-xs sm:text-sm text-muted leading-relaxed">
+            Compare waterproof pandals, royal shamianas, German hangers, VIP furniture, lighting, and DJ setups for weddings across Patna, Gaya, Muzaffarpur, Darbhanga, Bhagalpur, Purnia, and every district of Bihar.
+          </p>
+          <div className="mt-4 pt-3 border-t border-brand-100/80">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-2.5">
+              Browse Home Setup &amp; Tent Services by Bihar District
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {BIHAR_DISTRICTS.map((d) => (
+                <Link
+                  key={d.slug}
+                  href={`/bihar/${d.slug}/home-setup-pandal-tent-dj`}
+                  className="px-2.5 py-1 rounded-full text-xs bg-white border border-brand-200/80 text-ink/85 hover:text-brand-700 hover:border-brand-400 transition-colors"
+                >
+                  {d.name}
+                </Link>
+              ))}
+              <Link
+                href="/bihar-wedding-services"
+                className="px-2.5 py-1 rounded-full text-xs bg-brand-600 text-white hover:bg-brand-700 transition-colors"
+              >
+                All 38 Districts Directory →
+              </Link>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

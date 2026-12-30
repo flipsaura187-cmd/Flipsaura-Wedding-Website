@@ -209,7 +209,8 @@ function AppShell() {
       pathname === "/account" ||
       pathname === "/booking-success" ||
       pathname.startsWith("/invites/builder") ||
-      pathname.startsWith("/events/registration");
+      pathname.startsWith("/events/registration") ||
+      /^\/events\/[^/]+\/register\/?$/.test(pathname);
 
     const normalizedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
     const routeMeta = STATIC_ROUTE_META[normalizedPath];
@@ -266,6 +267,7 @@ function AppShell() {
               <Route path="/i/:slug" element={<PublicInvitationPage />} />
               <Route path="/preview/:token" element={<PreviewInvitationPage />} />
               <Route path="/categories/hotels-stays" element={<Navigate to="/categories/hotels" replace />} />
+              <Route path="/categories/home-setup" element={<Navigate to="/categories/home-setup-pandal-tent-dj" replace />} />
               <Route path="/categories/:slug" element={<CategoryPage />} />
               <Route path="/bihar-wedding-services" element={<BiharWeddingServicesHub />} />
               <Route path="/bihar/:districtSlug" element={<BiharDistrictLandingPage />} />

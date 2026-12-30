@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import Link from "@/compat/Link";
 import { cldUrl } from "@/lib/cloudinary";
 import api from "@/api/axios";
+import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 const CATEGORIES = [
   "All",
@@ -26,6 +27,31 @@ export default function BlogsPage() {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+
+  usePageMeta({
+    title: "Wedding Planning Tips, Decor Ideas & Guides | Beplanr Blog",
+    description:
+      "Read expert Indian wedding planning guides, Bihar venue checklists, bridal makeup tips, mehndi trends, and budget advice on the Beplanr Blog.",
+    canonical: `${CANONICAL_ORIGIN}/blogs`,
+    jsonLdId: "blogs-list-schema",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+            { "@type": "ListItem", position: 2, name: "Blog", item: `${CANONICAL_ORIGIN}/blogs` },
+          ],
+        },
+        {
+          "@type": "Blog",
+          name: "Beplanr Wedding Planning Blog",
+          url: `${CANONICAL_ORIGIN}/blogs`,
+        },
+      ],
+    },
+  });
 
   useEffect(() => {
     let url = `/api/blogs?page=${page}`;

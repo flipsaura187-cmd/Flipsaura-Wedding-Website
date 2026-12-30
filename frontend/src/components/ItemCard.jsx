@@ -197,6 +197,14 @@ export default function ItemCard({ item }) {
     setImgAttemptIdx(0);
   }, [item._id]);
   const activeVendorImg = authenticImages[imgAttemptIdx] || null;
+  const categoryCoverFallback = isPhotography
+    ? "/images/categories/photography.jpg"
+    : isMehandi
+    ? "/images/categories/mehndi.jpg"
+    : null;
+  const cardImgSrc = activeVendorImg
+    ? cldUrl(activeVendorImg, "f_auto,q_auto,w_600")
+    : categoryCoverFallback;
   const placeholderMeta = getCategoryPlaceholderMeta(
     isPhotography ? "photographer-videographer" : item.category
   );
@@ -208,17 +216,21 @@ export default function ItemCard({ item }) {
     <div className="group flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-brand-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
       <Link href={detailHref} className="block">
         <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
-          {activeVendorImg ? (
+          {cardImgSrc ? (
             <img
-              src={cldUrl(activeVendorImg, "f_auto,q_auto,w_600")}
+              src={cardImgSrc}
               alt={item.title || t("itemCard.weddingListingAlt")}
               width={600}
               height={450}
               loading="lazy"
               decoding="async"
-              onError={() => {
-                setImgAttemptIdx((prev) => prev + 1);
-              }}
+              onError={
+                activeVendorImg
+                  ? () => {
+                      setImgAttemptIdx((prev) => prev + 1);
+                    }
+                  : undefined
+              }
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           ) : (

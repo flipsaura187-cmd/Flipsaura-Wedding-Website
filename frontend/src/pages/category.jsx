@@ -12,6 +12,7 @@ import HomeSetupListingView from "@/components/homesetup/HomeSetupListingView";
 import VehiclesPage from "@/pages/vehicles";
 import { getPublicShowcaseInvitations } from "@/api/invitations";
 import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
+import { BIHAR_DISTRICTS, SERVICE_BY_SLUG } from "@/lib/biharSeoData";
 import {
   fetchCategoryItems,
   fetchFilterMeta,
@@ -764,14 +765,41 @@ function StandardCategoryPage({ slug }) {
         {/* Pagination */}
         <Pagination page={page} totalPages={totalPages} onChange={setPage} />
 
-        {/* Category SEO Context */}
+        {/* Category SEO Context & 38 Bihar Districts Internal Links */}
         <div className="mt-10 rounded-2xl border border-brand-100 bg-brand-50/35 p-5 sm:p-6">
           <h2 className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">
-            Book Verified {formattedCategoryTitle} Across Patna &amp; Bihar
+            Book Verified {formattedCategoryTitle} Across Patna &amp; All 38 Districts of Bihar
           </h2>
           <p className="text-xs sm:text-sm text-muted leading-relaxed">
-            Explore curated {formattedCategoryTitle.toLowerCase()} listings on Beplanr with transparent pricing, package comparisons, and district-wise filters covering Patna, Gaya, Muzaffarpur, Bhagalpur, Darbhanga, Aurangabad, and all 38 districts of Bihar.
+            Explore curated {formattedCategoryTitle.toLowerCase()} listings on Beplanr with transparent pricing, package comparisons, and district-wise coverage across Patna, Gaya, Muzaffarpur, Bhagalpur, Darbhanga, Aurangabad, and every district of Bihar.
           </p>
+          <div className="mt-4 pt-3 border-t border-brand-100/80">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-2.5">
+              Browse {formattedCategoryTitle} by Bihar District
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {BIHAR_DISTRICTS.map((d) => {
+                const targetHref = SERVICE_BY_SLUG[slug]
+                  ? `/bihar/${d.slug}/${slug}`
+                  : `/bihar/${d.slug}`;
+                return (
+                  <Link
+                    key={d.slug}
+                    href={targetHref}
+                    className="px-2.5 py-1 rounded-full text-xs bg-white border border-brand-200/80 text-ink/85 hover:text-brand-700 hover:border-brand-400 transition-colors"
+                  >
+                    {d.name}
+                  </Link>
+                );
+              })}
+              <Link
+                href="/bihar-wedding-services"
+                className="px-2.5 py-1 rounded-full text-xs bg-brand-600 text-white hover:bg-brand-700 transition-colors"
+              >
+                All 38 Districts Directory →
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </section>

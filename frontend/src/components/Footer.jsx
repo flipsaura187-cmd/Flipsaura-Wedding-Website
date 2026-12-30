@@ -25,6 +25,7 @@ export default function Footer() {
             <li><Link href="/categories/photographer-videographer" className="hover:text-brand-600 transition-colors">{t("footer.photography")}</Link></li>
             <li><Link href="/categories/music-dance" className="hover:text-brand-600 transition-colors">{t("footer.musicDance")}</Link></li>
             <li><Link href="/invites" className="hover:text-brand-600 transition-colors">{t("footer.digitalInvitations")}</Link></li>
+            <li><Link href="/bihar-wedding-services" className="hover:text-brand-600 transition-colors font-medium text-brand-700">All 38 Bihar Districts</Link></li>
           </ul>
         </div>
 

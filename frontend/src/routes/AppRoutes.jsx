@@ -131,6 +131,8 @@ const InvitesPage = lazyWithRetry(routeLoaders.invites);
 const InviteBuilderPage = lazyWithRetry(routeLoaders.inviteBuilder);
 const PublicInvitationPage = lazyWithRetry(routeLoaders.publicInvitation);
 const PreviewInvitationPage = lazyWithRetry(routeLoaders.previewInvitation);
+const BiharWeddingServicesHub = lazyWithRetry(() => import("@/pages/bihar-hub"));
+const BiharDistrictLandingPage = lazyWithRetry(() => import("@/pages/bihar-district"));
 
 // Admin pages (lazy-loaded with stale-chunk recovery)
 const AdminLayout = lazyWithRetry(routeLoaders.adminLayout);
@@ -264,6 +266,9 @@ function AppShell() {
               <Route path="/i/:slug" element={<PublicInvitationPage />} />
               <Route path="/preview/:token" element={<PreviewInvitationPage />} />
               <Route path="/categories/:slug" element={<CategoryPage />} />
+              <Route path="/bihar-wedding-services" element={<BiharWeddingServicesHub />} />
+              <Route path="/bihar/:districtSlug" element={<BiharDistrictLandingPage />} />
+              <Route path="/bihar/:districtSlug/:serviceSlug" element={<BiharDistrictLandingPage />} />
               <Route path="/venues" element={<VenueListingView />} />
               <Route path="/venue_details/:id" element={<VenueDetailPage />} />
               <Route path="/venue-details/:id" element={<VenueDetailPage />} />

@@ -5,6 +5,7 @@ import Item from "../models/Item.js";
 import Vehicle from "../models/Vehicle.js";
 import Blog from "../models/Blog.js";
 import Event from "../models/Event.js";
+import { BIHAR_DISTRICT_SLUGS, BIHAR_SEO_SERVICE_SLUGS } from "../lib/biharSeoSitemapData.js";
 
 const router = express.Router();
 const ORIGIN = "https://www.beplanr.com";
@@ -49,6 +50,7 @@ router.get("/", async (req, res) => {
 
     const staticUrls = [
       urlNode(`${ORIGIN}/`, { changefreq: "daily", priority: "1.0" }),
+      urlNode(`${ORIGIN}/bihar-wedding-services`, { changefreq: "weekly", priority: "0.9" }),
       urlNode(`${ORIGIN}/invites`, { changefreq: "weekly", priority: "0.9" }),
       urlNode(`${ORIGIN}/vehicles`, { changefreq: "weekly", priority: "0.8" }),
       urlNode(`${ORIGIN}/events`, { changefreq: "weekly", priority: "0.8" }),
@@ -112,6 +114,22 @@ router.get("/", async (req, res) => {
       if (seen.has(loc)) continue;
       seen.add(loc);
       nodes.push(urlNode(loc, { lastmod: e.updatedAt, changefreq: "weekly", priority: "0.7" }));
+    }
+
+    // All 38 Bihar District landing pages + District x Service SEO landing pages
+    for (const dSlug of BIHAR_DISTRICT_SLUGS) {
+      const distLoc = `${ORIGIN}/bihar/${dSlug}`;
+      if (!seen.has(distLoc)) {
+        seen.add(distLoc);
+        nodes.push(urlNode(distLoc, { changefreq: "weekly", priority: "0.8" }));
+      }
+      for (const sSlug of BIHAR_SEO_SERVICE_SLUGS) {
+        const svcLoc = `${ORIGIN}/bihar/${dSlug}/${sSlug}`;
+        if (!seen.has(svcLoc)) {
+          seen.add(svcLoc);
+          nodes.push(urlNode(svcLoc, { changefreq: "weekly", priority: "0.7" }));
+        }
+      }
     }
 
     cachedXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${nodes.join("\n")}\n</urlset>\n`;

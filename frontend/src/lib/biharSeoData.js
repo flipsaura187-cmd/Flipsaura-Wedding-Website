@@ -220,6 +220,67 @@ export const BIHAR_SEO_SERVICES = [
 export const DISTRICT_BY_SLUG = Object.fromEntries(BIHAR_DISTRICTS.map((d) => [d.slug, d]));
 export const SERVICE_BY_SLUG = Object.fromEntries(BIHAR_SEO_SERVICES.map((s) => [s.slug, s]));
 
+export const BIHAR_SERVICE_SLUG_ALIASES = {
+  photographer: "photographer-videographer",
+  photographers: "photographer-videographer",
+  photography: "photographer-videographer",
+  videographer: "photographer-videographer",
+  "photography-video": "photographer-videographer",
+  "content-creator": "wedding-content-creator",
+  "wedding-reels": "wedding-content-creator",
+  mehndi: "mehndi-services",
+  mehandi: "mehndi-services",
+  "mehndi-artist": "mehndi-services",
+  makeup: "makeup-grooming",
+  "bridal-makeup": "makeup-grooming",
+  "makeup-artist": "makeup-grooming",
+  decor: "planning-decor",
+  decoration: "planning-decor",
+  "wedding-planning": "planning-decor",
+  "wedding-planner": "planning-decor",
+  planners: "planning-decor",
+  venue: "venues",
+  "banquet-halls": "venues",
+  "marriage-halls": "venues",
+  hotel: "hotels",
+  "hotels-stays": "hotels",
+  "hotels-resorts": "hotels",
+  catering: "food-catering",
+  caterers: "food-catering",
+  food: "food-catering",
+  music: "music-dance",
+  dance: "music-dance",
+  singers: "music-dance",
+  "music-singer": "music-dance",
+  "music-singers": "music-dance",
+  "dance-choreography": "music-dance",
+  orchestra: "orchestra-live-band",
+  "live-band": "orchestra-live-band",
+  band: "orchestra-live-band",
+  pandit: "pandit-priest",
+  priest: "pandit-priest",
+  "priest-pandit": "pandit-priest",
+  transport: "transport-car-bus-auto",
+  transportation: "transport-car-bus-auto",
+  vehicles: "transport-car-bus-auto",
+  "wedding-cars": "transport-car-bus-auto",
+  "home-setup": "home-setup-pandal-tent-dj",
+  pandal: "home-setup-pandal-tent-dj",
+  tent: "home-setup-pandal-tent-dj",
+  invites: "invites-gifts",
+  invitations: "invites-gifts",
+  gifts: "invites-gifts",
+  virtual: "virtual-planning",
+  "online-planning": "virtual-planning",
+};
+
+export function resolveBiharServiceSlug(rawSlug) {
+  const clean = String(rawSlug || "").trim().toLowerCase();
+  if (!clean) return null;
+  if (SERVICE_BY_SLUG[clean]) return clean;
+  return BIHAR_SERVICE_SLUG_ALIASES[clean] || null;
+}
+
 export const BIHAR_DIVISIONS = [
   "Patna",
   "Magadh",

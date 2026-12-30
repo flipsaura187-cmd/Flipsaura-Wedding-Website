@@ -29,6 +29,7 @@ const {
   getDistrictServiceFaqs,
   isItemLocalToDistrict,
   isVerifiedBiharSeoItem,
+  resolveBiharServiceSlug,
 } = frontendSeo;
 
 const { BIHAR_DISTRICT_SLUGS, BIHAR_SEO_SERVICE_SLUGS } = backendSitemapSeo;
@@ -205,6 +206,16 @@ test("5. Bihar SEO QA guards: no duplicate HQ labels, Wedding Content Creator is
     true,
     "Bihar Sharif vendor must be treated as local to Nalanda"
   );
+
+  // Shorthand Bihar service aliases resolve to canonical slugs (preventing unintended 404/noindex)
+  assert.equal(resolveBiharServiceSlug("photographer"), "photographer-videographer");
+  assert.equal(resolveBiharServiceSlug("photography"), "photographer-videographer");
+  assert.equal(resolveBiharServiceSlug("mehndi"), "mehndi-services");
+  assert.equal(resolveBiharServiceSlug("makeup"), "makeup-grooming");
+  assert.equal(resolveBiharServiceSlug("catering"), "food-catering");
+  assert.equal(resolveBiharServiceSlug("pandit"), "pandit-priest");
+  assert.equal(resolveBiharServiceSlug("transport"), "transport-car-bus-auto");
+  assert.equal(resolveBiharServiceSlug("invalid-service-xyz"), null, "Invalid service slugs must still return null for 404/noindex");
 });
 
 console.log(`\nBihar 38-District SEO tests passed: ${passed}/5`);

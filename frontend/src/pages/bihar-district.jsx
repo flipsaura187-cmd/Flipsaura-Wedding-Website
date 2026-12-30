@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { Clapperboard } from "lucide-react";
 import { useParams } from "@/compat/navigation";
 import Link from "@/compat/Link";
@@ -15,15 +16,25 @@ import {
   getDistrictServiceSeoMeta,
   isItemLocalToDistrict,
   isVerifiedBiharSeoItem,
+  resolveBiharServiceSlug,
 } from "@/lib/biharSeoData";
 import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
 export default function BiharDistrictLandingPage() {
   const { districtSlug = "", serviceSlug = "" } = useParams();
-  const district = DISTRICT_BY_SLUG[String(districtSlug).toLowerCase()];
-  const service = serviceSlug ? SERVICE_BY_SLUG[String(serviceSlug).toLowerCase()] : null;
+  const normalizedDistrictSlug = String(districtSlug).trim().toLowerCase();
+  const normalizedServiceSlug = String(serviceSlug).trim().toLowerCase();
+  const district = DISTRICT_BY_SLUG[normalizedDistrictSlug];
+  const resolvedServiceSlug = normalizedServiceSlug
+    ? resolveBiharServiceSlug(normalizedServiceSlug)
+    : null;
+  const canonicalRedirectTo =
+    district && resolvedServiceSlug && resolvedServiceSlug !== normalizedServiceSlug
+      ? `/bihar/${district.slug}/${resolvedServiceSlug}`
+      : null;
+  const service = resolvedServiceSlug ? SERVICE_BY_SLUG[resolvedServiceSlug] : null;
 
-  const isInvalid = !district || (Boolean(serviceSlug) && !service);
+  const isInvalid = !district || (Boolean(normalizedServiceSlug) && !service);
 
   const [listings, setListings] = useState([]);
   const [isRegionalFallback, setIsRegionalFallback] = useState(false);
@@ -108,7 +119,9 @@ export default function BiharDistrictLandingPage() {
   }, [isInvalid, seoMeta, district, service, faqs]);
 
   usePageMeta(
-    seoMeta
+    canonicalRedirectTo
+      ? null
+      : seoMeta
       ? {
           title: seoMeta.title,
           description: seoMeta.description,
@@ -125,7 +138,7 @@ export default function BiharDistrictLandingPage() {
   );
 
   useEffect(() => {
-    if (isInvalid) return;
+    if (isInvalid || canonicalRedirectTo) return;
     let cancelled = false;
 
     async function loadListings() {
@@ -177,7 +190,11 @@ export default function BiharDistrictLandingPage() {
     return () => {
       cancelled = true;
     };
-  }, [isInvalid, district, service]);
+  }, [isInvalid, canonicalRedirectTo, district, service]);
+
+  if (canonicalRedirectTo) {
+    return <Navigate to={canonicalRedirectTo} replace />;
+  }
 
   if (isInvalid) {
     return (

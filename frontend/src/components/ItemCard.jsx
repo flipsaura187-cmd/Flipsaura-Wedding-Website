@@ -21,6 +21,7 @@ import {
   filterAuthenticVendorImages,
   getCategoryPlaceholderMeta,
 } from "@/lib/categoryFallback";
+import { getUniqueVendorFallbackImage } from "@/lib/vendorFallbackImages";
 
 const PLACEHOLDER_ICON_MAP = {
   photography: Camera,
@@ -197,14 +198,13 @@ export default function ItemCard({ item }) {
     setImgAttemptIdx(0);
   }, [item._id]);
   const activeVendorImg = authenticImages[imgAttemptIdx] || null;
-  const categoryCoverFallback = isPhotography
-    ? "/images/categories/photography.jpg"
-    : isMehandi
-    ? "/images/categories/mehndi.jpg"
-    : null;
+  const uniqueFallbackImg = getUniqueVendorFallbackImage(item, {
+    isPhotography,
+    isMehandi,
+  });
   const cardImgSrc = activeVendorImg
     ? cldUrl(activeVendorImg, "f_auto,q_auto,w_600")
-    : categoryCoverFallback;
+    : uniqueFallbackImg;
   const placeholderMeta = getCategoryPlaceholderMeta(
     isPhotography ? "photographer-videographer" : item.category
   );

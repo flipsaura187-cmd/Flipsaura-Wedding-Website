@@ -27,6 +27,7 @@ import {
   filterAuthenticVendorImages,
   getCategoryPlaceholderMeta,
 } from "@/lib/categoryFallback";
+import { getUniqueVendorFallbackImage } from "@/lib/vendorFallbackImages";
 import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 import {
   Camera,
@@ -74,11 +75,18 @@ export default function ProductPage() {
   const [loading, setLoading] = useState(() => !cachedItem);
   const [showLightbox, setShowLightbox] = useState(false);
 
-  const usableGalleryImages = useMemo(
-    () => filterAuthenticVendorImages(item?.images).filter((u) => !brokenGalleryUrls.has(u)),
-    [item?.images, brokenGalleryUrls]
-  );
   const detailPlaceholderMeta = getCategoryPlaceholderMeta(item?.category);
+  const usableGalleryImages = useMemo(() => {
+    const authentic = filterAuthenticVendorImages(item?.images).filter(
+      (u) => !brokenGalleryUrls.has(u)
+    );
+    if (authentic.length > 0) return authentic;
+    const uniqueFallback = getUniqueVendorFallbackImage(item, {
+      isPhotography: detailPlaceholderMeta.kind === "photography",
+      isMehandi: detailPlaceholderMeta.kind === "mehndi",
+    });
+    return uniqueFallback ? [uniqueFallback] : [];
+  }, [item, brokenGalleryUrls, detailPlaceholderMeta.kind]);
   const DetailPlaceholderIcon =
     DETAIL_PLACEHOLDER_ICON_MAP[detailPlaceholderMeta.kind] || Building2;
 

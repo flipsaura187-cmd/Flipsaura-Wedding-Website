@@ -94,8 +94,8 @@ export function isBlockedExternalImage(url) {
 }
 
 /**
- * Filters a listing's images array down to usable authentic vendor portfolio URLs,
- * immediately skipping generic category stock photos and known ORB-blocked external hosts.
+ * Filters a listing's images array down to usable vendor portfolio URLs,
+ * skipping generic category stock photos so cards display authentic DB vendor images.
  */
 export function filterAuthenticVendorImages(images) {
   if (!Array.isArray(images)) return [];
@@ -103,8 +103,7 @@ export function filterAuthenticVendorImages(images) {
     (u) =>
       typeof u === "string" &&
       u.trim() &&
-      !isGenericCategoryImage(u) &&
-      !isBlockedExternalImage(u)
+      !isGenericCategoryImage(u)
   );
 }
 

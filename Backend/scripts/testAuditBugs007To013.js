@@ -166,32 +166,26 @@ runTest("BUG-013: All 8 invitationFallbackCatalog previewImage paths exist in fr
 const { pathToFileURL } = await import("node:url");
 const fallbackMod = await import(pathToFileURL(path.join(frontendSrc, "lib/categoryFallback.js")).href);
 
-runTest("SMOKE-FIX: filterAuthenticVendorImages skips WeddingWire & generic URLs across 1, 5, and 12+ URL arrays while preserving authentic photos", () => {
-  const { isBlockedExternalImage, filterAuthenticVendorImages } = fallbackMod;
+runTest("SMOKE-FIX: filterAuthenticVendorImages skips generic category stock URLs while preserving original DB vendor photos", () => {
+  const { isGenericCategoryImage, filterAuthenticVendorImages } = fallbackMod;
 
-  assert.equal(isBlockedExternalImage("https://cdn0.weddingwire.in/vendor/5053/3_2/960/jpg/a.webp"), true);
-  assert.equal(isBlockedExternalImage("https://cdn1.weddingwire.com/photo.jpg"), true);
-  assert.equal(isBlockedExternalImage("https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/photography/real.jpg"), false);
-  assert.equal(isBlockedExternalImage("/images/categories/photography.jpg"), false);
+  assert.equal(isGenericCategoryImage("/images/categories/photography.jpg"), true);
+  assert.equal(isGenericCategoryImage("https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/categories/category_mehndi-services.png"), true);
+  assert.equal(isGenericCategoryImage("https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/photography/real.jpg"), false);
+  assert.equal(isGenericCategoryImage("https://cdn0.weddingwire.in/vendor/5053/3_2/960/jpg/a.webp"), false);
 
-  // 1 URL (blocked)
-  assert.deepEqual(filterAuthenticVendorImages(["https://cdn0.weddingwire.in/vendor/1.webp"]), []);
-  // 5 URLs (blocked + generic)
+  assert.deepEqual(filterAuthenticVendorImages(["/images/categories/photography.jpg"]), []);
+  const realUrl = "https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/photography/authentic_portfolio.jpg";
+  const wwUrl = "https://cdn0.weddingwire.in/vendor/img_1.webp";
   assert.deepEqual(
     filterAuthenticVendorImages([
       "/images/categories/photography.jpg",
-      "https://cdn0.weddingwire.in/vendor/1.webp",
-      "https://cdn0.weddingwire.in/vendor/2.webp",
-      "https://cdn0.weddingwire.in/vendor/3.webp",
+      wwUrl,
       "https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/categories/category_mehndi-services.png",
+      realUrl,
     ]),
-    []
+    [wwUrl, realUrl]
   );
-  // 12 URLs (11 blocked + 1 authentic working Cloudinary URL)
-  const twelve = Array.from({ length: 11 }, (_, i) => `https://cdn0.weddingwire.in/vendor/img_${i}.webp`);
-  const realUrl = "https://res.cloudinary.com/dvvpsnea0/image/upload/v1/flipsaura/photography/authentic_portfolio.jpg";
-  twelve.push(realUrl);
-  assert.deepEqual(filterAuthenticVendorImages(twelve), [realUrl]);
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

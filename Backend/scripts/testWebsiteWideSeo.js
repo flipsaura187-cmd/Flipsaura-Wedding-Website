@@ -89,6 +89,13 @@ test("4. Technical SEO: duplicate URL redirects, transactional noindex, robots.t
 
   const htmlSrc = read("frontend/index.html");
   assert.ok(htmlSrc.includes('rel="preconnect" href="https://res.cloudinary.com"'), "index.html must preconnect to res.cloudinary.com");
+
+  const inviteRendererSrc = read("frontend/src/components/invites/InvitationRenderer.jsx");
+  assert.ok(inviteRendererSrc.includes('heroSummaryMode || compact ? "h2" : "h1"'), "InvitationRenderer must use h2 in preview/compact mode to avoid duplicate H1 on /invites");
+  const burgundySrc = read("frontend/src/components/invites/cinema/BurgundyBlossomEditorialSuite.jsx");
+  assert.ok(burgundySrc.includes("heroSummaryMode || compact ? ("), "BurgundyBlossomEditorialSuite must use h2 in preview/compact mode");
+  const vehicleDetailSrc = read("frontend/src/pages/vehicle-detail.jsx");
+  assert.ok(vehicleDetailSrc.includes("getSafeOwnerDisplayName") && vehicleDetailSrc.includes("rttyuijkl"), "vehicle-detail.jsx must mask placeholder owner names safely in UI");
 });
 
 console.log(`\nWebsite-wide SEO regression tests passed: ${passed}/4`);

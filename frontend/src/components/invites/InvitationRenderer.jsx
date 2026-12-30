@@ -1461,40 +1461,45 @@ export default function InvitationRenderer({
               </span>
             </div>
 
-            <h1
-              className={`mt-6 ${headingFontClass} font-semibold tracking-tight flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 break-words ${
-                isPlumVelvet
-                  ? heroSummaryMode
-                    ? "text-xl sm:text-3xl leading-[1.25]"
-                    : compact
-                    ? "text-[22px] sm:text-[28px] leading-[1.24]"
-                    : "text-[26px] sm:text-[40px] leading-[1.24] sm:leading-[1.16]"
-                  : heroSummaryMode
-                  ? "text-2xl sm:text-4xl leading-[1.2] sm:leading-[1.12]"
-                  : compact
-                  ? "text-[26px] sm:text-3xl leading-[1.2] sm:leading-[1.12]"
-                  : resolvedTierCode === "luxury"
-                  ? "text-[28px] sm:text-6xl leading-[1.2] sm:leading-[1.12]"
-                  : resolvedTierCode === "premium"
-                  ? "text-[28px] sm:text-5xl leading-[1.2] sm:leading-[1.12]"
-                  : "text-[26px] sm:text-4xl leading-[1.2] sm:leading-[1.12]"
-              }`}
-              style={heroTextStyle}
-            >
-              <span>{merged.groomName}</span>
-              <span
-                className="font-script text-[1.18em] leading-none font-normal inline-block pl-1 pr-2.5 sm:pl-1.5 sm:pr-3"
-                style={{
-                  color:
-                    isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)
-                      ? "#EED29A"
-                      : accentGold,
-                }}
-              >
-                &amp;
-              </span>
-              <span>{merged.brideName}</span>
-            </h1>
+            {(() => {
+              const CoupleHeadingTag = heroSummaryMode || compact ? "h2" : "h1";
+              return (
+                <CoupleHeadingTag
+                  className={`mt-6 ${headingFontClass} font-semibold tracking-tight flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 break-words ${
+                    isPlumVelvet
+                      ? heroSummaryMode
+                        ? "text-xl sm:text-3xl leading-[1.25]"
+                        : compact
+                        ? "text-[22px] sm:text-[28px] leading-[1.24]"
+                        : "text-[26px] sm:text-[40px] leading-[1.24] sm:leading-[1.16]"
+                      : heroSummaryMode
+                      ? "text-2xl sm:text-4xl leading-[1.2] sm:leading-[1.12]"
+                      : compact
+                      ? "text-[26px] sm:text-3xl leading-[1.2] sm:leading-[1.12]"
+                      : resolvedTierCode === "luxury"
+                      ? "text-[28px] sm:text-6xl leading-[1.2] sm:leading-[1.12]"
+                      : resolvedTierCode === "premium"
+                      ? "text-[28px] sm:text-5xl leading-[1.2] sm:leading-[1.12]"
+                      : "text-[26px] sm:text-4xl leading-[1.2] sm:leading-[1.12]"
+                  }`}
+                  style={heroTextStyle}
+                >
+                  <span>{merged.groomName}</span>
+                  <span
+                    className="font-script text-[1.18em] leading-none font-normal inline-block pl-1 pr-2.5 sm:pl-1.5 sm:pr-3"
+                    style={{
+                      color:
+                        isStarlightTheme || (isPalaceHeroDark && tierSystem.showFullBleedHeroArt)
+                          ? "#EED29A"
+                          : accentGold,
+                    }}
+                  >
+                    &amp;
+                  </span>
+                  <span>{merged.brideName}</span>
+                </CoupleHeadingTag>
+              );
+            })()}
 
             <SectionCrownDivider
               motifKind={profile.motifKind}

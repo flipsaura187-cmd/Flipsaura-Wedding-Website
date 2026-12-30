@@ -324,12 +324,21 @@ export default function BurgundyBlossomEditorialSuite({
 
           {/* Calligraphic Script Couple Names */}
           <div className="mt-4 sm:mt-5 flex flex-col items-center max-w-full px-2">
-            <h1
-              className="font-script text-4xl sm:text-6xl leading-[1.08] break-words max-w-full"
-              style={{ color: scriptAccent }}
-            >
-              {merged.brideName}
-            </h1>
+            {heroSummaryMode || compact ? (
+              <h2
+                className="font-script text-4xl sm:text-6xl leading-[1.08] break-words max-w-full"
+                style={{ color: scriptAccent }}
+              >
+                {merged.brideName}
+              </h2>
+            ) : (
+              <h1
+                className="font-script text-4xl sm:text-6xl leading-[1.08] break-words max-w-full"
+                style={{ color: scriptAccent }}
+              >
+                {merged.brideName}
+              </h1>
+            )}
             {merged.familyDetails?.brideParents && !heroSummaryMode && (
               <p className="mt-1 text-[11px] sm:text-xs font-editorial" style={{ color: textMuted }}>
                 {merged.familyDetails.brideParents}

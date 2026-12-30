@@ -9,6 +9,23 @@ import { cldUrl } from "@/lib/cloudinary";
 import MusicAvailabilityCalendar from "@/components/MusicAvailabilityCalendar";
 import { CANONICAL_ORIGIN, usePageMeta } from "@/lib/usePageMeta";
 
+const PLACEHOLDER_OWNER_RE =
+  /^(rttyuijkl|qwerty|wertyui|poiuyt|asdfgh|zxcvbn|test|dummy|admin\s*test)$/i;
+
+function getSafeOwnerDisplayName(vehicle, fallback) {
+  const candidates = [
+    vehicle?.owner?.vendorProfile?.businessName,
+    vehicle?.owner?.name,
+  ];
+  for (const raw of candidates) {
+    const clean = String(raw || "").trim();
+    if (clean && !PLACEHOLDER_OWNER_RE.test(clean)) {
+      return clean;
+    }
+  }
+  return fallback;
+}
+
 export default function VehicleDetailPage() {
   const { t } = useTranslation("listings");
   const { id } = useParams();
@@ -591,7 +608,7 @@ export default function VehicleDetailPage() {
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <h4 style={{ margin: 0, fontSize: 16, color: "#111827" }}>
-                      {vehicle.owner?.vendorProfile?.businessName || vehicle.owner?.name || t("vehicleDetail.provider.partnerFallback")}
+                      {getSafeOwnerDisplayName(vehicle, t("vehicleDetail.provider.partnerFallback"))}
                     </h4>
                     <span style={{ fontSize: 12, background: "#ECFDF5", color: "#065F46", padding: "2px 8px", borderRadius: 12, fontWeight: 600 }}>
                       ✓ {t("vehicleDetail.provider.verifiedOwner")}

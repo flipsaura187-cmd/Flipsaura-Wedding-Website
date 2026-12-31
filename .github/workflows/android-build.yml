@@ -1,6 +1,9 @@
 name: BEPLANR Android Build (Capacitor 7)
 
 on:
+  push:
+    branches:
+      - fix/android-api-categories-signin
   workflow_dispatch:
     inputs:
       target_env:
@@ -29,6 +32,8 @@ jobs:
     env:
       NODE_VERSION: "20"
       JAVA_VERSION: "21"
+      TARGET_ENV: ${{ inputs.target_env || 'customer' }}
+      BUILD_TYPE: ${{ inputs.build_type || 'debug' }}
 
     steps:
       - name: Checkout repository
@@ -62,17 +67,17 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_B64" ]; then
             echo "$GOOGLE_SERVICES_B64" | base64 -d > frontend/android/app/google-services.json
             echo "google-services.json configured from secret."
-          elif [ "${{ inputs.build_type }}" = "release" ]; then
+          elif [ "$BUILD_TYPE" = "release" ]; then
             echo "::error::ANDROID_GOOGLE_SERVICES_JSON_B64 secret is required for release builds."
             exit 1
           else
             echo "::warning::ANDROID_GOOGLE_SERVICES_JSON_B64 not set; building debug APK without native Google Sign-In."
           fi
 
-      - name: Build web bundle for Android (${{ inputs.target_env }})
+      - name: Build web bundle for Android (${{ inputs.target_env || 'customer' }})
         working-directory: frontend
         run: |
-          if [ "${{ inputs.target_env }}" = "customer" ]; then
+          if [ "$TARGET_ENV" = "customer" ]; then
             npm run build:app
           else
             npm run build:android:staging
@@ -109,7 +114,7 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/beplanr-release.jks"
 
       - name: Build Debug APK
-        if: inputs.build_type == 'debug'
+        if: (inputs.build_type || 'debug') == 'debug'
         working-directory: frontend/android
         run: |
           chmod +x gradlew
@@ -133,10 +138,10 @@ jobs:
           rm -f "$RUNNER_TEMP/beplanr-release.jks" frontend/android/app/google-services.json
 
       - name: Upload Debug APK artifact
-        if: inputs.build_type == 'debug'
+        if: (inputs.build_type || 'debug') == 'debug'
         uses: actions/upload-artifact@v4
         with:
-          name: beplanr-android-${{ inputs.target_env }}-debug-apk
+          name: beplanr-android-${{ inputs.target_env || 'customer' }}-debug-apk
           path: frontend/android/app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
@@ -144,7 +149,7 @@ jobs:
         if: inputs.build_type == 'release'
         uses: actions/upload-artifact@v4
         with:
-          name: beplanr-android-${{ inputs.target_env }}-release-artifacts
+          name: beplanr-android-${{ inputs.target_env || 'customer' }}-release-artifacts
           path: |
             frontend/android/app/build/outputs/apk/release/*.apk
             frontend/android/app/build/outputs/bundle/release/*.aab

@@ -2,12 +2,33 @@ import axios, { AxiosError } from "axios";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 
 const DEFAULT_PRODUCTION_API_URL = "https://flipsaura-wedding-website.onrender.com";
-const rawApiUrl = (import.meta.env.VITE_API_URL || "").trim();
-const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(rawApiUrl);
-const resolvedBaseUrl =
-  import.meta.env.DEV && (!rawApiUrl || isLocalTarget)
-    ? ""
-    : rawApiUrl || (isNativeRuntime() ? DEFAULT_PRODUCTION_API_URL : "");
+
+export function resolveApiBaseUrl({
+  rawApiUrl = (import.meta.env?.VITE_API_URL || "").trim(),
+  isDev = Boolean(import.meta.env?.DEV),
+  isNative = isNativeRuntime(),
+  appMode = String(import.meta.env?.VITE_APP_MODE || "").trim().toLowerCase(),
+} = {}) {
+  const cleaned = String(rawApiUrl || "").trim().replace(/\/+$/, "");
+  const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleaned);
+  const isHttpsUrl = /^https:\/\/[^/\s]+/i.test(cleaned);
+
+  // Android / native customer builds MUST NEVER use localhost or cleartext http://
+  if (isNative || appMode === "customer") {
+    if (isHttpsUrl && !isLocalTarget) {
+      return cleaned;
+    }
+    return DEFAULT_PRODUCTION_API_URL;
+  }
+
+  // Standard website behavior preserved unchanged
+  if (isDev && (!cleaned || isLocalTarget)) {
+    return "";
+  }
+  return cleaned;
+}
+
+const resolvedBaseUrl = resolveApiBaseUrl();
 
 function safeParseJsonPayload(payload) {
   if (typeof payload !== "string") return payload;
@@ -202,16 +223,21 @@ export async function capacitorNativeAdapter(config) {
     return response;
   };
 
-  try {
-    return await executeOnce();
-  } catch (firstErr) {
-    // Allow at most ONE automatic retry for idempotent GET requests during Render cold starts.
-    if (isRetryableNativeGetFailure(method, url, firstErr)) {
-      await delayMs(NATIVE_COLD_START_RETRY_DELAY_MS);
-      return executeOnce();
+  const maxRetries = isRetryableNativeGetFailure(method, url, { code: AxiosError.ERR_NETWORK }) ? 2 : 0;
+  let lastErr;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await executeOnce();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxRetries && isRetryableNativeGetFailure(method, url, err)) {
+        await delayMs(NATIVE_COLD_START_RETRY_DELAY_MS * (attempt + 1));
+        continue;
+      }
+      throw err;
     }
-    throw firstErr;
   }
+  throw lastErr;
 }
 
 async function runtimeAdaptiveAdapter(config) {

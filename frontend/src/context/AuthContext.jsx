@@ -8,6 +8,15 @@ import { clearVendorCache } from "@/store/vendorSlice";
 import { isNativePlatform, signInWithGoogleNative, signOutGoogleNative } from "@/utils/nativeBridge";
 const AuthContext = createContext(null);
 
+function parseJsonResponse(raw) {
+  if (typeof raw !== "string") return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,7 +39,16 @@ export function AuthProvider({ children }) {
       if (!j.ok || !j.data?.user) {
         store.dispatch(clearVendorCache());
       }
-    } catch {
+    } catch (err) {
+      const status = Number(err?.response?.status || 0);
+      // Clear stale JWT only when the backend explicitly rejects it (401);
+      // preserve token across transient network/cold-start failures on app restart.
+      if (status === 401 && typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("fa_token");
+        } catch {}
+        delete api.defaults.headers.common["Authorization"];
+      }
       setUser(null);
       store.dispatch(clearVendorCache());
     } finally {
@@ -61,8 +79,11 @@ export function AuthProvider({ children }) {
 
   const login = async (identifier, password) => {
     const { data: raw } = await api.post("/api/auth/login", { identifier, password });
-    const j = typeof raw === "string" ? JSON.parse(raw) : raw;
-    if (!j?.ok) throw new Error(j?.error || "Login failed");
+    const j = parseJsonResponse(raw);
+    if (!j || typeof j !== "object") {
+      throw new Error("Invalid login response from server. Please try again.");
+    }
+    if (!j.ok) throw new Error(j.error || "Login failed");
 
     return applyAuthSession(j.data);
   };
@@ -71,8 +92,11 @@ export function AuthProvider({ children }) {
     async (idToken, role = "user") => {
       try {
         const { data: raw } = await api.post("/api/auth/google", { idToken, role });
-        const j = typeof raw === "string" ? JSON.parse(raw) : raw;
-        if (!j?.ok) throw new Error(j?.error || "Google sign-in failed");
+        const j = parseJsonResponse(raw);
+        if (!j || typeof j !== "object") {
+          throw new Error("Invalid login response from server. Please try again.");
+        }
+        if (!j.ok) throw new Error(j.error || "Google sign-in failed");
         return applyAuthSession(j.data);
       } catch (err) {
         const serverMsg = err?.response?.data?.error;

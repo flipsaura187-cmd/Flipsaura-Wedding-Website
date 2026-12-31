@@ -16,6 +16,7 @@ import { BIHAR_DISTRICTS, SERVICE_BY_SLUG } from "@/lib/biharSeoData";
 import {
   fetchCategoryItems,
   fetchFilterMeta,
+  selectCategoryError,
   selectCategoryItems,
   selectCategoryLoading,
   selectFilterMeta,
@@ -138,6 +139,7 @@ function StandardCategoryPage({ slug }) {
   // ── Redux selectors (instant from store, 0ms) ──────────────────────────
   const cachedData = useSelector(selectCategoryItems(slug, queryParams));
   const isLoadingFromRedux = useSelector(selectCategoryLoading(slug, queryParams));
+  const categoryError = useSelector(selectCategoryError(slug, queryParams));
   const filterMetaFromRedux = useSelector(selectFilterMeta(slug));
 
   const items = cachedData?.items || [];
@@ -691,6 +693,24 @@ function StandardCategoryPage({ slug }) {
             <p className="text-sm font-semibold text-brand-600 animate-pulse">
               {t("category.loading")}
             </p>
+          </div>
+        ) : categoryError && items.length === 0 ? (
+          <div
+            data-testid="category-error-state"
+            className="p-10 md:p-14 text-center bg-rose-50/60 rounded-2xl border border-rose-200 max-w-2xl mx-auto my-6"
+          >
+            <div className="text-4xl mb-3">⚠️</div>
+            <h3 className="font-serif text-xl font-bold text-ink mb-2">
+              Unable to load listings right now
+            </h3>
+            <p className="text-sm text-muted mb-6">{categoryError}</p>
+            <button
+              type="button"
+              onClick={() => dispatch(fetchCategoryItems({ slug, params: queryParams, force: true }))}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
           </div>
         ) : items.length === 0 ? (
           <div className="p-10 md:p-14 text-center bg-brand-50/40 rounded-2xl border border-brand-100 max-w-2xl mx-auto my-6">

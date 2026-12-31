@@ -18,6 +18,7 @@ export default function VehiclesPage() {
 
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [total, setTotal] = useState(0);
 
   // Filters
@@ -65,6 +66,7 @@ export default function VehiclesPage() {
   const loadVehicles = async () => {
     try {
       setLoading(true);
+      setLoadError("");
       const params = new URLSearchParams();
       if (serviceType) params.append("serviceType", serviceType);
       if (vehicleType) params.append("vehicleType", vehicleType);
@@ -77,9 +79,15 @@ export default function VehiclesPage() {
       if (res.data?.ok) {
         setVehicles(res.data.data.vehicles || []);
         setTotal(res.data.data.total || 0);
+      } else {
+        setLoadError(res.data?.error || "Unable to load vehicles right now.");
       }
     } catch (err) {
       console.error("Failed to load vehicles:", err);
+      setLoadError(
+        err?.message ||
+          "Unable to connect to the server. Please check your internet connection and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -429,6 +437,24 @@ export default function VehiclesPage() {
               className="btn btn-primary"
             >
               {t("common.resetAllFilters")}
+            </button>
+          </div>
+        ) : loadError && vehicles.length === 0 ? (
+          <div
+            data-testid="vehicles-error-state"
+            className="bg-rose-50/60 border border-rose-200 rounded-2xl p-8 text-center max-w-xl mx-auto my-6"
+          >
+            <div className="text-4xl mb-3">⚠️</div>
+            <h3 className="font-serif text-xl font-bold text-ink mb-2">
+              Unable to load vehicles right now
+            </h3>
+            <p className="text-sm text-muted mb-5">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadVehicles}
+              className="btn btn-primary"
+            >
+              Retry
             </button>
           </div>
         ) : (

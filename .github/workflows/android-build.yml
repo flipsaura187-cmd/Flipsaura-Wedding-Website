@@ -1,0 +1,186 @@
+name: BEPLANR Android Build (Capacitor 7)
+
+on:
+  push:
+    branches:
+      - fix/android-api-categories-signin
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Backend environment for Android build"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - customer
+      build_type:
+        description: "Android build variant (release requires real keystore & Firebase secrets)"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    env:
+      NODE_VERSION: "20"
+      JAVA_VERSION: "21"
+      TARGET_ENV: ${{ inputs.target_env || 'customer' }}
+      BUILD_TYPE: ${{ inputs.build_type || 'debug' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Temurin JDK 21 (compatible with Gradle 8.11.1 & Capacitor 7)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: "gradle"
+
+      - name: Configure pre-installed Android SDK (API 35)
+        shell: bash
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "::error::Pre-installed Android SDK directory not found at $SDK_DIR"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
+          SDKMANAGER=""
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $SDK_DIR/cmdline-tools"
+            exit 1
+          fi
+
+          SDKMANAGER_DIR="$(dirname "$SDKMANAGER")"
+          echo "$SDKMANAGER_DIR" >> "$GITHUB_PATH"
+          echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
+          echo "Using Android SDK at $SDK_DIR with $SDKMANAGER"
+
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null
+          set -o pipefail
+
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Configure Firebase google-services.json (from GitHub Secret)
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            echo "$GOOGLE_SERVICES_B64" | base64 -d > frontend/android/app/google-services.json
+            echo "google-services.json configured from secret."
+          elif [ "$BUILD_TYPE" = "release" ]; then
+            echo "::error::ANDROID_GOOGLE_SERVICES_JSON_B64 secret is required for release builds."
+            exit 1
+          else
+            echo "::warning::ANDROID_GOOGLE_SERVICES_JSON_B64 not set; building debug APK without native Google Sign-In."
+          fi
+
+      - name: Build web bundle for Android (${{ inputs.target_env || 'customer' }})
+        working-directory: frontend
+        run: |
+          if [ "$TARGET_ENV" = "customer" ]; then
+            npm run build:app
+          else
+            npm run build:android:staging
+          fi
+          if grep -rq "localhost:5000" dist/assets/; then
+            echo "::error::Found forbidden localhost:5000 reference in Android bundle!"
+            exit 1
+          fi
+
+      - name: Sync Capacitor Android project
+        working-directory: frontend
+        run: npx cap sync android
+
+      - name: Run Android native integration tests (when google-services.json is present)
+        run: |
+          if [ -f frontend/android/app/google-services.json ]; then
+            node tests/android/testAndroidNativeIntegration.mjs
+          else
+            echo "Skipping google-services.json assertion in debug build without Firebase secret."
+          fi
+
+      - name: Validate & decode Release Keystore (release builds only)
+        if: inputs.build_type == 'release'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing one or more required release signing secrets (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/beplanr-release.jks"
+
+      - name: Build Debug APK
+        if: (inputs.build_type || 'debug') == 'debug'
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Build Signed Release APK & Play Store AAB
+        if: inputs.build_type == 'release'
+        working-directory: frontend/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/beplanr-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Clean up temporary secrets from runner
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/beplanr-release.jks" frontend/android/app/google-services.json
+
+      - name: Upload Debug APK artifact
+        if: (inputs.build_type || 'debug') == 'debug'
+        uses: actions/upload-artifact@v4
+        with:
+          name: beplanr-android-${{ inputs.target_env || 'customer' }}-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Upload Signed Release APK & AAB artifacts
+        if: inputs.build_type == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: beplanr-android-${{ inputs.target_env || 'customer' }}-release-artifacts
+          path: |
+            frontend/android/app/build/outputs/apk/release/*.apk
+            frontend/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14

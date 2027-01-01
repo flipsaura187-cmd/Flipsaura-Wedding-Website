@@ -13,6 +13,7 @@ import { getDiscountSummary } from "@/lib/pricingUtils";
 import {
   fetchCategoryItems,
   fetchFilterMeta,
+  selectCategoryError,
   selectCategoryItems,
   selectCategoryLoading,
   selectFilterMeta,
@@ -144,6 +145,7 @@ export default function VenueListingView() {
   // ── Redux selectors (instant from store, 0ms on revisit) ──────────────
   const cachedData = useSelector(selectCategoryItems("venues", venueQueryParams));
   const isLoadingFromRedux = useSelector(selectCategoryLoading("venues", venueQueryParams));
+  const venueError = useSelector(selectCategoryError("venues", venueQueryParams));
   const filterMetaFromRedux = useSelector(selectFilterMeta("venues"));
 
   const venues = cachedData?.items || [];
@@ -784,6 +786,34 @@ export default function VenueListingView() {
                 <p className="text-sm font-semibold text-brand-600 animate-pulse">
                   {t("venueList.loading")}
                 </p>
+              </div>
+            ) : venueError && venues.length === 0 ? (
+              <div
+                data-testid="venues-error-state"
+                className="py-16 text-center bg-rose-50/60 rounded-3xl border border-rose-200 p-8 shadow-xs"
+              >
+                <div className="text-4xl mb-3">⚠️</div>
+                <h3 className="font-serif text-xl font-bold text-ink mb-2">
+                  Unable to load venues right now
+                </h3>
+                <p className="text-xs sm:text-sm text-muted max-w-md mx-auto mb-6">
+                  {venueError}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    dispatch(
+                      fetchCategoryItems({
+                        slug: "venues",
+                        params: venueQueryParams,
+                        force: true,
+                      })
+                    )
+                  }
+                  className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
+                >
+                  Retry
+                </button>
               </div>
             ) : venues.length === 0 ? (
               <div className="py-20 text-center bg-white rounded-3xl border border-brand-100 p-8 shadow-xs">

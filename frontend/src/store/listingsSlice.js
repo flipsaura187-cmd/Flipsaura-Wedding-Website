@@ -29,11 +29,11 @@ function isFresh(timestamp) {
  */
 export const fetchCategoryItems = createAsyncThunk(
   "listings/fetchCategoryItems",
-  async ({ slug, params = {} }, { getState, rejectWithValue }) => {
+  async ({ slug, params = {}, force = false }, { getState, rejectWithValue }) => {
     const queryKey = buildQueryKey(slug, params);
     const existing = getState().listings.categoriesCache[queryKey];
 
-    if (isFresh(existing?.timestamp)) {
+    if (!force && isFresh(existing?.timestamp)) {
       return { queryKey, slug, data: existing, fromCache: true };
     }
 
@@ -368,6 +368,11 @@ export const selectCategoryItems = (slug, params) => (state) => {
 export const selectCategoryLoading = (slug, params) => (state) => {
   const key = buildKey(slug, params);
   return state.listings.loadingStates[key] === "loading";
+};
+
+export const selectCategoryError = (slug, params) => (state) => {
+  const key = buildKey(slug, params);
+  return state.listings.errors[key] || "";
 };
 
 export const selectFilterMeta = (slug) => (state) => {

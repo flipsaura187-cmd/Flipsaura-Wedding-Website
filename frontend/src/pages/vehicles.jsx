@@ -381,6 +381,24 @@ export default function VehiclesPage() {
             <div style={{ fontSize: 28, marginBottom: 12 }}>🚗</div>
             {t("vehicles.results.loading")}
           </div>
+        ) : loadError && vehicles.length === 0 ? (
+          <div
+            data-testid="vehicles-error-state"
+            className="bg-rose-50/60 border border-rose-200 rounded-2xl p-8 text-center max-w-xl mx-auto my-6"
+          >
+            <div className="text-4xl mb-3">⚠️</div>
+            <h3 className="font-serif text-xl font-bold text-ink mb-2">
+              Unable to load vehicles right now
+            </h3>
+            <p className="text-sm text-muted mb-5">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadVehicles}
+              className="btn btn-primary"
+            >
+              Retry
+            </button>
+          </div>
         ) : vehicles.length === 0 ? (
           <div
             style={{
@@ -409,24 +427,6 @@ export default function VehiclesPage() {
               className="btn btn-primary"
             >
               {t("common.resetAllFilters")}
-            </button>
-          </div>
-        ) : loadError && vehicles.length === 0 ? (
-          <div
-            data-testid="vehicles-error-state"
-            className="bg-rose-50/60 border border-rose-200 rounded-2xl p-8 text-center max-w-xl mx-auto my-6"
-          >
-            <div className="text-4xl mb-3">⚠️</div>
-            <h3 className="font-serif text-xl font-bold text-ink mb-2">
-              Unable to load vehicles right now
-            </h3>
-            <p className="text-sm text-muted mb-5">{loadError}</p>
-            <button
-              type="button"
-              onClick={loadVehicles}
-              className="btn btn-primary"
-            >
-              Retry
             </button>
           </div>
         ) : (
